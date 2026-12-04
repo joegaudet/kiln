@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest'
+import { GitHubError } from '@kiln/github'
+import { FakeHost, listAnswer, listNode, restackAnswer, stack12Nodes } from '@kiln/host'
+import { loadList, NO_STACK_DATA } from '@kiln/stacks'
+
+function hostWith(nodes = stack12Nodes(), behindBy: Record<string, number> = {}) {
+  return new FakeHost()
+    .respond('KilnList', listAnswer(nodes))
+    .respond('KilnRestack', restackAnswer(behindBy))
+}
+
+const graphqlOf = (host: FakeHost, account = 'joegaudet') => {
+  return (query: string, variables: Record<string, unknown>) =>
+    host.github.graphql(query, variables, account)
+}
+
+describe('loadList', () => {
+  it('reads the list, then the restack need, and groups stack #12 top first (FR-5)', async () => {
+    const host = hostWith(stack12Nodes(), { 'virtual/port-tests': 3 })
+
+    const list = await loadList(graphqlOf(host), 'created')
+
+    expect(host.calls.map(c => c.operation)).toEqual(['KilnList', 'KilnRestack'])
+    expect(host.calls[0]!.variables).toEqual({
+      search: 'is:pr is:open archived:false author:@me',
+      first: 50,
+      after: null,
+    })
+    expect(list.login).toBe('joegaudet')
+    expect(list.groups).toHaveLength(1)
+    const [group] = list.groups
+    expect(group!.label).toBe('Stack #12')
+    expect(group!.members.map(m => m.pr.number)).toEqual([231, 229, 226, 224])
+    expect(group!.members.find(m => m.pr.number === 226)!.signals.restack.word).toBe(
+      'Needs restack',
+    )
+    expect(group!.mergeLine).toBe(224)
+    expect(list.notice).toBeNull()
+    expect(list.more).toBe(false)
+  })
+
+  it('asks for the review requests of the account with the review-requested search', async () => {
+    const host = hostWith()
+
+    await loadList(graphqlOf(host, 'jg-review'), 'review-requests')
+
+    expect(host.calls[0]!.variables.search).toBe(
+      'is:pr is:open archived:false review-requested:@me',
+    )
+    expect(host.calls.every(c => c.account === 'jg-review')).toBe(true)
+  })
+
+  it('asks the restack need of each pull request on its own repo, base and head', async () => {
+    const host = hostWith()
+
+    await loadList(graphqlOf(host), 'created')
+
+    const variables = host.calls[1]!.variables
+    expect(variables).toMatchObject({
+      o0: 'joegaudet',
+      n0: 'ember-lattice',
+      b0: 'refs/heads/virtual/measure',
+      h0: 'virtual/pinning',
+    })
+    expect(Object.keys(variables).filter(k => k.startsWith('h'))).toHaveLength(4)
+  })
+
+  it('leaves a fork out of the restack query, and its restack is unknown', async () => {
+    const fork = listNode({ number: 7, isCrossRepository: true })
+    const host = hostWith([fork])
+
+    const list = await loadList(graphqlOf(host), 'created')
+
+    expect(host.calls.map(c => c.operation)).toEqual(['KilnList'])
+    expect(list.groups[0]!.members[0]!.signals.restack.word).toBe('Restack unknown')
+  })
+
+  it('sends no restack query for an empty list', async () => {
+    const host = hostWith([])
+
+    const list = await loadList(graphqlOf(host), 'created')
+
+    expect(host.calls.map(c => c.operation)).toEqual(['KilnList'])
+    expect(list.groups).toEqual([])
+  })
+
+  it('passes the notice of a list with no stack data', async () => {
+    const nodes = stack12Nodes().map(node => {
+      const { stack: _stack, stackEntry: _entry, ...rest } = node
+      return rest as typeof node
+    })
+    const host = hostWith(nodes)
+
+    const list = await loadList(graphqlOf(host), 'created')
+
+    expect(list.notice).toBe(NO_STACK_DATA)
+    expect(list.groups[0]!.label).toBe('Branch chain')
+  })
+
+  it('tells when the search has more pull requests than one page', async () => {
+    const host = new FakeHost()
+      .respond('KilnList', listAnswer(stack12Nodes(), { hasNextPage: true }))
+      .respond('KilnRestack', restackAnswer())
+
+    const list = await loadList(graphqlOf(host), 'created')
+
+    expect(list.more).toBe(true)
+  })
+
+  it('gives the rest of the points from the last answer (NFR-6)', async () => {
+    const list = await loadList(graphqlOf(hostWith()), 'created')
+
+    expect(list.rateLimit).toEqual({ cost: 1, remaining: 4989, resetAt: '2026-12-04T21:00:00Z' })
+  })
+
+  it('passes a GitHub error of the list query to the caller', async () => {
+    const host = new FakeHost().respond(
+      'KilnList',
+      new GitHubError('auth', 'Bad credentials', { status: 401 }),
+    )
+
+    await expect(loadList(graphqlOf(host), 'created')).rejects.toThrow('Bad credentials')
+  })
+})

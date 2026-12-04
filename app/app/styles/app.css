@@ -32,3 +32,230 @@ body {
   font-size: 1.25rem;
   margin: 0 0 1rem;
 }
+
+/* The stack list (FR-5, FR-6). */
+.kiln-list {
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.kiln-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.kiln-list-head .kiln-title {
+  margin: 0;
+}
+
+.kiln-view-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.kiln-muted {
+  color: var(--muted-foreground);
+}
+
+.kiln-notice {
+  margin-bottom: 1rem;
+}
+
+.kiln-repo {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.8125rem;
+}
+
+.kiln-group-label {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.kiln-merge-line {
+  font-weight: 500;
+}
+
+/* The words of the merge line and of each signal carry the meaning; the colour only helps. */
+.kiln-merge-line[data-ready='true'],
+.kiln-signal[data-value='approved'],
+.kiln-signal[data-value='pass'] {
+  color: var(--kiln-ok, oklch(0.45 0.13 150));
+}
+
+.kiln-signal[data-value='changes'],
+.kiln-signal[data-value='fail'],
+.kiln-signal[data-value='conflict'] {
+  color: var(--destructive);
+}
+
+.kiln-signal[data-value='needed'],
+.kiln-signal[data-value='running'] {
+  color: var(--kiln-warn, oklch(0.47 0.12 60));
+}
+
+.kiln-signal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+}
+
+.kiln-pos {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.75rem;
+  padding: 0.125rem 0.25rem;
+  border-radius: var(--radius-sm, 0.25rem);
+  background: var(--muted);
+}
+
+.kiln-pr-title {
+  color: inherit;
+  font-weight: 500;
+}
+
+.kiln-pr-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kiln-base {
+  margin: 0.25rem 0 0;
+  color: var(--muted-foreground);
+}
+
+/* Tree: the Lattice treegrid needs a height. */
+.kiln-tree {
+  height: min(70vh, 40rem);
+}
+
+.kiln-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  height: 100%;
+}
+
+.kiln-cell-group {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.125rem;
+}
+
+.kiln-line {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+/* Cards */
+.kiln-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+  gap: 1rem;
+}
+
+.kiln-group-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.kiln-prs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.kiln-pr {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.5rem;
+  align-items: start;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.kiln-signals {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+/* Graph: one row of a lane is 56 px, as ROW in graph.gts. */
+.kiln-graph {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.kiln-lane {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.kiln-lane .kiln-prs {
+  flex: 1;
+  min-width: 0;
+}
+
+.kiln-lane .kiln-pr {
+  height: 56px;
+  box-sizing: border-box;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  border-top: 0;
+  padding: 0;
+}
+
+.kiln-lane .kiln-signals {
+  grid-column: 3;
+}
+
+.kiln-edge {
+  stroke: var(--border);
+  stroke-width: 2;
+  fill: none;
+}
+
+.kiln-trunk {
+  fill: var(--muted-foreground);
+}
+
+.kiln-node {
+  fill: var(--background);
+  stroke: var(--muted-foreground);
+  stroke-width: 2;
+}
+
+.kiln-node-green {
+  fill: var(--kiln-ok, oklch(0.45 0.13 150));
+  stroke: var(--kiln-ok, oklch(0.45 0.13 150));
+}
+
+.kiln-pr-single {
+  grid-template-columns: 1fr;
+}
+
+.kiln-pr-single .kiln-signals {
+  grid-column: 1;
+}
+
+.kiln-lane .kiln-pr-single {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.kiln-lane .kiln-pr-single .kiln-signals {
+  grid-column: 2;
+}

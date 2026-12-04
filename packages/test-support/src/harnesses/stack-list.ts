@@ -1,0 +1,105 @@
+import { ChildHarness, ComponentHarness, Harness, role, testId } from '@harnessed-ts/core'
+
+/** The names of the three views of the list (FR-6). */
+export type ViewName = 'Tree' | 'Cards' | 'Graph'
+
+/** One pull request of a group, in the Cards and the Graph views. */
+@Harness({ host: testId('kiln-pr') })
+export class PrItemHarness extends ComponentHarness {
+  /** The number, for example "#229". */
+  async number(): Promise<string> {
+    return (await this.elementBy(testId('kiln-pr-number')).text()).trim()
+  }
+
+  /** The words of the four signals: review, checks, restack and state. */
+  async signals(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-signal')).texts()).map(t => t.trim())
+  }
+}
+
+/** The parts that a group has in each view: its label, its merge line and its pull requests. */
+abstract class GroupHarness extends ComponentHarness {
+  @ChildHarness(PrItemHarness) accessor prs!: PrItemHarness
+
+  /** The label of the group, for example "Stack #12". */
+  async label(): Promise<string> {
+    return (await this.elementBy(testId('kiln-group-label')).text()).trim()
+  }
+
+  /** The text of the merge line, for example "Ready to merge: #224". */
+  async mergeLine(): Promise<string> {
+    return (await this.elementBy(testId('kiln-merge-line')).text()).trim()
+  }
+
+  /** The numbers of the pull requests, top first, for example `['#231', '#229']`. */
+  async numbers(): Promise<string[]> {
+    return this.prs.map(pr => pr.number())
+  }
+
+  /** The words of the signals of one pull request: review, checks, restack and state. */
+  async signals(number: number): Promise<string[]> {
+    const found = await this.prs.filter(async pr => (await pr.number()) === `#${number}`)
+    if (found.length !== 1)
+      throw new Error(`The group has ${found.length} pull requests #${number}`)
+    return found[0]!.signals()
+  }
+}
+
+/** One group in the Cards view. */
+@Harness({ host: testId('kiln-stack-card') })
+export class StackCardHarness extends GroupHarness {}
+
+/** One group in the Graph view: the lane of its pull requests, and their rows. */
+@Harness({ host: testId('kiln-stack-lane') })
+export class StackLaneHarness extends GroupHarness {
+  /** The number of nodes on the lane. The lane is a drawing, so it is hidden from the reader. */
+  async nodeCount(): Promise<number> {
+    return this.elementBy(testId('kiln-lane-node')).count()
+  }
+}
+
+/** The stack list: the view switch, the notice, and the groups in each view (FR-5, FR-6). */
+@Harness({ host: testId('kiln-stack-list') })
+export class StackListHarness extends ComponentHarness {
+  @ChildHarness(StackCardHarness) accessor cards!: StackCardHarness
+  @ChildHarness(StackLaneHarness) accessor lanes!: StackLaneHarness
+
+  /** Selects a view with the switch. */
+  async selectView(name: ViewName): Promise<void> {
+    await this.elementBy(role('radio', { name })).click()
+  }
+
+  /** The view that the switch shows as selected. */
+  async selectedView(): Promise<string> {
+    const radios = await this.elementBy(role('radio')).filter(
+      async radio => (await radio.attribute('aria-checked')) === 'true',
+    )
+    return radios.length === 1 ? (await radios[0]!.text()).trim() : ''
+  }
+
+  /** The view that shows now: `tree`, `cards` or `graph`. */
+  async shownView(): Promise<string | null> {
+    return this.self.attribute('data-view')
+  }
+
+  /**
+   * The switch item that has the focus, or null. The harnessed Query API has no focus read, so
+   * this reads the page: it works only with an in-page driver.
+   */
+  async focusedView(): Promise<string | null> {
+    const active = globalThis.document?.activeElement
+    if (!active || active.getAttribute('role') !== 'radio') return null
+    if (!active.closest('[data-test-kiln-view-switch]')) return null
+    return active.textContent?.trim() ?? null
+  }
+
+  /** The notice above the groups, for example the notice of a list with no stack data. */
+  async notice(): Promise<string> {
+    return (await this.elementBy(testId('kiln-list-notice')).text()).trim()
+  }
+
+  /** The text of an empty list. */
+  async emptyText(): Promise<string> {
+    return (await this.elementBy(testId('kiln-list-empty')).text()).replace(/\s+/g, ' ').trim()
+  }
+}

@@ -7,6 +7,8 @@ import config from 'kiln/config/environment'
 import '@ember-joinery/ember/tokens.css'
 import '@ember-joinery/ember/themes/zinc.css'
 import '@ember-joinery/ember/joinery.css'
+// The Lattice styles on the Joinery tokens: the Tree view is a Lattice treegrid.
+import '@ember-lattice/theme/lattice.css'
 import './styles/app.css'
 
 export default class App extends Application {

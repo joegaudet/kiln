@@ -9,5 +9,8 @@
   },
   "dependencies": {
     "@kiln/github": "workspace:*"
+  },
+  "devDependencies": {
+    "@kiln/host": "workspace:*"
   }
 }

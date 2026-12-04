@@ -12,7 +12,7 @@ module('Acceptance | the shell', function (hooks) {
     await visit('/')
     const shell = new ShellHarness(ember())
     await shell.brand.should.equal('Kiln')
-    await shell.title.should.equal('Your stacks')
+    await shell.title.should.equal('Stacks')
     await a11yAuditChecked()
   })
 })

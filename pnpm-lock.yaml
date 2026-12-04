@@ -50,6 +50,12 @@ importers:
 
   app:
     dependencies:
+      '@ember-lattice/core':
+        specifier: ^1.0.0
+        version: 1.0.0(@babel/core@7.29.17(supports-color@7.2.0))(@glimmer/component@2.2.1)(@glint/template@1.11.1)(ember-source@7.3.1(@glimmer/component@2.2.1)(supports-color@7.2.0))(supports-color@7.2.0)
+      '@ember-lattice/theme':
+        specifier: ^1.0.0
+        version: 1.0.0(@ember-joinery/ember@1.1.0(@babel/core@7.29.17(supports-color@7.2.0))(@glimmer/component@2.2.1)(@glint/template@1.11.1)(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1)(supports-color@7.2.0))(supports-color@7.2.0))
       '@kiln/github':
         specifier: workspace:*
         version: link:../packages/github
@@ -59,6 +65,9 @@ importers:
       '@kiln/stacks':
         specifier: workspace:*
         version: link:../packages/stacks
+      lucide:
+        specifier: ^0.474.0
+        version: 0.474.0
     devDependencies:
       '@babel/core':
         specifier: ^7.29.7
@@ -225,6 +234,10 @@ importers:
       '@kiln/github':
         specifier: workspace:*
         version: link:../github
+    devDependencies:
+      '@kiln/host':
+        specifier: workspace:*
+        version: link:../host
 
   packages/test-support:
     dependencies:
@@ -866,6 +879,12 @@ packages:
     peerDependencies:
       '@glimmer/component': '>= 2.0.0'
       ember-source: '>= 6.12.0'
+
+  '@ember-lattice/theme@1.0.0':
+    resolution: {integrity: sha512-l19maIvgicXa4hPWWfmFEDjVTXvfCGRzwUpSrfzr+15PCv+lA5fzhLBm/1h1hX8+q8Z1VhrsDUgsx/MA3FhpUw==}
+    engines: {node: '>=22.12.0'}
+    peerDependencies:
+      '@ember-joinery/ember': '>= 1.0.1'
 
   '@ember-lattice/virtual@1.0.0':
     resolution: {integrity: sha512-VOuS9kSsJ6M3nUjfR9Uyppvn+t82KQkWMe2mgIj/ZOor/+pERfZC3MLQiz3+p5A2h/Dj6KRd+4fn9QNliXxM5w==}
@@ -6679,6 +6698,10 @@ snapshots:
       - graphql
       - typescript
       - vitest
+
+  '@ember-lattice/theme@1.0.0(@ember-joinery/ember@1.1.0(@babel/core@7.29.17(supports-color@7.2.0))(@glimmer/component@2.2.1)(@glint/template@1.11.1)(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1)(supports-color@7.2.0))(supports-color@7.2.0))':
+    dependencies:
+      '@ember-joinery/ember': 1.1.0(@babel/core@7.29.17(supports-color@7.2.0))(@glimmer/component@2.2.1)(@glint/template@1.11.1)(ember-resources@7.1.0(@glimmer/component@2.2.1)(@glint/template@1.11.1))(ember-source@7.3.1(@glimmer/component@2.2.1)(supports-color@7.2.0))(supports-color@7.2.0)
 
   '@ember-lattice/virtual@1.0.0(@babel/core@7.29.17(supports-color@7.2.0))(@glimmer/component@2.2.1)(@glint/template@1.11.1)(ember-source@7.3.1(@glimmer/component@2.2.1)(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
