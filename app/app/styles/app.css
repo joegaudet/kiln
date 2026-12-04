@@ -259,3 +259,23 @@ body {
 .kiln-lane .kiln-pr-single .kiln-signals {
   grid-column: 2;
 }
+
+.kiln-bar {
+  justify-content: space-between;
+}
+
+.kiln-account-switch,
+.kiln-list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+/*
+ * The description of a Joinery destructive alert is 90% of --destructive: 4.49:1 on white, under
+ * the 4.5:1 of WCAG AA. Kiln uses the full token.
+ */
+.kiln-error [data-slot='alert-description'] {
+  color: var(--destructive);
+}

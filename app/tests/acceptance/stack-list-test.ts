@@ -4,23 +4,14 @@ import { currentURL, visit } from '@ember/test-helpers'
 import type Owner from '@ember/owner'
 import { ember } from '@harnessed-ts/ember'
 import { GridHarness } from '@ember-lattice/test-support'
-import { FakeHost, listAnswer, listNode, restackAnswer, stack12Nodes } from '@kiln/host'
+import { listNode, stack12Nodes } from '@kiln/host'
 import type { ListNode } from '@kiln/github'
 import { StackListHarness } from '@kiln/test-support'
-import type HostService from 'kiln/services/host'
+import { callsOf, fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 
-/** Kiln with a desktop host of one gh account, and the recorded answers of the list. */
-async function useHost(
-  owner: Owner,
-  nodes: ListNode[] = stack12Nodes(),
-  behindBy: Record<string, number> = { 'virtual/port-tests': 2 },
-): Promise<FakeHost> {
-  const fake = new FakeHost({ accounts: [{ login: 'joegaudet', source: 'gh' }] })
-    .respond('KilnList', listAnswer(nodes))
-    .respond('KilnRestack', restackAnswer(behindBy))
-  await (owner.lookup('service:host') as HostService).use(fake)
-  return fake
+async function useHost(owner: Owner, nodes?: ListNode[]) {
+  return (await startKiln(owner, fakeHost(nodes))).host
 }
 
 const tree = () => GridHarness.named(ember(), 'Created pull requests', [], 'treegrid')
@@ -52,10 +43,7 @@ module('Acceptance | the stack list', function (hooks) {
     await tree().cell(5, 'state').text.should.contain('Ready')
     await a11yAuditChecked()
     // One account, two queries: the list and the restack need. This reads the fake, not the page.
-    assert.deepEqual(
-      fake.calls.map(c => `${c.operation} ${c.account}`),
-      ['KilnList joegaudet', 'KilnRestack joegaudet'],
-    )
+    assert.deepEqual(callsOf(fake), ['KilnList joegaudet', 'KilnRestack joegaudet'])
   })
 
   test('Cards shows the same groups, puts the view in the URL, and keeps the focus on the switch (FR-6)', async function (assert) {

@@ -1,3 +1,4 @@
+export { AccountSwitchHarness } from './harnesses/account-switch'
 export { ShellHarness } from './harnesses/shell'
 export {
   PrItemHarness,

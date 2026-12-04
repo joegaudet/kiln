@@ -93,6 +93,21 @@ export class StackListHarness extends ComponentHarness {
     return active.textContent?.trim() ?? null
   }
 
+  /** Reads the list again, with the Refresh button. */
+  async refresh(): Promise<void> {
+    await this.elementBy(role('button', { name: 'Refresh' })).click()
+  }
+
+  /** When Kiln read the list, for example "Updated at 14:02". */
+  async updated(): Promise<string> {
+    return (await this.elementBy(testId('kiln-list-updated')).text()).replace(/\s+/g, ' ').trim()
+  }
+
+  /** The error of the last read, for example "The list did not refresh: Bad credentials". */
+  async error(): Promise<string> {
+    return (await this.elementBy(testId('kiln-list-error')).text()).replace(/\s+/g, ' ').trim()
+  }
+
   /** The notice above the groups, for example the notice of a list with no stack data. */
   async notice(): Promise<string> {
     return (await this.elementBy(testId('kiln-list-notice')).text()).trim()

@@ -1,39 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { createRefresher, type Clock } from '@kiln/stacks'
-
-/** A clock with the timer methods of the browser, moved by hand. No real time passes. */
-function fakeClock() {
-  let now = 0
-  let next = 1
-  const timers = new Map<number, { at: number; fn: () => void; every: number | null }>()
-  const clock: Clock & { tick(ms: number): void } = {
-    now: () => now,
-    setInterval: (fn, ms) => {
-      timers.set(next, { at: now + ms, fn, every: ms })
-      return next++
-    },
-    clearInterval: id => void timers.delete(id),
-    tick(ms) {
-      const end = now + ms
-      for (;;) {
-        const due = [...timers.entries()]
-          .filter(([, t]) => t.at <= end)
-          .sort((a, b) => a[1].at - b[1].at)[0]
-        if (!due) break
-        const [id, timer] = due
-        now = timer.at
-        if (timer.every === null) timers.delete(id)
-        else timer.at += timer.every
-        timer.fn()
-      }
-      now = end
-    },
-  }
-  return clock
-}
+import { FakeClock } from '@kiln/host'
+import { createRefresher } from '@kiln/stacks'
 
 function setup(visible = true) {
-  const clock = fakeClock()
+  const clock = new FakeClock()
   const state = { visible }
   let calls = 0
   const refresher = createRefresher({
