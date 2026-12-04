@@ -14,7 +14,7 @@ Kiln is one Ember app with two builds:
 
 - **Desktop:** an Electron app. It uses the accounts of the GitHub CLI, restacks in your
   checkouts, and runs Claude Code with your own login.
-- **Web and phone:** a PWA at https://joegaudet.com/kiln/app/. It signs in with the Kiln
+- **Web and phone:** a PWA at https://kiln.ember-workbench.dev. It signs in with the Kiln
   GitHub App.
 
 ## Status

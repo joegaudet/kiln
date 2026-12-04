@@ -365,7 +365,7 @@ table.interview td:first-child{color:var(--ink)}
 ul.assumptions li::marker{color:var(--accent-strong)}
 @media print{figure.uml .uml-bar,.uml-hint{display:none}}
 .decision .review[data-state="in-review"]::before{content:"In review";display:inline-block;font:600 11px/1.5 var(--font-sans);text-transform:uppercase;letter-spacing:.06em;background:var(--info-bg);color:var(--info);border-radius:var(--radius-pill);padding:0 8px;margin-right:var(--space-2)}
-</style><!-- /skillsaw:style --><!-- skillsaw:crumbs --><nav class="sk-crumbs" aria-label="Breadcrumb"><ol><li><a href="https://ember-workbench.dev/knowledge-base/">Ember Workbench</a></li><li><a href="https://joegaudet.com/kiln/docs/index.html#group-plan">Plan</a></li><li><a href="https://claude.ai/artifact/5pkGbzzGBseC2ksr6XH6pU">Kiln: your pull requests as stacks, on the desktop and the phone</a></li><li><span aria-current="page">Kiln</span></li></ol></nav><style>.sk-crumbs{max-width:1180px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left,0px)) 0;font-size:13px;color:var(--muted)}.sk-crumbs ol{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0}.sk-crumbs li+li::before{content:"\203A";margin-right:4px;color:var(--muted)}.sk-crumbs a{color:var(--accent);text-decoration:none}.sk-crumbs a:hover{text-decoration:underline}.sk-crumbs [aria-current]{color:var(--muted)}</style><script type="application/json" class="sk-nav">{"here":"prd/2026-12-04-kiln-plan","kb":"https://joegaudet.com/kiln/docs/index.html","groups":[{"title":"Plan","projects":[{"title":"Kiln: your pull requests as stacks, on the desktop and the phone","href":"https://joegaudet.com/kiln/docs/index.html#p-one-pager-2026-12-04-kiln","docs":[{"key":"one-pager/2026-12-04-kiln","label":"One-pager","title":"Kiln: your pull requests as stacks, on the desktop and the phone","href":"https://claude.ai/artifact/5pkGbzzGBseC2ksr6XH6pU"},{"key":"prd/2026-12-04-kiln-plan","label":"PRD","title":"Kiln","href":"#"}]}]}]}</script><!-- /skillsaw:crumbs -->
+</style><!-- /skillsaw:style --><!-- skillsaw:crumbs --><nav class="sk-crumbs" aria-label="Breadcrumb"><ol><li><a href="https://ember-workbench.dev/knowledge-base/">Ember Workbench</a></li><li><a href="https://kiln.ember-workbench.dev/docs/index.html#group-plan">Plan</a></li><li><a href="https://claude.ai/artifact/5pkGbzzGBseC2ksr6XH6pU">Kiln: your pull requests as stacks, on the desktop and the phone</a></li><li><span aria-current="page">Kiln</span></li></ol></nav><style>.sk-crumbs{max-width:1180px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left,0px)) 0;font-size:13px;color:var(--muted)}.sk-crumbs ol{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0}.sk-crumbs li+li::before{content:"\203A";margin-right:4px;color:var(--muted)}.sk-crumbs a{color:var(--accent);text-decoration:none}.sk-crumbs a:hover{text-decoration:underline}.sk-crumbs [aria-current]{color:var(--muted)}</style><script type="application/json" class="sk-nav">{"here":"prd/2026-12-04-kiln-plan","kb":"https://kiln.ember-workbench.dev/docs/index.html","groups":[{"title":"Plan","projects":[{"title":"Kiln: your pull requests as stacks, on the desktop and the phone","href":"https://kiln.ember-workbench.dev/docs/index.html#p-one-pager-2026-12-04-kiln","docs":[{"key":"one-pager/2026-12-04-kiln","label":"One-pager","title":"Kiln: your pull requests as stacks, on the desktop and the phone","href":"https://claude.ai/artifact/5pkGbzzGBseC2ksr6XH6pU"},{"key":"prd/2026-12-04-kiln-plan","label":"PRD","title":"Kiln","href":"#"}]}]}]}</script><!-- /skillsaw:crumbs -->
 
 <div class="shell">
 <nav class="toc" aria-label="Contents"></nav>
@@ -376,7 +376,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
   <h1>Kiln</h1>
   <p class="lead">Kiln is a review app for stacked pull requests, with its own repo in Ember Workbench. One Ember app ships as an Electron desktop app and as a PWA, and shows each stack with its review, its plan and Collapse stack.</p>
   <dl class="meta">
-    <div><dt>Status</dt><dd data-meta="status" data-status="draft"><span class="tag">Draft</span></dd></div>
+    <div><dt>Status</dt><dd data-meta="status" data-status="in-review"><span class="tag">In review</span></dd></div>
     <div><dt>Owner</dt><dd data-meta="owner">Joe Gaudet</dd></div>
     <div><dt>Created</dt><dd data-meta="created"><time>2026-12-04</time></dd></div>
     <div><dt>Updated</dt><dd data-meta="updated"><time>2026-12-04</time></dd></div>
@@ -642,7 +642,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <li>Kiln stores no GitHub data on a server. The auth worker stores nothing (<a href="#NFR-3">NFR-3</a>).</li>
     <li>The Agent SDK docs say: <q>Unless previously approved, Anthropic does not allow third party developers to offer claude.ai login or rate limits for their products, including agents built on the Claude Agent SDK</q>. Kiln runs the user's own <code>claude</code> and offers no login. Anthropic must confirm this before WI-7 ships.</li>
     <li>The repo <code>joegaudet/kiln</code> does not exist yet: the session got HTTP 403 "Resource not accessible by integration". The owner creates it. Until then, this PRD and the one-pager stay in skillsaw.</li>
-    <li>Cost: the hosted auth worker and GitHub Pages. The budget is Unknown, and the function host is an open question (<a href="#DEC-15">DEC-15</a>).</li>
+    <li>Cost: the hosted auth worker and GitHub Pages. The worker runs on the free tier of Vercel, and the owner allows no more (<a href="#DEC-15">DEC-15</a>). A team with more traffic deploys its own worker (<a href="#FR-29">FR-29</a>).</li>
   </ul>
   <figure class="uml" id="fig-context" data-title="Where Kiln fits">
     <script type="text/x-mermaid">
@@ -709,7 +709,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
  },
  "GP": {
   "title": "GitHub Pages of joegaudet/kiln",
-  "summary": "joegaudet.com/kiln/app/.",
+  "summary": "kiln.ember-workbench.dev.",
   "body": "Serves the files of the PWA. It cannot run a function."
  },
  "GC": {
@@ -993,7 +993,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
  },
  "3": {
   "title": "Callback",
-  "summary": "joegaudet.com/kiln/app/#/auth/callback.",
+  "summary": "kiln.ember-workbench.dev/#/auth/callback.",
   "body": "The PWA refuses a state that does not match.",
   "reqs": [
    "FR-3"
@@ -1711,13 +1711,13 @@ ul.assumptions li::marker{color:var(--accent-strong)}
 
 <section id="ui">
   <h2>User interface and prior art</h2>
-  <p>All screens are new, because Kiln is a new app. Each screen is a screenshot of a mock-up of the one-pager, 1,280 or 390 CSS px wide. A frame shows where the page runs: the desktop app has the title bar "Kiln", and the PWA has the browser bar <code>joegaudet.com/kiln/app/</code>. The data is invented, and it is the same data as in the mock-ups.</p>
+  <p>All screens are new, because Kiln is a new app. Each screen is a screenshot of a mock-up of the one-pager, 1,280 or 390 CSS px wide. A frame shows where the page runs: the desktop app has the title bar "Kiln", and the PWA has the browser bar <code>kiln.ember-workbench.dev</code>. The data is invented, and it is the same data as in the mock-ups.</p>
   <a class="walkthrough" href="">Walkthrough <span>Sign in, open the list, review a stack in place with Claude, read the plan in situ, then restack, merge and collapse the stack.</span></a>
 
-  <figure class="screen" id="ui-signin" data-title="Sign-in in the PWA" data-new data-reqs="FR-3 FR-4 NFR-4" data-where="The first screen of the PWA at joegaudet.com/kiln/app/, before the user signs in.">
+  <figure class="screen" id="ui-signin" data-title="Sign-in in the PWA" data-new data-reqs="FR-3 FR-4 NFR-4" data-where="The first screen of the PWA at kiln.ember-workbench.dev, before the user signs in.">
     <span class="screen-title">Sign-in in the PWA</span>
     <div class="screen-states">
-      <div class="screen-state" data-state="proposed"><img src="screens/sign-in-pwa.png" alt="The Kiln PWA in a browser at joegaudet.com/kiln/app/, signed out. A card with the Kiln mark says Review stacks of pull requests: the stack list, each pull request, and the documents of its plan. It has the button Sign in with GitHub. Under it: Kiln signs in through the Kiln GitHub App, and GitHub asks you to approve it one time. The last line says Server: Hosted (Kiln), with the link Change the server. The browser bar has Install."></div>
+      <div class="screen-state" data-state="proposed"><img src="screens/sign-in-pwa.png" alt="The Kiln PWA in a browser at kiln.ember-workbench.dev, signed out. A card with the Kiln mark says Review stacks of pull requests: the stack list, each pull request, and the documents of its plan. It has the button Sign in with GitHub. Under it: Kiln signs in through the Kiln GitHub App, and GitHub asks you to approve it one time. The last line says Server: Hosted (Kiln), with the link Change the server. The browser bar has Install."></div>
     </div>
     <ol class="pins">
       <li>One button starts the sign-in with the Kiln GitHub App. GitHub shows its own approval page.</li>
@@ -1776,7 +1776,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
   <figure class="screen" id="ui-list-pwa" data-title="Review requests in the PWA, Cards view" data-new data-reqs="FR-1 FR-6 FR-8" data-where="The same list in the PWA, in a desktop browser, with the Cards view.">
     <span class="screen-title">Review requests in the PWA, Cards view</span>
     <div class="screen-states">
-      <div class="screen-state" data-state="proposed"><img src="screens/list-pwa.png" alt="The Kiln PWA in a browser at joegaudet.com/kiln/app/, on Review requests in the Cards view. The count line says 3 to do, 1 waits for the author, 1 approved by you. Three cards: Stack #5 of joegaudet/harnessed with 2 to do: re-review #142, then review #144; #63 of joegaudet/jig, not in a stack, with 1 to do; and #77 of joegaudet/switchyard with Nothing to do. Each pull request has Open, Open on GitHub and Copy checkout."></div>
+      <div class="screen-state" data-state="proposed"><img src="screens/list-pwa.png" alt="The Kiln PWA in a browser at kiln.ember-workbench.dev, on Review requests in the Cards view. The count line says 3 to do, 1 waits for the author, 1 approved by you. Three cards: Stack #5 of joegaudet/harnessed with 2 to do: re-review #142, then review #144; #63 of joegaudet/jig, not in a stack, with 1 to do; and #77 of joegaudet/switchyard with Nothing to do. Each pull request has Open, Open on GitHub and Copy checkout."></div>
     </div>
     <ol class="pins">
       <li>The PWA shows the same list as the desktop app. The top bar has one account, from the GitHub App sign-in.</li>
@@ -2083,9 +2083,9 @@ ul.assumptions li::marker{color:var(--accent-strong)}
 
   <article class="req" id="FR-4">
     <h3><span class="req-id">FR-4</span>The PWA installs, and its shell works offline</h3>
-    <p>GitHub Pages serves the PWA at <code>joegaudet.com/kiln/app/</code>, with a web app manifest and a service worker. The service worker caches the app shell only. The data needs the network. Safari has no install prompt, so Kiln shows the steps on iOS.</p>
+    <p>GitHub Pages of <code>joegaudet/kiln</code> serves the PWA at <code>kiln.ember-workbench.dev</code>, a custom domain, with a web app manifest and a service worker. The knowledge base of the repo is under <code>/docs/</code>. The service worker caches the app shell only, and does not cache <code>/docs/</code>. The data needs the network. Safari has no install prompt, so Kiln shows the steps on iOS.</p>
     <ul class="ac">
-      <li><b>Given</b> Safari on an iPhone, on <code>joegaudet.com/kiln/app/</code><br><b>When</b> the user opens Install from the account menu<br><b>Then</b> Kiln shows the steps "Tap Share, then Add to Home Screen"<br></li>
+      <li><b>Given</b> Safari on an iPhone, on <code>kiln.ember-workbench.dev</code><br><b>When</b> the user opens Install from the account menu<br><b>Then</b> Kiln shows the steps "Tap Share, then Add to Home Screen"<br></li>
       <li><b>Given</b> the PWA on the home screen, and no network<br><b>When</b> the user opens it<br><b>Then</b> the shell shows with the text "No network. Kiln shows your stacks when the network comes back."<br><b>And</b> it shows no pull request data from a cache<br></li>
       <li><b>Given</b> a new release on GitHub Pages<br><b>When</b> the PWA opens<br><b>Then</b> it shows "A new version of Kiln is ready" with Reload, and a reload uses the new shell<br></li>
     </ul>
@@ -2737,9 +2737,9 @@ ul.assumptions li::marker{color:var(--accent-strong)}
       <summary><span class="method">POST</span><code class="route">/auth/token</code><span class="purpose">Exchange the code of the sign-in for a user token</span></summary>
       <div class="semantics"><p>On the auth worker. The worker calls <code>POST https://github.com/login/oauth/access_token</code> with the client ID, the client secret and the code, and returns the answer of GitHub. It stores nothing. 400 when GitHub refuses the code. CORS only for the origins in <code>KILN_ALLOWED_ORIGINS</code>.</p></div>
       <div class="exchange">
-        <div><div class="overline">Request</div><pre class="request"><code>POST https://auth.kiln.example/auth/token
+        <div><div class="overline">Request</div><pre class="request"><code>POST https://kiln-auth.ember-workbench.dev/auth/token
 Origin: https://joegaudet.com
-{"code": "6f1c…", "redirectUri": "https://joegaudet.com/kiln/app/#/auth/callback"}</code></pre></div>
+{"code": "6f1c…", "redirectUri": "https://kiln.ember-workbench.dev/#/auth/callback"}</code></pre></div>
         <div><div class="overline">Response</div><pre class="response"><code>{"accessToken": "ghu_…", "expiresIn": 28800,
  "refreshToken": "ghr_…", "refreshTokenExpiresIn": 15811200}</code></pre></div>
       </div>
@@ -3550,9 +3550,9 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
     <p class="decides"><b>Decides:</b> The breakpoints of FR-24 and FR-25, and the store of the refresh token in NFR-4. Joe Gaudet decides, before WI-3.</p>
   </article>
   <article class="future" id="FW-8" data-kind="spike" data-timebox="2d" data-reqs="FR-3 NFR-3">
-    <h3><span class="future-id">FW-8</span>Is a Vercel function the right host for the auth worker?</h3>
-    <p>Deploy the three routes on Vercel functions and on Cloudflare Workers. Measure the cold start and the time of a code exchange, 20 times each. Check how each host keeps the secrets, whether its logs can leave out the bodies, and its cost for 10,000 requests in a month.</p>
-    <p class="decides"><b>Decides:</b> The host of DEC-15. Joe Gaudet decides, before WI-1.</p>
+    <h3><span class="future-id">FW-8</span>Is the free tier of Vercel enough for the auth worker?</h3>
+    <p>Deploy the three routes on Vercel functions, at <code>kiln-auth.ember-workbench.dev</code>. Measure the cold start and the time of a code exchange, 20 times each. Check how Vercel keeps the secrets, and whether its logs can leave out the bodies. Compare the limits of the free tier with 10,000 requests in a month.</p>
+    <p class="decides"><b>Decides:</b> The limits and the alerts of the hosted worker. When the free tier is not enough, Joe Gaudet decides DEC-15 again. Before WI-1.</p>
   </article>
   <article class="future" id="FW-9" data-kind="spike" data-timebox="2d" data-reqs="FR-29">
     <h3><span class="future-id">FW-9</span>How does a team make its own Kiln GitHub App and deploy its worker with one button?</h3>
@@ -3615,7 +3615,7 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
     <div class="table-wrap"><table class="options">
       <thead><tr><th>Option</th><th>Cost</th><th>Verdict</th></tr></thead>
       <tbody>
-        <tr class="chosen"><td>On the desktop: the Claude panel runs the user's own <code>claude</code>, and the MCP endpoint lets a running session see the selection of Kiln</td><td>WI-7: 8 points, and an answer from Anthropic on the terms</td><td>The user's plan pays for the use, and Kiln holds no key. Claude only writes drafts. The owner did not confirm it yet. <a href="#FR-26">FR-26</a></td></tr>
+        <tr class="chosen"><td>On the desktop: the Claude panel runs the user's own <code>claude</code>, and the MCP endpoint lets a running session see the selection of Kiln</td><td>WI-7: 8 points, and an answer from Anthropic on the terms</td><td>The user's plan pays for the use, and Kiln holds no key. Claude only writes drafts. The owner chose it. The panel ships after Anthropic answers on the terms. <a href="#FR-26">FR-26</a></td></tr>
         <tr class="do-nothing"><td>Do nothing: the user runs Claude Code in a terminal, next to Kiln</td><td>None</td><td>Claude does not see the selection of Kiln, and the user copies each line.</td></tr>
         <tr><td>The MCP endpoint only, with no panel</td><td>Half of WI-7</td><td>Claude sees Kiln, but the user leaves Kiln to ask.</td></tr>
         <tr><td>Claude in the PWA too, through the API with a key of the user</td><td>The cost of each token</td><td>The owner asked to avoid the cost of the API.</td></tr>
@@ -3759,16 +3759,16 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
   </article>
   <article class="decision" id="DEC-15" data-kind="technical" data-reqs="FR-3 FR-28 FR-29 NFR-3">
     <h3><span class="decision-id">DEC-15</span>Where does the auth worker run?</h3>
-    <p>GitHub Pages serves only static files, so the worker needs a function host. The owner did not choose a host. This card proposes one, and the question stays open.</p>
+    <p>GitHub Pages serves only static files, so the worker needs a function host. The owner chose Vercel functions on the free tier. The hosted worker is at <code>https://kiln-auth.ember-workbench.dev</code>.</p>
     <div class="table-wrap"><table class="options">
       <thead><tr><th>Option</th><th>Cost</th><th>Verdict</th></tr></thead>
       <tbody>
-        <tr class="chosen"><td>Proposed: Vercel functions, for the hosted worker and for a team's own worker</td><td>A Vercel project, and the four secrets in its settings</td><td>One code base serves both modes, and the Deploy on Vercel button gives a team its own worker. FW-8 measures it. <a href="#FW-8">FW-8</a></td></tr>
+        <tr class="chosen"><td>Vercel functions, for the hosted worker and for a team's own worker</td><td>A Vercel project, and the four secrets in its settings</td><td>One code base serves both modes, and the Deploy on Vercel button gives a team its own worker. The owner chose it. FW-8 checks that the free tier is enough. <a href="#FW-8">FW-8</a></td></tr>
         <tr><td>Cloudflare Workers</td><td>A Cloudflare account</td><td>Fast to start, but a team's own worker needs a second deploy path.</td></tr>
         <tr><td>No worker: GitHub Pages only</td><td>None</td><td>A static host cannot keep a secret, so the PWA cannot sign in with the app.</td></tr>
       </tbody>
     </table></div>
-    <p class="revisit"><b>Revisit if:</b> FW-8 shows a cold start over 1 second, or a cost over the budget of the owner.</p>
+    <p class="revisit"><b>Revisit if:</b> FW-8 shows a cold start over 1 second, or the hosted worker needs more than the free tier of Vercel.</p>
   </article>
   <article class="decision" id="DEC-16" data-kind="technical" data-reqs="FR-17 NFR-2">
     <h3><span class="decision-id">DEC-16</span>How does each build show an untrusted document?</h3>
@@ -3927,12 +3927,8 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
 <section id="open-questions">
   <h2>Open questions</h2>
   <ul>
-    <li>The one-pager is In review. Joe Gaudet approves it, then this PRD goes to In review. Before the review of this PRD.</li>
-    <li>Does Kiln get the Claude panel and the MCP endpoint (DEC-4)? The owner did not answer "Shall I add this?". Joe Gaudet, before WI-7.</li>
     <li>May a published app run the user's own <code>claude -p</code> for its users? The Agent SDK docs limit the claude.ai login in third-party products. Joe Gaudet asks Anthropic, before the release of WI-7.</li>
-    <li>Where does the auth worker run? This PRD proposes Vercel functions for both server modes (DEC-15). Joe Gaudet confirms after FW-8, before WI-1.</li>
-    <li>What is the budget of the hosted auth worker? Unknown. Joe Gaudet, before WI-1.</li>
-    <li>Write the ADRs for DEC-12 (the shell), DEC-13 (the Host interface), DEC-14 (the PWA sign-in) and DEC-15 (the worker host). Write them in the Kiln repo, after the owner reviews the cards. Joe Gaudet, before WI-1.</li>
+    <li>Accept the ADRs of DEC-12 (the shell), DEC-13 (the Host interface), DEC-14 (the PWA sign-in) and DEC-15 (the worker host). Joe Gaudet, before WI-1.</li>
     <li>Write the ADR for DEC-16 (the document isolation in each build). Joe Gaudet, before WI-5.</li>
     <li>Write the ADRs for DEC-24 (how a collapse lands the stack), after FW-5, and for DEC-17 (how Kiln runs Claude), after the answer of Anthropic. Joe Gaudet, before WI-6 and WI-7.</li>
     <li>Write the ADR for DEC-18 (the installation-token rules). Joe Gaudet, before WI-8.</li>
@@ -3955,7 +3951,7 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
       <tr><td>Are the phone and the iPhone Duo in scope?</td><td>"In scope now" (DEC-3).</td><td>User</td></tr>
       <tr><td>Does Kiln ship as a PWA?</td><td>"It should also be able to be shipped as a PWA." (DEC-2)</td><td>User</td></tr>
       <tr><td>How does the PWA sign in?</td><td>"GitHub App + auth worker" (DEC-14).</td><td>User</td></tr>
-      <tr><td>Where is the PWA served?</td><td>"GitHub Pages of the repo", at <code>joegaudet.com/kiln/app/</code>.</td><td>User</td></tr>
+      <tr><td>Where is the PWA served?</td><td>"GitHub Pages of the repo". Later the owner chose the domain <code>kiln.ember-workbench.dev</code>.</td><td>User</td></tr>
       <tr><td>Can Kiln use a local Claude session?</td><td>"Is there any way to connect a claude local session into the app too, and use claude without the expensive api call cost?" The agent proposed the Claude panel and the MCP endpoint. The owner did not answer "Shall I add this?", so DEC-4 is open.</td><td>User</td></tr>
       <tr><td>Is Kiln a review app for skillsaw?</td><td>"Also plan to make kiln an optional github application that can be used for the skillsaw reviews." (DEC-5)</td><td>User</td></tr>
       <tr><td>Can a team run its own server?</td><td>"If needed we should have a 'deploy on your own vercel feature'." The hosted mode stays the default (DEC-6, FR-29).</td><td>User</td></tr>
@@ -3968,7 +3964,11 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
       <tr><td>What is the CSS viewport of each screen of the iPhone Duo?</td><td>About 466 x 678 CSS px on the cover screen and 626 x 890 CSS px on the inner screen, with a device pixel ratio of 3. FW-7 checks on a device.</td><td>Assumption</td></tr>
       <tr><td>How long does a user token of a GitHub App live?</td><td>8 hours, with a refresh token of 6 months, from the knowledge of the author. docs.github.com is blocked in this session. FW-1 checks.</td><td>Assumption</td></tr>
       <tr><td>Does the PWA sign-in use PKCE?</td><td>Yes, if GitHub accepts it for a GitHub App. The <code>state</code> check is always on. FW-1 checks.</td><td>Assumption</td></tr>
-      <tr><td>Where does the auth worker run?</td><td>Vercel functions, for the hosted worker and for a team's own worker. The owner did not confirm it (DEC-15, FW-8).</td><td>Assumption</td></tr>
+      <tr><td>Where does the auth worker run?</td><td>"Vercel functions", for the hosted worker and for a team's own worker (DEC-15).</td><td>User</td></tr>
+      <tr><td>What budget does the hosted auth worker have?</td><td>"Free tier only". A team with more traffic deploys its own worker.</td><td>User</td></tr>
+      <tr><td>What URL does the hosted auth worker have?</td><td><code>kiln-auth.ember-workbench.dev</code>.</td><td>User</td></tr>
+      <tr><td>Does Kiln get the Claude panel and the MCP endpoint?</td><td>"Both, after Anthropic answers". The panel ships after the answer on the terms (DEC-4).</td><td>User</td></tr>
+      <tr><td>Is the one-pager approved?</td><td>"Approve as is". This PRD goes to In review.</td><td>User</td></tr>
       <tr><td>What are the parameters of the Vercel deploy button?</td><td><code>vercel.com/new/clone</code> with <code>repository-url</code>, <code>env</code> and <code>envDescription</code>. vercel.com is blocked in this session. FW-9 checks.</td><td>Assumption, from the Vercel deploy button docs named in the brief</td></tr>
       <tr><td>Which permission mode does the Claude panel use?</td><td><code>dontAsk</code>, with the Kiln tools, <code>Read</code>, <code>Grep</code> and <code>Glob</code> allowed. WI-7 checks that each other tool is refused.</td><td>Assumption</td></tr>
       <tr><td>Which libraries does the app use?</td><td><code>@ember-joinery/ember</code>, <code>@ember-lattice/ember</code> and <code>@ember-lattice/virtual</code>, <code>@switchyard-ts/ember</code>, <code>@harnessed-ts/core</code> and <code>@harnessed-ts/should</code>, and <code>@jig-ts/ember</code>.</td><td>Code: the <code>package.json</code> of each Ember Workbench repo</td></tr>
@@ -4003,7 +4003,8 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
   <h2>Changelog</h2>
   <div class="table-wrap"><table>
     <thead><tr><th>Date</th><th>Author</th><th>Change</th></tr></thead>
-    <tbody><tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Moved this PRD and the one-pager from skillsaw to <code>joegaudet/kiln</code>, and placed them in <code>tree.json</code>. The citations of skillsaw code are links to skillsaw at commit dc5c8eb. Removed the open question on the move.</td></tr>
+    <tbody><tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Recorded the answers of the owner. The one-pager is approved, so this PRD is In review. The Claude panel and the MCP endpoint stay (DEC-4). The worker runs on Vercel functions on the free tier, at kiln-auth.ember-workbench.dev (DEC-15). FW-8 now checks the free tier only. The PWA moves to kiln.ember-workbench.dev.</td></tr>
+    <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Moved this PRD and the one-pager from skillsaw to <code>joegaudet/kiln</code>, and placed them in <code>tree.json</code>. The citations of skillsaw code are links to skillsaw at commit dc5c8eb. Removed the open question on the move.</td></tr>
     <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Rewrote the plan as Kiln, its own app and repo, in the greenfield form with a Landscape section. Added the Host interface, the desktop and PWA builds, sign-in, the auth worker, and the phone and the iPhone Duo. Added the Claude panel, the MCP endpoint, Kiln as the review app of skillsaw, and Deploy on Vercel. Removed the command <code>skillsaw stacks</code>: the skillsaw parts moved to the PRD "Kiln Links and Polish Reports". The IDs changed: FR-1 to FR-29, NFR-1 to NFR-9, WI-1 to WI-9, FW-1 to FW-10, DEC-1 to DEC-24.</td></tr>
     <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Added Collapse stack as a main feature, from the answer of the owner: FR-22, DEC-13, DEC-14, FW-6, the collapse route and its state diagram. WI-7 grows to 13 points.</td></tr>
     <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>First draft, from the one-pager and the answers of the owner on 2026-12-04. The scope: the app on 127.0.0.1 with the viewer of the knowledge base, and the pull request pages. Also the documents in situ, and the polish reports in the knowledge base.</td></tr></tbody>

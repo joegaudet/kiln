@@ -242,7 +242,7 @@ img{max-width:100%;height:auto}
 @media print{.viewer iframe{display:none}}
 </style><!-- /skillsaw:style -->
 </head>
-<body><!-- skillsaw:crumbs --><nav class="sk-crumbs" aria-label="Breadcrumb"><ol><li><a href="https://ember-workbench.dev/knowledge-base/">Ember Workbench</a></li><li><a href="https://joegaudet.com/kiln/docs/index.html#group-plan">Plan</a></li><li><span aria-current="page">Kiln: your pull requests as stacks, on the desktop and the phone</span></li></ol></nav><style>.sk-crumbs{max-width:1180px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left,0px)) 0;font-size:13px;color:var(--muted)}.sk-crumbs ol{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0}.sk-crumbs li+li::before{content:"\203A";margin-right:4px;color:var(--muted)}.sk-crumbs a{color:var(--accent);text-decoration:none}.sk-crumbs a:hover{text-decoration:underline}.sk-crumbs [aria-current]{color:var(--muted)}</style><script type="application/json" class="sk-nav">{"here":"one-pager/2026-12-04-kiln","kb":"https://joegaudet.com/kiln/docs/index.html","groups":[{"title":"Plan","projects":[{"title":"Kiln: your pull requests as stacks, on the desktop and the phone","href":"https://joegaudet.com/kiln/docs/index.html#p-one-pager-2026-12-04-kiln","docs":[{"key":"one-pager/2026-12-04-kiln","label":"One-pager","title":"Kiln: your pull requests as stacks, on the desktop and the phone","href":"#"},{"key":"prd/2026-12-04-kiln-plan","label":"PRD","title":"Kiln","href":"https://claude.ai/artifact/GLoxrR1wGxAJteDLAJqXC1"}]}]}]}</script><!-- /skillsaw:crumbs -->
+<body><!-- skillsaw:crumbs --><nav class="sk-crumbs" aria-label="Breadcrumb"><ol><li><a href="https://ember-workbench.dev/knowledge-base/">Ember Workbench</a></li><li><a href="https://kiln.ember-workbench.dev/docs/index.html#group-plan">Plan</a></li><li><span aria-current="page">Kiln: your pull requests as stacks, on the desktop and the phone</span></li></ol></nav><style>.sk-crumbs{max-width:1180px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left,0px)) 0;font-size:13px;color:var(--muted)}.sk-crumbs ol{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0}.sk-crumbs li+li::before{content:"\203A";margin-right:4px;color:var(--muted)}.sk-crumbs a{color:var(--accent);text-decoration:none}.sk-crumbs a:hover{text-decoration:underline}.sk-crumbs [aria-current]{color:var(--muted)}</style><script type="application/json" class="sk-nav">{"here":"one-pager/2026-12-04-kiln","kb":"https://kiln.ember-workbench.dev/docs/index.html","groups":[{"title":"Plan","projects":[{"title":"Kiln: your pull requests as stacks, on the desktop and the phone","href":"https://kiln.ember-workbench.dev/docs/index.html#p-one-pager-2026-12-04-kiln","docs":[{"key":"one-pager/2026-12-04-kiln","label":"One-pager","title":"Kiln: your pull requests as stacks, on the desktop and the phone","href":"#"},{"key":"prd/2026-12-04-kiln-plan","label":"PRD","title":"Kiln","href":"https://claude.ai/artifact/GLoxrR1wGxAJteDLAJqXC1"}]}]}]}</script><!-- /skillsaw:crumbs -->
 <div class="shell">
 <nav class="toc" aria-label="Contents"></nav>
 <main class="sheet">
@@ -252,7 +252,7 @@ img{max-width:100%;height:auto}
   <h1>Kiln: your pull requests as stacks, on the desktop and the phone</h1>
   <p class="lead">Kiln is a review app for GitHub pull request stacks, with its own repo in Ember Workbench. One Ember app ships as an Electron desktop app and as a PWA for the browser and the phone. Kiln shows your open pull requests in all repos, grouped as stacks, with the four signals of each one. A pull request opens in place, and you do the whole review there. Its plan, its ADRs and its polish reports open in situ, at the version of the pull request. When every part of a stack is green, Collapse stack lands the whole stack, with one squash commit for each pull request.</p>
   <dl class="meta">
-    <div><dt>Status</dt><dd data-meta="status" data-status="in-review"><span class="tag">In review</span></dd></div>
+    <div><dt>Status</dt><dd data-meta="status" data-status="approved"><span class="tag">Approved</span></dd></div>
     <div><dt>Owner</dt><dd data-meta="owner">Joe Gaudet</dd></div>
     <div><dt>Date</dt><dd data-meta="date">2026-12-04</dd></div>
     <div><dt>PRD</dt><dd data-meta="prd"><a href="../../prd/2026-12-04-kiln-plan/index.html">Kiln</a></dd></div>
@@ -265,7 +265,7 @@ img{max-width:100%;height:auto}
   <p>GitHub stacked pull requests became generally available on 2026-10-06. A stack is a chain of pull requests in one repo, each on the branch of the one below it. The page of one pull request shows its stack. The pull request lists (<code>github.com/pulls</code> and the list of a repo) show each pull request as one row. They do not group the rows by stack, and they do not show the order.</p>
   <p>The result: to find the next action, you open each pull request of each stack. You must remember which pull request waits for which. A review request on pull request 3 of 4 does not tell you what is below it. This is the same for each of the accounts that you use.</p>
   <p>Kiln is a new review app in its own repo, <code>joegaudet/kiln</code>, in Ember Workbench. It replaces the earlier plan of a skillsaw command. Kiln lists your pull requests and the pull requests that ask for your review. It groups them by repo and by stack, in all repos. Each pull request links to its Linear issue, and through the issue to its work item, its PRD and its ADRs.</p>
-  <p>One Ember app has two builds. The desktop build is an Electron app. It uses the accounts of the GitHub CLI, restacks in your checkouts, and runs Claude Code with your own login. The PWA build is on GitHub Pages at <code>joegaudet.com/kiln/app/</code>. It signs in with the Kiln GitHub App, and it is the app for a phone and the iPhone Duo. The capability table below shows what each build can do.</p>
+  <p>One Ember app has two builds. The desktop build is an Electron app. It uses the accounts of the GitHub CLI, restacks in your checkouts, and runs Claude Code with your own login. The PWA build is on GitHub Pages at <code>kiln.ember-workbench.dev</code>. It signs in with the Kiln GitHub App, and it is the app for a phone and the iPhone Duo. The capability table below shows what each build can do.</p>
   <p>A click on a pull request opens it in place. Kiln draws the pages of GitHub from its API: Conversation, Commits, Checks and Files changed. You do each step of a code review there: comments on a line or a range, suggestions, threads, Viewed marks and the result. The Documents tab shows each page of the plan at the head of the pull request, with the changed parts marked. The Polish tab shows the polish rounds, and each polish report is a page of the knowledge base.</p>
   <p>Collapse stack is a main action of each stack. It lands each pull request of the stack on the trunk, from the bottom up, as one squash commit. A stack of 4 pull requests gives 4 commits. The action is on only when every part is green. Otherwise it lists what is not green, for each pull request.</p>
   <p>On the desktop, a Claude panel next to each pull request runs your own <code>claude</code>. Claude reads the diff and the plan through the tools of Kiln, and drafts comments into your pending review. You read them and submit. Each run counts against your Claude plan, and Kiln uses no API key. A terminal session of Claude Code can also connect to Kiln, through its MCP endpoint.</p>
@@ -308,7 +308,7 @@ img{max-width:100%;height:auto}
 
 <section id="examples">
   <h2>UI examples, in delivery order</h2>
-  <p>Each page is interactive and uses the same invented data. The tabs follow the order of the release steps. Each tab shows the page on a desktop, then on a phone. A desktop page has the switch Frame: Desktop app or PWA. The desktop app has the title bar "Kiln". The PWA has the browser bar <code>joegaudet.com/kiln/app/</code>, and it hides what a browser cannot do. Tabs 3 and 4 show one pull request: #142 of joegaudet/harnessed, a re-review in stack #5.</p>
+  <p>Each page is interactive and uses the same invented data. The tabs follow the order of the release steps. Each tab shows the page on a desktop, then on a phone. A desktop page has the switch Frame: Desktop app or PWA. The desktop app has the title bar "Kiln". The PWA has the browser bar <code>kiln.ember-workbench.dev</code>, and it hides what a browser cannot do. Tabs 3 and 4 show one pull request: #142 of joegaudet/harnessed, a re-review in stack #5.</p>
   <div class="tabs" data-group="ui">
     <button data-tab="sign-in"><span class="id">1</span>Sign-in and the server<span class="pr">Steps 1 and 9</span></button>
     <button data-tab="stack-list"><span class="id">2</span>The stack list<span class="pr">Steps 1 and 2</span></button>
@@ -531,8 +531,7 @@ img{max-width:100%;height:auto}
         <li><span class="where">worker/api/skillsaw.ts</span><div><b>The worker checks and mints</b>The app must be installed on the repo, and the user must be able to push to it. The token is for that one repo, with pull requests write, for one hour.</div></li>
         <li><span class="where">The Polish tab</span><div><b>Kiln shows the round</b>The review starts with the hidden marker, and the tab says "Posted by kiln[bot]".</div></li>
       </ol>
-      <pre><code>&lt;!-- skillsaw:polish {"round": 1, "level": "medium", "score": [7.9, 8.4],
-  "report": "quality/2026-12-03-pw-interface", "head": "9f2c4a1"} --&gt;
+      <pre><code>&lt;!-- skillsaw:polish {"round": 1, "report": "quality/2026-12-03-pw-interface"} --&gt;
 ### 🪚 Polish round 1 …</code></pre>
     </div>
   </div>
@@ -697,7 +696,7 @@ img{max-width:100%;height:auto}
     <thead><tr><th>Component</th><th>For</th><th>Change</th></tr></thead>
     <tbody>
       <tr><td>The Kiln desktop app</td><td>Developers</td><td>New: an Electron app on GitHub Releases. It uses the accounts of <code>gh auth</code>, and it needs the <code>gh stack</code> extension for a restack.</td></tr>
-      <tr><td>The Kiln PWA at <code>joegaudet.com/kiln/app/</code></td><td>Developers and reviewers, on a browser or a phone</td><td>New: the same app, with a manifest and a service worker. Install it with Add to Home Screen in Safari.</td></tr>
+      <tr><td>The Kiln PWA at <code>kiln.ember-workbench.dev</code></td><td>Developers and reviewers, on a browser or a phone</td><td>New: the same app, with a manifest and a service worker. Install it with Add to Home Screen in Safari.</td></tr>
       <tr><td>Sign-in page and the account menu</td><td>Users of the PWA</td><td>New: Sign in with GitHub, the approval of the Kiln GitHub App, and "Install Kiln on more repos". On the desktop, the account menu lists the gh accounts.</td></tr>
       <tr><td>Settings: Server</td><td>Teams with their own server</td><td>New: Hosted (Kiln), or Your own (URL), with a check of <code>GET /health</code> and the Deploy on Vercel button.</td></tr>
       <tr><td>The Kiln GitHub App</td><td>Repo owners</td><td>New: the app of the PWA sign-in and of <code>kiln[bot]</code>. Permissions: pull requests, contents, actions, checks, commit statuses and metadata.</td></tr>
@@ -760,8 +759,8 @@ img{max-width:100%;height:auto}
   <h2>Infrastructure changes</h2>
   <ul>
     <li>The Kiln GitHub App, owned by Joe Gaudet: the permissions of the interface table, user-to-server tokens, and no webhooks in the first release.</li>
-    <li>The hosted auth worker: Vercel functions, with the client secret and the private key in the settings of the Vercel project. The host is an open question of the PRD, and Vercel is the proposal. The budget is Unknown.</li>
-    <li>GitHub Pages of <code>joegaudet/kiln</code> serves the PWA at <code>joegaudet.com/kiln/app/</code>, and the knowledge base under <code>docs/</code>.</li>
+    <li>The hosted auth worker: Vercel functions, with the client secret and the private key in the settings of the Vercel project. The owner chose Vercel and its free tier. The hosted worker is at kiln-auth.ember-workbench.dev.</li>
+    <li>GitHub Pages of <code>joegaudet/kiln</code> serves the PWA at <code>kiln.ember-workbench.dev</code>, and the knowledge base under <code>docs/</code>.</li>
     <li>GitHub Releases of <code>joegaudet/kiln</code> holds the desktop builds.</li>
     <li>A team's own server: a Vercel project and a GitHub App in the team's own accounts. The Kiln owner runs nothing for it.</li>
     <li>Cost: the GitHub API points of each account, the hosted worker on Vercel, and the Claude plan of each user for the Claude panel. Kiln uses no API key.</li>
@@ -825,8 +824,8 @@ img{max-width:100%;height:auto}
       <tr><td>What happens to the repo and the pages?</td><td>"Create repo, move the PRD." The session could not create the repo (GitHub answered 403), so the owner made <code>joegaudet/kiln</code>. The pages move there.</td><td>User</td></tr>
       <tr><td>Are the phone and the iPhone Duo in scope?</td><td>"In scope now".</td><td>User</td></tr>
       <tr><td>Does Kiln ship as a PWA?</td><td>"It should also be able to be shipped as a PWA."</td><td>User</td></tr>
-      <tr><td>How does the PWA sign in, and where is it served?</td><td>"GitHub App + auth worker", and "GitHub Pages of the repo", at <code>joegaudet.com/kiln/app/</code>.</td><td>User</td></tr>
-      <tr><td>Can Kiln use a local Claude session?</td><td>"Is there any way to connect a claude local session into the app too, and use claude without the expensive api call cost?" The agent proposed the Claude panel and the MCP endpoint. The owner did not answer "Shall I add this?", so the PRD keeps an open question.</td><td>User</td></tr>
+      <tr><td>How does the PWA sign in, and where is it served?</td><td>"GitHub App + auth worker", and "GitHub Pages of the repo". Later the owner chose the domain <code>kiln.ember-workbench.dev</code>.</td><td>User</td></tr>
+      <tr><td>Can Kiln use a local Claude session?</td><td>"Is there any way to connect a claude local session into the app too, and use claude without the expensive api call cost?" The agent proposed the Claude panel and the MCP endpoint. Later the owner chose "Both, after Anthropic answers".</td><td>User</td></tr>
       <tr><td>Is Kiln a review app for skillsaw?</td><td>"Also plan to make kiln an optional github application that can be used for the skillsaw reviews."</td><td>User</td></tr>
       <tr><td>Can a team run its own server?</td><td>"If needed we should have a 'deploy on your own vercel feature'." The hosted mode stays the default.</td><td>User</td></tr>
       <tr><td>Does the Claude panel need an API key?</td><td>No. <code>claude -p</code> uses the user's own login when <code>ANTHROPIC_API_KEY</code> is not set and <code>--bare</code> is not given. The runs share the 5-hour and weekly limits of the plan.</td><td>Claude Code docs: headless.md, authentication.md and costs.md</td></tr>
@@ -856,6 +855,7 @@ img{max-width:100%;height:auto}
       <tr><td>2026-12-04</td><td>Joe Gaudet (agent)</td><td>Add the pull request pages with each step of a code review. Add the documents in situ from the knowledge base, and the polish reports as its pages. Seven release steps.</td></tr>
       <tr><td>2026-12-04</td><td>Joe Gaudet (agent)</td><td>Add Collapse stack: it lands a green stack with one squash commit for each pull request. Add its states to the examples, and add it to step 7.</td></tr>
       <tr><td>2026-12-04</td><td>Joe Gaudet (agent)</td><td>Rewrite as Kiln, a review app with its own repo. One Ember app has an Electron build and a PWA. Add sign-in, the phone, the iPhone Duo, the Claude panel and the MCP endpoint. Kiln is the review app of skillsaw, with Deploy on Vercel. Nine release steps.</td></tr>
+      <tr><td>2026-12-04</td><td>Joe Gaudet (agent)</td><td>The owner approved the one-pager. The PWA moves to kiln.ember-workbench.dev, and the hosted worker runs on Vercel at kiln-auth.ember-workbench.dev. The polish marker holds the round and the report only.</td></tr>
     </tbody>
   </table></div>
 </section>
