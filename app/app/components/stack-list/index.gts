@@ -40,14 +40,14 @@ const StackList: TOC<StackListSignature> = <template>
       </div>
     </div>
     {{#if @state.error}}
-      <Alert @variant='destructive' class='kiln-notice kiln-error' as |a|>
-        <a.Description data-test-kiln-list-error>{{errorText @state}}</a.Description>
+      <Alert @variant='destructive' class='kiln-notice kiln-error' as |alert|>
+        <alert.Description data-test-kiln-list-error>{{errorText @state}}</alert.Description>
       </Alert>
     {{/if}}
     {{#if @state.list}}
       {{#if @state.list.notice}}
-        <Alert role='status' class='kiln-notice' as |a|>
-          <a.Description data-test-kiln-list-notice>{{@state.list.notice}}</a.Description>
+        <Alert role='status' class='kiln-notice' as |alert|>
+          <alert.Description data-test-kiln-list-notice>{{@state.list.notice}}</alert.Description>
         </Alert>
       {{/if}}
       {{#if @state.list.groups.length}}

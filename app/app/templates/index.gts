@@ -1,19 +1,27 @@
 import type { TOC } from '@ember/component/template-only'
 import { Empty } from '@ember-joinery/ember'
+import SignInScreen from 'kiln/components/sign-in'
 import StackList from 'kiln/components/stack-list/index'
 import type IndexController from 'kiln/controllers/index'
 import type StackListService from 'kiln/services/stack-list'
 
-/** The Created list. With no account, the page asks for a sign-in (WI-1: FR-2 and FR-3). */
+/**
+ * The Created list. With no account, the PWA shows its sign-in screen, and the desktop asks for a
+ * sign-in (WI-1: FR-2 and FR-3). The check is live: a refused refresh shows the sign-in at once.
+ */
 const IndexTemplate: TOC<{
   Args: { model: StackListService | null; controller: IndexController }
 }> = <template>
-  {{#if @model}}
-    <StackList
-      @state={{@model}}
-      @view={{@controller.shown}}
-      @onViewChange={{@controller.setView}}
-    />
+  {{#if @controller.host.ready}}
+    {{#if @model}}
+      <StackList
+        @state={{@model}}
+        @view={{@controller.shown}}
+        @onViewChange={{@controller.setView}}
+      />
+    {{/if}}
+  {{else if @controller.host.signIn}}
+    <SignInScreen />
   {{else}}
     <section class='kiln-list'>
       <h1 class='kiln-title' data-test-kiln-title>Stacks</h1>

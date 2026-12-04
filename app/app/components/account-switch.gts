@@ -12,6 +12,11 @@ export default class AccountSwitch extends Component {
   @service declare host: HostService
   @service('stack-list') declare stackList: StackListService
 
+  /** The gh accounts of the desktop. The account of the PWA is in the account menu. */
+  get ghAccounts() {
+    return this.host.accounts.filter(account => account.source === 'gh')
+  }
+
   get selected(): string | undefined {
     return this.host.account ?? undefined
   }
@@ -22,7 +27,7 @@ export default class AccountSwitch extends Component {
   }
 
   <template>
-    {{#if this.host.accounts.length}}
+    {{#if this.ghAccounts.length}}
       <div class='kiln-account-switch' data-test-kiln-account-switch>
         <span id='kiln-account-label' class='kiln-muted'>Account</span>
         <ToggleGroup
@@ -34,7 +39,7 @@ export default class AccountSwitch extends Component {
           aria-labelledby='kiln-account-label'
           as |g|
         >
-          {{#each this.host.accounts key='login' as |account|}}
+          {{#each this.ghAccounts key='login' as |account|}}
             <g.Item @value={{account.login}}>{{account.login}}</g.Item>
           {{/each}}
         </ToggleGroup>

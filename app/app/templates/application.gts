@@ -1,4 +1,5 @@
 import { AppShell } from '@ember-joinery/ember'
+import AccountMenu from 'kiln/components/account-menu'
 import AccountSwitch from 'kiln/components/account-switch'
 
 // The frame of Kiln: the Joinery AppShell, with a skip link to the content. The desktop build
@@ -8,6 +9,7 @@ import AccountSwitch from 'kiln/components/account-switch'
     <shell.Header class='kiln-bar'>
       <span class='kiln-brand' data-test-kiln-brand>Kiln</span>
       <AccountSwitch />
+      <AccountMenu />
     </shell.Header>
     <shell.Main class='kiln-main'>
       {{outlet}}

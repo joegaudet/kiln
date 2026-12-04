@@ -28,6 +28,8 @@ nothing else. `pnpm gate --from <step>` starts at one step.
   checks each query against the GitHub schema of `@octokit/graphql-schema`.
 - `packages/stacks`: the groups of the list, the signals and the merge line.
 - `packages/host`: the `Host` interface, the capabilities of each build, and `FakeHost`.
+- `packages/web`: the PWA: WebHost, the sign-in machine (Switchyard), the sealed token store on
+  IndexedDB, and the server check.
 - `packages/test-support`: the Harnessed harnesses of the Kiln components. It is built (tsup and
   tsc), because the harnesses use the TC39 decorators and the app compiles legacy ones.
 - `worker`: the auth worker, as Vercel functions.
@@ -41,7 +43,9 @@ A plain package exports its source (`src/index.ts`). A test imports a package by
 - Write the test first, and see it fail. Then write the code.
 - Use the Ember Workbench libraries: Joinery components and tokens, Lattice for the lists and
   the diff, Switchyard for the flows, Harnessed harnesses and `should` matchers for the tests,
-  and Jig stories.
+  and Jig stories. Before you write a part of the page by hand, look for a Joinery or Lattice
+  component that does it (the shell, a badge, a spinner, a dialog, a menu). Write it by hand
+  only when no Workbench component fits, and say why in a comment.
 - No test calls the network. A GitHub test uses a recorded answer and the `fetch` option.
 - Do not write a GitHub request or response from memory. Read the GitHub documentation or the
   schema, and put its URL next to the code. Spike FW-1 of the plan checks each name.

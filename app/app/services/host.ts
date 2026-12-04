@@ -2,6 +2,19 @@ import Service from '@ember/service'
 import { tracked } from '@glimmer/tracking'
 import type { GraphQLAnswer } from '@kiln/github'
 import type { Account, Host } from '@kiln/host'
+import { HOSTED_SERVER, IdbKeyStore, SignIn, SignInState, TokenStore, WebHost } from '@kiln/web'
+import { waitFor } from '@switchyard-ts/core'
+// Machine reads are tracked, and each @invoke promise is a test waiter.
+import '@switchyard-ts/ember'
+import config from 'kiln/config/environment'
+
+/** The states in which the sign-in has not decided yet. The page waits for them at the start. */
+const DECIDING = [
+  SignInState.Starting,
+  SignInState.Opened,
+  SignInState.Exchange,
+  SignInState.Refresh,
+] as const
 
 /**
  * The host of this build (DEC-13): DesktopHost, WebHost or, in tests, FakeHost. Each call of the
@@ -13,6 +26,13 @@ export default class HostService extends Service {
   @tracked accounts: Account[] = []
   /** The login that the lists are for. */
   @tracked account: string | null = null
+  /** The sign-in machine of the PWA (FR-3). The desktop has none. */
+  @tracked signIn: SignIn | null = null
+  /** True after Sign out: the sign-in screen links the page where the user revokes the app. */
+  @tracked signedOut = false
+
+  #web: WebHost | null = null
+  #using: Promise<void> | null = null
 
   /** Starts Kiln on a host. The lists are for the first account of the host. */
   async use(host: Host): Promise<void> {
@@ -20,6 +40,43 @@ export default class HostService extends Service {
     this.host = host
     this.accounts = accounts
     this.account = accounts[0]?.login ?? null
+  }
+
+  /**
+   * Starts the host of this build, once, and waits until the sign-in has decided. A test gives
+   * its own host, with `use` or `startWeb`, so here a test starts nothing.
+   */
+  async start(): Promise<void> {
+    // The desktop build (window.kiln) gets DesktopHost in WI-1 task 9.
+    if (this.host === null && this.signIn === null && config.environment !== 'test')
+      this.signIn = this.#browserSignIn()
+    if (this.signIn !== null && this.#web === null)
+      return this.startWeb(this.signIn, globalThis.fetch.bind(globalThis))
+    await this.#decided()
+  }
+
+  /** Starts the PWA on this sign-in machine: WebHost calls GitHub with its user token. */
+  async startWeb(signIn: SignIn, fetch: typeof globalThis.fetch): Promise<void> {
+    this.signIn = signIn
+    this.#web = new WebHost(signIn, fetch)
+    signIn.subscribe(machine => this.#follow(machine))
+    signIn.start()
+    await this.#decided()
+  }
+
+  /** Deletes both tokens, and shows the sign-in screen with the revoke link (FR-3). */
+  async signOut(): Promise<void> {
+    this.signedOut = true
+    await this.signIn?.signOut()
+  }
+
+  /** The route of the app before the move to GitHub, one time. */
+  takeReturn(): string | null {
+    const signIn = this.signIn
+    if (signIn === null || !signIn.matches(SignInState.SignedIn)) return null
+    const route = signIn.returnTo
+    signIn.returnTo = null
+    return route
   }
 
   /** True when Kiln has a host and an account, so it can read GitHub. */
@@ -35,6 +92,44 @@ export default class HostService extends Service {
     const { host, account } = this
     if (host === null || account === null) throw new Error('Kiln has no account yet')
     return host.github.graphql(query, variables, account)
+  }
+
+  /** WebHost after a sign-in; no host after a sign-out or a refused refresh. */
+  #follow(machine: SignIn): void {
+    if (machine.matches(SignInState.SignedIn) && this.#using === null) {
+      this.signedOut = false
+      this.#using = this.use(this.#web!)
+    } else if (machine.matches(SignInState.SignedOut) && this.#using !== null) {
+      this.#using = null
+      this.host = null
+      this.accounts = []
+      this.account = null
+    }
+  }
+
+  async #decided(): Promise<void> {
+    if (this.signIn === null) return
+    await waitFor(this.signIn, machine => !DECIDING.some(state => machine.matches(state)))
+    await this.#using
+  }
+
+  /** The sign-in of the PWA in a browser: the hosted server, IndexedDB and sessionStorage. */
+  #browserSignIn(): SignIn {
+    return new SignIn({
+      server: HOSTED_SERVER,
+      redirectUri: new URL(config.rootURL, window.location.origin).href,
+      fetch: globalThis.fetch.bind(globalThis),
+      tokens: new TokenStore(new IdbKeyStore()),
+      session: window.sessionStorage,
+      clock: {
+        now: () => Date.now(),
+        setTimeout: (fn, ms) => window.setTimeout(fn, ms),
+        clearTimeout: (id: number) => window.clearTimeout(id),
+      },
+      location: () => window.location.href,
+      navigate: url => window.location.assign(url),
+      replaceUrl: url => window.history.replaceState(window.history.state, '', url),
+    })
   }
 }
 

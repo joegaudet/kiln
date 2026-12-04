@@ -25,6 +25,42 @@ body {
   font-weight: 600;
 }
 
+/* The account menu of the PWA goes to the end of the bar. */
+.kiln-account-menu {
+  margin-inline-start: auto;
+}
+
+/* The sign-in screen of the PWA (FR-3): one card in the middle of the page. */
+.kiln-sign-in {
+  display: grid;
+  place-items: start center;
+  padding-block: 3rem;
+}
+
+.kiln-sign-in-card {
+  width: min(100%, 28rem);
+}
+
+.kiln-sign-in-title {
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+.kiln-sign-in-body {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.kiln-sign-in-button {
+  width: 100%;
+}
+
+.kiln-sign-in-body p,
+.kiln-sign-in-card footer p,
+.kiln-sign-in-card [data-slot='card-footer'] p {
+  margin: 0;
+}
+
 .kiln-main {
   padding: 1rem;
 }

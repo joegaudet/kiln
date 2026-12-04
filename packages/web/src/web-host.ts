@@ -1,0 +1,54 @@
+// WebHost: the host of the PWA (DEC-13, ADR-0002). It calls api.github.com from the browser with
+// the user token of the sign-in (FR-3). The PWA has one account for each sign-in, and no restack,
+// no Claude panel and no MCP endpoint (FR-1).
+import { createGitHubClient, GitHubError, type GitHubClient } from '@kiln/github'
+import { PWA, Unsupported, type Account, type Capabilities, type Host } from '@kiln/host'
+
+/** What WebHost reads from the sign-in: the SignIn machine in the app. */
+export interface WebSession {
+  readonly token: string | null
+  readonly login: string | null
+}
+
+export class WebHost implements Host {
+  readonly #session: WebSession
+  readonly #client: GitHubClient
+
+  constructor(session: WebSession, fetch: typeof globalThis.fetch) {
+    this.#session = session
+    this.#client = createGitHubClient({ fetch, token: () => session.token ?? '' })
+  }
+
+  capabilities(): Capabilities {
+    return PWA
+  }
+
+  accounts = {
+    list: async (): Promise<Account[]> => {
+      const { login, token } = this.#session
+      return login === null || token === null ? [] : [{ login, source: 'app' }]
+    },
+  }
+
+  github: Host['github'] = {
+    graphql: async (query, variables, account) => {
+      this.#check(account)
+      return this.#client.graphql(query, variables)
+    },
+    rest: async (method, path, options, account) => {
+      this.#check(account)
+      return this.#client.rest(method, path, options)
+    },
+  }
+
+  operations: Host['operations'] = {
+    restack: () => Promise.reject(new Unsupported('Restack works in the Kiln desktop app')),
+  }
+
+  /** A call needs the sign-in, and only for its account. */
+  #check(account: string): void {
+    const { login, token } = this.#session
+    if (login === null || token === null) throw new GitHubError('auth', 'Kiln is not signed in')
+    if (account !== login) throw new GitHubError('auth', `The PWA has only the account ${login}`)
+  }
+}
