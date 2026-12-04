@@ -1,0 +1,8 @@
+dist/
+pnpm-lock.yaml
+coverage/
+.claude/
+tmp/
+# skillsaw writes the pages; the HTML is the source and its CLI formats it.
+docs/
+.skillsaw/

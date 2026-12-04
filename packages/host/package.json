@@ -1,0 +1,10 @@
+{
+  "name": "@kiln/host",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The Host interface of Kiln, the capabilities of each build, and FakeHost for tests.",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

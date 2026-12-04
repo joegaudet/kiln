@@ -1,0 +1,15 @@
+{
+  "name": "@kiln/github",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The GitHub client of Kiln: GraphQL and REST with fetch, for the main process and WebHost.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "devDependencies": {
+    "@octokit/graphql-schema": "16.0.0",
+    "@octokit/openapi": "24.0.0",
+    "graphql": "^17.1.0"
+  }
+}

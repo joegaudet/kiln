@@ -1,0 +1,10 @@
+{
+  "name": "@kiln/stacks",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Groups pull requests into stacks, branch chains and singles, with the signals and the merge line.",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

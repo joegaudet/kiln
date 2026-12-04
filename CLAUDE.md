@@ -10,8 +10,27 @@ that a decision is wrong, say so, and record the change in the plan (see "Plans 
 
 ## The gate
 
-The repo has no code yet. Work item WI-1 adds the packages, the gate commands and CI. Then this
-section lists them. Run the gate; do not assume it.
+Run the gate; do not assume it. Use Node 24 (`volta run --node 24.11.1`, or Node 24 first in
+`PATH`).
+
+```bash
+pnpm install
+pnpm gate
+```
+
+`pnpm gate` runs each check that CI runs, in the same order: format, build, lint, typecheck and
+the unit tests. CI runs `pnpm gate` and nothing else. `pnpm gate --from <step>` starts at one
+step. WI-1 adds the steps of the Ember app when the app lands.
+
+## The packages
+
+- `packages/github`: the GitHub client (GraphQL and REST with `fetch`) and the queries. A test
+  checks each query against the GitHub schema of `@octokit/graphql-schema`.
+- `packages/stacks`: the groups of the list, the signals and the merge line.
+- `packages/host`: the `Host` interface, the capabilities of each build, and `FakeHost`.
+- `worker`: the auth worker, as Vercel functions.
+
+A package exports its source (`src/index.ts`). A test imports a package by its name.
 
 ## Rules
 
