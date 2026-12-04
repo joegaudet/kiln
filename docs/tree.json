@@ -21,7 +21,7 @@
   "published": {
     "prd/2026-12-04-kiln-plan": {
       "url": "https://claude.ai/artifact/GLoxrR1wGxAJteDLAJqXC1",
-      "hash": "4a5520a8c890cbb0c7c4d2e9bba0ca890f30ea906ab976547c632307bb855156"
+      "hash": "716a9c3c93fca44d5fdbb9ba248714853a438776f0657222805d40709b75f9f2"
     },
     "one-pager/2026-12-04-kiln": {
       "url": "https://claude.ai/artifact/5pkGbzzGBseC2ksr6XH6pU",
@@ -45,7 +45,7 @@
     },
     "tree": {
       "url": "https://claude.ai/artifact/MrX23DGr8TUYzK9MXrSrMf",
-      "hash": "dbea5e6b12a0c3422e774bcc30e4d1feaf27d0074527ca10b9b94106c436ab58"
+      "hash": "309eed7fa47ee02a87191a28b0367d71bf0a72283f824964f251c76038d5f2b9"
     }
   },
   "up": {

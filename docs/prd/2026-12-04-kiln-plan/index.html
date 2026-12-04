@@ -2789,7 +2789,7 @@ Authorization: Bearer 3b9e…
     </details>
     <details class="endpoint" id="api-doc" data-change="added" data-reqs="FR-17 NFR-2">
       <summary><span class="method">GET</span><code class="route">/{owner}/{repo}/{sha}/{path}</code><span class="purpose">A file of the knowledge base at one commit, on the document origin</span></summary>
-      <div class="semantics"><p>The scheme <code>kiln-doc://kb</code> of the desktop main process. It reads the file with <code>GET /repos/{owner}/{repo}/contents/{path}?ref={sha}</code> and sends it with the sandbox policy. No token and no write. The PWA has no such route: it uses <code>srcdoc</code> (<a href="#DEC-16">DEC-16</a>).</p></div>
+      <div class="semantics"><p>The scheme <code>kiln-doc://kb</code> of the desktop main process. It reads the file with <code>GET /repos/{owner}/{repo}/contents/{path}?ref={sha}</code> and the media type <code>application/vnd.github.raw+json</code>, which a file over 1 MB needs (FW-1). It sends the file with the sandbox policy. No token and no write. The PWA has no such route: it uses <code>srcdoc</code> (<a href="#DEC-16">DEC-16</a>).</p></div>
       <div class="exchange">
         <div><div class="overline">Request</div><pre class="request"><code>GET kiln-doc://kb/joegaudet/ember-lattice/c0ffee1/docs/prd/2026-12-01-lattice-plan/index.html</code></pre></div>
         <div><div class="overline">Response</div><pre class="response"><code>200 text/html
@@ -2809,11 +2809,12 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
     </details>
     <details class="endpoint" id="api-github" data-change="added" data-kind="function" data-reqs="FR-5 FR-9 FR-14 NFR-6">
       <summary><code class="signature">host.github.graphql(query, variables, account): Promise&lt;Answer&gt;</code><span class="purpose">One GitHub call for the selected account</span></summary>
-      <div class="semantics"><p>The same queries in both builds. <code>DesktopHost</code> sends the call on the IPC channel <code>github:graphql</code>, and the main process adds the token of the gh account. <code>WebHost</code> calls <code>api.github.com/graphql</code> with the user token. Each answer gives <code>rateLimit.remaining</code>. <code>host.github.rest(method, path, body, account)</code> is the same for REST.</p></div>
+      <div class="semantics"><p>The same queries in both builds. <code>DesktopHost</code> sends the call on the IPC channel <code>github:graphql</code>, and the main process adds the token of the gh account. <code>WebHost</code> calls <code>api.github.com/graphql</code> with the user token. Each query asks for <code>rateLimit { cost remaining resetAt }</code>, and the client moves it out of <code>data</code> (FW-1). <code>host.github.rest(method, path, body, account)</code> is the same for REST.</p></div>
       <div class="exchange">
         <div><div class="overline">Request</div><pre class="request"><code>await host.github.graphql(PR_FRAME, {owner: "joegaudet", repo: "ember-lattice", number: 226}, "joegaudet")</code></pre></div>
         <div><div class="overline">Response</div><pre class="response"><code>{"data": {"repository": {"pullRequest": {"number": 226,
-  "stackEntry": {"position": 2}, …}}}, "rateLimit": {"remaining": 4630}}</code></pre></div>
+  "stackEntry": {"position": 2}, …}}},
+ "rateLimit": {"cost": 1, "remaining": 4630, "resetAt": "2026-12-04T21:00:00Z"}}</code></pre></div>
       </div>
     </details>
     <details class="endpoint" id="api-document" data-change="added" data-kind="function" data-reqs="FR-17 NFR-2">
@@ -3517,6 +3518,25 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
     <h3><span class="future-id">FW-1</span>Are the GitHub names and the GitHub App rules of this PRD correct?</h3>
     <p>Run a GraphQL introspection with a real account, and check each name of the Data model and API section. Check the stack fields, <code>reviewThreads</code>, <code>viewerViewedState</code>, the review and thread mutations, and the async merge API. Check the life of a user token and a refresh token, PKCE, and what a user token of the app can read. Record the cost in points of the list query and of the PR frame query.</p>
     <p class="decides"><b>Decides:</b> The queries of WI-1 and WI-3, the refresh timer of FR-3, and the budget of NFR-6. Joe Gaudet decides, before WI-1.</p>
+    <p><b>Result of the part with no account (2026-12-04).</b> The GitHub GraphQL schema of <a href="https://www.npmjs.com/package/@octokit/graphql-schema/v/16.0.0"><code>@octokit/graphql-schema</code> 16.0.0</a> and the REST description of <a href="https://www.npmjs.com/package/@octokit/openapi/v/24.0.0"><code>@octokit/openapi</code> 24.0.0</a> were the source. Both packages are the descriptions that GitHub publishes. Each name of this PRD is in them. Four facts change the PRD, and the table marks them.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name in this PRD</th><th>Result</th><th>Source</th></tr></thead>
+      <tbody>
+      <tr><td><code>PullRequest.stack</code>, <code>PullRequest.stackEntry</code></td><td>Correct, and both are nullable. <code>PullRequestStack</code> has <code>number</code>, <code>size</code>, <code>baseRefName</code> and <code>entries</code>. <code>PullRequestStackEntry.position</code> 1 is nearest the base.</td><td>GraphQL schema</td></tr>
+      <tr><td><code>reviewThreads</code></td><td>Correct. A thread has <code>path</code>, <code>line</code>, <code>startLine</code>, <code>diffSide</code>, <code>isResolved</code>, <code>isOutdated</code>, <code>subjectType</code> (<code>LINE</code> or <code>FILE</code>) and <code>comments</code>.</td><td>GraphQL schema</td></tr>
+      <tr><td><code>files</code>, <code>viewerViewedState</code></td><td>Correct. The values are <code>VIEWED</code>, <code>UNVIEWED</code> and <code>DISMISSED</code>. <code>DISMISSED</code> is a file with new changes after the Viewed mark. <b>Change:</b> Kiln shows it as not viewed, with the text "Changed since viewed".</td><td>GraphQL schema</td></tr>
+      <tr><td>The review and thread mutations</td><td>Correct: <code>addPullRequestReview</code>, <code>addPullRequestReviewThread</code>, <code>addPullRequestReviewThreadReply</code>, <code>submitPullRequestReview</code>, <code>deletePullRequestReview</code>, <code>resolveReviewThread</code>, <code>unresolveReviewThread</code>, <code>markFileAsViewed</code> and <code>unmarkFileAsViewed</code>. A thread input takes <code>subjectType: FILE</code> for a file-level comment (DEC-20).</td><td>GraphQL schema</td></tr>
+      <tr><td><code>statusCheckRollup</code>, <code>bodyHTML</code>, <code>search</code></td><td>Correct. A check run has <code>name</code>, <code>conclusion</code>, <code>annotations</code> and <code>databaseId</code>, and its workflow is under <code>checkSuite.workflowRun</code>.</td><td>GraphQL schema</td></tr>
+      <tr><td><code>rateLimit.remaining</code></td><td><b>Change:</b> <code>rateLimit</code> is a field of the query, in <code>data</code>. Each query of Kiln asks for <code>rateLimit { cost remaining resetAt }</code>, and the client moves it out of <code>data</code>. <code>rateLimit(dryRun: true)</code> gives the cost of a query and does not run it.</td><td>GraphQL schema</td></tr>
+      <tr><td>The async merge API</td><td>Correct, and it is REST: <code>PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge-async</code>, then <code>GET …/merge-async/{uuid}</code>. A merge of a stacked pull request includes each open pull request below it. The GraphQL <code>mergePullRequest</code> does not support stacks.</td><td>REST description</td></tr>
+      <tr><td>Enable auto-merge in a stack</td><td><b>New:</b> <code>enablePullRequestAutoMerge</code> has <code>includeStack</code>. It also enables auto-merge on each eligible pull request below in the stack. An open question asks if Kiln uses it.</td><td>GraphQL schema</td></tr>
+      <tr><td><code>GET /repos/{owner}/{repo}/contents/{path}?ref={sha}</code></td><td>Correct for a file of 1 MB or less. <b>Change:</b> a file of 1 MB to 100 MB needs the media type <code>application/vnd.github.raw+json</code>. Kiln reads each document file with it, because <code>mermaid.min.js</code> is about 3 MB.</td><td>REST description</td></tr>
+      <tr><td>The routes of the installation token</td><td>Correct: <code>GET /repos/{owner}/{repo}</code> gives <code>permissions.push</code> for the user. <code>GET /repos/{owner}/{repo}/installation</code> takes the JWT of the app. <code>POST /app/installations/{installation_id}/access_tokens</code> takes <code>repositories</code> and <code>permissions</code>, with <code>pull_requests: write</code>.</td><td>REST description</td></tr>
+      <tr><td><code>POST https://github.com/login/oauth/access_token</code>, the token lives, PKCE</td><td>Not checked. This route is on github.com and is not in the REST description. docs.github.com is blocked in this session.</td><td>None</td></tr>
+      <tr><td>The cost in points of the list query and of the PR frame query</td><td>Not measured. It needs a real account and <code>rateLimit(dryRun: true)</code>.</td><td>None</td></tr>
+      </tbody>
+    </table></div>
+    <p>The part that remains needs a real account. It checks the token lives, PKCE, what a user token of the app can read, and the cost in points. Joe Gaudet runs it, or gives a session the access.</p>
   </article>
   <article class="future" id="FW-2" data-kind="spike" data-timebox="3d" data-reqs="FR-8 FR-16">
     <h3><span class="future-id">FW-2</span>How does Kiln tell a restack from a change after your review?</h3>
@@ -3531,6 +3551,7 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
   <article class="future" id="FW-4" data-kind="spike" data-timebox="2d" data-reqs="FR-21">
     <h3><span class="future-id">FW-4</span>How does the async merge of a stack report its end?</h3>
     <p>Merge up to position 2 of a test stack of 3 pull requests with the async merge API. Record the answers of the PUT and of each poll, the time to the end, and the errors.</p>
+    <p>FW-1 found part of the answer in the REST description. The status is <code>pending</code>, <code>merged</code>, <code>enqueued</code> or <code>failed</code>. A PUT gives 202 and a UUID, or 400 when the pull request cannot merge. It gives 409 and the UUID of a merge that is already pending. GitHub keeps the result 24 hours. <code>enqueued</code> is final, and it does not mean merged. This spike still measures the time to the end and the errors.</p>
     <p class="decides"><b>Decides:</b> The poll interval, the time limit and the error text of FR-21. Joe Gaudet decides, before WI-6.</p>
   </article>
   <article class="future" id="FW-5" data-kind="spike" data-timebox="2d" data-reqs="FR-23">
@@ -3907,7 +3928,7 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
       <tr><td>A team's own GitHub App and its secrets live in its own Vercel account. A mistake in that account leaks its key, and its worker can run old code.</td><td>Medium</td><td>High</td><td>The README lists the steps and the four keys. <code>GET /health</code> gives the version and no secret, and Kiln shows a notice when the worker is older than the app. The team owns the access to its account. The owner of Kiln never sees its secrets.</td></tr>
       <tr><td>The user token of the app sees only the repos where the app is installed, so the PWA shows fewer pull requests than the desktop.</td><td>High</td><td>Medium</td><td>The list shows "Install Kiln on more repos", with a link to the installation page of the app. The desktop uses gh and sees each repo.</td></tr>
       <tr><td>The auth worker is down, so the PWA cannot sign in or refresh.</td><td>Medium</td><td>Medium</td><td>A signed-in user keeps the user token for its life. The desktop with gh does not need the worker. An alert fires at 5% of 5xx answers in one hour.</td></tr>
-      <tr><td>A field or mutation name, or a token rule of a GitHub App, in this PRD is wrong. This draft could not read docs.github.com.</td><td>Medium</td><td>Medium</td><td>FW-1 checks each name and rule before WI-1. Tests use recorded answers from that spike.</td></tr>
+      <tr><td>A token rule of a GitHub App in this PRD is wrong. FW-1 checked the names against the GitHub schema, but not the token rules.</td><td>Low</td><td>Medium</td><td>FW-1 checks the token rules with a real account before WI-1. Tests use recorded answers from that spike.</td></tr>
       <tr><td>A parameter of the Vercel deploy button, or the GitHub App manifest flow, is wrong. This draft could not read vercel.com.</td><td>Medium</td><td>Low</td><td>FW-9 checks them before WI-9.</td></tr>
       <tr><td>A page of a pull request has a hostile script.</td><td>Low</td><td>High</td><td>The <code>kiln-doc</code> origin on the desktop, and the <code>srcdoc</code> frame with an opaque origin in the PWA (DEC-16). A test in WI-5 runs a hostile page in each build.</td></tr>
       <tr><td>A web site in the same browser sends requests to the MCP endpoint.</td><td>Medium</td><td>High</td><td>127.0.0.1 only, a token for each launch, and a 403 for each request with an <code>Origin</code> header (FR-27).</td></tr>
@@ -3936,7 +3957,8 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
     <li>Write the ADRs for DEC-24 (how a collapse lands the stack), after FW-5, and for DEC-17 (how Kiln runs Claude), after the answer of Anthropic. Joe Gaudet, before WI-6 and WI-7.</li>
     <li>Write the ADR for DEC-18 (the installation-token rules). Joe Gaudet, before WI-8.</li>
     <li>How long do a user token and a refresh token of a GitHub App live, and does GitHub accept PKCE for an app? This PRD assumes 8 hours and 6 months. FW-1 checks, before WI-1.</li>
-    <li>The GraphQL points of one list and one PR frame are Unknown. FW-1 measures them, before WI-1.</li>
+    <li>The GraphQL points of one list and one PR frame are Unknown. FW-1 measures them with <code>rateLimit(dryRun: true)</code> and a real account, before WI-1.</li>
+    <li>In a stack, does Enable auto-merge set <code>includeStack</code>, so that each eligible pull request below merges too? Joe Gaudet, before WI-6.</li>
   </ul>
 </section>
 
@@ -3988,11 +4010,12 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
       <tr><td>Which design of the list ships?</td><td>All three, as views of one list with a switch. Tree is the first view (DEC-10).</td><td>One-pager</td></tr>
       <tr><td>What must each pull request link to?</td><td>Its Linear issue, and the work items, the PRDs and the ADRs of that issue.</td><td>One-pager</td></tr>
       <tr><td>How does Kiln find the issue of a pull request?</td><td>With the rules of Linear: the ID in the branch name or the title, or a magic word and the ID in the description.</td><td>One-pager (Linear docs, search results only)</td></tr>
-      <tr><td>Does GitHub give the stack of a pull request in its API?</td><td>Yes: <code>PullRequest.stack</code> and <code>PullRequest.stackEntry</code>, both nullable. Position 1 is nearest the base.</td><td>GitHub GraphQL changelog 2026 and reference (search results only)</td></tr>
-      <tr><td>How does a stack merge through the API?</td><td>The async merge API: a PUT, then a poll with the request ID.</td><td>GitHub changelog, 2026-09-30 (search results only)</td></tr>
+      <tr><td>Does GitHub give the stack of a pull request in its API?</td><td>Yes: <code>PullRequest.stack</code> and <code>PullRequest.stackEntry</code>, both nullable. Position 1 is nearest the base.</td><td>GitHub GraphQL schema, <code>@octokit/graphql-schema</code> 16.0.0 (FW-1)</td></tr>
+      <tr><td>How does a stack merge through the API?</td><td>The async merge API of REST: <code>PUT …/pulls/{pull_number}/merge-async</code>, then a poll of <code>GET …/merge-async/{uuid}</code>. It merges each open pull request below too.</td><td>GitHub REST description, <code>@octokit/openapi</code> 24.0.0 (FW-1)</td></tr>
       <tr><td>Which gh stack commands restack?</td><td><code>gh stack rebase</code> (with <code>--upstack</code>), then <code>gh stack push</code>, which uses <code>--force-with-lease</code>.</td><td>gh-stack docs (search results only)</td></tr>
       <tr><td>What does GitHub do on its review page?</td><td>A viewed file folds and is unmarked when it changes. Pending comments are visible only to their author. A suggestion is an editable block.</td><td>GitHub docs, "Reviewing proposed changes in a pull request" (search results only)</td></tr>
-      <tr><td>Are the GitHub field and mutation names correct?</td><td>Unknown. docs.github.com is blocked in this session, so the names come from the knowledge of the author. FW-1 checks them.</td><td>Assumption</td></tr>
+      <tr><td>Are the GitHub field and mutation names correct?</td><td>Yes. Four facts changed the PRD: <code>DISMISSED</code>, the place of <code>rateLimit</code>, the raw media type and <code>includeStack</code>.</td><td>Code: <code>@octokit/graphql-schema</code> 16.0.0 and <code>@octokit/openapi</code> 24.0.0 (FW-1)</td></tr>
+      <tr><td>How long do the tokens of the app live, and does GitHub accept PKCE?</td><td>Unknown. The route is on github.com, and docs.github.com is blocked in this session.</td><td>Assumption</td></tr>
       <tr><td>How does Kiln show the HTML of a description?</td><td>The <code>bodyHTML</code> of GitHub, after an allowlist.</td><td>Assumption</td></tr>
       <tr><td>Which customers is this for?</td><td>Authors of stacks, reviewers, agents and users of the polish loop of skillsaw.</td><td>Assumption: <code>.skillsaw/config.json</code> has no <code>prd.audiences</code>.</td></tr>
       <tr><td>Which compliance regimes apply?</td><td>None: <code>prd.regimes</code> is empty, and Kiln stores no personal data.</td><td>Code: <code>.skillsaw/config.json</code></td></tr>
@@ -4006,7 +4029,8 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
   <h2>Changelog</h2>
   <div class="table-wrap"><table>
     <thead><tr><th>Date</th><th>Author</th><th>Change</th></tr></thead>
-    <tbody><tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Wrote ADR-0001 to ADR-0004 for DEC-12 to DEC-15, with the status Proposed. Removed the stale line on the repo from the Landscape section, and set the origin of the token example to the PWA.</td></tr>
+    <tbody><tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Ran the part of FW-1 with no account, against the published GitHub schema and REST description. Recorded the result in FW-1 and FW-4. Changed the <code>rateLimit</code> example, the media type of the document route and the risk of a wrong name. Added the open question on <code>includeStack</code>.</td></tr>
+    <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Wrote ADR-0001 to ADR-0004 for DEC-12 to DEC-15, with the status Proposed. Removed the stale line on the repo from the Landscape section, and set the origin of the token example to the PWA.</td></tr>
     <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Recorded the answers of the owner. The one-pager is approved, so this PRD is In review. The Claude panel and the MCP endpoint stay (DEC-4). The worker runs on Vercel functions on the free tier, at kiln-auth.ember-workbench.dev (DEC-15). FW-8 now checks the free tier only. The PWA moves to kiln.ember-workbench.dev.</td></tr>
     <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Moved this PRD and the one-pager from skillsaw to <code>joegaudet/kiln</code>, and placed them in <code>tree.json</code>. The citations of skillsaw code are links to skillsaw at commit dc5c8eb. Removed the open question on the move.</td></tr>
     <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Rewrote the plan as Kiln, its own app and repo, in the greenfield form with a Landscape section. Added the Host interface, the desktop and PWA builds, sign-in, the auth worker, and the phone and the iPhone Duo. Added the Claude panel, the MCP endpoint, Kiln as the review app of skillsaw, and Deploy on Vercel. Removed the command <code>skillsaw stacks</code>: the skillsaw parts moved to the PRD "Kiln Links and Polish Reports". The IDs changed: FR-1 to FR-29, NFR-1 to NFR-9, WI-1 to WI-9, FW-1 to FW-10, DEC-1 to DEC-24.</td></tr>
