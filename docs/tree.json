@@ -21,7 +21,7 @@
   "published": {
     "prd/2026-12-04-kiln-plan": {
       "url": "https://claude.ai/artifact/GLoxrR1wGxAJteDLAJqXC1",
-      "hash": "fa17513deac51b46284e781651989de0f49724904c55992c9bedfae86524e635"
+      "hash": "f464a55d4ca23e24759c588a4f2a596e7fcc3365396cd84cee161361effc360c"
     },
     "one-pager/2026-12-04-kiln": {
       "url": "https://claude.ai/artifact/5pkGbzzGBseC2ksr6XH6pU",
@@ -37,7 +37,7 @@
     },
     "adr/0003-pwa-sign-in": {
       "url": "https://claude.ai/artifact/H381Lv7e8fZhKVCNtJ7Qvq",
-      "hash": "5c59f1bb99c2c051c7bb4923154387a05f2d0a3bad8cabd380f037ac40f8f528"
+      "hash": "a4fb9d6e8e4513677247b7c580eb61fa858845383e66500c0bd987a97b6b18b4"
     },
     "adr/0004-auth-worker-on-vercel": {
       "url": "https://claude.ai/artifact/XYKwHS6FqhduZCRBNfCsV3",
@@ -45,7 +45,7 @@
     },
     "tree": {
       "url": "https://claude.ai/artifact/MrX23DGr8TUYzK9MXrSrMf",
-      "hash": "972f2c824f052b6842553279576ad16ea0f7823d99801f165bf4fb2775cbbc92"
+      "hash": "eb92dbfe4a5f3e9e3961b208d931221a4fcebd0dad2ec831258fc61611b7b287"
     }
   },
   "up": {

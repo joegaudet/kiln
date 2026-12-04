@@ -950,7 +950,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
  "Pw": {
   "title": "Kiln PWA",
   "summary": "WebHost and the sign-in machine.",
-  "body": "A Switchyard machine: signed out, at GitHub, exchange, signed in, refresh, failed.",
+  "body": "A Switchyard machine in packages/web: starting, opened, signed out, at GitHub, exchange, signed in, refresh, failed.",
   "reqs": [
    "FR-3"
   ]
@@ -992,8 +992,8 @@ ul.assumptions li::marker{color:var(--accent-strong)}
  },
  "3": {
   "title": "Callback",
-  "summary": "kiln.ember-workbench.dev/#/auth/callback.",
-  "body": "The PWA refuses a state that does not match.",
+  "summary": "The root of the app, kiln.ember-workbench.dev/, with code and state in the query.",
+  "body": "The PWA refuses a state that does not match. The redirect URI has no fragment, because RFC 6749 section 3.1.2 refuses one. The PWA removes code and state from the URL, then goes back to the route of the sign-in.",
   "reqs": [
    "FR-3"
   ]
@@ -2738,7 +2738,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
       <div class="exchange">
         <div><div class="overline">Request</div><pre class="request"><code>POST https://kiln-auth.ember-workbench.dev/auth/token
 Origin: https://kiln.ember-workbench.dev
-{"code": "6f1c…", "redirectUri": "https://kiln.ember-workbench.dev/#/auth/callback"}</code></pre></div>
+{"code": "6f1c…", "redirectUri": "https://kiln.ember-workbench.dev/"}</code></pre></div>
         <div><div class="overline">Response</div><pre class="response"><code>{"accessToken": "ghu_…", "expiresIn": 28800,
  "refreshToken": "ghr_…", "refreshTokenExpiresIn": 15811200}</code></pre></div>
       </div>
@@ -4031,7 +4031,8 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
   <h2>Changelog</h2>
   <div class="table-wrap"><table>
     <thead><tr><th>Date</th><th>Author</th><th>Change</th></tr></thead>
-    <tbody><tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Started WI-1: the workspace, the gate, the GitHub client, the groups of the list, the Host interface and the auth worker. Added two facts to FW-1: the OAuth route from the code of Octokit, and the restack query.</td></tr>
+    <tbody><tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Built the PWA sign-in of WI-1 in the package <code>packages/web</code>: the sign-in machine, WebHost and the sealed token store. Changed the redirect URI from <code>#/auth/callback</code> to the root of the app, because RFC 6749 section 3.1.2 refuses a fragment in a redirect URI. The PWA reads <code>code</code> and <code>state</code> from the query, removes them from the URL, and goes back to the route of the sign-in. The machine has two more states, starting and opened. Recorded the sources of the authorize URL and the callback: the code of Octokit, because docs.github.com is blocked in this session.</td></tr>
+    <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Started WI-1: the workspace, the gate, the GitHub client, the groups of the list, the Host interface and the auth worker. Added two facts to FW-1: the OAuth route from the code of Octokit, and the restack query.</td></tr>
     <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Ran the part of FW-1 with no account, against the published GitHub schema and REST description. Recorded the result in FW-1 and FW-4. Changed the <code>rateLimit</code> example, the media type of the document route and the risk of a wrong name. Added the open question on <code>includeStack</code>.</td></tr>
     <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Wrote ADR-0001 to ADR-0004 for DEC-12 to DEC-15, with the status Proposed. Removed the stale line on the repo from the Landscape section, and set the origin of the token example to the PWA.</td></tr>
     <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Recorded the answers of the owner. The one-pager is approved, so this PRD is In review. The Claude panel and the MCP endpoint stay (DEC-4). The worker runs on Vercel functions on the free tier, at kiln-auth.ember-workbench.dev (DEC-15). FW-8 now checks the free tier only. The PWA moves to kiln.ember-workbench.dev.</td></tr>

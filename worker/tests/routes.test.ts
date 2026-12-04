@@ -16,7 +16,7 @@ describe('POST /auth/token (FR-3)', () => {
   it('exchanges the code at GitHub with the client secret, and gives the tokens', async () => {
     const { deps: d, sent } = deps([json(TOKENS)])
     const res = await handle(
-      post('/auth/token', { code: '6f1c2a', redirectUri: `${ORIGIN}/#/auth/callback` }),
+      post('/auth/token', { code: '6f1c2a', redirectUri: `${ORIGIN}/` }),
       d,
     )
     expect(res.status).toBe(200)
@@ -37,7 +37,7 @@ describe('POST /auth/token (FR-3)', () => {
       client_id: ENV.KILN_CLIENT_ID,
       client_secret: SECRET,
       code: '6f1c2a',
-      redirect_uri: `${ORIGIN}/#/auth/callback`,
+      redirect_uri: `${ORIGIN}/`,
     })
   })
 
