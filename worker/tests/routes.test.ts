@@ -15,10 +15,7 @@ const TOKENS = {
 describe('POST /auth/token (FR-3)', () => {
   it('exchanges the code at GitHub with the client secret, and gives the tokens', async () => {
     const { deps: d, sent } = deps([json(TOKENS)])
-    const res = await handle(
-      post('/auth/token', { code: '6f1c2a', redirectUri: `${ORIGIN}/` }),
-      d,
-    )
+    const res = await handle(post('/auth/token', { code: '6f1c2a', redirectUri: `${ORIGIN}/` }), d)
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({
       accessToken: TOKENS.access_token,
