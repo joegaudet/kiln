@@ -48,7 +48,11 @@ importers:
         specifier: ^17.1.0
         version: 17.1.0
 
-  packages/host: {}
+  packages/host:
+    dependencies:
+      '@kiln/github':
+        specifier: workspace:*
+        version: link:../github
 
   packages/stacks:
     dependencies:
