@@ -21,11 +21,31 @@
   "published": {
     "prd/2026-12-04-kiln-plan": {
       "url": "https://claude.ai/artifact/GLoxrR1wGxAJteDLAJqXC1",
-      "hash": "89bd70e026768c98eae23507fb62ee9caefbaa91a5074ef8c814f9bd69f3c79b"
+      "hash": "4a5520a8c890cbb0c7c4d2e9bba0ca890f30ea906ab976547c632307bb855156"
     },
     "one-pager/2026-12-04-kiln": {
       "url": "https://claude.ai/artifact/5pkGbzzGBseC2ksr6XH6pU",
-      "hash": "ecfee42cfe57bf511a5908ec8e0db35655c2adb537eeb91f8a28872654522260"
+      "hash": "002d11a81ee5a8f399816605e8749eec5fadbe3962dd597b5085bca35aeb06fb"
+    },
+    "adr/0001-electron-desktop-shell": {
+      "url": "https://claude.ai/artifact/8LYL9eCLtUX2FRwHcQbig3",
+      "hash": "77f3bc4a8e310b41b7a187c60a5c282bf9f5ef2db75dfc94913b0312549ae243"
+    },
+    "adr/0002-host-interface": {
+      "url": "https://claude.ai/artifact/YRmWd1U1UZGYwWqFbH7ysM",
+      "hash": "6da96b74be326d7f7443200685173856887547babc607f9026b8b57a49f75102"
+    },
+    "adr/0003-pwa-sign-in": {
+      "url": "https://claude.ai/artifact/H381Lv7e8fZhKVCNtJ7Qvq",
+      "hash": "5c59f1bb99c2c051c7bb4923154387a05f2d0a3bad8cabd380f037ac40f8f528"
+    },
+    "adr/0004-auth-worker-on-vercel": {
+      "url": "https://claude.ai/artifact/XYKwHS6FqhduZCRBNfCsV3",
+      "hash": "65c73f9d4df60a99de0118562d60d4e62dab5b192230a759ce0c6d874f86f121"
+    },
+    "tree": {
+      "url": "https://claude.ai/artifact/MrX23DGr8TUYzK9MXrSrMf",
+      "hash": "dbea5e6b12a0c3422e774bcc30e4d1feaf27d0074527ca10b9b94106c436ab58"
     }
   },
   "up": {
