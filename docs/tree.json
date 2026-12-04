@@ -1,0 +1,17 @@
+{
+  "title": "Kiln knowledge base",
+  "owner": "Joe Gaudet",
+  "groups": [
+    {
+      "id": "plan",
+      "title": "Plan",
+      "summary": "The plan of Kiln: the one-pager, the PRD and the decisions."
+    }
+  ],
+  "place": {},
+  "published": {},
+  "up": {
+    "title": "Ember Workbench",
+    "url": "https://ember-workbench.dev/knowledge-base/"
+  }
+}

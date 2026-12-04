@@ -1,0 +1,14 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store
+.idea/
+coverage/
+test-results/
+playwright-report/
+tmp/
+out/
+.skillsaw/publish/
+
+# skillsaw: the portable copy of a page (prd build --inline), not for a commit
+docs/**/index.inline.html

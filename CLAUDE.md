@@ -1,0 +1,54 @@
+# Kiln
+
+Kiln is a review app for GitHub pull request stacks: one Ember app with an Electron build and a
+PWA build. The plan and each design decision are in the PRD page
+`docs/prd/2026-12-04-kiln-plan/index.html`. Its source is the one-pager
+`docs/one-pagers/2026-12-04-kiln/index.html`, with the mock-ups in its `ui/` folder.
+Work proceeds one release step at a time, one pull request for each work item, test first. Do
+not reopen a decision that the plan records without a question to Joe. If a prototype shows
+that a decision is wrong, say so, and record the change in the plan (see "Plans and decisions").
+
+## The gate
+
+The repo has no code yet. Work item WI-1 adds the packages, the gate commands and CI. Then this
+section lists them. Run the gate; do not assume it.
+
+## Rules
+
+- Write the test first, and see it fail. Then write the code.
+- Use the Ember Workbench libraries: Joinery components and tokens, Lattice for the lists and
+  the diff, Switchyard for the flows, Harnessed harnesses and `should` matchers for the tests,
+  and Jig stories.
+- No test calls the network. A GitHub test uses a recorded answer and the `fetch` option.
+- Do not write a GitHub request or response from memory. Read the GitHub documentation or the
+  schema, and put its URL next to the code. Spike FW-1 of the plan checks each name.
+- A document of a pull request is untrusted HTML. Show it only in a sandboxed frame with no
+  token.
+- Kiln never sets `ANTHROPIC_API_KEY` and never runs `claude --bare`: the Claude panel uses the
+  user's own `claude` login.
+- Write all prose in ASD-STE100 Simplified Technical English.
+
+## Plans and decisions
+
+The plan, the one-pager and the ADRs are skillsaw pages: one HTML file for each, and the HTML is
+the source. `docs/index.html` is their knowledge base. Do not write a new plan or ADR in
+Markdown.
+
+- A new decision: `npx @skillsaw/cli adr new <slug> --title "<Decision>" --owner "<Deciders>" --prd docs/prd/2026-12-04-kiln-plan`.
+- After you edit a page: `npx @skillsaw/cli prd build <file>` (or `adr build`, `one-pager build`),
+  then `npx @skillsaw/cli tree build`. Do not edit `docs/prd/index.html`,
+  `docs/one-pagers/index.html`, `docs/index.html` or `docs/*/_assets/`: the CLI writes them.
+- `docs/tree.json` places the pages in the knowledge base. Its `up` link goes to the Ember
+  Workbench knowledge base.
+
+## Prose
+
+Write the site, the guide and the pages at about 80% strictness to ASD-STE100 Simplified
+Technical English:
+
+- Use the active voice. Use the imperative for instructions.
+- Use simple, common words: "use", not "utilize"; "show", not "display".
+- Keep each sentence under 20 words. Put one action in each sentence.
+- Remove fluff, filler adjectives, jokes and ambiguity. Write "do not", not "don't".
+
+Code, commands, identifiers, quoted text and the UI copy of examples stay as they are.

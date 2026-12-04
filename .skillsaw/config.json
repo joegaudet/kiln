@@ -1,0 +1,10 @@
+{
+  "livery": {
+    "name": "Kiln",
+    "accent": "#b45309",
+    "accentDark": "#f59e0b"
+  },
+  "tracker": {
+    "pagesUrl": "https://joegaudet.com/kiln"
+  }
+}
