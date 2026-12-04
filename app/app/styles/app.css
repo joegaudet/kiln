@@ -6,6 +6,7 @@ body {
   color: var(--foreground);
 }
 
+/* The AppShell paints an opaque background, so axe can check the contrast of each text. */
 .kiln-shell {
   min-height: 100vh;
   background: var(--background);
@@ -83,23 +84,22 @@ body {
 
 /* The words of the merge line and of each signal carry the meaning; the colour only helps. */
 .kiln-merge-line[data-ready='true'],
-.kiln-signal[data-value='approved'],
-.kiln-signal[data-value='pass'] {
+span.kiln-signal[data-value='approved'],
+span.kiln-signal[data-value='pass'] {
   color: var(--kiln-ok, oklch(0.45 0.13 150));
 }
 
-.kiln-signal[data-value='changes'],
-.kiln-signal[data-value='fail'],
-.kiln-signal[data-value='conflict'] {
+span.kiln-signal[data-value='changes'],
+span.kiln-signal[data-value='fail'] {
   color: var(--destructive);
 }
 
-.kiln-signal[data-value='needed'],
-.kiln-signal[data-value='running'] {
+span.kiln-signal[data-value='needed'],
+span.kiln-signal[data-value='running'] {
   color: var(--kiln-warn, oklch(0.47 0.12 60));
 }
 
-.kiln-signal {
+span.kiln-signal {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -109,10 +109,13 @@ body {
 
 .kiln-pos {
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.75rem;
-  padding: 0.125rem 0.25rem;
-  border-radius: var(--radius-sm, 0.25rem);
-  background: var(--muted);
+}
+
+.kiln-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted-foreground);
 }
 
 .kiln-pr-title {

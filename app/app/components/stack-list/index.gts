@@ -1,6 +1,6 @@
 import type { TOC } from '@ember/component/template-only'
 import { on } from '@ember/modifier'
-import { Alert, Button, Empty } from '@ember-joinery/ember'
+import { Alert, Button, Empty, Spinner } from '@ember-joinery/ember'
 import type StackListService from 'kiln/services/stack-list'
 import Cards from './cards.gts'
 import Graph from './graph.gts'
@@ -67,7 +67,10 @@ const StackList: TOC<StackListSignature> = <template>
         </Empty>
       {{/if}}
     {{else}}{{#unless @state.error}}
-        <p class='kiln-muted' role='status'>Kiln reads the list.</p>
+        <p class='kiln-loading'>
+          <Spinner @label='Kiln reads the list' />
+          <span aria-hidden='true'>Kiln reads the list.</span>
+        </p>
       {{/unless}}{{/if}}
   </section>
 </template>

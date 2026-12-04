@@ -1,4 +1,5 @@
 import type { TOC } from '@ember/component/template-only'
+import { Badge } from '@ember-joinery/ember'
 import type { Group, Member } from '@kiln/stacks'
 import Signal from './signal.gts'
 import { positionOf } from './text.ts'
@@ -19,7 +20,7 @@ const PrItem: TOC<{ Args: { member: Member; group: Group }; Element: HTMLLIEleme
     ...attributes
   >
     {{#if (inStack @group)}}
-      <span class='kiln-pos'>{{positionOf @member @group}}</span>
+      <Badge @variant='secondary' class='kiln-pos'>{{positionOf @member @group}}</Badge>
     {{/if}}
     <span class='kiln-pr-text'>
       <a class='kiln-pr-title' href={{@member.pr.url}} target='_blank' rel='noopener noreferrer'>

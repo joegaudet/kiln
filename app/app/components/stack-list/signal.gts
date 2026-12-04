@@ -1,5 +1,6 @@
 import type { TOC } from '@ember/component/template-only'
-import { Icon } from '@ember-joinery/ember'
+import { Badge, Icon } from '@ember-joinery/ember'
+import type { BadgeVariant } from '@ember-joinery/ember'
 import { Check, Circle, CircleHelp, LoaderCircle, Minus, RefreshCw, X } from 'lucide'
 import type { Member, Signals } from '@kiln/stacks'
 
@@ -24,16 +25,35 @@ const ICONS = {
 
 const iconOf = (value: keyof typeof ICONS) => ICONS[value]
 const signalOf = (member: Member, kind: SignalKind) => member.signals[kind]
+const isState = (kind: SignalKind) => kind === 'state'
+
+/** The state is a chip, as in the mock-up: Draft, Ready or Conflicts. */
+const STATE_VARIANTS: Record<string, BadgeVariant> = {
+  draft: 'secondary',
+  open: 'outline',
+  conflict: 'destructive',
+}
+const variantOf = (value: string) => STATE_VARIANTS[value] ?? 'outline'
 
 /** One signal of a pull request: an icon and a word, for example "Checks fail". */
 const Signal: TOC<{ Args: { member: Member; kind: SignalKind } }> = <template>
   {{#let (signalOf @member @kind) as |signal|}}
-    <span
-      class='kiln-signal'
-      data-kind={{@kind}}
-      data-value={{signal.value}}
-      data-test-kiln-signal
-    ><Icon @icon={{iconOf signal.value}} @size={{14}} />{{signal.word}}</span>
+    {{#if (isState @kind)}}
+      <Badge
+        @variant={{variantOf signal.value}}
+        class='kiln-signal'
+        data-kind={{@kind}}
+        data-value={{signal.value}}
+        data-test-kiln-signal
+      ><Icon @icon={{iconOf signal.value}} />{{signal.word}}</Badge>
+    {{else}}
+      <span
+        class='kiln-signal'
+        data-kind={{@kind}}
+        data-value={{signal.value}}
+        data-test-kiln-signal
+      ><Icon @icon={{iconOf signal.value}} @size={{14}} />{{signal.word}}</span>
+    {{/if}}
   {{/let}}
 </template>
 

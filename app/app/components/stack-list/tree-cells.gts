@@ -1,4 +1,5 @@
 import Component from '@glimmer/component'
+import { Badge } from '@ember-joinery/ember'
 import type { LatticeCellSignature } from '@ember-lattice/ember'
 import Signal, { type SignalKind } from './signal.gts'
 import { groupSummary, mergeLineText, positionOf, prLine } from './text.ts'
@@ -35,7 +36,7 @@ export class PrCell extends Component<LatticeCellSignature> {
         {{#let (memberOf row) (groupOf row) as |member group|}}
           <span class='kiln-cell kiln-cell-pr'>
             {{#unless (isSingle group)}}
-              <span class='kiln-pos'>{{positionOf member group}}</span>
+              <Badge @variant='secondary' class='kiln-pos'>{{positionOf member group}}</Badge>
             {{/unless}}
             <span class='kiln-pr-text'>
               <a
