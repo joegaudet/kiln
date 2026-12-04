@@ -8,8 +8,26 @@
       "summary": "The plan of Kiln: the one-pager, the PRD and the decisions."
     }
   ],
-  "place": {},
-  "published": {},
+  "place": {
+    "one-pager/2026-12-04-kiln": {
+      "group": "plan",
+      "order": 1
+    },
+    "prd/2026-12-04-kiln-plan": {
+      "group": "plan",
+      "order": 2
+    }
+  },
+  "published": {
+    "prd/2026-12-04-kiln-plan": {
+      "url": "https://claude.ai/artifact/GLoxrR1wGxAJteDLAJqXC1",
+      "hash": "1d3fb0ed9e6bd6f92db65988a7a1df05013e25fca1d4df2ac4703751a9c66a93"
+    },
+    "one-pager/2026-12-04-kiln": {
+      "url": "https://claude.ai/artifact/5pkGbzzGBseC2ksr6XH6pU",
+      "hash": "ecfee42cfe57bf511a5908ec8e0db35655c2adb537eeb91f8a28872654522260"
+    }
+  },
   "up": {
     "title": "Ember Workbench",
     "url": "https://ember-workbench.dev/knowledge-base/"
