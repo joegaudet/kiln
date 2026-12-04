@@ -1,0 +1,25 @@
+import Application from 'kiln/app'
+import config from 'kiln/config/environment'
+import * as QUnit from 'qunit'
+import { setApplication } from '@ember/test-helpers'
+import { setup } from 'qunit-dom'
+import { configure } from '@harnessed-ts/core'
+import { install } from '@harnessed-ts/qunit'
+import '@harnessed-ts/should/register'
+import { start as qunitStart, setupEmberOnerrorValidation } from 'ember-qunit'
+
+// The harnessed matchers and the `should` assertions, once for all test files.
+// `testId('x')` finds `data-test-x`.
+install(QUnit)
+configure({ testIdAttribute: 'data-test-*' })
+
+// The QUnit UI gives #qunit the role main. The page of an acceptance test has the main of Kiln
+// too, and axe refuses two. The QUnit UI is not part of Kiln, so it loses the role.
+QUnit.begin(() => document.getElementById('qunit')?.removeAttribute('role'))
+
+export function start() {
+  setApplication(Application.create(config.APP))
+  setup(QUnit.assert)
+  setupEmberOnerrorValidation()
+  qunitStart()
+}

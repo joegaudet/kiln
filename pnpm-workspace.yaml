@@ -1,3 +1,23 @@
 packages:
   - 'packages/*'
   - 'worker'
+  - 'app'
+
+allowBuilds:
+  core-js: false
+  esbuild: true
+
+minimumReleaseAgeExclude:
+  - '@harnessed-ts/core@0.11.0'
+  - '@harnessed-ts/ember@0.11.0'
+  - '@harnessed-ts/mock@0.11.0'
+  - '@harnessed-ts/qunit@0.11.0'
+  - '@harnessed-ts/resolve@0.11.0'
+  - '@harnessed-ts/should@0.11.0'
+
+# Jig 0.2.0 asks for Switchyard ^0.5.0. One copy serves Jig and Kiln, as in Dovetail and Lattice.
+overrides:
+  '@glint/template': ^1.9.0
+  '@switchyard-ts/core': 0.5.0
+  '@switchyard-ts/ember': 0.5.0
+  '@switchyard-ts/graph': 0.5.0

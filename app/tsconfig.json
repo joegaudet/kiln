@@ -1,0 +1,18 @@
+{
+  "extends": "@ember/app-tsconfig",
+  "include": ["app", "tests"],
+  "compilerOptions": {
+    "allowJs": true,
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "kiln/tests/*": ["./tests/*"],
+      "kiln/*": ["./app/*"]
+    },
+    "types": [
+      "ember-source/types",
+      "@embroider/core/virtual",
+      "vite/client",
+      "@glint/ember-tsc/types"
+    ]
+  }
+}

@@ -18,9 +18,9 @@ pnpm install
 pnpm gate
 ```
 
-`pnpm gate` runs each check that CI runs, in the same order: format, build, lint, typecheck and
-the unit tests. CI runs `pnpm gate` and nothing else. `pnpm gate --from <step>` starts at one
-step. WI-1 adds the steps of the Ember app when the app lands.
+`pnpm gate` runs each check that CI runs, in the same order: format, build, lint, typecheck, the
+unit tests (Vitest) and the Ember tests (`app`, in headless Chrome). CI runs `pnpm gate` and
+nothing else. `pnpm gate --from <step>` starts at one step.
 
 ## The packages
 
@@ -28,9 +28,13 @@ step. WI-1 adds the steps of the Ember app when the app lands.
   checks each query against the GitHub schema of `@octokit/graphql-schema`.
 - `packages/stacks`: the groups of the list, the signals and the merge line.
 - `packages/host`: the `Host` interface, the capabilities of each build, and `FakeHost`.
+- `packages/test-support`: the Harnessed harnesses of the Kiln components. It is built (tsup and
+  tsc), because the harnesses use the TC39 decorators and the app compiles legacy ones.
 - `worker`: the auth worker, as Vercel functions.
+- `app`: the Ember app (Vite and Embroider). Its render and acceptance tests use the harnesses,
+  and each one ends with `a11yAuditChecked()`.
 
-A package exports its source (`src/index.ts`). A test imports a package by its name.
+A plain package exports its source (`src/index.ts`). A test imports a package by its name.
 
 ## Rules
 

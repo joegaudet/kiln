@@ -6,7 +6,6 @@
 //   pnpm gate --from lint      # from one step to the end
 //
 // Each step must pass. The script stops at the first step that fails, and prints a summary.
-// WI-1 adds the steps of the Ember app (`test:ember`) when the app lands.
 import { spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -17,6 +16,7 @@ export const STEPS = [
   ['lint', 'pnpm lint'],
   ['typecheck', 'pnpm typecheck'],
   ['unit', 'pnpm test'],
+  ['ember', 'pnpm test:ember'],
 ]
 
 /** The steps from the step `from` to the end. All the steps when `from` is undefined. */
