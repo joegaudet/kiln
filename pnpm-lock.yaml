@@ -50,7 +50,11 @@ importers:
 
   packages/host: {}
 
-  packages/stacks: {}
+  packages/stacks:
+    dependencies:
+      '@kiln/github':
+        specifier: workspace:*
+        version: link:../github
 
   worker: {}
 

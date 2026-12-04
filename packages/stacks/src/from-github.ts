@@ -1,0 +1,45 @@
+import type { ListNode } from '@kiln/github'
+import type { PullRequest } from './model.ts'
+
+/**
+ * The open pull requests of a page of the list query, as the model of the list. `behindBy`
+ * comes from the restack query, by node id. A search result that is not a pull request is an
+ * empty object, and is left out.
+ */
+export function fromListNodes(
+  nodes: (ListNode | Record<string, never>)[],
+  behindBy: Map<string, number | null>,
+): PullRequest[] {
+  return nodes.filter(isOpenPullRequest).map(node => {
+    const pr: PullRequest = {
+      id: node.id,
+      repo: node.repository.nameWithOwner,
+      number: node.number,
+      title: node.title,
+      url: node.url,
+      author: node.author?.login ?? null,
+      isDraft: node.isDraft,
+      base: node.baseRefName,
+      head: node.headRefName,
+      isCrossRepository: node.isCrossRepository,
+      reviewDecision: node.reviewDecision,
+      checks: node.statusCheckRollup?.state ?? null,
+      mergeable: node.mergeable,
+      mergeStateStatus: node.mergeStateStatus,
+      behindBy: behindBy.get(node.id) ?? null,
+    }
+    if (node.stack === null || node.stackEntry === null) pr.stack = null
+    else if (node.stack !== undefined && node.stackEntry !== undefined)
+      pr.stack = {
+        number: node.stack.number,
+        size: node.stack.size,
+        position: node.stackEntry.position,
+        base: node.stack.baseRefName,
+      }
+    return pr
+  })
+}
+
+function isOpenPullRequest(node: ListNode | Record<string, never>): node is ListNode {
+  return 'id' in node && node.state === 'OPEN'
+}

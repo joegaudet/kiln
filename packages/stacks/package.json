@@ -6,5 +6,8 @@
   "description": "Groups pull requests into stacks, branch chains and singles, with the signals and the merge line.",
   "exports": {
     ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kiln/github": "workspace:*"
   }
 }
