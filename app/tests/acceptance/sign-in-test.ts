@@ -93,6 +93,7 @@ module('Acceptance | the sign-in of the PWA (FR-3, NFR-4)', function (hooks) {
     )
     await signIn.revokeUrl.should.equal(REVOKE_URL)
     assert.strictEqual(page.keys.values.size, 0)
+    assert.strictEqual(page.clock.pending(), 0, 'no refresh of the list or of the sign-in')
     await a11yAuditChecked()
   })
 

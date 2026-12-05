@@ -65,6 +65,19 @@ body {
   padding: 1rem;
 }
 
+/* The prompt after a new release of the PWA (FR-4), above the page. */
+.kiln-update {
+  margin-block-end: 1rem;
+}
+
+/* The steps to install the PWA in Safari (FR-4). */
+.kiln-install-steps {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
 .kiln-title {
   font-size: 1.25rem;
   margin: 0 0 1rem;

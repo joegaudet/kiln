@@ -5,7 +5,8 @@
   "type": "module",
   "description": "WebHost of the Kiln PWA: the sign-in machine, the token store and the server check.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./build": "./src/build.ts"
   },
   "dependencies": {
     "@kiln/github": "workspace:*",

@@ -5,8 +5,9 @@ module.exports = function (environment) {
     modulePrefix: 'kiln',
     environment,
     rootURL: '/',
-    // GitHub Pages has no fallback to index.html, so the PWA uses hash URLs: the sign-in
-    // returns to /#/auth/callback (FR-3). The desktop build loads the same files.
+    // GitHub Pages has no fallback to index.html, so the PWA uses hash URLs. The sign-in
+    // returns to the root, with code and state in the query (FR-3, RFC 6749 section 3.1.2).
+    // The desktop build loads the same files.
     locationType: 'hash',
     EmberENV: {
       EXTEND_PROTOTYPES: false,

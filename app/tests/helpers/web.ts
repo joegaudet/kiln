@@ -54,6 +54,8 @@ export function webPage(options: PageOptions = {}) {
   let refreshes = 0
   const page = {
     url: ROOT,
+    /** False: each call fails as a fetch with no network does. */
+    network: true,
     moves: [] as string[],
     session,
     keys,
@@ -64,6 +66,7 @@ export function webPage(options: PageOptions = {}) {
     fetch: (async (input: string | URL | Request, init: RequestInit = {}) => {
       const url = String(input)
       calls.push(url)
+      if (!page.network) throw new TypeError('Failed to fetch')
       if (url === `${HOSTED_SERVER}/health`)
         return json({ kiln: '1.0.0', app: { slug: 'kiln-review', clientId: 'Iv23liKiln' } })
       if (url === `${HOSTED_SERVER}/auth/token`) return json(tokens(1))

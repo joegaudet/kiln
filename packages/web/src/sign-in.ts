@@ -12,7 +12,7 @@
 //   @octokit/openapi 24.0.0.
 // - The redirect URI is the root of the app, with no fragment (RFC 6749 section 3.1.2). The
 //   plan had `#/auth/callback`; the change is in its changelog.
-import { createGitHubClient } from '@kiln/github'
+import { createGitHubClient, GitHubError } from '@kiln/github'
 import { always, invoke, Machine, onEntry, onExit, State, transition } from '@switchyard-ts/core'
 import type { SessionPort } from './memory-storage.ts'
 import { checkServer, ServerError, serverUrl } from './server.ts'
@@ -92,6 +92,12 @@ class WorkerRefusal extends ServerError {
 /** The refresh token is gone or refused: the user signs in again. */
 class SignInEnded extends Error {}
 
+/** The server or GitHub did not answer: a new try can work when the network comes back. */
+class Unreachable extends ServerError {}
+
+const unreachable = (error: unknown) =>
+  error instanceof Unreachable || (error instanceof GitHubError && error.kind === 'network')
+
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 function randomState(): string {
@@ -110,6 +116,10 @@ export class SignIn extends Machine<SignInState> {
   returnTo: string | null = null
   /** The refresh token is gone or refused. */
   ended = false
+  /** The last failure was the network: the server or GitHub did not answer. */
+  offline = false
+  /** The last refresh failed and kept the stored token, so `retry` can try it again. */
+  retryable = false
 
   readonly #deps: SignInDeps
   readonly #server: string
@@ -169,6 +179,8 @@ export class SignIn extends Machine<SignInState> {
   signIn(): void {
     this.error = null
     this.ended = false
+    this.offline = false
+    this.retryable = false
   }
 
   @invoke(SignInState.AtGitHub, { onError: SignInState.Failed })
@@ -250,6 +262,8 @@ export class SignIn extends Machine<SignInState> {
         this.error = TEXT.ended
       } else {
         this.error = `Kiln could not refresh the sign-in: ${messageOf(error)}`
+        this.offline = unreachable(error)
+        this.retryable = true
       }
       throw error
     }
@@ -272,6 +286,20 @@ export class SignIn extends Machine<SignInState> {
   leave(): void {
     this.#forget()
     this.error = null
+    this.offline = false
+    this.retryable = false
+  }
+
+  /** Tries the refresh again, for example when the network comes back. */
+  @transition({
+    from: SignInState.Failed,
+    to: SignInState.Refresh,
+    guard: (m: SignIn) => m.retryable,
+  })
+  retry(): void {
+    this.error = null
+    this.offline = false
+    this.retryable = false
   }
 
   /** Reads `code` and `state`, or `error`, from the URL. True when the URL has a callback. */
@@ -301,7 +329,7 @@ export class SignIn extends Machine<SignInState> {
         body: JSON.stringify(body),
       })
     } catch {
-      throw new ServerError('The server did not answer')
+      throw new Unreachable('The server did not answer')
     }
     const data = (await response.json().catch(() => null)) as
       (Partial<WorkerTokens> & { error?: unknown }) | null

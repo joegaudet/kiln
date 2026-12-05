@@ -1,5 +1,7 @@
-import Service from '@ember/service'
+import Service, { service } from '@ember/service'
 import { tracked } from '@glimmer/tracking'
+import { waitForPromise } from '@ember/test-waiters'
+import type RouterService from '@ember/routing/router-service'
 import type { GraphQLAnswer } from '@kiln/github'
 import type { Account, Host } from '@kiln/host'
 import { HOSTED_SERVER, IdbKeyStore, SignIn, SignInState, TokenStore, WebHost } from '@kiln/web'
@@ -21,6 +23,8 @@ const DECIDING = [
  * app outside the page goes through it. The account is the one that the lists are for.
  */
 export default class HostService extends Service {
+  @service declare router: RouterService
+
   @tracked host: Host | null = null
   /** The accounts of the host: the gh accounts on the desktop, the sign-in in the PWA (FR-2). */
   @tracked accounts: Account[] = []
@@ -70,6 +74,26 @@ export default class HostService extends Service {
     await this.signIn?.signOut()
   }
 
+  /**
+   * True when the server or GitHub did not answer the refresh of the sign-in. The page shows the
+   * text of no network, and Kiln tries again when the network comes back (FR-4).
+   */
+  get offline(): boolean {
+    const signIn = this.signIn
+    return signIn !== null && signIn.matches(SignInState.Failed) && signIn.offline
+  }
+
+  /** True when a refresh failed for a reason that can go away, so Try again can work. */
+  get canRetry(): boolean {
+    const signIn = this.signIn
+    return signIn !== null && signIn.matches(SignInState.Failed) && signIn.retryable
+  }
+
+  /** The network came back, or the user clicked Try again: Kiln refreshes the sign-in again. */
+  networkBack(): void {
+    if (this.canRetry) this.signIn!.retry()
+  }
+
   /** The route of the app before the move to GitHub, one time. */
   takeReturn(): string | null {
     const signIn = this.signIn
@@ -94,17 +118,26 @@ export default class HostService extends Service {
     return host.github.graphql(query, variables, account)
   }
 
-  /** WebHost after a sign-in; no host after a sign-out or a refused refresh. */
+  /**
+   * WebHost after a sign-in; no host after a sign-out or a refused refresh. When the page shows
+   * already, its models load again: the list of the account, or none.
+   */
   #follow(machine: SignIn): void {
     if (machine.matches(SignInState.SignedIn) && this.#using === null) {
       this.signedOut = false
-      this.#using = this.use(this.#web!)
+      this.#using = waitForPromise(this.use(this.#web!).then(() => this.#reload()))
     } else if (machine.matches(SignInState.SignedOut) && this.#using !== null) {
       this.#using = null
       this.host = null
       this.accounts = []
       this.account = null
+      this.#reload()
     }
+  }
+
+  /** Loads the models of the page again. Before the first route, the start loads them. */
+  #reload(): void {
+    if (this.router.currentRouteName) this.router.refresh()
   }
 
   async #decided(): Promise<void> {

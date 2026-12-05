@@ -13,6 +13,8 @@ import { fileURLToPath } from 'node:url'
 export const STEPS = [
   ['format', 'pnpm format:check'],
   ['build', 'pnpm build'],
+  // The production build of the PWA, before the ember step builds the tests into app/dist.
+  ['pwa', 'node scripts/check-pwa.mjs app/dist'],
   ['lint', 'pnpm lint'],
   ['typecheck', 'pnpm typecheck'],
   ['unit', 'pnpm test'],

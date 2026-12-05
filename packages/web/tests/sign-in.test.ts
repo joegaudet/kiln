@@ -294,6 +294,43 @@ describe('SignIn: the sign-in machine of the PWA (FR-3, NFR-4)', () => {
     await expect(w.store.open()).resolves.toBe('ghr_1')
   })
 
+  it('opened with no network, the PWA keeps the token, and tries again when asked', async () => {
+    let online = false
+    const w = world({
+      refresh: () => {
+        if (!online) throw new TypeError('Failed to fetch')
+        return json(tokens(5))
+      },
+    })
+    await w.store.seal('ghr_0')
+    const m = w.start()
+    await settle(m, SignInState.Failed)
+    expect(m.error).toBe('Kiln could not refresh the sign-in: The server did not answer')
+    expect(m.offline).toBe(true)
+    await expect(w.store.open()).resolves.toBe('ghr_0')
+
+    online = true
+    m.retry()
+
+    await settle(m, SignInState.SignedIn)
+    expect(m.token).toBe('ghu_5')
+    expect(m.error).toBeNull()
+    expect(m.offline).toBe(false)
+  })
+
+  it('retry does nothing after a failure that a new try cannot fix', async () => {
+    const w = world()
+    w.page.url = `${ROOT}?code=c0de&state=${'b'.repeat(64)}`
+    const m = w.start()
+    await settle(m, SignInState.Failed)
+
+    m.retry()
+
+    expect(m.state).toBe(SignInState.Failed)
+    expect(m.offline).toBe(false)
+    expect(w.calls).toEqual([])
+  })
+
   it('opened again, the PWA uses the stored refresh token, with no new sign-in (NFR-4)', async () => {
     const w = world()
     await w.store.seal('ghr_0')

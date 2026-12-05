@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest'
+import {
+  contentSecurityPolicy,
+  pwaHead,
+  shellFiles,
+  shellVersion,
+  webManifest,
+} from '@kiln/web/build'
+
+const directives = (policy: string) =>
+  new Map(
+    policy.split(';').map(part => {
+      const [name, ...values] = part.trim().split(/\s+/)
+      return [name!, values] as const
+    }),
+  )
+
+describe('the policy of the PWA (NFR-4)', () => {
+  it('allows scripts of the Kiln origin only, and connects only to GitHub and the server', () => {
+    const policy = directives(contentSecurityPolicy('https://kiln-auth.ember-workbench.dev'))
+
+    expect(policy.get('script-src')).toEqual(["'self'"])
+    expect(policy.get('connect-src')).toEqual([
+      'https://api.github.com',
+      'https://kiln-auth.ember-workbench.dev',
+    ])
+    expect(policy.get('object-src')).toEqual(["'none'"])
+    expect(policy.get('base-uri')).toEqual(["'self'"])
+  })
+
+  it('uses the origin of the server, with no path', () => {
+    const policy = directives(contentSecurityPolicy('https://auth.acme.dev/kiln/'))
+
+    expect(policy.get('connect-src')).toEqual(['https://api.github.com', 'https://auth.acme.dev'])
+  })
+})
+
+describe('the shell of the PWA (FR-4, NFR-8)', () => {
+  const built = [
+    'index.html',
+    'assets/app-3f2a.js',
+    'assets/app-3f2a.js.map',
+    'assets/vendor-91bc.css',
+    'manifest.webmanifest',
+    'icons/icon-192.png',
+    'sw.js',
+    'docs/index.html',
+    'docs/prd/2026-12-04-kiln-plan/index.html',
+    'tests/index.html',
+    'testem.js',
+  ]
+
+  it('is the page, the assets, the manifest and the icons, and never /docs/', () => {
+    expect(shellFiles(built)).toEqual([
+      '/',
+      '/assets/app-3f2a.js',
+      '/assets/vendor-91bc.css',
+      '/icons/icon-192.png',
+      '/manifest.webmanifest',
+    ])
+  })
+
+  it('lists each file once', () => {
+    expect(shellFiles(['index.html', 'assets/app-3f2a.js', 'index.html'])).toEqual([
+      '/',
+      '/assets/app-3f2a.js',
+    ])
+  })
+
+  it('has a version that changes when a file of the shell changes', () => {
+    const version = shellVersion(shellFiles(built))
+
+    expect(version).toMatch(/^[0-9a-z]+$/)
+    expect(shellVersion(shellFiles(built))).toBe(version)
+    expect(shellVersion(shellFiles(built.map(f => f.replace('3f2a', '77d0'))))).not.toBe(version)
+  })
+
+  it('has a manifest that installs at the root, as a standalone app', () => {
+    const manifest = webManifest()
+
+    expect(manifest).toMatchObject({
+      name: 'Kiln',
+      short_name: 'Kiln',
+      start_url: '/',
+      scope: '/',
+      display: 'standalone',
+    })
+    expect(manifest.icons.map(icon => icon.sizes)).toEqual(['192x192', '512x512', '512x512'])
+  })
+
+  it('puts the policy, the manifest and the icon of iOS into the head of the page', () => {
+    const head = pwaHead('https://kiln-auth.ember-workbench.dev')
+
+    expect(head).toContain('<meta http-equiv="Content-Security-Policy" content="')
+    expect(head).toContain('<link rel="manifest" href="/manifest.webmanifest">')
+    expect(head).toContain('<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">')
+  })
+})

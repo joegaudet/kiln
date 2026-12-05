@@ -1,17 +1,33 @@
 import Component from '@glimmer/component'
+import { tracked } from '@glimmer/tracking'
 import { service } from '@ember/service'
-import { Button, DropdownMenu } from '@ember-joinery/ember'
+import { Button, Dialog, DropdownMenu } from '@ember-joinery/ember'
 import type HostService from 'kiln/services/host'
+import type PwaService from 'kiln/services/pwa'
 
 /**
- * The account menu of the PWA (FR-3): the login of the sign-in, and Sign out. One sign-in gives
- * one account. The desktop uses the account switch for its gh accounts.
+ * The account menu of the PWA (FR-3, FR-4): the login of the sign-in, Install Kiln and Sign out.
+ * One sign-in gives one account. The desktop uses the account switch for its gh accounts.
  */
 export default class AccountMenu extends Component {
   @service declare host: HostService
+  @service declare pwa: PwaService
+
+  /** The dialog with the steps of Safari is open. */
+  @tracked installSteps = false
 
   get login(): string | null {
     return this.host.accounts.find(account => account.source === 'app')?.login ?? null
+  }
+
+  /** Safari has no install prompt, so iOS gets the steps. Chromium gets its own prompt. */
+  install = (): void => {
+    if (this.pwa.ios) this.installSteps = true
+    else void this.pwa.install()
+  }
+
+  setInstallSteps = (open: boolean): void => {
+    this.installSteps = open
   }
 
   signOut = (): void => {
@@ -28,9 +44,30 @@ export default class AccountMenu extends Component {
           <m.Content>
             <m.Label>Signed in as {{this.login}}</m.Label>
             <m.Separator />
+            {{#if this.pwa.installable}}
+              <m.Item @onSelect={{this.install}}>Install Kiln</m.Item>
+            {{/if}}
             <m.Item @onSelect={{this.signOut}}>Sign out</m.Item>
           </m.Content>
         </DropdownMenu>
+        <Dialog
+          @name='install'
+          @open={{this.installSteps}}
+          @onOpenChange={{this.setInstallSteps}}
+          as |d|
+        >
+          <d.Content @showCloseButton={{true}}>
+            <d.Header>
+              <d.Title>Install Kiln</d.Title>
+              <d.Description>Tap Share, then Add to Home Screen.</d.Description>
+            </d.Header>
+            <ol class='kiln-install-steps'>
+              <li>Tap Share in the bar of Safari.</li>
+              <li>Tap Add to Home Screen, then Add.</li>
+              <li>Open Kiln from its icon on the home screen.</li>
+            </ol>
+          </d.Content>
+        </Dialog>
       </div>
     {{/if}}
   </template>

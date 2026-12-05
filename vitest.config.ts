@@ -27,7 +27,10 @@ export default defineConfig({
     },
   ],
   resolve: {
-    alias: [{ find: /^@kiln\/([a-z-]+)$/, replacement: source('./packages/$1/src/index.ts') }],
+    alias: [
+      { find: /^@kiln\/([a-z-]+)$/, replacement: source('./packages/$1/src/index.ts') },
+      { find: /^@kiln\/([a-z-]+)\/([a-z-]+)$/, replacement: source('./packages/$1/src/$2.ts') },
+    ],
   },
   test: {
     include: ['packages/*/tests/**/*.test.ts', 'worker/tests/**/*.test.ts'],

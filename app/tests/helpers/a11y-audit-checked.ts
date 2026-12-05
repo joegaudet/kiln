@@ -21,7 +21,39 @@ async function motionDone() {
   await Promise.all(finite.map(animation => animation.finished.catch(() => undefined)))
 }
 
-export async function a11yAuditChecked(context: string = '#ember-testing') {
+/** The class of ember-qunit that shows the test container at the size of the window. */
+const FULL_SCREEN = 'ember-testing-container-full-screen'
+
+/**
+ * The audit of the page. Behind a modal dialog the page is inert, and axe checks no text there:
+ * give the content of the dialog as the context.
+ *
+ * Two things of the test page hide a dialog from axe, and a real page has neither:
+ * - The dialog is fixed in the window, outside the small test container. For the audit, the
+ *   container shows at the size of the window.
+ * - The scroll lock of a modal sets `overflow: hidden` on `body`, and here `body` has no height,
+ *   because its content is fixed. Axe then sees each text of the dialog as clipped. A real page
+ *   gives that overflow to the window. For the audit, `body` has the height of the window.
+ */
+export async function a11yAuditChecked(context: string | Element = '#ember-testing') {
+  const container = document.getElementById('ember-testing-container')
+  const grow = typeof context !== 'string' && container !== null
+  const { minHeight } = document.body.style
+  if (grow) {
+    container.classList.add(FULL_SCREEN)
+    document.body.style.minHeight = '100vh'
+  }
+  try {
+    await audit(context)
+  } finally {
+    if (grow) {
+      container.classList.remove(FULL_SCREEN)
+      document.body.style.minHeight = minHeight
+    }
+  }
+}
+
+async function audit(context: string | Element) {
   await motionDone()
   const result = await axe.run(context)
   const violations = result.violations.flatMap(rule =>

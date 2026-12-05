@@ -2,13 +2,20 @@ import Route from '@ember/routing/route'
 import { service } from '@ember/service'
 import type RouterService from '@ember/routing/router-service'
 import type HostService from 'kiln/services/host'
+import type PwaService from 'kiln/services/pwa'
 
-/** Starts the host of the build. After a sign-in, the app goes back to its route (FR-3). */
+/**
+ * Starts the host of the build, and the PWA side of the page (FR-4). After a sign-in, the app
+ * goes back to its route (FR-3).
+ */
 export default class ApplicationRoute extends Route {
   @service declare host: HostService
+  @service declare pwa: PwaService
   @service declare router: RouterService
 
   override async beforeModel(): Promise<void> {
+    // The service worker registers while the page loads: the page does not wait for it.
+    void this.pwa.start()
     await this.host.start()
     const route = this.host.takeReturn()
     if (route !== null) this.router.replaceWith(route)

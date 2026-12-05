@@ -18,9 +18,11 @@ pnpm install
 pnpm gate
 ```
 
-`pnpm gate` runs each check that CI runs, in the same order: format, build, lint, typecheck, the
-unit tests (Vitest) and the Ember tests (`app`, in headless Chrome). CI runs `pnpm gate` and
-nothing else. `pnpm gate --from <step>` starts at one step.
+`pnpm gate` runs each check that CI runs, in the same order: format, build, the check of the PWA
+build (`scripts/check-pwa.mjs`: the policy, the manifest and the shell list), lint, typecheck,
+the unit tests (Vitest) and the Ember tests (`app`, in headless Chrome). CI runs `pnpm gate` and
+nothing else. `pnpm gate --from <step>` starts at one step. `pages.yml` deploys the PWA and the
+knowledge base (under `/docs/`) to GitHub Pages.
 
 ## The packages
 
@@ -29,7 +31,9 @@ nothing else. `pnpm gate --from <step>` starts at one step.
 - `packages/stacks`: the groups of the list, the signals and the merge line.
 - `packages/host`: the `Host` interface, the capabilities of each build, and `FakeHost`.
 - `packages/web`: the PWA: WebHost, the sign-in machine (Switchyard), the sealed token store on
-  IndexedDB, and the server check.
+  IndexedDB, the server check, and the page side of the service worker. Its `./build` entry has
+  the build parts: the policy, the manifest, the shell list and the service worker itself
+  (`app/vite-pwa.mjs` uses them).
 - `packages/test-support`: the Harnessed harnesses of the Kiln components. It is built (tsup and
   tsc), because the harnesses use the TC39 decorators and the app compiles legacy ones.
 - `worker`: the auth worker, as Vercel functions.

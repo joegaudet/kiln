@@ -1,0 +1,104 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { checkPwa } from './check-pwa.mjs'
+
+const SERVER = 'https://kiln-auth.ember-workbench.dev'
+const POLICY = `default-src 'self'; script-src 'self'; connect-src https://api.github.com ${SERVER}`
+
+const MANIFEST = {
+  name: 'Kiln',
+  start_url: '/',
+  display: 'standalone',
+  icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+}
+
+const page = (head, body = '<script type="module" src="/assets/app-1.js"></script>') =>
+  `<!doctype html><html><head><meta charset="utf-8">${head}</head><body>${body}</body></html>`
+
+const HEAD = `<meta http-equiv="Content-Security-Policy" content="${POLICY}"><link rel="manifest" href="/manifest.webmanifest">`
+
+/** A built PWA in a new folder. Each key of `files` is a path, and each value its text. */
+function built(overrides = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'kiln-pwa-'))
+  const files = {
+    'index.html': page(HEAD),
+    'assets/app-1.js': 'console.log(1)',
+    'manifest.webmanifest': JSON.stringify(MANIFEST),
+    'icons/icon-192.png': 'png',
+    'sw.js': 'self.addEventListener("fetch", () => {})',
+    'kiln-shell.json': JSON.stringify({
+      version: 'v1',
+      shell: ['/', '/assets/app-1.js', '/icons/icon-192.png', '/manifest.webmanifest'],
+    }),
+    ...overrides,
+  }
+  for (const [path, text] of Object.entries(files)) {
+    if (text === null) continue
+    mkdirSync(dirname(join(dir, path)), { recursive: true })
+    writeFileSync(join(dir, path), text)
+  }
+  return { dir, done: () => rmSync(dir, { recursive: true, force: true }) }
+}
+
+function problemsOf(overrides) {
+  const { dir, done } = built(overrides)
+  try {
+    return checkPwa(dir, SERVER)
+  } finally {
+    done()
+  }
+}
+
+test('a good build has no problem (FR-4, NFR-4, NFR-8)', () => {
+  assert.deepEqual(problemsOf({}), [])
+})
+
+test("the policy must allow scripts of 'self' only (NFR-4)", () => {
+  const head = HEAD.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'")
+  assert.deepEqual(problemsOf({ 'index.html': page(head) }), [
+    "index.html: script-src is 'self' 'unsafe-inline', not 'self'",
+  ])
+})
+
+test('connect-src must have only GitHub and the server (NFR-4)', () => {
+  const head = HEAD.replace(SERVER, `${SERVER} https://evil.example`)
+  assert.deepEqual(problemsOf({ 'index.html': page(head) }), [
+    `index.html: connect-src is https://api.github.com ${SERVER} https://evil.example, not https://api.github.com ${SERVER}`,
+  ])
+})
+
+test('a page with no policy is refused', () => {
+  assert.deepEqual(
+    problemsOf({ 'index.html': page('<link rel="manifest" href="/manifest.webmanifest">') }),
+    ['index.html: no Content-Security-Policy meta tag'],
+  )
+})
+
+test('an inline script would not run under the policy', () => {
+  const body = '<script>window.x = 1</script><script type="module" src="/assets/app-1.js"></script>'
+  assert.deepEqual(problemsOf({ 'index.html': page(HEAD, body) }), [
+    'index.html: an inline script, which the policy blocks',
+  ])
+})
+
+test('the manifest, its icons and the service worker must be there (FR-4)', () => {
+  assert.deepEqual(problemsOf({ 'sw.js': null, 'icons/icon-192.png': null }), [
+    'manifest.webmanifest: no file icons/icon-192.png',
+    'no sw.js',
+    'kiln-shell.json: /icons/icon-192.png is not in the build',
+  ])
+})
+
+test('the shell has no file of /docs/ and no other origin (NFR-8)', () => {
+  const shell = JSON.stringify({
+    version: 'v1',
+    shell: ['/', '/docs/index.html', 'https://api.github.com/graphql'],
+  })
+  assert.deepEqual(problemsOf({ 'kiln-shell.json': shell, 'docs/index.html': 'kb' }), [
+    'kiln-shell.json: /docs/index.html is under /docs/',
+    'kiln-shell.json: https://api.github.com/graphql is not a path of the site',
+  ])
+})

@@ -2,10 +2,17 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { STEPS, stepsFrom, NODE_MAJOR } from './gate.mjs'
 
-test('the gate runs format, build, lint, typecheck, unit and ember, in that order', () => {
+test('the gate runs format, build, pwa, lint, typecheck, unit and ember, in that order', () => {
   assert.deepEqual(
     STEPS.map(([name]) => name),
-    ['format', 'build', 'lint', 'typecheck', 'unit', 'ember'],
+    ['format', 'build', 'pwa', 'lint', 'typecheck', 'unit', 'ember'],
+  )
+})
+
+test('the pwa step checks the PWA that the build step made', () => {
+  assert.deepEqual(
+    STEPS.find(([name]) => name === 'pwa'),
+    ['pwa', 'node scripts/check-pwa.mjs app/dist'],
   )
 })
 

@@ -73,6 +73,14 @@ export default class StackListService extends Service {
     this.#refresher = refresher
   }
 
+  /** No list and no refresh: the page has no account. */
+  clear(): void {
+    this.stop()
+    this.list = null
+    this.error = null
+    this.updatedAt = null
+  }
+
   stop(): void {
     this.#refresher?.stop()
     this.#refresher = null
