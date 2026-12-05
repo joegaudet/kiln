@@ -10,35 +10,40 @@ export function fromListNodes(
   nodes: (ListNode | Record<string, never>)[],
   behindBy: Map<string, number | null>,
 ): PullRequest[] {
-  return nodes.filter(isOpenPullRequest).map(node => {
-    const pr: PullRequest = {
-      id: node.id,
-      repo: node.repository.nameWithOwner,
-      number: node.number,
-      title: node.title,
-      body: node.body,
-      url: node.url,
-      author: node.author?.login ?? null,
-      isDraft: node.isDraft,
-      base: node.baseRefName,
-      head: node.headRefName,
-      isCrossRepository: node.isCrossRepository,
-      reviewDecision: node.reviewDecision,
-      checks: node.statusCheckRollup?.state ?? null,
-      mergeable: node.mergeable,
-      mergeStateStatus: node.mergeStateStatus,
-      behindBy: behindBy.get(node.id) ?? null,
+  return nodes
+    .filter(isOpenPullRequest)
+    .map(node => toPullRequest(node, behindBy.get(node.id) ?? null))
+}
+
+/** One node of GitHub as the model of the list, open or not. The PR frame uses it too (FR-9). */
+export function toPullRequest(node: ListNode, behindBy: number | null): PullRequest {
+  const pr: PullRequest = {
+    id: node.id,
+    repo: node.repository.nameWithOwner,
+    number: node.number,
+    title: node.title,
+    body: node.body,
+    url: node.url,
+    author: node.author?.login ?? null,
+    isDraft: node.isDraft,
+    base: node.baseRefName,
+    head: node.headRefName,
+    isCrossRepository: node.isCrossRepository,
+    reviewDecision: node.reviewDecision,
+    checks: node.statusCheckRollup?.state ?? null,
+    mergeable: node.mergeable,
+    mergeStateStatus: node.mergeStateStatus,
+    behindBy,
+  }
+  if (node.stack === null || node.stackEntry === null) pr.stack = null
+  else if (node.stack !== undefined && node.stackEntry !== undefined)
+    pr.stack = {
+      number: node.stack.number,
+      size: node.stack.size,
+      position: node.stackEntry.position,
+      base: node.stack.baseRefName,
     }
-    if (node.stack === null || node.stackEntry === null) pr.stack = null
-    else if (node.stack !== undefined && node.stackEntry !== undefined)
-      pr.stack = {
-        number: node.stack.number,
-        size: node.stack.size,
-        position: node.stackEntry.position,
-        base: node.stack.baseRefName,
-      }
-    return pr
-  })
+  return pr
 }
 
 function isOpenPullRequest(node: ListNode | Record<string, never>): node is ListNode {

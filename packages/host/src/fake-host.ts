@@ -10,8 +10,14 @@ import {
   type Host,
 } from './host.ts'
 
+/** A REST answer of FakeHost: the data of the answer. */
+type RestData = { data: unknown }
+
 type Answer =
-  GraphQLAnswer<unknown> | Error | ((variables: Record<string, unknown>) => GraphQLAnswer<unknown>)
+  | GraphQLAnswer<unknown>
+  | RestData
+  | Error
+  | ((variables: Record<string, unknown>) => GraphQLAnswer<unknown> | RestData)
 
 /** The wait of the device flow that runs now. */
 interface Waiting {

@@ -1,0 +1,87 @@
+// The REST calls of Kiln. tests/rest.test.ts checks each path, method, status and field against
+// the description of @octokit/openapi 24.0.0 (FW-1). The documentation of each call is next to it.
+
+export interface RestCall<Args extends unknown[]> {
+  method: 'GET'
+  /** The path as the description has it. */
+  template: string
+  /** The status of the answer that Kiln reads. */
+  status: number
+  /** The fields that Kiln reads, by schema of the description. */
+  reads: Record<string, string[]>
+  path: (...args: Args) => string
+}
+
+const e = encodeURIComponent
+
+/** A changed file of a pull request, a commit or a compare (the schema `diff-entry`). */
+export interface DiffEntry {
+  filename: string
+  status: 'added' | 'removed' | 'modified' | 'renamed' | 'copied' | 'changed' | 'unchanged'
+  additions: number
+  deletions: number
+  /** No patch for a binary file, or for a file that is too large. */
+  patch?: string
+  previous_filename?: string
+  blob_url: string
+}
+
+export const REST = {
+  /**
+   * The files of a pull request, with their patches, 100 on a page (3,000 at most).
+   * https://docs.github.com/rest/pulls/pulls#list-pull-requests-files
+   */
+  pullFiles: {
+    method: 'GET',
+    template: '/repos/{owner}/{repo}/pulls/{pull_number}/files',
+    status: 200,
+    reads: {
+      'diff-entry': [
+        'filename',
+        'status',
+        'additions',
+        'deletions',
+        'patch',
+        'previous_filename',
+        'blob_url',
+      ],
+    },
+    path: (owner: string, repo: string, number: number, page: number) =>
+      `/repos/${e(owner)}/${e(repo)}/pulls/${number}/files?per_page=100&page=${page}`,
+  } satisfies RestCall<[string, string, number, number]>,
+
+  /**
+   * One commit, with its files and their patches: Files changed at one commit (FR-11), and the
+   * patch ID of a commit (DEC-21).
+   * https://docs.github.com/rest/commits/commits#get-a-commit
+   */
+  commit: {
+    method: 'GET',
+    template: '/repos/{owner}/{repo}/commits/{ref}',
+    status: 200,
+    reads: { commit: ['sha', 'files'], 'diff-entry': ['filename', 'patch'] },
+    path: (owner: string, repo: string, sha: string) =>
+      `/repos/${e(owner)}/${e(repo)}/commits/${e(sha)}`,
+  } satisfies RestCall<[string, string, string]>,
+
+  /**
+   * The log of one job, as plain text. GitHub answers 302 with the address of the file, and
+   * `fetch` follows it. The id of a job is the id of its check run: in the example `job` of the
+   * description, the job 399444496 has the check_run_url `.../check-runs/399444496`.
+   * https://docs.github.com/rest/actions/workflow-jobs#download-job-logs-for-a-workflow-run
+   */
+  jobLog: {
+    method: 'GET',
+    template: '/repos/{owner}/{repo}/actions/jobs/{job_id}/logs',
+    status: 302,
+    reads: {},
+    path: (owner: string, repo: string, jobId: number) =>
+      `/repos/${e(owner)}/${e(repo)}/actions/jobs/${jobId}/logs`,
+  } satisfies RestCall<[string, string, number]>,
+} as const
+
+/** The answer of `REST.commit`. */
+export interface CommitAnswer {
+  sha: string
+  files?: DiffEntry[]
+}

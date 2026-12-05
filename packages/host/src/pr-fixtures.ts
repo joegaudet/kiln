@@ -1,0 +1,365 @@
+// Recorded answers of the PR frame (WI-3), for the pull requests of Stack #12 in
+// joegaudet/ember-lattice. The shapes are those of the PR query and of the REST description
+// (packages/github). #226 has a restack onto #224 before the review of joegaudet, and two
+// commits after it. #229 has a failed job with an annotation and a log of 250 lines.
+import type {
+  CommitNode,
+  ContextNode,
+  DiffEntry,
+  GraphQLAnswer,
+  PrData,
+  PrNode,
+  PushedCommit,
+  ThreadNode,
+  TimelineNode,
+} from '@kiln/github'
+import { stack12Nodes } from './fixtures.ts'
+
+const REPO = 'joegaudet/ember-lattice'
+const oid = (seed: string) => seed.padEnd(40, '0')
+
+function commit(seed: string, headline: string, at: string, login = 'joegaudet'): CommitNode {
+  return {
+    oid: oid(seed),
+    abbreviatedOid: seed.slice(0, 7),
+    messageHeadline: headline,
+    committedDate: at,
+    authoredDate: at,
+    author: { name: 'Joe Gaudet', user: { login } },
+    statusCheckRollup: { state: 'SUCCESS' },
+  }
+}
+
+/** The commits of #226 now: two that the restack copied, then two after the review. */
+export const COMMITS_226 = [
+  commit('c1aaaaa', 'Port the virtualizer tests', '2026-12-03T09:10:00Z'),
+  commit('c2aaaaa', 'Port the measure tests', '2026-12-03T09:10:00Z'),
+  commit('c3bbbbb', 'Fix the scroll offset test', '2026-12-04T08:00:00Z'),
+  commit('c4bbbbb', 'Port the range extractor tests', '2026-12-04T08:30:00Z'),
+]
+
+const pushed = (
+  seed: string,
+  headline: string,
+  authored: string,
+  parent: string,
+): PushedCommit => ({
+  oid: oid(seed),
+  abbreviatedOid: seed.slice(0, 7),
+  messageHeadline: headline,
+  authoredDate: authored,
+  parents: { nodes: [{ oid: oid(parent) }] },
+})
+
+function timeline226(): TimelineNode[] {
+  return [
+    {
+      __typename: 'PullRequestCommit',
+      commit: commit('o1aaaaa', 'Port the virtualizer tests', '2026-12-02T15:00:00Z'),
+    },
+    {
+      __typename: 'PullRequestCommit',
+      commit: commit('o2aaaaa', 'Port the measure tests', '2026-12-02T15:20:00Z'),
+    },
+    {
+      __typename: 'ReviewRequestedEvent',
+      actor: { login: 'joegaudet' },
+      createdAt: '2026-12-02T15:30:00Z',
+      requestedReviewer: { login: 'octo-reviewer' },
+    },
+    {
+      // gh stack rebase --upstack: the same head commit, on the new head of #224.
+      __typename: 'HeadRefForcePushedEvent',
+      actor: { login: 'joegaudet' },
+      createdAt: '2026-12-03T09:10:00Z',
+      beforeCommit: pushed('o2aaaaa', 'Port the measure tests', '2026-12-02T15:20:00Z', 'o1aaaaa'),
+      afterCommit: pushed('c2aaaaa', 'Port the measure tests', '2026-12-02T15:20:00Z', 'c1aaaaa'),
+    },
+    {
+      __typename: 'PullRequestReview',
+      author: { login: 'joegaudet' },
+      state: 'COMMENTED',
+      submittedAt: '2026-12-03T10:00:00Z',
+      bodyHTML: '<p>Note for the reviewers: the measure tests need jsdom.</p>',
+    },
+    { __typename: 'PullRequestCommit', commit: COMMITS_226[2]! },
+    { __typename: 'PullRequestCommit', commit: COMMITS_226[3]! },
+    {
+      __typename: 'IssueComment',
+      author: { login: 'octo-reviewer' },
+      createdAt: '2026-12-04T09:00:00Z',
+      bodyHTML: '<p>Looks good. Please keep <code>measure()</code> pure.</p>',
+    },
+  ]
+}
+
+function job(
+  id: number,
+  name: string,
+  conclusion: 'SUCCESS' | 'FAILURE' | null,
+  annotations: NonNullable<
+    Extract<ContextNode, { __typename: 'CheckRun' }>['annotations']
+  >['nodes'] = [],
+): ContextNode {
+  return {
+    __typename: 'CheckRun',
+    databaseId: id,
+    name,
+    status: conclusion === null ? 'IN_PROGRESS' : 'COMPLETED',
+    conclusion,
+    detailsUrl: `https://github.com/${REPO}/actions/runs/7001/job/${id}`,
+    startedAt: '2026-12-04T08:31:00Z',
+    completedAt: conclusion === null ? null : '2026-12-04T08:35:00Z',
+    checkSuite: { workflowRun: { databaseId: 7001, workflow: { name: 'CI' } } },
+    annotations: { nodes: annotations },
+  }
+}
+
+/** The id of the failed job of #229. */
+export const FAILED_JOB = 9001
+
+function contexts(number: number): ContextNode[] {
+  const unit24 =
+    number === 229
+      ? job(FAILED_JOB, 'test / unit (node 24)', 'FAILURE', [
+          {
+            path: 'packages/virtual/tests/measure.test.ts',
+            annotationLevel: 'FAILURE',
+            title: 'measure > reads the size of a row',
+            message: 'AssertionError: expected 0 to be 32',
+            location: { start: { line: 40 }, end: { line: 40 } },
+          },
+        ])
+      : job(9000 + number, 'test / unit (node 24)', number === 231 ? null : 'SUCCESS')
+  return [
+    unit24,
+    job(8000 + number, 'test / unit (node 22)', 'SUCCESS'),
+    job(7000 + number, 'lint', 'SUCCESS'),
+    job(6000 + number, 'typecheck', 'SUCCESS'),
+  ]
+}
+
+function threads226(): ThreadNode[] {
+  return [
+    {
+      id: 'PRRT_1',
+      path: 'packages/virtual/src/virtualizer.ts',
+      line: 12,
+      startLine: null,
+      originalLine: 12,
+      diffSide: 'RIGHT',
+      isResolved: false,
+      isOutdated: false,
+      subjectType: 'LINE',
+      comments: {
+        totalCount: 2,
+        nodes: [
+          {
+            id: 'C1',
+            author: { login: 'octo-reviewer' },
+            bodyText: 'Why 32 here?',
+            createdAt: '2026-12-04T09:01:00Z',
+          },
+          {
+            id: 'C2',
+            author: { login: 'joegaudet' },
+            bodyText: 'The default row height.',
+            createdAt: '2026-12-04T09:05:00Z',
+          },
+        ],
+      },
+    },
+    {
+      id: 'PRRT_2',
+      path: 'packages/virtual/src/index.ts',
+      line: null,
+      startLine: null,
+      originalLine: 3,
+      diffSide: 'RIGHT',
+      isResolved: false,
+      isOutdated: true,
+      subjectType: 'LINE',
+      comments: {
+        totalCount: 1,
+        nodes: [
+          {
+            id: 'C3',
+            author: { login: 'octo-reviewer' },
+            bodyText: 'Export the type too.',
+            createdAt: '2026-12-03T11:00:00Z',
+          },
+        ],
+      },
+    },
+  ]
+}
+
+/** One line of code for a patch. */
+const code = (file: string, i: number) =>
+  file.endsWith('.json')
+    ? `  "line${i}": ${i},`
+    : file.endsWith('.md')
+      ? `| row ${i} | ported |`
+      : `  expect(rows(${i})).toBe(${i * 32})`
+
+/**
+ * A patch of GitHub: hunks of 3 lines of context, then the removed lines, then the added lines.
+ * The counts of each file give the counts of the patch.
+ */
+export function patchOf(file: string, additions: number, deletions: number): string {
+  if (deletions === 0 && additions > 0 && file.includes('/tests/'))
+    return [`@@ -0,0 +1,${additions} @@`, ...range(additions).map(i => `+${code(file, i)}`)].join(
+      '\n',
+    )
+  const lines: string[] = []
+  let left = deletions
+  let right = additions
+  let start = 1
+  let shift = 0
+  while (left > 0 || right > 0) {
+    const del = Math.min(left, 10)
+    const add = Math.min(right, 10)
+    lines.push(`@@ -${start},${3 + del} +${start + shift},${3 + add} @@ export class Virtualizer {`)
+    for (let i = 0; i < 3; i++) lines.push(` ${code(file, start + i)}`)
+    for (let i = 0; i < del; i++) lines.push(`-${code(file, 1000 + start + i)}`)
+    for (let i = 0; i < add; i++) lines.push(`+${code(file, 2000 + start + i)}`)
+    left -= del
+    right -= add
+    shift += add - del
+    start += 20
+  }
+  return lines.join('\n')
+}
+
+const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1)
+
+/** The 7 files of #226: 640 changed lines, and one file with no patch. */
+export const FILES_226: Array<[string, DiffEntry['status'], number, number, boolean]> = [
+  ['PORT_MAP.md', 'modified', 6, 0, true],
+  ['packages/virtual/package.json', 'modified', 3, 1, true],
+  ['packages/virtual/src/index.ts', 'modified', 12, 2, true],
+  ['packages/virtual/src/virtualizer.ts', 'modified', 40, 12, true],
+  ['packages/virtual/tests/fixtures/rows.json', 'added', 24, 0, false],
+  ['packages/virtual/tests/measure.test.ts', 'added', 120, 0, true],
+  ['packages/virtual/tests/virtualizer.test.ts', 'added', 420, 0, true],
+]
+
+/** The REST answer of the files of #226 (pulls/list-files). */
+export function files226(): DiffEntry[] {
+  return FILES_226.map(([filename, status, additions, deletions, hasPatch]) => ({
+    filename,
+    status,
+    additions,
+    deletions,
+    ...(hasPatch ? { patch: patchOf(filename, additions, deletions) } : {}),
+    blob_url: `https://github.com/${REPO}/blob/${oid('c4bbbbb')}/${filename}`,
+  }))
+}
+
+/** The PR node of one pull request of Stack #12. */
+export function prNode(number: number, fields: Partial<PrNode> = {}): PrNode {
+  const nodes = stack12Nodes()
+  const list = nodes.find(node => node.number === number)
+  if (list === undefined) throw new Error(`Stack #12 has no #${number}`)
+  const bottomFirst = [...nodes].reverse()
+  const is226 = number === 226
+  const commits = is226
+    ? COMMITS_226
+    : [commit(`${number}0000`.slice(0, 7), list.title, '2026-12-04T08:00:00Z')]
+  const files = is226
+    ? FILES_226.map(([path, status, additions, deletions]) => ({
+        path,
+        additions,
+        deletions,
+        changeType: status === 'added' ? ('ADDED' as const) : ('MODIFIED' as const),
+        viewerViewedState: 'UNVIEWED' as const,
+      }))
+    : []
+  return {
+    ...list,
+    stack: {
+      number: 12,
+      size: 4,
+      baseRefName: 'main',
+      entries: {
+        nodes: bottomFirst.map((node, i) => ({
+          position: i + 1,
+          pullRequest: {
+            number: node.number,
+            title: node.title,
+            state: node.state,
+            isDraft: node.isDraft,
+            headRefName: node.headRefName,
+          },
+        })),
+      },
+    },
+    bodyHTML: list.body
+      .split('\n\n')
+      .map(paragraph => `<p>${paragraph}</p>`)
+      .join('\n'),
+    createdAt: '2026-12-02T15:00:00Z',
+    baseRefOid: oid('base'),
+    headRefOid: commits.at(-1)!.oid,
+    additions: is226 ? 625 : 10,
+    deletions: is226 ? 15 : 2,
+    changedFiles: files.length,
+    statusCheckRollup: {
+      state: list.statusCheckRollup?.state ?? 'SUCCESS',
+      contexts: { nodes: contexts(number) },
+    },
+    labels: { nodes: is226 ? [{ name: 'virtual', color: '0e8a16' }] : [] },
+    assignees: { nodes: [{ login: 'joegaudet' }] },
+    latestReviews: {
+      nodes: is226
+        ? [
+            {
+              author: { login: 'joegaudet' },
+              state: 'COMMENTED',
+              submittedAt: '2026-12-03T10:00:00Z',
+              commit: { oid: COMMITS_226[1]!.oid },
+            },
+          ]
+        : [],
+    },
+    commits: { totalCount: commits.length, nodes: commits.map(c => ({ commit: c })) },
+    timelineItems: is226
+      ? { totalCount: 8, nodes: timeline226() }
+      : { totalCount: 1, nodes: [{ __typename: 'PullRequestCommit', commit: commits[0]! }] },
+    reviewThreads: is226 ? { totalCount: 2, nodes: threads226() } : { totalCount: 0, nodes: [] },
+    files: { totalCount: files.length, nodes: files },
+    ...fields,
+  }
+}
+
+/** The answer of the PR query (KilnPr), from its variables. */
+export function prAnswer(fields: Record<number, Partial<PrNode>> = {}, login = 'joegaudet') {
+  return (variables: Record<string, unknown>): GraphQLAnswer<PrData> => {
+    const number = Number(variables.number)
+    return {
+      data: { viewer: { login }, repository: { pullRequest: prNode(number, fields[number]) } },
+      rateLimit: { cost: 2, remaining: 4980, resetAt: '2026-12-04T21:00:00Z' },
+    }
+  }
+}
+
+/** A log of GitHub Actions: a time stamp, then the text. The failure is in the last lines. */
+export function jobLog(lines = 250): string {
+  const out = range(lines - 3).map(
+    i => `2026-12-04T08:3${Math.floor(i / 100)}:00.0000000Z \u001b[36mstep ${i}\u001b[0m ok`,
+  )
+  out.push(
+    '2026-12-04T08:35:00.0000000Z FAIL packages/virtual/tests/measure.test.ts > measure > reads the size of a row',
+  )
+  out.push('2026-12-04T08:35:00.0000000Z AssertionError: expected 0 to be 32')
+  out.push('2026-12-04T08:35:01.0000000Z ##[error]Process completed with exit code 1.')
+  return `${out.join('\r\n')}\r\n`
+}
+
+/** The REST answers of #226 and #229 for FakeHost: the files, and the log of the failed job. */
+export function prRest(): Array<[string, { data: unknown }]> {
+  return [
+    [`GET /repos/${REPO}/pulls/226/files?per_page=100&page=1`, { data: files226() }],
+    [`GET /repos/${REPO}/actions/jobs/${FAILED_JOB}/logs`, { data: jobLog() }],
+  ]
+}

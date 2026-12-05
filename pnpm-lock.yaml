@@ -272,6 +272,19 @@ importers:
         specifier: workspace:*
         version: link:../github
 
+  packages/pr:
+    dependencies:
+      '@kiln/github':
+        specifier: workspace:*
+        version: link:../github
+      '@kiln/stacks':
+        specifier: workspace:*
+        version: link:../stacks
+    devDependencies:
+      '@kiln/host':
+        specifier: workspace:*
+        version: link:../host
+
   packages/stacks:
     dependencies:
       '@kiln/github':

@@ -1,0 +1,17 @@
+{
+  "name": "@kiln/pr",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The PR frame of Kiln: the model of one pull request, its timeline, its commits since your last review, its checks and its diff.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kiln/github": "workspace:*",
+    "@kiln/stacks": "workspace:*"
+  },
+  "devDependencies": {
+    "@kiln/host": "workspace:*"
+  }
+}

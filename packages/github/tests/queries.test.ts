@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { validate } from '@octokit/graphql-schema'
 import {
   LIST_QUERY,
+  PR_QUERY,
+  PR_HISTORY_QUERY,
   linksQuery,
   listSearch,
   readLinks,
@@ -33,13 +35,54 @@ describe('the queries are valid against the GitHub schema', () => {
     expect(validate(query).map(e => e.message)).toEqual([])
   })
 
+  it('the query of the PR frame', () => {
+    expect(validate(PR_QUERY).map(e => e.message)).toEqual([])
+  })
+
+  it('the history of the reviewed commit, for the patch IDs of DEC-21', () => {
+    expect(validate(PR_HISTORY_QUERY).map(e => e.message)).toEqual([])
+  })
+
   it('the list query reads the description, for the magic words of FR-7', () => {
     expect(LIST_QUERY).toMatch(/\n\s+body\n/)
   })
 
   it('each query asks for the cost and the rest of the points', () => {
-    for (const query of [LIST_QUERY, restackQuery([]).query, linksQuery([]).query])
+    for (const query of [
+      LIST_QUERY,
+      restackQuery([]).query,
+      linksQuery([]).query,
+      PR_QUERY,
+      PR_HISTORY_QUERY,
+    ])
       expect(query.replace(/\s+/g, ' ')).toContain('rateLimit { cost remaining resetAt }')
+  })
+})
+
+describe('the PR frame query (FR-9 to FR-12)', () => {
+  it('asks for the fields of the list, so the header has the same signals', () => {
+    for (const field of ['reviewDecision', 'mergeable', 'mergeStateStatus', 'isCrossRepository'])
+      expect(PR_QUERY).toContain(field)
+  })
+
+  it('reads the timeline of FR-10: commits, force pushes, reviews, comments, requests, states', () => {
+    for (const type of [
+      'PULL_REQUEST_COMMIT',
+      'HEAD_REF_FORCE_PUSHED_EVENT',
+      'PULL_REQUEST_REVIEW',
+      'ISSUE_COMMENT',
+      'REVIEW_REQUESTED_EVENT',
+      'READY_FOR_REVIEW_EVENT',
+      'CONVERT_TO_DRAFT_EVENT',
+      'CLOSED_EVENT',
+      'REOPENED_EVENT',
+      'MERGED_EVENT',
+    ])
+      expect(PR_QUERY).toContain(type)
+  })
+
+  it('shows HTML only from bodyHTML, which the page filters with an allowlist', () => {
+    expect(PR_QUERY).toContain('bodyHTML')
   })
 })
 
