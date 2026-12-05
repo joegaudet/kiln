@@ -49,7 +49,7 @@
     },
     "tree": {
       "url": "https://claude.ai/artifact/MrX23DGr8TUYzK9MXrSrMf",
-      "hash": "bff156af959e56cbbfe8df92fb83e231b58282b242a5075c1d74e5123403fcc5",
+      "hash": "a7adfb4c791c47052f8a4ba85606bb4f3ab755aa145ad501f9382f04a84e60f9",
       "pages": {
         "adr/0001-electron-desktop-shell": "ad7c40885c5944c153f1efa1e17a1280d6c37f040587b2951f8f898ec2e6fa86",
         "adr/0002-host-interface": "3a0c98a85a1e5fb1055dfd92b0be3c804927e41f022a714511097abc98fb122c",
@@ -61,9 +61,9 @@
         "one-pager/2026-12-04-kiln": "894758f50a04d87f1097b51d07bbdcd13e8876c628fdb72b2b28c03803e5ef9d",
         "one-pager/index": "896f588020455339d3fe92a805cdd64f4c74b67ecb7b63c88499b6341752b513",
         "prd/2026-12-04-kiln-plan": "ba466f472afeb4f5e6c035a49968e90dd558387a04836c9b792cbf65ffa88df3",
-        "prd/2026-12-05-kiln-workbench-rebuild": "1988c74006e0753af1a8a37d4cba837865f537eb999148456d61970d60bfcd52",
-        "prd/index": "78c858183ba5b793b72cc7704274a6f871f8b330bcf58767e0027c163753b0db",
-        "tree": "ac71a2d3b2f0390f53f3af2bc2b6d9829e69445e88412940e6d9631269657511"
+        "prd/2026-12-05-kiln-workbench-rebuild": "6822e9e1b118cb9a94984d846862dffc1a7633b8f9f6fd55f72eda7d5c0fa2f0",
+        "prd/index": "96a030d17d110d2b53b1d049b128fc25be8b350c8ceaaec9d47286b7406b2f62",
+        "tree": "dc274ceed3d8f2a536e0e25897d93c98817031bd2e6aee795e99e6fae1a07b0a"
       },
       "assets": [
         "077982ba9d15.js",
@@ -97,7 +97,7 @@
     },
     "prd/2026-12-05-kiln-workbench-rebuild": {
       "url": "https://claude.ai/artifact/8nfgDQrMRA7BdF68zdLDua",
-      "hash": "3d05335d1a4e64ed0a9217bb06d2500b2cbefacebf027222a70a914ca6d90e91"
+      "hash": "ee76f49f830cb0d0f7d1f423afd224a93d050088680362713365911a5045f585"
     },
     "adr/0006-workbench-tools-for-the-rebuild": {
       "url": "https://claude.ai/artifact/KW4Pd6dqZZUoJ18RGX2iSi",
