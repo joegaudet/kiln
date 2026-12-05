@@ -49,7 +49,47 @@
     },
     "tree": {
       "url": "https://claude.ai/artifact/MrX23DGr8TUYzK9MXrSrMf",
-      "hash": "62c4a027e455d2b33f968201ed2f65d58523f4e55c21da995817e5c9fc1bed31"
+      "hash": "bff156af959e56cbbfe8df92fb83e231b58282b242a5075c1d74e5123403fcc5",
+      "pages": {
+        "adr/0001-electron-desktop-shell": "ad7c40885c5944c153f1efa1e17a1280d6c37f040587b2951f8f898ec2e6fa86",
+        "adr/0002-host-interface": "3a0c98a85a1e5fb1055dfd92b0be3c804927e41f022a714511097abc98fb122c",
+        "adr/0003-pwa-sign-in": "cc28b02ffc9b28ab6ac0bfa0c5a2abd3ae0a7cd91d20077a18e58214ae82cd00",
+        "adr/0004-auth-worker-on-vercel": "eda516d97cc9d4c6815513192b13d9e44128f454225796d063dfa83087eedad8",
+        "adr/0005-desktop-device-flow": "62dbb7962823e26c942123cfd0483b4c1b968e1618efadc742b9a8ee0f1488a2",
+        "adr/0006-workbench-tools-for-the-rebuild": "71283966986146178455e671afd89175175d06ded10e0fcd31dcc6dc47134e23",
+        "adr/index": "30567fefbe5dc5905a1a757bee084cadcda364ec5b9cd03d4307ff0efa023204",
+        "one-pager/2026-12-04-kiln": "894758f50a04d87f1097b51d07bbdcd13e8876c628fdb72b2b28c03803e5ef9d",
+        "one-pager/index": "896f588020455339d3fe92a805cdd64f4c74b67ecb7b63c88499b6341752b513",
+        "prd/2026-12-04-kiln-plan": "ba466f472afeb4f5e6c035a49968e90dd558387a04836c9b792cbf65ffa88df3",
+        "prd/2026-12-05-kiln-workbench-rebuild": "1988c74006e0753af1a8a37d4cba837865f537eb999148456d61970d60bfcd52",
+        "prd/index": "78c858183ba5b793b72cc7704274a6f871f8b330bcf58767e0027c163753b0db",
+        "tree": "ac71a2d3b2f0390f53f3af2bc2b6d9829e69445e88412940e6d9631269657511"
+      },
+      "assets": [
+        "077982ba9d15.js",
+        "095d88ab397c.css",
+        "16c7c97a0a04.css",
+        "1b9d5723857f.js",
+        "1f2e6d320a5f.js",
+        "21cac5e5c670.js",
+        "275337674677.js",
+        "2b7f5973927f.js",
+        "30d6d64e029c.js",
+        "4ec4fdba0fbc.css",
+        "552366bb19fa.css",
+        "581ed7d74bd9-mermaid.min.js",
+        "6fb2b9e72d2d.css",
+        "8af7ac019caa.js",
+        "a23734841963.css",
+        "b157a33b2146.css",
+        "bc979852e5af.js",
+        "bd679c3f2c98.js",
+        "c283cf60b06a-mermaid.LICENSE.txt",
+        "cf0857cb4a15.css"
+      ],
+      "root": "71da7f13d4812f052f8931d36340051195e3d7343cc98c580a8d471223e064ff",
+      "cli": "0.5.0",
+      "mode": "files"
     },
     "adr/0005-desktop-device-flow": {
       "url": "https://claude.ai/artifact/V18CPGkZrPPQkFcqhS33tU",
