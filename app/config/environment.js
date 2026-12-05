@@ -4,7 +4,9 @@ module.exports = function (environment) {
   const ENV = {
     modulePrefix: 'kiln',
     environment,
-    rootURL: '/',
+    // The path of the site: `/kiln/` on GitHub Pages (pages.yml sets KILN_BASE), else `/`. Vite
+    // takes its `base` from the same variable (vite.config.mjs), and the PWA check compares them.
+    rootURL: (process.env.KILN_BASE || '/').replace(/\/?$/, '/'),
     // GitHub Pages has no fallback to index.html, so the PWA uses hash URLs. The sign-in
     // returns to the root, with code and state in the query (FR-3, RFC 6749 section 3.1.2).
     // The desktop build loads the same files.

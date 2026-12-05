@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  basePath,
   contentSecurityPolicy,
   pwaHead,
   shellFiles,
@@ -94,5 +95,52 @@ describe('the shell of the PWA (FR-4, NFR-8)', () => {
     expect(head).toContain('<meta http-equiv="Content-Security-Policy" content="')
     expect(head).toContain('<link rel="manifest" href="/manifest.webmanifest">')
     expect(head).toContain('<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">')
+  })
+})
+
+describe('the base path of the PWA (FR-4)', () => {
+  it('is the root when no base is set', () => {
+    expect(basePath(undefined)).toBe('/')
+    expect(basePath('')).toBe('/')
+  })
+
+  it('always ends with a slash', () => {
+    expect(basePath('/kiln/')).toBe('/kiln/')
+    expect(basePath('/kiln')).toBe('/kiln/')
+  })
+
+  it('refuses a base that is not a path of the site', () => {
+    expect(() => basePath('kiln/')).toThrow('KILN_BASE must start with /, not kiln/')
+    expect(() => basePath('https://joegaudet.com/kiln/')).toThrow('KILN_BASE must start with /')
+    expect(() => basePath('//evil.example/')).toThrow('KILN_BASE must start with /')
+  })
+
+  it('puts the shell under the base, and never its /docs/', () => {
+    const built = ['index.html', 'assets/app-3f2a.js', 'icons/icon-192.png', 'docs/index.html']
+
+    expect(shellFiles(built, '/kiln/')).toEqual([
+      '/kiln/',
+      '/kiln/assets/app-3f2a.js',
+      '/kiln/icons/icon-192.png',
+    ])
+  })
+
+  it('installs the app at the base, with the icons under it', () => {
+    const manifest = webManifest('/kiln/')
+
+    expect(manifest.start_url).toBe('/kiln/')
+    expect(manifest.scope).toBe('/kiln/')
+    expect(manifest.icons.map(icon => icon.src)).toEqual([
+      '/kiln/icons/icon-192.png',
+      '/kiln/icons/icon-512.png',
+      '/kiln/icons/icon-maskable-512.png',
+    ])
+  })
+
+  it('links the manifest and the icon of iOS under the base', () => {
+    const head = pwaHead('https://kiln-auth.ember-workbench.dev', '/kiln/')
+
+    expect(head).toContain('<link rel="manifest" href="/kiln/manifest.webmanifest">')
+    expect(head).toContain('<link rel="apple-touch-icon" href="/kiln/icons/apple-touch-icon.png">')
   })
 })

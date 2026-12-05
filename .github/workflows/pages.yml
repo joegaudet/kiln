@@ -1,12 +1,15 @@
 name: pages
 
-# Publishes the PWA (FR-4) to GitHub Pages at kiln.ember-workbench.dev: the production build of
-# app, with its manifest, its service worker and its content security policy (app/vite-pwa.mjs).
-# The skillsaw knowledge base of the plan goes under /docs/. The service worker never caches it.
+# Publishes the PWA (FR-4) to GitHub Pages under /kiln/: the production build of app, with its
+# manifest, its service worker and its content security policy (app/vite-pwa.mjs). KILN_BASE puts
+# each path of the build under /kiln/. The user site of the owner has the domain joegaudet.com, so
+# Pages serves this project site at joegaudet.com/kiln/, as it serves the other project sites of
+# the owner. The skillsaw knowledge base of the plan goes under /kiln/docs/. The service worker
+# never caches it.
 #
 # It deploys only once the repository's Pages source is set to "GitHub Actions" (Settings,
-# Pages). The custom domain kiln.ember-workbench.dev is a setting on the same page. Both are
-# repository settings, so the maintainer sets them.
+# Pages). That is a repository setting, so the maintainer sets it. The domain
+# kiln.ember-workbench.dev comes later (FR-4): then KILN_BASE goes back to /.
 on:
   push:
     branches: [main]
@@ -33,6 +36,9 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      # The path of the site, for the build (vite.config.mjs, config/environment.js) and the check.
+      KILN_BASE: /kiln/
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

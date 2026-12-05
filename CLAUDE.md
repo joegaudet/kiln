@@ -22,7 +22,9 @@ pnpm gate
 build (`scripts/check-pwa.mjs`: the policy, the manifest, the shell list and no `FakeHost`), lint,
 typecheck, the unit tests (Vitest) and the Ember tests (`app`, in headless Chrome). CI runs
 `pnpm gate` and nothing else. `pnpm gate --from <step>` starts at one step. `pages.yml` deploys
-the PWA and the knowledge base (under `/docs/`) to GitHub Pages.
+the PWA to GitHub Pages under `/kiln/` (`https://joegaudet.com/kiln/`), with the knowledge base
+under `/kiln/docs/`. `KILN_BASE` sets the path of the site for the build and for the check. With
+no `KILN_BASE`, the path is `/`, as the desktop build needs.
 
 The gate does not start Electron. The CI job `smoke-desktop` runs the smoke test of the desktop
 build in real Electron (NFR-1). To run it on your computer, run it after `pnpm build`. It uses a

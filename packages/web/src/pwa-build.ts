@@ -8,6 +8,17 @@ import { serverUrl } from './server.ts'
 export const GITHUB_API = 'https://api.github.com'
 
 /**
+ * The path of the site under which the PWA is served: `/` by default, `/kiln/` on GitHub Pages
+ * (`KILN_BASE` in pages.yml). It always ends with a slash. The desktop build keeps `/`.
+ */
+export function basePath(value: string | undefined): string {
+  if (value === undefined || value === '') return '/'
+  if (!value.startsWith('/') || value.startsWith('//'))
+    throw new Error(`KILN_BASE must start with /, not ${value}`)
+  return value.endsWith('/') ? value : `${value}/`
+}
+
+/**
  * The policy of the PWA. Scripts come from the Kiln origin only, and the page connects only to
  * GitHub and the server. Styles allow inline attributes: the components set sizes with them.
  */
@@ -47,21 +58,22 @@ export interface WebManifest {
 
 export const THEME_COLOR = '#ffffff'
 
-export function webManifest(): WebManifest {
+/** The manifest. The app installs at the base, and its icons are under it. */
+export function webManifest(base = '/'): WebManifest {
   return {
     name: 'Kiln',
     short_name: 'Kiln',
     description: 'Review stacks of GitHub pull requests.',
-    start_url: '/',
-    scope: '/',
+    start_url: base,
+    scope: base,
     display: 'standalone',
     background_color: THEME_COLOR,
     theme_color: THEME_COLOR,
     icons: [
-      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+      { src: `${base}icons/icon-192.png`, sizes: '192x192', type: 'image/png' },
+      { src: `${base}icons/icon-512.png`, sizes: '512x512', type: 'image/png' },
       {
-        src: '/icons/icon-maskable-512.png',
+        src: `${base}icons/icon-maskable-512.png`,
         sizes: '512x512',
         type: 'image/png',
         purpose: 'maskable',
@@ -73,12 +85,12 @@ export function webManifest(): WebManifest {
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
 
 /** The tags of the PWA for the head of index.html. The policy comes before each script. */
-export function pwaHead(server: string): string {
+export function pwaHead(server: string, base = '/'): string {
   return [
     `<meta http-equiv="Content-Security-Policy" content="${escape(contentSecurityPolicy(server))}">`,
-    '<link rel="manifest" href="/manifest.webmanifest">',
+    `<link rel="manifest" href="${base}manifest.webmanifest">`,
     `<meta name="theme-color" content="${THEME_COLOR}">`,
-    '<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">',
+    `<link rel="apple-touch-icon" href="${base}icons/apple-touch-icon.png">`,
   ].join('\n')
 }
 
@@ -90,13 +102,14 @@ const SHELL = [
 ]
 
 /**
- * The files of the shell, as paths of the site: the page, its assets, the manifest and the
- * icons. Never `/docs/`, the tests or the worker itself (FR-4, NFR-8).
+ * The files of the shell, as paths of the site under the base: the page, its assets, the
+ * manifest and the icons. Never the `docs/` of the base, the tests or the worker itself (FR-4,
+ * NFR-8).
  */
-export function shellFiles(builtFiles: string[]): string[] {
+export function shellFiles(builtFiles: string[], base = '/'): string[] {
   return [...new Set(builtFiles)]
     .filter(file => SHELL.some(pattern => pattern.test(file)))
-    .map(file => (file === 'index.html' ? '/' : `/${file}`))
+    .map(file => (file === 'index.html' ? base : `${base}${file}`))
     .sort()
 }
 

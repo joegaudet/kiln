@@ -25,11 +25,15 @@ export interface Shell {
   apply(): void
 }
 
+/**
+ * Registers the worker of the shell. `base` is the path of the app (the `rootURL` of the
+ * config): the worker is `sw.js` under it, and controls only the pages under it.
+ */
 export async function registerShell(
   container: ShellContainer,
-  { onUpdate, reload }: { onUpdate: () => void; reload: () => void },
+  { onUpdate, reload, base = '/' }: { onUpdate: () => void; reload: () => void; base?: string },
 ): Promise<Shell> {
-  const registration = await container.register('/sw.js', { scope: '/' })
+  const registration = await container.register(`${base}sw.js`, { scope: base })
   // With no controller, this is the first install: the page already has the newest shell.
   const waits = () => {
     if (registration.waiting !== null && container.controller) onUpdate()

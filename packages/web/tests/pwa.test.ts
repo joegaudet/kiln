@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { FakeShellContainer, isIos, isStandalone, registerShell } from '@kiln/web'
 import { SKIP_WAITING } from '@kiln/web/build'
 
-function setup(options: { controlled?: boolean; waiting?: boolean } = {}) {
+function setup(options: { controlled?: boolean; waiting?: boolean; base?: string } = {}) {
   const container = new FakeShellContainer(options)
   const events = { updates: 0, reloads: 0 }
   const start = () =>
     registerShell(container, {
       onUpdate: () => void events.updates++,
       reload: () => void events.reloads++,
+      ...(options.base === undefined ? {} : { base: options.base }),
     })
   return { container, registration: container.registration, events, start }
 }
@@ -20,6 +21,14 @@ describe('registerShell: the service worker of the page (FR-4)', () => {
     await start()
 
     expect(container.registered).toEqual([['/sw.js', { scope: '/' }]])
+  })
+
+  it('registers the worker of the base, for the base only (GitHub Pages at /kiln/)', async () => {
+    const { container, start } = setup({ base: '/kiln/' })
+
+    await start()
+
+    expect(container.registered).toEqual([['/kiln/sw.js', { scope: '/kiln/' }]])
   })
 
   it('the first install is not an update, and does not reload the page', async () => {

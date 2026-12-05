@@ -73,6 +73,7 @@ export default class PwaService extends Service {
         registerShell(browser.container, {
           onUpdate: () => (this.updateReady = true),
           reload: browser.reload,
+          base: config.rootURL,
         }),
       )
     } catch {

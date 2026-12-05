@@ -11,6 +11,7 @@ const POLICY = `default-src 'self'; script-src 'self'; connect-src https://api.g
 const MANIFEST = {
   name: 'Kiln',
   start_url: '/',
+  scope: '/',
   display: 'standalone',
   icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
 }
@@ -107,5 +108,75 @@ test('no script of the build has the code of FakeHost, the host of the tests and
   const script = 'throw new Error(`FakeHost: no answer for ${r} (account ${n})`)'
   assert.deepEqual(problemsOf({ 'assets/app-1.js': script }), [
     'assets/app-1.js: the code of FakeHost, which only the tests and the stories use',
+  ])
+})
+
+/** The same build under the base /kiln/, as pages.yml builds it for GitHub Pages. */
+const KILN = {
+  'index.html': page(
+    `<meta name="kiln/config/environment" content="${encodeURIComponent(JSON.stringify({ rootURL: '/kiln/' }))}">${HEAD.replace('/manifest', '/kiln/manifest')}`,
+    '<script type="module" src="/kiln/assets/app-1.js"></script>',
+  ),
+  'manifest.webmanifest': JSON.stringify({
+    ...MANIFEST,
+    start_url: '/kiln/',
+    scope: '/kiln/',
+    icons: [{ src: '/kiln/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+  }),
+  'kiln-shell.json': JSON.stringify({
+    version: 'v1',
+    shell: ['/kiln/', '/kiln/assets/app-1.js', '/kiln/icons/icon-192.png'],
+  }),
+}
+
+function problemsUnder(base, overrides) {
+  const { dir, done } = built({ ...KILN, ...overrides })
+  try {
+    return checkPwa(dir, SERVER, base)
+  } finally {
+    done()
+  }
+}
+
+test('a good build under a base has no problem (FR-4)', () => {
+  assert.deepEqual(problemsUnder('/kiln/', {}), [])
+})
+
+test('under a base, the page, the manifest and the shell use the base (FR-4)', () => {
+  // The build of the root, checked as the build of /kiln/: each path misses the base.
+  const { dir, done } = built({
+    'index.html': page(
+      `<meta name="kiln/config/environment" content="${encodeURIComponent(JSON.stringify({ rootURL: '/' }))}">${HEAD}`,
+    ),
+  })
+  try {
+    assert.deepEqual(checkPwa(dir, SERVER, '/kiln/'), [
+      'index.html: rootURL is /, not /kiln/',
+      'index.html: /manifest.webmanifest is not under /kiln/',
+      'index.html: /assets/app-1.js is not under /kiln/',
+      'manifest.webmanifest: start_url is /, not /kiln/',
+      'manifest.webmanifest: scope is /, not /kiln/',
+      'manifest.webmanifest: /icons/icon-192.png is not under /kiln/',
+      'kiln-shell.json: / is not under /kiln/',
+      'kiln-shell.json: /assets/app-1.js is not under /kiln/',
+      'kiln-shell.json: /icons/icon-192.png is not under /kiln/',
+      'kiln-shell.json: /manifest.webmanifest is not under /kiln/',
+    ])
+  } finally {
+    done()
+  }
+})
+
+test('under a base, the shell has no file of its /docs/ (NFR-8)', () => {
+  const shell = JSON.stringify({ version: 'v1', shell: ['/kiln/', '/kiln/docs/index.html'] })
+  assert.deepEqual(problemsUnder('/kiln/', { 'kiln-shell.json': shell, 'docs/index.html': 'kb' }), [
+    'kiln-shell.json: /kiln/docs/index.html is under /kiln/docs/',
+  ])
+})
+
+test('under a base, a file of the shell must be in the build', () => {
+  assert.deepEqual(problemsUnder('/kiln/', { 'icons/icon-192.png': null }), [
+    'manifest.webmanifest: no file icons/icon-192.png',
+    'kiln-shell.json: /kiln/icons/icon-192.png is not in the build',
   ])
 })
