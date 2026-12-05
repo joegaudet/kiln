@@ -36,6 +36,15 @@ const STATE_VARIANTS: Record<string, BadgeVariant> = {
 const variantOf = (value: string) => STATE_VARIANTS[value] ?? 'outline'
 
 /** One signal of a pull request: an icon and a word, for example "Checks fail". */
+/**
+ * A signal with nothing to do: no review rule, no checks, or a branch that is up to date. The
+ * phone layout hides it (FR-24); the wide layout shows each signal in its column.
+ */
+const isQuiet = (member: Member, kind: SignalKind) => {
+  const { value } = signalOf(member, kind)
+  return value === 'none' || (kind === 'restack' && value === 'ok')
+}
+
 const Signal: TOC<{ Args: { member: Member; kind: SignalKind } }> = <template>
   {{#let (signalOf @member @kind) as |signal|}}
     {{#if (isState @kind)}}
@@ -51,6 +60,7 @@ const Signal: TOC<{ Args: { member: Member; kind: SignalKind } }> = <template>
         class='kiln-signal'
         data-kind={{@kind}}
         data-value={{signal.value}}
+        data-quiet={{if (isQuiet @member @kind) 'true'}}
         data-test-kiln-signal
       ><Icon @icon={{iconOf signal.value}} @size={{14}} />{{signal.word}}</span>
     {{/if}}

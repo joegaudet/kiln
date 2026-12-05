@@ -1,9 +1,11 @@
-import type { TOC } from '@ember/component/template-only'
+import Component from '@glimmer/component'
+import { tracked } from '@glimmer/tracking'
 import { on } from '@ember/modifier'
 import { Alert, Button, Empty, Spinner } from '@ember-joinery/ember'
 import type StackListService from 'kiln/services/stack-list'
 import Cards from './cards.gts'
 import Graph from './graph.gts'
+import { layoutFor, watchWidth, type Layout } from './layout.ts'
 import Tree from './tree.gts'
 import ViewSwitch from './view-switch.gts'
 import type { View } from './views.ts'
@@ -23,56 +25,80 @@ const errorText = (state: StackListService) =>
     ? `Kiln could not read the list: ${state.error}`
     : `The list did not refresh: ${state.error}`
 
-/** The stack list (FR-5, FR-6): the view switch, the notice, and the groups in one view. */
-const StackList: TOC<StackListSignature> = <template>
-  <section class='kiln-list' data-view={{@view}} data-test-kiln-stack-list>
-    <div class='kiln-list-head'>
-      <h1 class='kiln-title' data-test-kiln-title>Stacks</h1>
-      <div class='kiln-list-tools'>
-        <ViewSwitch @view={{@view}} @onChange={{@onViewChange}} />
-        {{#if @state.updatedAt}}
-          <span class='kiln-muted' data-test-kiln-list-updated>
-            Updated at
-            {{timeOf @state.updatedAt}}
-          </span>
-        {{/if}}
-        <Button @variant='outline' @size='sm' {{on 'click' @state.refreshNow}}>Refresh</Button>
+/**
+ * The stack list (FR-5, FR-6): the view switch, the notice, and the groups in one view. Under
+ * 600 CSS px it has the phone layout (FR-24): one column, and three lines for each pull request.
+ */
+export default class StackList extends Component<StackListSignature> {
+  /** The width of the shell. The first guess is the window, until the observer reports. */
+  @tracked width = window.innerWidth
+
+  get layout(): Layout {
+    return layoutFor(this.width)
+  }
+
+  setWidth = (width: number): void => {
+    if (width !== this.width) this.width = width
+  }
+
+  <template>
+    <section
+      class='kiln-list'
+      data-view={{@view}}
+      data-layout={{this.layout}}
+      data-test-kiln-stack-list
+      {{watchWidth this.setWidth}}
+    >
+      <div class='kiln-list-head'>
+        <h1 class='kiln-title' data-test-kiln-title>Stacks</h1>
+        <div class='kiln-list-tools'>
+          <ViewSwitch @view={{@view}} @onChange={{@onViewChange}} />
+          {{#if @state.updatedAt}}
+            <span class='kiln-muted' data-test-kiln-list-updated>
+              Updated at
+              {{timeOf @state.updatedAt}}
+            </span>
+          {{/if}}
+          <Button @variant='outline' @size='sm' {{on 'click' @state.refreshNow}}>Refresh</Button>
+        </div>
       </div>
-    </div>
-    {{#if @state.error}}
-      <Alert @variant='destructive' class='kiln-notice kiln-error' as |alert|>
-        <alert.Description data-test-kiln-list-error>{{errorText @state}}</alert.Description>
-      </Alert>
-    {{/if}}
-    {{#if @state.list}}
-      {{#if @state.list.notice}}
-        <Alert role='status' class='kiln-notice' as |alert|>
-          <alert.Description data-test-kiln-list-notice>{{@state.list.notice}}</alert.Description>
+      {{#if @state.error}}
+        <Alert @variant='destructive' class='kiln-notice kiln-error' as |alert|>
+          <alert.Description data-test-kiln-list-error>{{errorText @state}}</alert.Description>
         </Alert>
       {{/if}}
-      {{#if @state.list.groups.length}}
-        {{#if (is @view 'cards')}}
-          <Cards @groups={{@state.list.groups}} />
-        {{else if (is @view 'graph')}}
-          <Graph @groups={{@state.list.groups}} />
-        {{else}}
-          <Tree @groups={{@state.list.groups}} @label='Created pull requests' />
+      {{#if @state.list}}
+        {{#if @state.list.notice}}
+          <Alert role='status' class='kiln-notice' as |alert|>
+            <alert.Description data-test-kiln-list-notice>{{@state.list.notice}}</alert.Description>
+          </Alert>
         {{/if}}
-      {{else}}
-        <Empty class='kiln-empty' data-test-kiln-list-empty as |e|>
-          <e.Header>
-            <e.Title>You have no open pull requests</e.Title>
-            <e.Description>Kiln shows each pull request that you open on GitHub.</e.Description>
-          </e.Header>
-        </Empty>
-      {{/if}}
-    {{else}}{{#unless @state.error}}
-        <p class='kiln-loading'>
-          <Spinner @label='Kiln reads the list' />
-          <span aria-hidden='true'>Kiln reads the list.</span>
-        </p>
-      {{/unless}}{{/if}}
-  </section>
-</template>
-
-export default StackList
+        {{#if @state.list.groups.length}}
+          {{#if (is @view 'cards')}}
+            <Cards @groups={{@state.list.groups}} />
+          {{else if (is @view 'graph')}}
+            <Graph @groups={{@state.list.groups}} />
+          {{else}}
+            <Tree
+              @groups={{@state.list.groups}}
+              @label='Created pull requests'
+              @layout={{this.layout}}
+            />
+          {{/if}}
+        {{else}}
+          <Empty class='kiln-empty' data-test-kiln-list-empty as |e|>
+            <e.Header>
+              <e.Title>You have no open pull requests</e.Title>
+              <e.Description>Kiln shows each pull request that you open on GitHub.</e.Description>
+            </e.Header>
+          </Empty>
+        {{/if}}
+      {{else}}{{#unless @state.error}}
+          <p class='kiln-loading'>
+            <Spinner @label='Kiln reads the list' />
+            <span aria-hidden='true'>Kiln reads the list.</span>
+          </p>
+        {{/unless}}{{/if}}
+    </section>
+  </template>
+}

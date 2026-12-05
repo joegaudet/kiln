@@ -1,0 +1,59 @@
+// The data of the stories: FakeHost with recorded answers, and a fake clock. No story calls the
+// network or starts a timer. `staticAppPaths` in ember-cli-build.mjs keeps this folder out of the
+// modules of the app: only the Jig page and the story tests (jig/stories.ts) load it. The check of
+// the PWA build refuses a build with the code of FakeHost.
+import type Owner from '@ember/owner'
+import {
+  FakeClock,
+  FakeHost,
+  fakeMainProcess,
+  listAnswer,
+  restackAnswer,
+  stack12Nodes,
+  type Account,
+} from '@kiln/host'
+import type { ListNode } from '@kiln/github'
+import type ClipboardService from 'kiln/services/clipboard'
+import type ClockService from 'kiln/services/clock'
+import type HostService from 'kiln/services/host'
+import type StackListService from 'kiln/services/stack-list'
+
+/** 14:02 UTC on the day of the plan. */
+export const START = Date.UTC(2026, 11, 4, 14, 2)
+
+export const gh = (...logins: string[]): Account[] =>
+  logins.map(login => ({ login, source: 'gh' as const }))
+
+/** A desktop FakeHost with the list of stack #12, or of the nodes. */
+export function storyHost(nodes: ListNode[] = stack12Nodes(), accounts = gh('joegaudet')) {
+  return new FakeHost({ accounts })
+    .respond('KilnList', listAnswer(nodes))
+    .respond('KilnRestack', restackAnswer({ 'virtual/port-tests': 2 }))
+}
+
+interface StorySetupContext {
+  owner: object
+}
+
+const lookup = <T>(owner: object, name: `${string}:${string}`) => (owner as Owner).lookup(name) as T
+
+/** A story setup: the list of the host, read one time, with no refresh timer. */
+export function withList(host: () => FakeHost = () => storyHost()) {
+  return async ({ owner }: StorySetupContext): Promise<void> => {
+    lookup<ClockService>(owner, 'service:clock').use(new FakeClock(START))
+    await lookup<HostService>(owner, 'service:host').use(host())
+    await lookup<StackListService>(owner, 'service:stack-list').load()
+  }
+}
+
+/** A story setup: the desktop build on the bridge of a fake main process. */
+export function withDesktop(host: () => FakeHost, platform = 'darwin') {
+  return async ({ owner }: StorySetupContext): Promise<void> => {
+    lookup<ClockService>(owner, 'service:clock').use(new FakeClock(START))
+    lookup<ClipboardService>(owner, 'service:clipboard').use(async () => {})
+    await lookup<HostService>(owner, 'service:host').startDesktop({
+      invoke: fakeMainProcess(host()).invoke,
+      platform,
+    })
+  }
+}

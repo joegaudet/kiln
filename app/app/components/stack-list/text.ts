@@ -17,8 +17,3 @@ export function mergeLineText(group: Group): string {
 export function positionOf(member: Member, group: Group): string {
   return `${member.depth + 1}/${group.kind === 'stack' ? group.size : group.members.length}`
 }
-
-/** For example "#229 · virtual/measure". */
-export function prLine(member: Member): string {
-  return `#${member.pr.number} · ${member.pr.head}`
-}

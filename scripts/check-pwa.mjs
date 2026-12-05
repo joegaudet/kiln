@@ -3,8 +3,9 @@
 // NFR-8). The page has the policy: scripts of 'self' only, and connect-src with GitHub and the
 // server only. The page has no inline script, which the policy would block. The manifest, its
 // icons and the service worker are there, and the shell lists only files of the build, never
-// /docs/ and never another origin.
-import { existsSync, readFileSync } from 'node:fs'
+// /docs/ and never another origin. No script has the code of FakeHost: the stories and their data
+// stay out of the app.
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -62,6 +63,11 @@ export function checkPwa(dir, server = HOSTED_SERVER) {
     else if (!existsSync(join(dir, url === '/' ? 'index.html' : url)))
       problems.push(`kiln-shell.json: ${url} is not in the build`)
   }
+
+  const scripts = readdirSync(dir, { recursive: true }).filter(path => String(path).endsWith('.js'))
+  for (const path of scripts.map(String).sort())
+    if (read(path).includes('FakeHost: no answer for'))
+      problems.push(`${path}: the code of FakeHost, which only the tests and the stories use`)
   return problems
 }
 

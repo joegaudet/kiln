@@ -131,11 +131,25 @@ body {
   font-weight: 500;
 }
 
+/*
+ * The colours of the signals. Joinery has no token for success or for a warning, so Kiln has its
+ * own. Each one passes 4.5:1 on the background of its theme (the Ember tests audit both).
+ */
+:root {
+  --kiln-ok: oklch(0.45 0.13 150);
+  --kiln-warn: oklch(0.47 0.12 60);
+}
+
+.dark {
+  --kiln-ok: oklch(0.8 0.15 150);
+  --kiln-warn: oklch(0.82 0.13 75);
+}
+
 /* The words of the merge line and of each signal carry the meaning; the colour only helps. */
 .kiln-merge-line[data-ready='true'],
 span.kiln-signal[data-value='approved'],
 span.kiln-signal[data-value='pass'] {
-  color: var(--kiln-ok, oklch(0.45 0.13 150));
+  color: var(--kiln-ok);
 }
 
 span.kiln-signal[data-value='changes'],
@@ -145,7 +159,7 @@ span.kiln-signal[data-value='fail'] {
 
 span.kiln-signal[data-value='needed'],
 span.kiln-signal[data-value='running'] {
-  color: var(--kiln-warn, oklch(0.47 0.12 60));
+  color: var(--kiln-warn);
 }
 
 span.kiln-signal {
@@ -292,8 +306,8 @@ span.kiln-signal {
 }
 
 .kiln-node-green {
-  fill: var(--kiln-ok, oklch(0.45 0.13 150));
-  stroke: var(--kiln-ok, oklch(0.45 0.13 150));
+  fill: var(--kiln-ok);
+  stroke: var(--kiln-ok);
 }
 
 .kiln-pr-single {
@@ -355,4 +369,99 @@ span.kiln-signal {
 
 .kiln-mono {
   font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+/* A story of the Jig page: the page background and some room. */
+.kiln-story {
+  min-height: auto;
+  padding: 1rem;
+}
+
+/*
+ * The phone layout of the list (FR-24), under 600 CSS px: one column. A pull request takes three
+ * lines: the title, the number and branch, and the signals under the position.
+ */
+.kiln-list[data-layout='phone'] .kiln-pr,
+.kiln-list[data-layout='phone'] .kiln-cell-pr {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem 0.5rem;
+  align-items: start;
+}
+
+.kiln-list[data-layout='phone'] .kiln-pr-single,
+.kiln-list[data-layout='phone'] .kiln-cell-pr.kiln-pr-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.kiln-list[data-layout='phone'] .kiln-signals {
+  grid-column: 1 / -1;
+  gap: 0.25rem 0.625rem;
+}
+
+/* A signal with nothing to do does not show on a phone. Its column shows it on a wide screen. */
+.kiln-list[data-layout='phone'] .kiln-signal[data-quiet='true'] {
+  display: none;
+}
+
+/*
+ * The Tree on a phone: each row of a pull request has the height of its three lines. A group row
+ * sticks under the header, and LatticeGrid gives it the height of --lt-row-height when the rows
+ * are measured: the label and the merge line of a stack need 44 px.
+ */
+.kiln-list[data-layout='phone'] .kiln-tree .lt-grid {
+  --lt-row-height: 44px;
+  --lt-header-height: 32px;
+}
+
+.kiln-list[data-layout='phone'] .kiln-cell-pr {
+  height: auto;
+  align-content: start;
+  padding-block: 0.5rem;
+  white-space: normal;
+}
+
+/*
+ * The Graph on a phone: the rows grow with their text, so the lane is drawn with CSS beside each
+ * row, and the drawing of the wide layout does not show.
+ */
+.kiln-list[data-layout='phone'] .kiln-lane-svg {
+  display: none;
+}
+
+.kiln-list[data-layout='phone'] .kiln-lane .kiln-pr {
+  position: relative;
+  height: auto;
+  padding: 0.5rem 0 0.5rem 1.75rem;
+}
+
+.kiln-list[data-layout='phone'] .kiln-lane .kiln-pr::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 11px;
+  width: 2px;
+  background: var(--border);
+}
+
+.kiln-list[data-layout='phone'] .kiln-lane .kiln-pr::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 0.875rem;
+  inset-inline-start: 5px;
+  width: 10px;
+  height: 10px;
+  box-sizing: content-box;
+  border: 2px solid var(--muted-foreground);
+  border-radius: 50%;
+  background: var(--background);
+}
+
+.kiln-list[data-layout='phone'] .kiln-lane .kiln-pr[data-green='true']::after {
+  border-color: var(--kiln-ok);
+  background: var(--kiln-ok);
+}
+
+.kiln-list[data-layout='phone'] .kiln-lane .kiln-signals {
+  grid-column: 1 / -1;
 }

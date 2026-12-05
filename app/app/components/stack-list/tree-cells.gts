@@ -2,7 +2,7 @@ import Component from '@glimmer/component'
 import { Badge } from '@ember-joinery/ember'
 import type { LatticeCellSignature } from '@ember-lattice/ember'
 import Signal, { type SignalKind } from './signal.gts'
-import { groupSummary, mergeLineText, positionOf, prLine } from './text.ts'
+import { groupSummary, mergeLineText, positionOf } from './text.ts'
 import type { TreeRow } from './tree-rows.ts'
 
 const pullRequests = (count: number) => `${count} pull ${count === 1 ? 'request' : 'requests'}`
@@ -11,6 +11,11 @@ const pullRequests = (count: number) => `${count} pull ${count === 1 ? 'request'
 export class PrCell extends Component<LatticeCellSignature> {
   get row(): TreeRow {
     return this.args.row.original as TreeRow
+  }
+
+  /** The phone layout has one column: its cell of a pull request shows the signals too. */
+  get withSignals(): boolean {
+    return false
   }
 
   <template>
@@ -34,7 +39,10 @@ export class PrCell extends Component<LatticeCellSignature> {
         {{/let}}
       {{else}}
         {{#let (memberOf row) (groupOf row) as |member group|}}
-          <span class='kiln-cell kiln-cell-pr'>
+          <span
+            class='kiln-cell kiln-cell-pr {{if (isSingle group) "kiln-pr-single"}}'
+            data-test-kiln-pr={{if this.withSignals ''}}
+          >
             {{#unless (isSingle group)}}
               <Badge @variant='secondary' class='kiln-pos'>{{positionOf member group}}</Badge>
             {{/unless}}
@@ -45,14 +53,34 @@ export class PrCell extends Component<LatticeCellSignature> {
                 target='_blank'
                 rel='noopener noreferrer'
                 tabindex='-1'
+                data-test-kiln-pr-title
               >{{member.pr.title}}</a>
-              <span class='kiln-muted'>{{prLine member}}</span>
+              <span class='kiln-muted' data-test-kiln-pr-meta>
+                <span data-test-kiln-pr-number>#{{member.pr.number}}</span>
+                ·
+                {{member.pr.head}}
+              </span>
             </span>
+            {{#if this.withSignals}}
+              <span class='kiln-signals'>
+                <Signal @member={{member}} @kind='review' />
+                <Signal @member={{member}} @kind='checks' />
+                <Signal @member={{member}} @kind='restack' />
+                <Signal @member={{member}} @kind='state' />
+              </span>
+            {{/if}}
           </span>
         {{/let}}
       {{/if}}
     {{/let}}
   </template>
+}
+
+/** The one cell of a row in the phone layout (FR-24): the first cell, with the signals. */
+export class PrSignalsCell extends PrCell {
+  override get withSignals(): boolean {
+    return true
+  }
 }
 
 /** A cell of a signal column. The column ID names the signal: review, checks, restack or state. */

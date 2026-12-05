@@ -15,6 +15,30 @@ export class PrItemHarness extends ComponentHarness {
   async signals(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-signal')).texts()).map(t => t.trim())
   }
+
+  /** The words of the signals that show. The phone layout hides a signal with nothing to do. */
+  async shownSignals(): Promise<string[]> {
+    const shown = await this.elementBy(testId('kiln-signal')).filter(signal => signal.isVisible())
+    return Promise.all(shown.map(async signal => (await signal.text()).trim()))
+  }
+
+  /**
+   * The number of lines of text that the pull request takes: the title, the number and branch,
+   * and each row of signals. A line is a top position.
+   */
+  async lineCount(): Promise<number> {
+    const parts = [
+      this.elementBy(testId('kiln-pr-title')),
+      this.elementBy(testId('kiln-pr-meta')),
+      ...(await this.elementBy(testId('kiln-signal')).filter(signal => signal.isVisible())),
+    ]
+    const tops = await Promise.all(parts.map(async part => (await part.boundingBox()).y))
+    // A badge and a word on one line can differ by a few px: a new line is 8 px lower or more.
+    const lines: number[] = []
+    for (const top of tops.sort((a, b) => a - b))
+      if (lines.length === 0 || top - lines[lines.length - 1]! >= 8) lines.push(top)
+    return lines.length
+  }
 }
 
 /** The parts that a group has in each view: its label, its merge line and its pull requests. */
@@ -63,6 +87,8 @@ export class StackLaneHarness extends GroupHarness {
 export class StackListHarness extends ComponentHarness {
   @ChildHarness(StackCardHarness) accessor cards!: StackCardHarness
   @ChildHarness(StackLaneHarness) accessor lanes!: StackLaneHarness
+  /** Each pull request of the list, in each view: the Tree has them only in the phone layout. */
+  @ChildHarness(PrItemHarness) accessor prs!: PrItemHarness
 
   /** Selects a view with the switch. */
   async selectView(name: ViewName): Promise<void> {
@@ -75,6 +101,20 @@ export class StackListHarness extends ComponentHarness {
       async radio => (await radio.attribute('aria-checked')) === 'true',
     )
     return radios.length === 1 ? (await radios[0]!.text()).trim() : ''
+  }
+
+  /** The layout of the list: `phone` under 600 CSS px (FR-24), else `wide`. */
+  async layout(): Promise<string | null> {
+    return this.self.attribute('data-layout')
+  }
+
+  /**
+   * The inner width in CSS px of the Tree view, or 0 when the Tree does not show. The box of the
+   * harnessed Query API has the scale of the test container, so this reads the page: it works
+   * only with an in-page driver.
+   */
+  async treeWidth(): Promise<number> {
+    return globalThis.document?.querySelector('[data-test-kiln-tree]')?.clientWidth ?? 0
   }
 
   /** The view that shows now: `tree`, `cards` or `graph`. */

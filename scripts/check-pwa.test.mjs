@@ -102,3 +102,10 @@ test('the shell has no file of /docs/ and no other origin (NFR-8)', () => {
     'kiln-shell.json: https://api.github.com/graphql is not a path of the site',
   ])
 })
+
+test('no script of the build has the code of FakeHost, the host of the tests and stories', () => {
+  const script = 'throw new Error(`FakeHost: no answer for ${r} (account ${n})`)'
+  assert.deepEqual(problemsOf({ 'assets/app-1.js': script }), [
+    'assets/app-1.js: the code of FakeHost, which only the tests and the stories use',
+  ])
+})

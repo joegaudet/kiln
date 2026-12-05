@@ -1,4 +1,5 @@
 import type Owner from '@ember/owner'
+import { settled } from '@ember/test-helpers'
 import {
   FakeClock,
   FakeHost,
@@ -69,4 +70,23 @@ export function fakeClipboard(owner: Owner): string[] {
     writes.push(text)
   })
   return writes
+}
+
+const frame = () => new Promise(resolve => requestAnimationFrame(resolve))
+
+/**
+ * Lays the page out at this width in CSS px, as a window of that width. The test container
+ * keeps its scale; only its width changes. The list reads the width with a ResizeObserver, and
+ * reports it in the next frame with a test waiter, so `settled` waits for it.
+ */
+export async function atWidth(width: number): Promise<void> {
+  document.getElementById('ember-testing')!.style.width = `${width}px`
+  await frame()
+  await frame()
+  await settled()
+}
+
+/** The width of the test container as ember-qunit sets it. */
+export function resetWidth(): void {
+  document.getElementById('ember-testing')!.style.width = ''
 }

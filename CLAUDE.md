@@ -19,10 +19,10 @@ pnpm gate
 ```
 
 `pnpm gate` runs each check that CI runs, in the same order: format, build, the check of the PWA
-build (`scripts/check-pwa.mjs`: the policy, the manifest and the shell list), lint, typecheck,
-the unit tests (Vitest) and the Ember tests (`app`, in headless Chrome). CI runs `pnpm gate` and
-nothing else. `pnpm gate --from <step>` starts at one step. `pages.yml` deploys the PWA and the
-knowledge base (under `/docs/`) to GitHub Pages.
+build (`scripts/check-pwa.mjs`: the policy, the manifest, the shell list and no `FakeHost`), lint,
+typecheck, the unit tests (Vitest) and the Ember tests (`app`, in headless Chrome). CI runs
+`pnpm gate` and nothing else. `pnpm gate --from <step>` starts at one step. `pages.yml` deploys
+the PWA and the knowledge base (under `/docs/`) to GitHub Pages.
 
 The gate does not start Electron. To check the desktop build in real Electron (NFR-1), run the
 smoke test after `pnpm build`. It uses a fake gh, so it calls no network. On Linux it needs a
@@ -55,6 +55,27 @@ The Electron binary downloads when it starts for the first time.
   which `pnpm typecheck` checks.
 - `app`: the Ember app (Vite and Embroider). Its render and acceptance tests use the harnesses,
   and each one ends with `a11yAuditChecked()`.
+
+## Jig stories
+
+Each component of the page has Jig stories in `app/app/stories/`, as `<name>.story.gts`. A story
+gets its data from `app/app/stories/seed.ts`: a `FakeHost` with recorded answers and a fake
+clock, so no story calls the network or starts a timer. The app does not load the stories: only
+the Jig page (`app/jig/`) and the story tests do. `staticAppPaths` in `app/ember-cli-build.mjs`
+keeps the folder out of the modules of the app, and the check of the PWA build refuses the code
+of `FakeHost`.
+
+- See the stories: `pnpm --filter kiln exec vite`, then open `/jig/`.
+- Build the Jig page: `pnpm --filter kiln build:jig` (to `app/dist-jig/`).
+- `app/tests/stories-test.ts` runs each story as an Ember test: the story renders, its play
+  function passes, and it passes the axe audit in the light and in the dark theme.
+
+## The phone layout
+
+Under 600 CSS px of the shell, the list has the phone layout (FR-24): `data-layout='phone'` on
+the list. `app/app/components/stack-list/layout.ts` has the limit and the width observer. The
+Tree keeps one Lattice table and gives it new groups and a new layout with `setOptions`: a new
+table loses the collapsed rows and the flex width of the phone column.
 
 A plain package exports its source (`src/index.ts`). A test imports a package by its name.
 

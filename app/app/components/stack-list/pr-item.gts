@@ -23,10 +23,16 @@ const PrItem: TOC<{ Args: { member: Member; group: Group }; Element: HTMLLIEleme
       <Badge @variant='secondary' class='kiln-pos'>{{positionOf @member @group}}</Badge>
     {{/if}}
     <span class='kiln-pr-text'>
-      <a class='kiln-pr-title' href={{@member.pr.url}} target='_blank' rel='noopener noreferrer'>
+      <a
+        class='kiln-pr-title'
+        href={{@member.pr.url}}
+        target='_blank'
+        rel='noopener noreferrer'
+        data-test-kiln-pr-title
+      >
         {{@member.pr.title}}
       </a>
-      <span class='kiln-muted'>
+      <span class='kiln-muted' data-test-kiln-pr-meta>
         <span data-test-kiln-pr-number>#{{@member.pr.number}}</span>
         ·
         {{@member.pr.head}}

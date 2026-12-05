@@ -68,6 +68,18 @@ module('Acceptance | the stack list', function (hooks) {
     await a11yAuditChecked()
   })
 
+  test('a refresh keeps a group that the user collapsed collapsed (FR-6)', async function () {
+    await useHost(this.owner)
+    await visit('/')
+
+    await tree().cell(1, 'pr').toggleGroup()
+    await tree().cell(1, 'pr').isExpanded.should.be.false()
+    await new StackListHarness(ember()).refresh()
+
+    await tree().cell(1, 'pr').isExpanded.should.be.false()
+    await tree().rowCount.should.equal(2)
+  })
+
   test('a link with the view graph opens the Graph view (FR-6)', async function () {
     await useHost(this.owner)
 
