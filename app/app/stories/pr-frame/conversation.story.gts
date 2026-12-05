@@ -12,7 +12,7 @@ const model = {
  * The rail has the four pull requests of the stack, and the plan panel has the links of FR-7.
  */
 export const story = {
-  name: 'Kiln/PrFrame/#226',
+  name: 'Kiln/PrFrame/#226 Conversation',
   setup: withPr(model.ref),
   play: async ({ element, step }: PlayContext) => {
     await step('The header has the place in the stack', async () => {

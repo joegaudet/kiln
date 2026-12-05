@@ -12,3 +12,11 @@ export {
   type ViewName,
 } from './harnesses/stack-list'
 export { PrFrameHarness } from './harnesses/pr-frame'
+export {
+  CheckGroupHarness,
+  CheckJobHarness,
+  ChecksHarness,
+  CommitsHarness,
+  ConversationHarness,
+  TimelineItemHarness,
+} from './harnesses/pr-tabs'

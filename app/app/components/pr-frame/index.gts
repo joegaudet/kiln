@@ -17,6 +17,9 @@ import type { PrModel } from 'kiln/routes/pr'
 import Signal from 'kiln/components/stack-list/signal'
 import { frameLayoutFor, watchWidth, type FrameLayout } from 'kiln/components/stack-list/layout'
 import { prModels } from 'kiln/components/stack-list/text'
+import Checks from './checks.gts'
+import Commits from './commits.gts'
+import Conversation from './conversation.gts'
 import PlanPanel from './plan-panel.gts'
 import StackRail from './rail.gts'
 
@@ -27,6 +30,7 @@ interface TabItem {
   models: [string, string, number, string]
 }
 
+const isTab = (tab: TabItem, id: string) => tab.id === id
 const commitsText = (count: number) => `${count} ${count === 1 ? 'commit' : 'commits'}`
 const isAccount = (offer: Offer) => offer.kind === 'account'
 const loginOf = (offer: Offer) => (offer.kind === 'account' ? offer.login : '')
@@ -205,7 +209,15 @@ export default class PrFrameView extends Component<{ Args: { model: PrModel } }>
               </div>
               {{#each this.tabs key='id' as |tab|}}
                 <t.Content @value={{tab.id}} class='kiln-pr-panel'>
-                  <p class='kiln-muted'>{{tab.name}} of #{{this.frame.pr.number}}.</p>
+                  {{#if (isTab tab 'conversation')}}
+                    <Conversation @frame={{this.frame}} />
+                  {{else if (isTab tab 'commits')}}
+                    <Commits @frame={{this.frame}} />
+                  {{else if (isTab tab 'checks')}}
+                    <Checks @frame={{this.frame}} />
+                  {{else}}
+                    <p class='kiln-muted'>{{tab.name}} of #{{this.frame.pr.number}}.</p>
+                  {{/if}}
                 </t.Content>
               {{/each}}
             </Tabs>

@@ -1,7 +1,14 @@
 import Service, { service } from '@ember/service'
 import { tracked } from '@glimmer/tracking'
 import { waitForPromise } from '@ember/test-waiters'
-import { CannotRead, loadPr, type PrFrame } from '@kiln/pr'
+import {
+  CannotRead,
+  loadJobLog,
+  loadPr,
+  loadSinceReview,
+  sinceReview,
+  type PrFrame,
+} from '@kiln/pr'
 import type HostService from 'kiln/services/host'
 import type StackListService from 'kiln/services/stack-list'
 
@@ -22,6 +29,9 @@ export interface Problem {
 
 const sameRef = (a: PrRef | null, b: PrRef | null) =>
   a !== null && b !== null && a.owner === b.owner && a.repo === b.repo && a.number === b.number
+
+const sinceKey = (frame: PrFrame) =>
+  `${frame.pr.repo}#${frame.pr.number}@${frame.headOid}:${frame.reviewedOid}`
 
 const refOf = (frame: PrFrame): PrRef => ({
   owner: frame.owner,
@@ -48,7 +58,14 @@ export default class PrFrameService extends Service {
   @tracked error: string | null = null
   @tracked reading = 0
 
+  /** The commits since the last review of the viewer, by pull request and head (FR-11). */
+  @tracked since: Map<string, string[]> = new Map()
+  /** The last lines of the log of each job that Kiln read, or the message of a failed read. */
+  @tracked logs: Map<number, { lines: string[] } | { error: string }> = new Map()
+
   #account: string | null = null
+  #comparing = new Set<string>()
+  #reading = new Set<number>()
 
   get busy(): boolean {
     return this.reading > 0
@@ -104,6 +121,53 @@ export default class PrFrameService extends Service {
     return { account, offers: url === null ? others : [...others, { kind: 'install', url }] }
   }
 
+  /**
+   * The commits of the frame since the last review of the viewer, or null while Kiln compares
+   * the patches of a restacked pull request (DEC-21). With no review, none.
+   */
+  sinceOf(frame: PrFrame): string[] | null {
+    const since = sinceReview(frame)
+    if (since.state === 'none') return []
+    if (since.state === 'known') return since.oids
+    return this.since.get(sinceKey(frame)) ?? null
+  }
+
+  /** Compares the patches of the commits, when a force push took out the reviewed commit. */
+  compare = (frame: PrFrame): void => {
+    const key = sinceKey(frame)
+    if (sinceReview(frame).state !== 'patch-ids' || this.since.has(key) || this.#comparing.has(key))
+      return
+    this.#comparing.add(key)
+    void waitForPromise(
+      loadSinceReview(this.host.graphql, this.host.rest, frame)
+        .then(oids => {
+          this.since = new Map(this.since).set(key, oids)
+        })
+        // A failed compare shows no line: the commits stay in their order.
+        .catch(() => {
+          this.since = new Map(this.since).set(key, [])
+        })
+        .finally(() => this.#comparing.delete(key)),
+    )
+  }
+
+  /** Reads the end of the log of a job, one time (FR-11). Only the desktop can (`jobLogs`). */
+  readLog = (repo: string, jobId: number): void => {
+    if (this.logs.has(jobId) || this.#reading.has(jobId)) return
+    this.#reading.add(jobId)
+    void waitForPromise(
+      loadJobLog(this.host.rest, repo, jobId)
+        .then(lines => ({ lines }))
+        .catch((error: unknown) => ({
+          error: error instanceof Error ? error.message : String(error),
+        }))
+        .then(log => {
+          this.logs = new Map(this.logs).set(jobId, log)
+          this.#reading.delete(jobId)
+        }),
+    )
+  }
+
   /** No pull request: after a sign-out, the frame of the old account goes. */
   clear(): void {
     this.ref = null
@@ -111,6 +175,8 @@ export default class PrFrameService extends Service {
     this.problem = null
     this.error = null
     this.#account = null
+    this.since = new Map()
+    this.logs = new Map()
   }
 }
 
