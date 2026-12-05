@@ -20,6 +20,11 @@ const is = (a: string, b: string) => a === b
 const TIME = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 const timeOf = (ms: number) => TIME.format(ms)
 
+const COUNT = new Intl.NumberFormat('en')
+/** The GitHub points that remain (NFR-6), for example "4,988 GitHub points left". */
+const pointsText = (points: number) => `${COUNT.format(points)} GitHub points left`
+const isCount = (points: number | null): points is number => points !== null
+
 /** A read that failed: with no list, Kiln could not read it; with a list, it did not refresh. */
 const errorText = (state: StackListService) =>
   state.list === null
@@ -58,6 +63,16 @@ export default class StackList extends Component<StackListSignature> {
             <span class='kiln-muted' data-test-kiln-list-updated>
               Updated at
               {{timeOf @state.updatedAt}}
+            </span>
+          {{/if}}
+          {{#if (isCount @state.host.pointsLeft)}}
+            <span class='kiln-muted' data-test-kiln-list-points>
+              {{pointsText @state.host.pointsLeft}}
+            </span>
+          {{/if}}
+          {{#if @state.host.pointsLow}}
+            <span class='kiln-points-low' role='status' data-test-kiln-list-points-low>
+              GitHub points are low: refresh by hand
             </span>
           {{/if}}
           <Button @variant='outline' @size='sm' {{on 'click' @state.refreshNow}}>Refresh</Button>

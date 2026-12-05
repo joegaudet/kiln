@@ -9,6 +9,8 @@ export interface RefresherOptions {
   clock: Clock
   isVisible: () => boolean
   refresh: () => void
+  /** False stops the refresh of the timer and of the focus, for example with few points (NFR-6). */
+  canRefresh?: () => boolean
   /** 60 seconds (FR-5). */
   intervalMs?: number
 }
@@ -37,14 +39,18 @@ export function createRefresher(options: RefresherOptions): Refresher {
     if (timer !== null) options.clock.clearInterval(timer)
     timer = null
   }
+  const canRefresh = options.canRefresh ?? (() => true)
+  const tick = () => {
+    if (canRefresh()) options.refresh()
+  }
   const schedule = () => {
     clear()
-    if (running && options.isVisible())
-      timer = options.clock.setInterval(options.refresh, intervalMs)
+    if (running && options.isVisible()) timer = options.clock.setInterval(tick, intervalMs)
   }
-  const refreshAndSchedule = () => {
+  const refreshAndSchedule = (byHand: boolean) => {
     if (!running) return
-    options.refresh()
+    if (byHand) options.refresh()
+    else tick()
     schedule()
   }
 
@@ -59,10 +65,11 @@ export function createRefresher(options: RefresherOptions): Refresher {
     },
     visibilityChanged() {
       if (!running) return
-      if (options.isVisible()) refreshAndSchedule()
+      if (options.isVisible()) refreshAndSchedule(false)
       else clear()
     },
-    focused: refreshAndSchedule,
-    refreshNow: refreshAndSchedule,
+    focused: () => refreshAndSchedule(false),
+    /** Refresh by hand: it runs with few points too. */
+    refreshNow: () => refreshAndSchedule(true),
   }
 }

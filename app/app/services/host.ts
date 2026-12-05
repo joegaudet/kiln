@@ -11,11 +11,13 @@ import {
   type Host,
   type KilnBridge,
 } from '@kiln/host'
+import { PointsLedger } from '@kiln/stacks'
 import { HOSTED_SERVER, IdbKeyStore, SignIn, SignInState, TokenStore, WebHost } from '@kiln/web'
 import { waitFor } from '@switchyard-ts/core'
 // Machine reads are tracked, and each @invoke promise is a test waiter.
 import '@switchyard-ts/ember'
 import config from 'kiln/config/environment'
+import type ClockService from 'kiln/services/clock'
 
 /** The states in which the sign-in has not decided yet. The page waits for them at the start. */
 const DECIDING = [
@@ -31,6 +33,7 @@ const DECIDING = [
  */
 export default class HostService extends Service {
   @service declare router: RouterService
+  @service declare clock: ClockService
 
   @tracked host: Host | null = null
   /** The accounts of the host: the gh accounts on the desktop, the sign-in in the PWA (FR-2). */
@@ -43,6 +46,11 @@ export default class HostService extends Service {
   @tracked signedOut = false
   /** The platform of the desktop window (`darwin`, `win32`, `linux`), or null in the PWA. */
   @tracked platform: string | null = null
+
+  /** The GitHub points of each account, from the `rateLimit` field of each answer (NFR-6). */
+  #points = new PointsLedger()
+  /** A new answer: the reads of the points render again. */
+  @tracked private pointsAnswers = 0
 
   #web: WebHost | null = null
   #using: Promise<void> | null = null
@@ -190,14 +198,29 @@ export default class HostService extends Service {
   opensUrl = (url: string | null): boolean =>
     url !== null && this.host !== null && opensUrl(this.host.capabilities(), url)
 
-  /** One GraphQL call for the account of the lists. */
-  graphql = (
+  /** One GraphQL call for the account of the lists. It records the points of the answer. */
+  graphql = async (
     query: string,
     variables: Record<string, unknown>,
   ): Promise<GraphQLAnswer<unknown>> => {
     const { host, account } = this
     if (host === null || account === null) throw new Error('Kiln has no account yet')
-    return host.github.graphql(query, variables, account)
+    const answer = await host.github.graphql(query, variables, account)
+    this.#points.record(account, answer.rateLimit, this.clock.clock.now())
+    this.pointsAnswers++
+    return answer
+  }
+
+  /** The GraphQL points that remain for the account, or null before its first answer (NFR-6). */
+  get pointsLeft(): number | null {
+    void this.pointsAnswers
+    return this.account === null ? null : this.#points.remaining(this.account)
+  }
+
+  /** True when 100 points or less remain: the timers do not refresh (NFR-6). */
+  get pointsLow(): boolean {
+    void this.pointsAnswers
+    return this.account !== null && this.#points.isLow(this.account)
   }
 
   /** One REST call for the account of the lists: the patches and the logs of the PR frame. */

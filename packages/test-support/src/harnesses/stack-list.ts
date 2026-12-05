@@ -193,6 +193,16 @@ export class StackListHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-list-updated')).text()).replace(/\s+/g, ' ').trim()
   }
 
+  /** The GitHub points that remain, for example "4,988 GitHub points left" (NFR-6). */
+  async points(): Promise<string> {
+    return (await this.elementBy(testId('kiln-list-points')).text()).replace(/\s+/g, ' ').trim()
+  }
+
+  /** The notice of the bar when 100 points or less remain (NFR-6). */
+  async pointsLow(): Promise<string> {
+    return (await this.elementBy(testId('kiln-list-points-low')).text()).replace(/\s+/g, ' ').trim()
+  }
+
   /** The error of the last read, for example "The list did not refresh: Bad credentials". */
   async error(): Promise<string> {
     return (await this.elementBy(testId('kiln-list-error')).text()).replace(/\s+/g, ' ').trim()

@@ -165,6 +165,8 @@ export default class StackListService extends Service {
     const refresher = createRefresher({
       clock: this.clock.clock,
       isVisible: () => document.visibilityState !== 'hidden',
+      // With 100 points or less, only Refresh reads the list (NFR-6).
+      canRefresh: () => !this.host.pointsLow,
       refresh: () => void this.load(),
     })
     const onVisibility = () => refresher.visibilityChanged()
