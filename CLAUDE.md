@@ -35,6 +35,12 @@ fake gh and a fake GitHub on 127.0.0.1 for the device flow, so it calls no netwo
 xvfb-run -a pnpm smoke:desktop
 ```
 
+Two scripts run spikes of the plan against the real services: `scripts/fw1.mjs` (FW-1: the
+device flow, the lists and their cost in points, with a real account) and `scripts/fw8.mjs`
+(FW-8: the deployed auth worker). The gate runs only their tests. A cloud session cannot run
+them: its proxy refuses the device flow routes of github.com, GraphQL and vercel.com. The owner
+runs them, and their reports have no token.
+
 `pnpm install` runs no install script of Electron (`allowBuilds` in `pnpm-workspace.yaml`).
 The Electron binary downloads when it starts for the first time.
 
