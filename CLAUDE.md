@@ -24,12 +24,24 @@ the unit tests (Vitest) and the Ember tests (`app`, in headless Chrome). CI runs
 nothing else. `pnpm gate --from <step>` starts at one step. `pages.yml` deploys the PWA and the
 knowledge base (under `/docs/`) to GitHub Pages.
 
+The gate does not start Electron. To check the desktop build in real Electron (NFR-1), run the
+smoke test after `pnpm build`. It uses a fake gh, so it calls no network. On Linux it needs a
+display, and as root it needs `KILN_SMOKE_NO_SANDBOX=1`:
+
+```bash
+xvfb-run -a pnpm smoke:desktop
+```
+
+`pnpm install` runs no install script of Electron (`allowBuilds` in `pnpm-workspace.yaml`).
+The Electron binary downloads when it starts for the first time.
+
 ## The packages
 
 - `packages/github`: the GitHub client (GraphQL and REST with `fetch`) and the queries. A test
   checks each query against the GitHub schema of `@octokit/graphql-schema`.
 - `packages/stacks`: the groups of the list, the signals and the merge line.
-- `packages/host`: the `Host` interface, the capabilities of each build, and `FakeHost`.
+- `packages/host`: the `Host` interface, the capabilities of each build, `DesktopHost` (it calls
+  `window.kiln.invoke` of the preload script), `FakeHost` and `fakeMainProcess`.
 - `packages/web`: the PWA: WebHost, the sign-in machine (Switchyard), the sealed token store on
   IndexedDB, the server check, and the page side of the service worker. Its `./build` entry has
   the build parts: the policy, the manifest, the shell list and the service worker itself
@@ -37,6 +49,10 @@ knowledge base (under `/docs/`) to GitHub Pages.
 - `packages/test-support`: the Harnessed harnesses of the Kiln components. It is built (tsup and
   tsc), because the harnesses use the TC39 decorators and the app compiles legacy ones.
 - `worker`: the auth worker, as Vercel functions.
+- `desktop`: the Electron main process (esbuild, CommonJS): the window, the preload script, the
+  IPC router, the gh accounts and the scheme `kiln://app`. The logic is in `desktop/src` with
+  Vitest tests. `desktop/electron` has only the Electron glue. It has its own `tsconfig.json`,
+  which `pnpm typecheck` checks.
 - `app`: the Ember app (Vite and Embroider). Its render and acceptance tests use the harnesses,
   and each one ends with `a11yAuditChecked()`.
 

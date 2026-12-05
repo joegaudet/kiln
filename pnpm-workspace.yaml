@@ -1,10 +1,14 @@
 packages:
   - 'packages/*'
   - 'worker'
+  - 'desktop'
   - 'app'
 
 allowBuilds:
   core-js: false
+  # The Electron binary downloads when the app starts it for the first time (its index.js runs
+  # install.js), so the install script does not run: CI and the PWA build do not need the binary.
+  electron: false
   esbuild: true
 
 minimumReleaseAgeExclude:

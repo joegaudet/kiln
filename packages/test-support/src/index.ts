@@ -1,4 +1,5 @@
 export { AccountSwitchHarness } from './harnesses/account-switch'
+export { GhSignInHarness } from './harnesses/gh-sign-in'
 export { AccountMenuHarness, SignInHarness } from './harnesses/sign-in'
 export { OfflineHarness, UpdatePromptHarness } from './harnesses/pwa'
 export { ShellHarness } from './harnesses/shell'

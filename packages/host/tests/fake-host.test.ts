@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { FakeHost, Unsupported, PWA } from '@kiln/host'
+import { GitHubError } from '@kiln/github'
+import { DesktopHost, FakeHost, Unsupported, PWA, fakeMainProcess } from '@kiln/host'
 
 const LIST = 'query KilnList($search: String!) { viewer { login } }'
 const RATE = { cost: 1, remaining: 4999, resetAt: '2026-12-04T23:00:00Z' }
@@ -66,5 +67,44 @@ describe('FakeHost', () => {
     await expect(host.operations.restack('joegaudet/ember-lattice', 12)).rejects.toBeInstanceOf(
       Unsupported,
     )
+  })
+})
+
+describe('FakeHost: a sign-in during the test', () => {
+  it('lists an account that the test adds, as gh auth login does', async () => {
+    const host = new FakeHost()
+    expect(await host.accounts.list()).toEqual([])
+
+    host.addAccount({ login: 'joegaudet', source: 'gh' })
+
+    expect(await host.accounts.list()).toEqual([{ login: 'joegaudet', source: 'gh' }])
+  })
+})
+
+describe('fakeMainProcess: the main process of the desktop, on a FakeHost', () => {
+  it('answers each channel with a Reply, as the router of the main process does', async () => {
+    const host = new FakeHost({ accounts: [{ login: 'joegaudet', source: 'gh' }] }).respond(
+      'KilnList',
+      { data: { viewer: { login: 'joegaudet' } }, rateLimit: null },
+    )
+    const main = fakeMainProcess(host)
+    const desktop = new DesktopHost(main.invoke)
+
+    expect(await desktop.accounts.list()).toEqual([{ login: 'joegaudet', source: 'gh' }])
+    expect(await desktop.github.graphql('query KilnList { a }', {}, 'joegaudet')).toEqual({
+      data: { viewer: { login: 'joegaudet' } },
+      rateLimit: null,
+    })
+    expect(main.channels).toEqual(['accounts:list', 'github:graphql'])
+  })
+
+  it('gives a GitHubError back as an error reply', async () => {
+    const host = new FakeHost().respond('KilnList', new GitHubError('auth', 'Bad credentials'))
+    const desktop = new DesktopHost(fakeMainProcess(host).invoke)
+
+    await expect(desktop.github.graphql('query KilnList { a }', {}, 'x')).rejects.toMatchObject({
+      kind: 'auth',
+      message: 'Bad credentials',
+    })
   })
 })

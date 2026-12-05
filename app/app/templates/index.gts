@@ -1,5 +1,6 @@
 import type { TOC } from '@ember/component/template-only'
 import { Empty } from '@ember-joinery/ember'
+import GhSignIn from 'kiln/components/gh-sign-in'
 import Offline from 'kiln/components/offline'
 import SignInScreen from 'kiln/components/sign-in'
 import StackList from 'kiln/components/stack-list/index'
@@ -7,8 +8,8 @@ import type IndexController from 'kiln/controllers/index'
 import type StackListService from 'kiln/services/stack-list'
 
 /**
- * The Created list. With no account, the PWA shows its sign-in screen, and the desktop asks for a
- * sign-in (WI-1: FR-2 and FR-3). With no network, the PWA says so (FR-4). The check is live: a
+ * The Created list. With no account, the PWA shows its sign-in screen, and the desktop shows the
+ * command of the gh sign-in (WI-1: FR-2 and FR-3). With no network, the PWA says so (FR-4). The check is live: a
  * refused refresh shows the sign-in at once.
  */
 const IndexTemplate: TOC<{
@@ -26,6 +27,8 @@ const IndexTemplate: TOC<{
     <Offline />
   {{else if @controller.host.signIn}}
     <SignInScreen />
+  {{else if @controller.host.platform}}
+    <GhSignIn />
   {{else}}
     <section class='kiln-list'>
       <h1 class='kiln-title' data-test-kiln-title>Stacks</h1>

@@ -33,6 +33,10 @@ export default defineConfig({
     ],
   },
   test: {
-    include: ['packages/*/tests/**/*.test.ts', 'worker/tests/**/*.test.ts'],
+    include: [
+      'packages/*/tests/**/*.test.ts',
+      'worker/tests/**/*.test.ts',
+      'desktop/tests/**/*.test.ts',
+    ],
   },
 })

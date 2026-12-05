@@ -331,3 +331,28 @@ span.kiln-signal {
 .kiln-error [data-slot='alert-description'] {
   color: var(--destructive);
 }
+
+/* The desktop window: the Joinery TitleBar is the header, so its frame draws nothing. */
+.kiln-bar-frame {
+  display: block;
+}
+
+.kiln-title-bar [data-jn-title-bar-trailing] {
+  margin-inline-start: auto;
+}
+
+/* The gh sign-in of the desktop (FR-2): the command, Copy and Check again. */
+.kiln-gh-sign-in-actions {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  width: min(100%, 24rem);
+}
+
+.kiln-gh-command {
+  width: 100%;
+}
+
+.kiln-mono {
+  font-family: var(--font-mono, ui-monospace, monospace);
+}

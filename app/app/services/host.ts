@@ -3,7 +3,7 @@ import { tracked } from '@glimmer/tracking'
 import { waitForPromise } from '@ember/test-waiters'
 import type RouterService from '@ember/routing/router-service'
 import type { GraphQLAnswer } from '@kiln/github'
-import type { Account, Host } from '@kiln/host'
+import { DesktopHost, type Account, type Host, type KilnBridge } from '@kiln/host'
 import { HOSTED_SERVER, IdbKeyStore, SignIn, SignInState, TokenStore, WebHost } from '@kiln/web'
 import { waitFor } from '@switchyard-ts/core'
 // Machine reads are tracked, and each @invoke promise is a test waiter.
@@ -34,6 +34,8 @@ export default class HostService extends Service {
   @tracked signIn: SignIn | null = null
   /** True after Sign out: the sign-in screen links the page where the user revokes the app. */
   @tracked signedOut = false
+  /** The platform of the desktop window (`darwin`, `win32`, `linux`), or null in the PWA. */
+  @tracked platform: string | null = null
 
   #web: WebHost | null = null
   #using: Promise<void> | null = null
@@ -51,12 +53,45 @@ export default class HostService extends Service {
    * its own host, with `use` or `startWeb`, so here a test starts nothing.
    */
   async start(): Promise<void> {
-    // The desktop build (window.kiln) gets DesktopHost in WI-1 task 9.
-    if (this.host === null && this.signIn === null && config.environment !== 'test')
+    if (this.host === null && this.signIn === null && config.environment !== 'test') {
+      // The desktop build: the preload script gives the page only `window.kiln` (NFR-1).
+      if (window.kiln !== undefined) return this.startDesktop(window.kiln)
       this.signIn = this.#browserSignIn()
+    }
     if (this.signIn !== null && this.#web === null)
       return this.startWeb(this.signIn, globalThis.fetch.bind(globalThis))
     await this.#decided()
+  }
+
+  /** Starts the desktop build on the bridge of the preload script: the accounts of gh (FR-2). */
+  async startDesktop(bridge: KilnBridge): Promise<void> {
+    this.platform = bridge.platform
+    await this.use(new DesktopHost(bridge.invoke))
+  }
+
+  /**
+   * Where the title bar of the desktop window keeps room for the window controls (Joinery
+   * TitleBar `@controls`): at the start on macOS, in the overlay area on Windows and Linux. The
+   * PWA has no title bar of its own.
+   */
+  get titleBarControls(): 'start' | 'overlay' | null {
+    if (this.platform === null) return null
+    return this.platform === 'darwin' ? 'start' : 'overlay'
+  }
+
+  /**
+   * Lists the accounts of the host again, for example after `gh auth login`. When the list has
+   * an account now, the page loads its list. Returns true when Kiln has an account.
+   */
+  async checkAccounts(): Promise<boolean> {
+    const host = this.host
+    if (host === null) return false
+    const accounts = await host.accounts.list()
+    this.accounts = accounts
+    if (this.account === null || !accounts.some(a => a.login === this.account))
+      this.account = accounts[0]?.login ?? null
+    if (this.account !== null) this.#reload()
+    return this.account !== null
   }
 
   /** Starts the PWA on this sign-in machine: WebHost calls GitHub with its user token. */
@@ -163,6 +198,13 @@ export default class HostService extends Service {
       navigate: url => window.location.assign(url),
       replaceUrl: url => window.history.replaceState(window.history.state, '', url),
     })
+  }
+}
+
+declare global {
+  interface Window {
+    /** The bridge of the preload script, only in the desktop build. */
+    kiln?: KilnBridge
   }
 }
 

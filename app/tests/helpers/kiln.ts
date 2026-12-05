@@ -1,6 +1,15 @@
 import type Owner from '@ember/owner'
-import { FakeClock, FakeHost, listAnswer, restackAnswer, stack12Nodes } from '@kiln/host'
+import {
+  FakeClock,
+  FakeHost,
+  fakeMainProcess,
+  listAnswer,
+  restackAnswer,
+  stack12Nodes,
+  type Channel,
+} from '@kiln/host'
 import type { ListNode } from '@kiln/github'
+import type ClipboardService from 'kiln/services/clipboard'
 import type ClockService from 'kiln/services/clock'
 import type HostService from 'kiln/services/host'
 
@@ -31,4 +40,33 @@ export async function startKiln(
 /** The operations and accounts of the GraphQL calls, for example `KilnList joegaudet`. */
 export function callsOf(host: FakeHost): string[] {
   return host.calls.map(call => `${call.operation} ${call.account}`)
+}
+
+/**
+ * Starts the desktop build on this host, as the main process of Electron would serve it: the
+ * page has only the bridge of the preload script (`window.kiln`). Returns the channels that the
+ * page used.
+ */
+export async function startDesktop(
+  owner: Owner,
+  host: FakeHost = fakeHost(),
+  platform = 'darwin',
+  clock: FakeClock = new FakeClock(START),
+): Promise<{ host: FakeHost; channels: Channel[]; clock: FakeClock }> {
+  ;(owner.lookup('service:clock') as ClockService).use(clock)
+  const main = fakeMainProcess(host)
+  await (owner.lookup('service:host') as HostService).startDesktop({
+    invoke: main.invoke,
+    platform,
+  })
+  return { host, channels: main.channels, clock }
+}
+
+/** The texts that the page wrote to the clipboard. */
+export function fakeClipboard(owner: Owner): string[] {
+  const writes: string[] = []
+  ;(owner.lookup('service:clipboard') as ClipboardService).use(async text => {
+    writes.push(text)
+  })
+  return writes
 }

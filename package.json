@@ -10,13 +10,14 @@
   "scripts": {
     "gate": "node scripts/gate.mjs",
     "build": "pnpm -r --if-present run build",
-    "typecheck": "tsc -p tsconfig.json && pnpm --filter kiln typecheck",
+    "typecheck": "tsc -p tsconfig.json && tsc -p desktop/tsconfig.json && pnpm --filter kiln typecheck",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run && node --test scripts/*.test.mjs",
-    "test:ember": "pnpm --filter kiln test"
+    "test:ember": "pnpm --filter kiln test",
+    "smoke:desktop": "pnpm --filter @kiln/desktop smoke"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

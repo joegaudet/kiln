@@ -1,4 +1,5 @@
-import type { GraphQLAnswer } from '@kiln/github'
+import type { GraphQLAnswer, Method, RestOptions } from '@kiln/github'
+import { errorData, type Channel, type Invoke, type Reply } from './desktop-host.ts'
 import { DESKTOP, Unsupported, type Account, type Capabilities, type Host } from './host.ts'
 
 type Answer =
@@ -23,7 +24,7 @@ export class FakeHost implements Host {
 
   constructor(options: { capabilities?: Capabilities; accounts?: Account[] } = {}) {
     this.#capabilities = options.capabilities ?? DESKTOP
-    this.#accounts = options.accounts ?? []
+    this.#accounts = [...(options.accounts ?? [])]
   }
 
   /** Records the answer of one operation, for one account or for each account. */
@@ -37,6 +38,11 @@ export class FakeHost implements Host {
   }
 
   accounts = { list: async () => [...this.#accounts] }
+
+  /** The user signs in to one more account, as `gh auth login` does. */
+  addAccount(account: Account): void {
+    this.#accounts.push(account)
+  }
 
   github = {
     graphql: async <T>(query: string, variables: Record<string, unknown>, account: string) => {
@@ -69,4 +75,28 @@ export class FakeHost implements Host {
       return { id: `op-${repo}-${stack}`, kind: 'restack' as const, state: 'running' as const }
     },
   }
+}
+
+/**
+ * The main process of the desktop on a host of the tests: `kiln.invoke` answers each channel
+ * with a Reply, as the router of the main process does, and records the channels.
+ */
+export function fakeMainProcess(host: Host): { invoke: Invoke; channels: Channel[] } {
+  const channels: Channel[] = []
+  const calls: Record<Channel, (payload: never) => Promise<unknown>> = {
+    'accounts:list': () => host.accounts.list(),
+    'github:graphql': (p: { query: string; variables: Record<string, unknown>; account: string }) =>
+      host.github.graphql(p.query, p.variables, p.account),
+    'github:rest': (p: { method: Method; path: string; options: RestOptions; account: string }) =>
+      host.github.rest(p.method, p.path, p.options, p.account),
+  }
+  const invoke: Invoke = async (channel, payload): Promise<Reply> => {
+    channels.push(channel)
+    try {
+      return { ok: true, value: await calls[channel](payload as never) }
+    } catch (error) {
+      return { ok: false, error: errorData(error) }
+    }
+  }
+  return { invoke, channels }
 }
