@@ -3,6 +3,7 @@
 // story gets a play function here that runs the story's own play function and then the audits.
 // The Jig page does not get it.
 import { jigStoryTests } from '@jig-ts/test'
+import { harnessed } from '@jig-ts/harnessed'
 import type { PlayContext } from '@jig-ts/ember'
 import { allStories } from '../jig/stories.ts'
 import { a11yAuditChecked } from './helpers/a11y-audit-checked.ts'
@@ -39,6 +40,8 @@ const audited = (module: StoryModule) => ({
 })
 
 jigStoryTests({
+  // The same plugin as on the Jig page: each play function gets the env of the harnesses.
+  plugins: [harnessed()],
   stories: Object.fromEntries(
     Object.entries(allStories).map(([file, module]) => [file, audited(module as StoryModule)]),
   ),

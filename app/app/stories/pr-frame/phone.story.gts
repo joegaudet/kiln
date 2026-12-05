@@ -1,7 +1,7 @@
-import type { PlayContext } from '@jig-ts/ember'
+import type { PlayContext } from '@jig-ts/harnessed'
+import { FilesHarness, PrFrameHarness } from '@kiln/test-support'
 import PrFrameView from 'kiln/components/pr-frame/index'
 import { withPr } from 'kiln/stories/seed'
-import { until } from './until.ts'
 import { Tab } from 'kiln/enums'
 
 const model = {
@@ -17,15 +17,13 @@ export const story = {
   name: 'Kiln/PrFrame/#226 Files changed, phone',
   setup: withPr(model.ref),
   parameters: { viewport: 'phone' },
-  play: async ({ element, step }: PlayContext) => {
+  play: async ({ env, step }: PlayContext) => {
+    const frame = new PrFrameHarness(env)
     await step('The stack menu opens the rail', async () => {
-      const menu = await until(() => element.querySelector('[data-test-kiln-stack-menu]'))
-      ;(menu as HTMLElement).click()
-      await until(() => element.querySelectorAll('[data-test-kiln-rail-pr]')[3])
+      await frame.openStackMenu()
+      await frame.rail.should.have.length(4)
     })
-    await step('The file list is a menu', async () => {
-      await until(() => element.querySelector('[data-test-kiln-files-menu]'))
-    })
+    await step('The file list is a menu', () => new FilesHarness(env).treeIsMenu.should.equal(true))
   },
 }
 

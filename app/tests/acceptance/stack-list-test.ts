@@ -9,6 +9,7 @@ import type { ListNode } from '@kiln/github'
 import { StackListHarness } from '@kiln/test-support'
 import { callsOf, fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
+import { value } from 'kiln/tests/helpers/value'
 
 async function useHost(owner: Owner, nodes?: ListNode[]) {
   return (await startKiln(owner, fakeHost(nodes))).host
@@ -19,7 +20,7 @@ const tree = () => GridHarness.named(ember(), 'Created pull requests', [], 'tree
 module('Acceptance | the stack list', function (hooks) {
   setupApplicationTest(hooks)
 
-  test('the Tree view shows stack #12 top first, with its merge line (FR-5, FR-6)', async function (assert) {
+  test('the Tree view shows stack #12 top first, with its merge line (FR-5, FR-6)', async function () {
     const fake = await useHost(this.owner)
 
     await visit('/')
@@ -43,14 +44,14 @@ module('Acceptance | the stack list', function (hooks) {
     await tree().cell(5, 'state').text.should.contain('Ready')
     await a11yAuditChecked()
     // One account, three queries: the list, the restack need and the links. This reads the fake.
-    assert.deepEqual(callsOf(fake), [
+    await value(() => callsOf(fake)).should.eql([
       'KilnList joegaudet',
       'KilnRestack joegaudet',
       'KilnLinks joegaudet',
     ])
   })
 
-  test('Cards shows the same groups, puts the view in the URL, and keeps the focus on the switch (FR-6)', async function (assert) {
+  test('Cards shows the same groups, puts the view in the URL, and keeps the focus on the switch (FR-6)', async function () {
     await useHost(this.owner)
     await visit('/')
     const list = new StackListHarness(ember())
@@ -68,7 +69,7 @@ module('Acceptance | the stack list', function (hooks) {
       .signals(229)
       .should.eql(['Review required', 'Checks fail', 'Up to date', 'Ready'])
     // The router state, not the page.
-    assert.strictEqual(currentURL(), '/?view=cards')
+    await value(currentURL).should.equal('/?view=cards')
     await a11yAuditChecked()
   })
 

@@ -1,9 +1,9 @@
-import type { PlayContext } from '@jig-ts/ember'
+import type { PlayContext } from '@jig-ts/harnessed'
+import { Fw7Harness } from '@kiln/test-support'
 import { FakeClock } from '@kiln/host'
 import Fw7Probe from 'kiln/components/fw7-probe'
 import type ClockService from 'kiln/services/clock'
 import { START } from 'kiln/stories/seed'
-import { until } from 'kiln/stories/pr-frame/until'
 
 /**
  * FW-7: the probe of the screens and the storage (#/fw7). On a phone, open it from the home
@@ -14,13 +14,11 @@ export const story = {
   setup: ({ owner }: { owner: { lookup(name: string): unknown } }) => {
     ;(owner.lookup('service:clock') as ClockService).use(new FakeClock(START))
   },
-  play: async ({ element, step }: PlayContext) => {
-    await step('The probe reads its markers', async () => {
-      await until(() => {
-        const marker = element.querySelector('[data-test-kiln-fw7-marker="IndexedDB"]')
-        return marker?.textContent?.trim() === 'Kiln reads the marker' ? null : marker
-      })
-    })
+  play: async ({ env, step }: PlayContext) => {
+    const probe = new Fw7Harness(env)
+    await step('The probe reads its markers', () =>
+      probe.marker('IndexedDB').should.not.equal('Kiln reads the marker'),
+    )
   },
 }
 

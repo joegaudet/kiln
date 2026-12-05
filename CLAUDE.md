@@ -89,7 +89,11 @@ The Electron binary downloads when it starts for the first time.
     also reads `KILN_DEV_GITHUB_URL` and `KILN_DEV_API_URL`: the smoke test sets them to its fake
     GitHub.
 - `app`: the Ember app (Vite and Embroider). Its render and acceptance tests use the harnesses,
-  and each one ends with `a11yAuditChecked()`.
+  and each one ends with `a11yAuditChecked()`. They check with `should`, never with `assert`, and
+  they read no element with `querySelector`: the lint step refuses both. A value that is not on
+  the page (a call of a fake, the URL) goes through `value()` of `app/tests/helpers/value.ts`:
+  `await value(() => callsOf(host)).should.eql([...])`. A new harness read gets a test in
+  `app/tests/integration/harnesses-test.gts`.
 
 ## Jig stories
 
@@ -100,6 +104,9 @@ the Jig page (`app/jig/`) and the story tests do. `staticAppPaths` in `app/ember
 keeps the folder out of the modules of the app, and the check of the PWA build refuses the code
 of `FakeHost`.
 
+- A play function reads the page with the Kiln harnesses. The plugin `harnessed()` of
+  `@jig-ts/harnessed` gives it `env`: build each harness with it, and check with `should`. The
+  `harness` of the context has no `should` in 0.2.0, so do not check with it.
 - See the stories: `pnpm --filter kiln exec vite`, then open `/jig/`.
 - Build the Jig page: `pnpm --filter kiln build:jig` (to `app/dist-jig/`).
 - `app/tests/stories-test.ts` runs each story as an Ember test: the story renders, its play
@@ -109,8 +116,10 @@ of `FakeHost`.
 
 Under 600 CSS px of the shell, the list has the phone layout (FR-24): `data-layout='phone'` on
 the list. `app/app/components/stack-list/layout.ts` has the limit and the width observer. The
-Tree keeps one Lattice table and gives it new groups and a new layout with `setOptions`: a new
-table loses the collapsed rows and the flex width of the phone column.
+Tree has one `LatticeGrid` for each layout, in the template form of Lattice 1.1, because the row
+height of a grid does not change. The two grids share the expanded rows through `@state` and
+`@onStateChange`, so a stack that the user collapsed stays collapsed after a refresh or a change
+of the layout.
 
 A plain package exports its source (`src/index.ts`). A test imports a package by its name.
 

@@ -3,10 +3,11 @@ import { setupApplicationTest } from 'ember-qunit'
 import { settled, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
 import { GitHubError, type ListNode, GitHubErrorKind } from '@kiln/github'
-import { linksAnswer, listAnswer, listNode, stack12Nodes } from '@kiln/host'
+import { linksAnswer, listAnswer, listNode, stack12Nodes, type FakeHost } from '@kiln/host'
 import { StackListHarness } from '@kiln/test-support'
 import { callsOf, fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
+import { value } from 'kiln/tests/helpers/value'
 
 /** The first read gives stack #12. Each later read gives `later`, or throws it. */
 function hostThatChanges(later: ListNode[] | Error) {
@@ -27,6 +28,10 @@ function lowHost() {
     .respond('KilnList', listAnswer(stack12Nodes(), { remaining: 90 }))
     .respond('KilnLinks', variables => ({ ...links(variables), rateLimit: low }))
 }
+
+/** Reads the number of list queries that the fake answered. */
+const listReads = (host: FakeHost) => () =>
+  callsOf(host).filter(call => call.startsWith('KilnList')).length
 
 const withNewPr = () => [...stack12Nodes(), listNode({ number: 41, title: 'Add the docs' })]
 
@@ -63,7 +68,7 @@ module('Acceptance | the refresh of the list (FR-5)', function (hooks) {
     await new StackListHarness(ember()).cards.count.should.equal(2)
   })
 
-  test('each 60 seconds, the list reads again while the page is visible', async function (assert) {
+  test('each 60 seconds, the list reads again while the page is visible', async function () {
     const { host, clock } = await startKiln(this.owner, hostThatChanges(withNewPr()))
     await visit('/?view=cards')
     const list = new StackListHarness(ember())
@@ -75,7 +80,7 @@ module('Acceptance | the refresh of the list (FR-5)', function (hooks) {
     clock.tick(1)
     await settled()
     await list.cards.count.should.equal(2)
-    assert.strictEqual(callsOf(host).filter(call => call.startsWith('KilnList')).length, 2)
+    await value(listReads(host)).should.equal(2)
   })
 
   test('a read that fails keeps the list and says why', async function () {
@@ -122,7 +127,7 @@ module('Acceptance | the refresh of the list (FR-5)', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('with 100 points or less, the timer does not refresh, and Refresh does (NFR-6)', async function (assert) {
+  test('with 100 points or less, the timer does not refresh, and Refresh does (NFR-6)', async function () {
     const { host, clock } = await startKiln(this.owner, lowHost())
     await visit('/?view=cards')
     const list = new StackListHarness(ember())
@@ -133,10 +138,10 @@ module('Acceptance | the refresh of the list (FR-5)', function (hooks) {
     clock.tick(60_000)
     window.dispatchEvent(new FocusEvent('focus'))
     await settled()
-    assert.strictEqual(callsOf(host).filter(call => call.startsWith('KilnList')).length, 1)
+    await value(listReads(host)).should.equal(1)
 
     await list.refresh()
 
-    assert.strictEqual(callsOf(host).filter(call => call.startsWith('KilnList')).length, 2)
+    await value(listReads(host)).should.equal(2)
   })
 })

@@ -17,6 +17,7 @@ import type { ListNode } from '@kiln/github'
 import { LinksDialogHarness, StackListHarness } from '@kiln/test-support'
 import { callsOf, fakeClipboard, fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
+import { value } from 'kiln/tests/helpers/value'
 
 const PLAN = 'https://claude.ai/artifact/LatticePlan'
 const tree = () => GridHarness.named(ember(), 'Created pull requests', [], 'treegrid')
@@ -31,7 +32,7 @@ function nodes(...more: ListNode[]): ListNode[] {
 module('Acceptance | the links to the issues and the plan (FR-7)', function (hooks) {
   setupApplicationTest(hooks)
 
-  test('#226 with "Fixes LAT-42" has the chips LAT-42, WI-8 and ADR-0003, and the stack has its plan line', async function (assert) {
+  test('#226 with "Fixes LAT-42" has the chips LAT-42, WI-8 and ADR-0003, and the stack has its plan line', async function () {
     const host = fakeHost()
     await startKiln(this.owner, host)
 
@@ -44,14 +45,14 @@ module('Acceptance | the links to the issues and the plan (FR-7)', function (hoo
     await list.cards.planLine.should.equal('Plan: Lattice plan WI-7, WI-8 · Project')
     await a11yAuditChecked()
     // One more query for the links of the repo. This reads the fake, not the page.
-    assert.deepEqual(callsOf(host), [
+    await value(() => callsOf(host)).should.eql([
       'KilnList joegaudet',
       'KilnRestack joegaudet',
       'KilnLinks joegaudet',
     ])
   })
 
-  test('a chip opens the links dialog, with the issue, the work item, the ADR and the project', async function (assert) {
+  test('a chip opens the links dialog, with the issue, the work item, the ADR and the project', async function () {
     await startKiln(this.owner)
     const writes = fakeClipboard(this.owner)
     await visit('/?view=cards')
@@ -73,14 +74,14 @@ module('Acceptance | the links to the issues and the plan (FR-7)', function (hoo
 
     await dialog.press('Copy as Markdown')
 
-    assert.strictEqual(writes.length, 1)
-    assert.true(writes[0]!.startsWith('### #226 Port the virtualizer test file\n'))
+    await value(() => writes.length).should.equal(1)
+    await value(() => writes[0]).should.match(/^### #226 Port the virtualizer test file\n/)
     await dialog.status.should.equal('Copied the links as Markdown.')
     await dialog.close()
     await dialog.isOpen.should.be.false()
   })
 
-  test('the desktop app opens no link out of github.com: it copies the link of WI-8', async function (assert) {
+  test('the desktop app opens no link out of github.com: it copies the link of WI-8', async function () {
     await startKiln(this.owner)
     const writes = fakeClipboard(this.owner)
     await visit('/?view=cards')
@@ -90,7 +91,7 @@ module('Acceptance | the links to the issues and the plan (FR-7)', function (hoo
     await dialog.linkOf('LAT-42').should.equal(null)
     await dialog.press('Copy the link of WI-8')
 
-    assert.deepEqual(writes, [`${PLAN}#WI-8`])
+    await value(() => writes).should.eql([`${PLAN}#WI-8`])
     await dialog.status.should.equal('Copied the link of WI-8.')
   })
 
@@ -177,7 +178,7 @@ module('Acceptance | the links to the issues and the plan (FR-7)', function (hoo
     await a11yAuditChecked()
   })
 
-  test('the list reads the links again after 15 minutes, and with Refresh (NFR-6)', async function (assert) {
+  test('the list reads the links again after 15 minutes, and with Refresh (NFR-6)', async function () {
     const { host, clock } = await startKiln(this.owner)
     await visit('/')
     const links = () => callsOf(host).filter(call => call.startsWith('KilnLinks')).length
@@ -186,11 +187,14 @@ module('Acceptance | the links to the issues and the plan (FR-7)', function (hoo
       clock.tick(60_000)
       await settled()
     }
-    assert.strictEqual(links(), 1, 'a refresh of the timer does not read the links')
+    // A refresh of the timer does not read the links.
+    await value(links).should.equal(1)
     clock.tick(60_000)
     await settled()
-    assert.strictEqual(links(), 2, 'after 15 minutes the links are read again')
+    // After 15 minutes, the list reads the links again.
+    await value(links).should.equal(2)
     await new StackListHarness(ember()).refresh()
-    assert.strictEqual(links(), 3, 'Refresh reads the links again')
+    // Refresh reads the links again.
+    await value(links).should.equal(3)
   })
 })

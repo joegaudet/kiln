@@ -1044,6 +1044,11 @@ ul.assumptions li::marker{color:var(--accent-strong)}
   <article class="work" id="WI-4" data-depends="WI-1" data-reqs="FR-6 NFR-2" data-estimate="5" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-4</span>Harness-only tests and stories</h3>
     <p>Rewrite the 116 assert calls and the 24 story queries with harnesses and <code>should</code>, one test file at a time. Add the harness reads that a test needs, with a harness test. A lint rule refuses <code>assert</code> and <code>querySelector</code> in these folders.</p>
+    <p>Done on 2026-12-05. The acceptance and render tests have no <code>assert</code> call, and the stories have no <code>querySelector</code>. The lint step refuses both in <code>app/tests/acceptance</code>, <code>app/tests/integration</code> and <code>app/app/stories</code>. It also runs two rules of <code>@harnessed-ts/eslint-plugin</code>: <code>await-should</code> and <code>no-raw-locator-in-test</code>.</p>
+    <p>New harness reads: <code>TreeHarness.width</code>, and <code>FilesHarness.drawnKinds</code> and <code>threads</code>. <code>app/tests/integration/harnesses-test.gts</code> tests each one on its own markup. <code>StackListHarness.treeWidth</code> is gone.</p>
+    <p>A test also checks values that are not on the page. Examples are the calls of the fake host, the clipboard, the reloads and the URL of the router. Harnessed 0.11 gives <code>should</code> only to the methods of a harness, and its chain for a plain value is not public. So <code>RecordedHarness</code> in <code>@kiln/test-support</code> has one read that calls a function of the test. The helper <code>value()</code> uses it: <code>await value(() =&gt; callsOf(host)).should.eql([...])</code>. The <code>should</code> reads again on each try, and a failure shows the last value.</p>
+    <p>The stories use <code>@jig-ts/harnessed</code> 0.2.0: the Jig page and the story tests have the plugin <code>harnessed()</code>, and each play function builds the Kiln harnesses from its <code>env</code>. The lint rule <code>ember/no-test-support-import</code> is off for the stories folder, because the app does not load it.</p>
+    <p>Two gaps of the tools. Harnessed has no public <code>should</code> for a value that is not on the page. The step wrapper of <code>@jig-ts/harnessed</code> 0.2.0 makes a new function for each method, and that function has no <code>should</code>. So a play function cannot check with the <code>harness</code> of its context.</p>
   </article>
   <article class="work" id="WI-5" data-depends="WI-1" data-reqs="FR-7" data-estimate="3" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-5</span>Real enums for the closed sets</h3>
@@ -1355,7 +1360,8 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-15 is ready for the release of skillsaw 0.6.0, with three open questions. WI-16 is done: Kiln is in the project list of the Workbench knowledge base.</td></tr>
     <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-3 is done: the Tree uses the template form of LatticeGrid 1.1, with two grids that share the expanded rows.</td></tr>
     <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-2: Jig, Formwright, Marquetry, Scribe and Dovetail accept Harnessed 0.11 and Switchyard 0.8, with four open questions.</td></tr>
-    <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-3: the perf case of the list passes, with p90 348 ms.</td></tr></tbody>
+    <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-3: the perf case of the list passes, with p90 348 ms.</td></tr>
+    <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-4 is done: the tests and the stories read the page only through harnesses, and the lint step refuses <code>assert</code> and <code>querySelector</code> there.</td></tr></tbody>
   </table></div>
 </section>
 

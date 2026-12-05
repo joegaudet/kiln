@@ -7,6 +7,7 @@ import { Fw7Harness } from '@kiln/test-support'
 import type ClipboardService from 'kiln/services/clipboard'
 import { atWidth, resetWidth, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
+import { value } from 'kiln/tests/helpers/value'
 
 const DAY = 86_400_000
 
@@ -35,7 +36,9 @@ module('Acceptance | the probe of FW-7', function (hooks) {
 
     await probe.reading('CSS viewport').should.equal(`${innerWidth} x ${innerHeight} CSS px`)
     await probe.reading('Device pixel ratio').should.equal(String(devicePixelRatio))
-    await probe.reading('Screen').should.equal(`${screen.width} x ${screen.height} CSS px`)
+    await probe
+      .reading('Screen')
+      .should.equal(`${window.screen.width} x ${window.screen.height} CSS px`)
     await probe.reading('Kiln layout').should.equal('panes, at 626 CSS px')
     await probe.reading('Home screen app').should.equal('No')
     // Chrome has the Device Posture API, and a laptop is "continuous".
@@ -81,7 +84,7 @@ module('Acceptance | the probe of FW-7', function (hooks) {
     await probe.visits.should.eql(['2026-12-12 14:02 UTC', '2026-12-04 14:02 UTC'])
   })
 
-  test('copies the report for the plan', async function (assert) {
+  test('copies the report for the plan', async function () {
     await startKiln(this.owner)
     const copied: string[] = []
     ;(this.owner.lookup('service:clipboard') as ClipboardService).use(async text => {
@@ -93,8 +96,8 @@ module('Acceptance | the probe of FW-7', function (hooks) {
     await probe.copyReport()
 
     await probe.copied.should.equal('Copied the report.')
-    const report = JSON.parse(copied[0]!) as Record<string, unknown>
-    assert.deepEqual(Object.keys(report), [
+    const report = () => JSON.parse(copied[0] ?? '{}') as Record<string, unknown>
+    await value(() => Object.keys(report())).should.eql([
       'ran',
       'userAgent',
       'viewport',
@@ -106,7 +109,7 @@ module('Acceptance | the probe of FW-7', function (hooks) {
       'serviceWorker',
       'caches',
     ])
-    assert.strictEqual(report['ran'], '2026-12-04T14:02:00.000Z')
-    assert.deepEqual((report['viewport'] as { width: number }).width, innerWidth)
+    await value(() => report()['ran']).should.equal('2026-12-04T14:02:00.000Z')
+    await value(() => (report()['viewport'] as { width: number }).width).should.equal(innerWidth)
   })
 })

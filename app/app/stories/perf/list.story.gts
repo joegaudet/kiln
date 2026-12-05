@@ -1,7 +1,7 @@
-import type { PlayContext } from '@jig-ts/ember'
+import type { PlayContext } from '@jig-ts/harnessed'
+import { GridHarness } from '@ember-lattice/test-support'
 import { perfList } from 'kiln/stories/seed'
 import ListStage from 'kiln/stories/stack-list/list-stage'
-import { until } from 'kiln/stories/pr-frame/until'
 import { View } from 'kiln/enums'
 
 /**
@@ -11,10 +11,9 @@ import { View } from 'kiln/enums'
 export const story = {
   name: 'Kiln/Perf/Created, 100 pull requests',
   setup: perfList(),
-  play: async ({ element, step }: PlayContext) => {
-    await step('The Tree shows the rows of the list', async () => {
-      await until(() => element.querySelector('[data-test-kiln-stack-list] [role="row"]'))
-    })
+  play: async ({ env, step }: PlayContext) => {
+    const tree = GridHarness.named(env, 'Created pull requests', [], 'treegrid')
+    await step('The Tree shows the rows of the list', () => tree.rowCount.should.be.above(0))
   },
 }
 

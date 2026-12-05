@@ -13,22 +13,23 @@ import {
 } from '@kiln/test-support'
 import { callsOf, fakeClipboard, fakeHost, startDesktop, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
+import { value } from 'kiln/tests/helpers/value'
 
 module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
   setupApplicationTest(hooks)
 
-  test('the page reads GitHub only through the bridge of the preload script', async function (assert) {
+  test('the page reads GitHub only through the bridge of the preload script', async function () {
     const { channels, host } = await startDesktop(this.owner)
     await visit('/?view=cards')
 
     await new StackListHarness(ember()).cards.label.should.equal('Stack #12')
-    assert.deepEqual(channels, [
+    await value(() => channels).should.eql([
       'accounts:list',
       'github:graphql',
       'github:graphql',
       'github:graphql',
     ])
-    assert.deepEqual(callsOf(host), [
+    await value(() => callsOf(host)).should.eql([
       'KilnList joegaudet',
       'KilnRestack joegaudet',
       'KilnLinks joegaudet',
@@ -36,30 +37,30 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('on macOS, the title bar keeps room for the traffic lights', async function (assert) {
+  test('on macOS, the title bar keeps room for the traffic lights', async function () {
     await startDesktop(this.owner, fakeHost(), 'darwin')
     await visit('/')
 
     const bar = new TitleBarHarness('kiln')
-    assert.strictEqual(bar.controls, 'start')
-    assert.true(bar.isDraggable)
+    await value(() => bar.controls).should.equal('start')
+    await value(() => bar.isDraggable).should.be.true()
     await new ShellHarness(ember()).brand.should.equal('Kiln')
     await a11yAuditChecked()
   })
 
-  test('on Windows and Linux, the title bar is in the area beside the window controls', async function (assert) {
+  test('on Windows and Linux, the title bar is in the area beside the window controls', async function () {
     await startDesktop(this.owner, fakeHost(), 'win32')
     await visit('/')
 
-    assert.strictEqual(new TitleBarHarness('kiln').controls, 'overlay')
+    await value(() => new TitleBarHarness('kiln').controls).should.equal('overlay')
     await a11yAuditChecked()
   })
 
-  test('the PWA has no title bar of its own', async function (assert) {
+  test('the PWA has no title bar of its own', async function () {
     await startKiln(this.owner)
     await visit('/')
 
-    assert.false(new TitleBarHarness('kiln').exists)
+    await value(() => new TitleBarHarness('kiln').exists).should.be.false()
     await new ShellHarness(ember()).brand.should.equal('Kiln')
   })
 
@@ -77,7 +78,7 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('with no gh account, the page shows gh auth login, Copy and Check again', async function (assert) {
+  test('with no gh account, the page shows gh auth login, Copy and Check again', async function () {
     const host = fakeHost(undefined, [])
     await startDesktop(this.owner, host)
     const clipboard = fakeClipboard(this.owner)
@@ -89,7 +90,7 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
 
     await screen.copy()
     await screen.status.should.equal('Kiln copied the command.')
-    assert.deepEqual(clipboard, ['gh auth login'])
+    await value(() => clipboard).should.eql(['gh auth login'])
 
     await screen.checkAgain()
     await screen.status.should.equal('gh has no github.com account yet.')
@@ -98,16 +99,16 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
     host.addAccount({ login: 'joegaudet', source: 'gh' })
     await screen.checkAgain()
 
-    assert.strictEqual(await screen.count(), 0)
+    await screen.should.be.absent()
     await new StackListHarness(ember()).shownView.should.equal('tree')
-    assert.deepEqual(callsOf(host), [
+    await value(() => callsOf(host)).should.eql([
       'KilnList joegaudet',
       'KilnRestack joegaudet',
       'KilnLinks joegaudet',
     ])
   })
 
-  test('the sign-in with the Kiln GitHub App shows the code, links GitHub, then loads the list (DEC-25)', async function (assert) {
+  test('the sign-in with the Kiln GitHub App shows the code, links GitHub, then loads the list (DEC-25)', async function () {
     const host = fakeHost(undefined, [])
     const { channels } = await startDesktop(this.owner, host)
     const clipboard = fakeClipboard(this.owner)
@@ -126,19 +127,19 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
 
     await screen.copyCode()
     await screen.deviceStatus.should.equal('Kiln copied the code.')
-    assert.deepEqual(clipboard, ['WDJB-MJHT'])
+    await value(() => clipboard).should.eql(['WDJB-MJHT'])
 
     host.approveDevice('octo-app')
     await settled()
 
-    assert.strictEqual(await screen.count(), 0)
+    await screen.should.be.absent()
     await new StackListHarness(ember()).shownView.should.equal('tree')
-    assert.deepEqual(callsOf(host), [
+    await value(() => callsOf(host)).should.eql([
       'KilnList octo-app',
       'KilnRestack octo-app',
       'KilnLinks octo-app',
     ])
-    assert.deepEqual(channels.slice(0, 3), [
+    await value(() => channels.slice(0, 3)).should.eql([
       'accounts:list',
       'auth:device-start',
       'auth:device-wait',
@@ -165,7 +166,7 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
 
   // Rebuild FR-9: given the screen that waits for the user, when GitHub answers expired_token,
   // then the screen shows the step Failed with Start again.
-  test('a code that expires shows Failed with Start again, and Start again gives a new code', async function (assert) {
+  test('a code that expires shows Failed with Start again, and Start again gives a new code', async function () {
     const host = fakeHost(undefined, [])
     await startDesktop(this.owner, host)
     await visit('/')
@@ -190,10 +191,10 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
 
     await screen.userCode.should.equal('KQRT-WXYZ')
     await screen.error.should.equal('')
-    assert.deepEqual(host.deviceCalls, ['start', 'wait', 'start', 'wait'])
+    await value(() => host.deviceCalls).should.eql(['start', 'wait', 'start', 'wait'])
   })
 
-  test('Cancel stops the sign-in with the app, with no error', async function (assert) {
+  test('Cancel stops the sign-in with the app, with no error', async function () {
     const host = fakeHost(undefined, [])
     await startDesktop(this.owner, host)
     await visit('/')
@@ -206,27 +207,28 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
     await screen.userCode.should.equal('')
     await screen.error.should.equal('')
     await screen.offersApp.should.equal(true)
-    assert.deepEqual(host.deviceCalls, ['start', 'wait', 'cancel'])
+    await value(() => host.deviceCalls).should.eql(['start', 'wait', 'cancel'])
   })
 
-  test('Sign out of an account of the app deletes its tokens, and gh accounts stay', async function (assert) {
+  test('Sign out of an account of the app deletes its tokens, and gh accounts stay', async function () {
     const host = fakeHost()
     host.addAccount({ login: 'octo-app', source: 'app' })
     await startDesktop(this.owner, host)
     await visit('/')
     const switcher = new AccountSwitchHarness(ember())
     await switcher.accounts.should.deep.equal(['joegaudet', 'octo-app'])
-    assert.strictEqual(await new AccountMenuHarness(ember()).count(), 0, 'no menu for gh')
+    // A gh account has no menu.
+    await new AccountMenuHarness(ember()).should.be.absent()
 
     await switcher.select('octo-app')
     await new AccountMenuHarness(ember()).login.should.equal('octo-app')
     const menu = new DropdownMenuHarness('account')
     await menu.open()
-    assert.deepEqual(menu.items, ['Sign out'])
+    await value(() => menu.items).should.eql(['Sign out'])
     await menu.select('Sign out')
     await settled()
 
-    assert.deepEqual(host.deviceCalls, ['sign-out octo-app'])
+    await value(() => host.deviceCalls).should.eql(['sign-out octo-app'])
     await switcher.accounts.should.deep.equal(['joegaudet'])
     await switcher.selected.should.equal('joegaudet')
     await a11yAuditChecked()

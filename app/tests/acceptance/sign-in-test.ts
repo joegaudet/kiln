@@ -7,6 +7,7 @@ import { AccountMenuHarness, SignInHarness, StackListHarness } from '@kiln/test-
 import { AUTHORIZE_URL, REVOKE_URL } from '@kiln/web'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { HOUR, ROOT, startWeb, webPage } from 'kiln/tests/helpers/web'
+import { value } from 'kiln/tests/helpers/value'
 
 const json = (body: unknown, status: number) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
@@ -14,7 +15,7 @@ const json = (body: unknown, status: number) =>
 module('Acceptance | the sign-in of the PWA (FR-3, NFR-4)', function (hooks) {
   setupApplicationTest(hooks)
 
-  test('with no sign-in, the PWA asks for one and names the server', async function (assert) {
+  test('with no sign-in, the PWA asks for one and names the server', async function () {
     const page = webPage()
     await startWeb(this.owner, page)
 
@@ -24,11 +25,12 @@ module('Acceptance | the sign-in of the PWA (FR-3, NFR-4)', function (hooks) {
     await signIn.title.should.equal('Review stacks of pull requests')
     await signIn.server.should.equal('Server: Hosted (Kiln)')
     await signIn.error.should.equal('')
-    assert.deepEqual(page.calls, [], 'the PWA calls nothing before the click')
+    // The PWA calls nothing before the click.
+    await value(() => page.calls).should.eql([])
     await a11yAuditChecked()
   })
 
-  test('Sign in with GitHub opens the authorize page of the Kiln GitHub App', async function (assert) {
+  test('Sign in with GitHub opens the authorize page of the Kiln GitHub App', async function () {
     const page = webPage()
     await startWeb(this.owner, page)
     await visit('/?view=cards')
@@ -37,15 +39,15 @@ module('Acceptance | the sign-in of the PWA (FR-3, NFR-4)', function (hooks) {
     await signIn.signIn()
     await settled()
 
-    assert.strictEqual(page.moves.length, 1)
-    const url = new URL(page.moves[0]!)
-    assert.strictEqual(`${url.origin}${url.pathname}`, AUTHORIZE_URL)
-    assert.strictEqual(url.searchParams.get('client_id'), 'Iv23liKiln')
-    assert.strictEqual(url.searchParams.get('redirect_uri'), ROOT)
+    await value(() => page.moves.length).should.equal(1)
+    const url = () => new URL(page.moves[0] ?? ROOT)
+    await value(() => `${url().origin}${url().pathname}`).should.equal(AUTHORIZE_URL)
+    await value(() => url().searchParams.get('client_id')).should.equal('Iv23liKiln')
+    await value(() => url().searchParams.get('redirect_uri')).should.equal(ROOT)
     await signIn.busy.should.be.true()
   })
 
-  test('the callback signs in, and the PWA shows the list of that account at the same route', async function (assert) {
+  test('the callback signs in, and the PWA shows the list of that account at the same route', async function () {
     const page = webPage({ callback: true, route: '/?view=cards' })
     await startWeb(this.owner, page)
 
@@ -54,18 +56,19 @@ module('Acceptance | the sign-in of the PWA (FR-3, NFR-4)', function (hooks) {
     const list = new StackListHarness(ember())
     await list.shownView.should.equal('cards')
     await list.cards.label.should.equal('Stack #12')
-    assert.strictEqual(currentURL(), '/?view=cards')
-    assert.strictEqual(page.url, ROOT, 'the code is not in the URL')
+    await value(currentURL).should.equal('/?view=cards')
+    // The code is not in the URL.
+    await value(() => page.url).should.equal(ROOT)
     await new AccountMenuHarness(ember()).login.should.equal('joegaudet')
     await a11yAuditChecked()
     const menu = new DropdownMenuHarness('account')
     await menu.open()
-    assert.deepEqual(menu.items, ['Sign out'])
-    assert.deepEqual(menu.labels, ['Signed in as joegaudet'])
+    await value(() => menu.items).should.eql(['Sign out'])
+    await value(() => menu.labels).should.eql(['Signed in as joegaudet'])
     await menu.close()
   })
 
-  test('a callback with a state that the page did not make sends nothing to the worker', async function (assert) {
+  test('a callback with a state that the page did not make sends nothing to the worker', async function () {
     const page = webPage({ callback: true, wrongState: true })
     await startWeb(this.owner, page)
 
@@ -73,11 +76,11 @@ module('Acceptance | the sign-in of the PWA (FR-3, NFR-4)', function (hooks) {
 
     const signIn = new SignInHarness(ember())
     await signIn.error.should.equal('The sign-in did not come from this page. Sign in again.')
-    assert.deepEqual(page.serverCalls(), [])
+    await value(() => page.serverCalls()).should.eql([])
     await a11yAuditChecked()
   })
 
-  test('Sign out deletes both tokens, and links the page where the user revokes the app', async function (assert) {
+  test('Sign out deletes both tokens, and links the page where the user revokes the app', async function () {
     const page = webPage({ callback: true })
     await startWeb(this.owner, page)
     await visit('/')
@@ -92,12 +95,13 @@ module('Acceptance | the sign-in of the PWA (FR-3, NFR-4)', function (hooks) {
       'You signed out. Kiln deleted its tokens on this device. To remove the access of Kiln too, revoke the Kiln app on GitHub.',
     )
     await signIn.revokeUrl.should.equal(REVOKE_URL)
-    assert.strictEqual(page.keys.values.size, 0)
-    assert.strictEqual(page.clock.pending(), 0, 'no refresh of the list or of the sign-in')
+    await value(() => page.keys.values.size).should.equal(0)
+    // No refresh of the list or of the sign-in waits.
+    await value(() => page.clock.pending()).should.equal(0)
     await a11yAuditChecked()
   })
 
-  test('a refresh that the worker refuses shows Sign in, and keeps the route', async function (assert) {
+  test('a refresh that the worker refuses shows Sign in, and keeps the route', async function () {
     const page = webPage({
       callback: true,
       route: '/?view=cards',
@@ -111,8 +115,8 @@ module('Acceptance | the sign-in of the PWA (FR-3, NFR-4)', function (hooks) {
 
     const signIn = new SignInHarness(ember())
     await signIn.error.should.equal('Your sign-in ended. Sign in again.')
-    assert.strictEqual(currentURL(), '/?view=cards')
-    assert.strictEqual(page.keys.values.size, 0)
+    await value(currentURL).should.equal('/?view=cards')
+    await value(() => page.keys.values.size).should.equal(0)
     await a11yAuditChecked()
   })
 })

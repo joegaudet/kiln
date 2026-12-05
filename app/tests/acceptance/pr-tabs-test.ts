@@ -22,6 +22,7 @@ import {
 } from '@kiln/test-support'
 import { callsOf, fakeHost, startKiln, withPrAnswers } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
+import { value } from 'kiln/tests/helpers/value'
 
 const PR = '/pr/joegaudet/ember-lattice'
 const oid = (seed: string) => seed.padEnd(40, '0')
@@ -79,7 +80,7 @@ module('Acceptance | Conversation (FR-10)', function (hooks) {
 module('Acceptance | Commits (FR-11)', function (hooks) {
   setupApplicationTest(hooks)
 
-  test('a line "Since your last review" is above the 2 commits after the review of joegaudet', async function (assert) {
+  test('a line "Since your last review" is above the 2 commits after the review of joegaudet', async function () {
     await startKiln(this.owner)
     await visit(`${PR}/226/commits`)
 
@@ -94,11 +95,11 @@ module('Acceptance | Commits (FR-11)', function (hooks) {
     await a11yAuditChecked()
     await commits.open('c3bbbbb')
 
-    assert.strictEqual(currentURL(), `${PR}/226/files?range=c3bbbbb`)
+    await value(currentURL).should.equal(`${PR}/226/files?range=c3bbbbb`)
     await new PrFrameHarness(ember()).selectedTab.should.equal('Files changed 7')
   })
 
-  test('after a restack, the patch IDs find the commits that are new since the review (DEC-21)', async function (assert) {
+  test('after a restack, the patch IDs find the commits that are new since the review (DEC-21)', async function () {
     // The review of joegaudet was at o2aaaaa, before the restack: the pull request has it no more.
     const reviewed = {
       latestReviews: {
@@ -147,15 +148,16 @@ module('Acceptance | Commits (FR-11)', function (hooks) {
       'Port the range extractor tests c4bbbbb joegaudet 5 h ago',
     ])
     await commits.isComparing.should.equal(false)
-    assert.true(callsOf(host).includes('KilnPrHistory joegaudet'))
-    assert.strictEqual(COMMITS_226.length, 4)
+    await value(() => callsOf(host)).should.include('KilnPrHistory joegaudet')
+    // The restack does not change the recorded commits of #226.
+    await value(() => COMMITS_226.length).should.equal(4)
   })
 })
 
 module('Acceptance | Checks (FR-11)', function (hooks) {
   setupApplicationTest(hooks)
 
-  test('the failed job of #229 opens with its annotation and the last 200 lines of its log', async function (assert) {
+  test('the failed job of #229 opens with its annotation and the last 200 lines of its log', async function () {
     const { host } = await startKiln(this.owner)
     await visit(`${PR}/229/checks`)
 
@@ -177,15 +179,16 @@ module('Acceptance | Checks (FR-11)', function (hooks) {
     await failed.annotations.should.eql([
       'packages/virtual/tests/measure.test.ts:40 measure > reads the size of a row AssertionError: expected 0 to be 32',
     ])
-    const log = await failed.log()
-    assert.strictEqual(log.length, 200)
-    assert.strictEqual(log[0], 'step 51 ok')
-    assert.strictEqual(log.at(-1), '##[error]Process completed with exit code 1.')
+    await failed.log.should.have.length(200)
+    await value(async () => (await failed.log())[0]).should.equal('step 51 ok')
+    await value(async () => (await failed.log()).at(-1)).should.equal(
+      '##[error]Process completed with exit code 1.',
+    )
     await failed
       .linkOf('Open on GitHub')
       .should.equal('https://github.com/joegaudet/ember-lattice/actions/runs/7001/job/9001')
-    assert.true(
-      callsOf(host).includes('GET /repos/joegaudet/ember-lattice/actions/jobs/9001/logs joegaudet'),
+    await value(() => callsOf(host)).should.include(
+      'GET /repos/joegaudet/ember-lattice/actions/jobs/9001/logs joegaudet',
     )
     await a11yAuditChecked()
 
@@ -198,7 +201,7 @@ module('Acceptance | Checks (FR-11)', function (hooks) {
       .should.equal('https://github.com/joegaudet/ember-lattice/actions/runs/7001/job/7229')
   })
 
-  test('the PWA cannot read a log: the failed job links to it on GitHub', async function (assert) {
+  test('the PWA cannot read a log: the failed job links to it on GitHub', async function () {
     const host = withPrAnswers(
       new FakeHost({ capabilities: PWA, accounts: [{ login: 'joegaudet', source: 'app' }] })
         .respond('KilnList', listAnswer(stack12Nodes()))
@@ -216,7 +219,8 @@ module('Acceptance | Checks (FR-11)', function (hooks) {
     await failed
       .linkOf('Open on GitHub')
       .should.equal('https://github.com/joegaudet/ember-lattice/actions/runs/7001/job/9001')
-    assert.false(callsOf(host).some(call => call.includes('/logs')))
-    assert.ok(jobLog().length > 0)
+    await value(() => callsOf(host).some(call => call.includes('/logs'))).should.be.false()
+    // The fake has a log for the job: the PWA does not read it.
+    await value(() => jobLog().length).should.be.above(0)
   })
 })

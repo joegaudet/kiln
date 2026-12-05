@@ -8,6 +8,7 @@ import { GridHarness } from '@ember-lattice/test-support'
 import { stack12Nodes } from '@kiln/host'
 import { fromListNodes, groupPullRequests, type Group } from '@kiln/stacks'
 import Tree from 'kiln/components/stack-list/tree'
+import { TreeHarness } from '@kiln/test-support'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { Layout } from 'kiln/enums'
 
@@ -27,12 +28,23 @@ class State {
 const STACK_ROW = 1
 
 const grid = () => GridHarness.named(ember(), 'Created pull requests', [], 'treegrid')
-const fill = () => document.querySelector('[data-test-kiln-tree]')!.clientWidth
+const tree = () => new TreeHarness(ember())
+
+/** The one column of the phone grid fills the Tree. A scrollbar of the grid can take up to 20 px. */
+async function columnFills() {
+  const width = await tree().width()
+  await grid()
+    .header('Pull request')
+    .width.should.be.above(width - 21)
+  await grid()
+    .header('Pull request')
+    .width.should.be.below(width + 1)
+}
 
 module('Integration | the Tree view', function (hooks) {
   setupRenderingTest(hooks)
 
-  test('on a phone, new groups keep the one column at the width of the Tree', async function (assert) {
+  test('on a phone, new groups keep the one column at the width of the Tree', async function () {
     const state = new State()
     await render(
       <template>
@@ -41,17 +53,10 @@ module('Integration | the Tree view', function (hooks) {
         </div>
       </template>,
     )
-    const column = grid().header('Pull request')
-    const fills = async (when: string) => {
-      const size = await column.width()
-      // A scrollbar of the grid can take up to 20 px.
-      assert.true(size <= fill() && size >= fill() - 20, `${when}: ${size} px of ${fill()} px`)
-    }
-
-    await fills('first')
+    await columnFills()
     state.groups = groupsNow()
     await rerender()
-    await fills('with new groups')
+    await columnFills()
     await a11yAuditChecked()
   })
 
@@ -82,13 +87,7 @@ module('Integration | the Tree view', function (hooks) {
     await grid().cell(STACK_ROW, 'pr').isExpanded.should.equal(false)
     await grid().rowCount.should.equal(open - 4)
     // The grid runs its flex pass in a frame after a ResizeObserver callback: should retries.
-    // A scrollbar of the grid can take up to 20 px.
-    await grid()
-      .header('Pull request')
-      .width.should.be.above(fill() - 21)
-    await grid()
-      .header('Pull request')
-      .width.should.be.below(fill() + 1)
+    await columnFills()
     await a11yAuditChecked()
   })
 

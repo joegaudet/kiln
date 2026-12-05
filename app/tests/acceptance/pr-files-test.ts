@@ -7,6 +7,7 @@ import { REST, type DiffEntry } from '@kiln/github'
 import { FilesHarness } from '@kiln/test-support'
 import { atWidth, callsOf, fakeHost, resetWidth, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
+import { value } from 'kiln/tests/helpers/value'
 
 const PR = '/pr/joegaudet/ember-lattice'
 const oid = (seed: string) => seed.padEnd(40, '0')
@@ -36,24 +37,23 @@ module('Acceptance | Files changed (FR-12)', function (hooks) {
   setupApplicationTest(hooks)
   hooks.afterEach(() => resetWidth())
 
-  test('the tree lists the 7 files of #226 with their counts, and j and k go to each file of the diff', async function (assert) {
+  test('the tree lists the 7 files of #226 with their counts, and j and k go to each file of the diff', async function () {
     await startKiln(this.owner)
     await visit(`${PR}/226/files`)
 
     const files = new FilesHarness(ember())
     await files.tree.should.eql(TREE_226)
     await files.current.should.equal(paths[0])
-    assert.strictEqual((await files.drawnFiles())[0], paths[0])
+    await value(async () => (await files.drawnFiles())[0]).should.equal(paths[0])
     // The diff draws only the rows on the screen, with the virtual scroll of Lattice.
-    const total = await files.total()
-    assert.true(total > 640, `the diff has ${total} rows`)
-    assert.true((await files.drawn()) < 120, 'the page draws only the rows on the screen')
+    await files.total.should.be.above(640)
+    await files.drawn.should.be.below(120)
     await a11yAuditChecked()
 
     for (const path of paths.slice(1)) {
       await files.press('j')
       await files.current.should.equal(path)
-      assert.true((await files.drawnFiles()).includes(path), `the diff shows ${path}`)
+      await files.drawnFiles.should.include(path)
     }
     await files.press('j')
     await files.current.should.equal('PORT_MAP.md')
@@ -63,7 +63,7 @@ module('Acceptance | Files changed (FR-12)', function (hooks) {
     await files.current.should.equal('packages/virtual/src/virtualizer.ts')
   })
 
-  test('Split shows the base on the left and the head on the right, and the choice stays for the next pull request', async function (assert) {
+  test('Split shows the base on the left and the head on the right, and the choice stays for the next pull request', async function () {
     const host = fakeHost().respond(
       `GET ${REST.pullFiles.path('joegaudet', 'ember-lattice', 224, 1)}`,
       { data: [entry('packages/virtual/src/range.ts', '@@ -1,2 +1,2 @@\n-a\n+b\n c')] },
@@ -77,12 +77,10 @@ module('Acceptance | Files changed (FR-12)', function (hooks) {
     await files.view.should.equal('Unified')
     await files.selectView('Split')
     await files.view.should.equal('Split')
-    assert.true(
-      (await files.rowsOf(paths[0]!)).includes(
-        '4 - expect(rows(1001)).toBe(32032) 4 + expect(rows(2001)).toBe(64032)',
-      ),
-      'a removed line is next to the added line',
-    )
+    // A removed line is next to the added line.
+    await files
+      .rowsOf(paths[0]!)
+      .should.include('4 - expect(rows(1001)).toBe(32032) 4 + expect(rows(2001)).toBe(64032)')
     await a11yAuditChecked()
 
     await visit(`${PR}/224/files`)
@@ -203,7 +201,7 @@ module('Acceptance | Files changed (FR-12)', function (hooks) {
     ])
   })
 
-  test('the range menu shows the changes of one commit, and All changes again', async function (assert) {
+  test('the range menu shows the changes of one commit, and All changes again', async function () {
     const sha = oid('c3bbbbb')
     const host = fakeHost().respond(`GET ${REST.commit.path('joegaudet', 'ember-lattice', sha)}`, {
       data: {
@@ -224,13 +222,13 @@ module('Acceptance | Files changed (FR-12)', function (hooks) {
     ])
     await files.range.should.equal('c3bbbbb Fix the scroll offset test')
     await files.tree.should.eql(['packages/virtual/tests/measure.test.ts +2 −2'])
-    assert.true(
-      callsOf(host).includes(`GET /repos/joegaudet/ember-lattice/commits/${sha} joegaudet`),
+    await value(() => callsOf(host)).should.include(
+      `GET /repos/joegaudet/ember-lattice/commits/${sha} joegaudet`,
     )
     await a11yAuditChecked()
 
     await files.selectRange('all')
-    assert.strictEqual(currentURL(), `${PR}/226/files`)
+    await value(currentURL).should.equal(`${PR}/226/files`)
     await files.range.should.equal('All changes (7 files)')
     await files.tree.should.eql(TREE_226)
   })

@@ -1,7 +1,7 @@
-import type { PlayContext } from '@jig-ts/ember'
+import type { PlayContext } from '@jig-ts/harnessed'
+import { ConversationHarness, PrFrameHarness } from '@kiln/test-support'
 import PrFrameView from 'kiln/components/pr-frame/index'
 import { perfPr } from 'kiln/stories/seed'
-import { until } from 'kiln/stories/pr-frame/until'
 import { Tab } from 'kiln/enums'
 
 const model = {
@@ -13,10 +13,11 @@ const model = {
 export const story = {
   name: 'Kiln/Perf/PR frame',
   setup: perfPr(model.ref),
-  play: async ({ element, step }: PlayContext) => {
+  play: async ({ env, step }: PlayContext) => {
+    const frame = new PrFrameHarness(env)
     await step('The header and Conversation show', async () => {
-      await until(() => element.querySelector('[data-test-kiln-pr-frame-title]'))
-      await until(() => element.querySelector('.kiln-pr-panel'))
+      await frame.title.should.not.equal('')
+      await new ConversationHarness(env).should.not.be.absent()
     })
   },
 }

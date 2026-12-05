@@ -118,6 +118,19 @@ export class StackLaneHarness extends GroupHarness {
 }
 
 /** The stack list: the view switch, the notice, and the groups in each view (FR-5, FR-6). */
+/** The Tree view of the list (FR-6): a Lattice treegrid. `GridHarness` reads its rows. */
+@Harness({ host: testId('kiln-tree') })
+export class TreeHarness extends ComponentHarness {
+  /**
+   * The inner width of the Tree in CSS px. The box of the harnessed Query API has the scale of the
+   * test container, so this reads the page: it works only with an in-page driver.
+   */
+  async width(): Promise<number> {
+    const tree = globalThis.document?.querySelector('[data-test-kiln-tree]')
+    return tree?.clientWidth ?? 0
+  }
+}
+
 @Harness({ host: testId('kiln-stack-list') })
 export class StackListHarness extends ComponentHarness {
   @ChildHarness(StackCardHarness) accessor cards!: StackCardHarness
@@ -141,15 +154,6 @@ export class StackListHarness extends ComponentHarness {
   /** The layout of the list: `phone` under 600 CSS px (FR-24), else `wide`. */
   async layout(): Promise<string | null> {
     return this.self.attribute('data-layout')
-  }
-
-  /**
-   * The inner width in CSS px of the Tree view, or 0 when the Tree does not show. The box of the
-   * harnessed Query API has the scale of the test container, so this reads the page: it works
-   * only with an in-page driver.
-   */
-  async treeWidth(): Promise<number> {
-    return globalThis.document?.querySelector('[data-test-kiln-tree]')?.clientWidth ?? 0
   }
 
   /** The view that shows now: `tree`, `cards` or `graph`. */

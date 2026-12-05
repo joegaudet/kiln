@@ -1,7 +1,7 @@
-import type { PlayContext } from '@jig-ts/ember'
+import type { PlayContext } from '@jig-ts/harnessed'
+import { ChecksHarness } from '@kiln/test-support'
 import PrFrameView from 'kiln/components/pr-frame/index'
 import { withPr } from 'kiln/stories/seed'
-import { until } from './until.ts'
 import { Tab } from 'kiln/enums'
 
 const model = {
@@ -16,13 +16,11 @@ const model = {
 export const story = {
   name: 'Kiln/PrFrame/#229 Checks',
   setup: withPr(model.ref),
-  play: async ({ element, step }: PlayContext) => {
+  play: async ({ env, step }: PlayContext) => {
+    const checks = new ChecksHarness(env)
     await step('The failed job shows the end of its log', async () => {
-      const last = await until(() =>
-        [...element.querySelectorAll('[data-test-kiln-check-log-line]')].at(-1),
-      )
-      if (!last.textContent?.includes('Process completed with exit code 1.'))
-        throw new Error(`The last line of the log is: ${last.textContent}`)
+      const failed = await checks.job('test / unit (node 24)')
+      await failed.log.should.include('##[error]Process completed with exit code 1.')
     })
   },
 }

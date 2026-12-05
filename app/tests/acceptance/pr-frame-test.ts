@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
-import { currentURL, visit, waitUntil } from '@ember/test-helpers'
+import { currentURL, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
 import { GridHarness } from '@ember-lattice/test-support'
 import { FakeHost, linksAnswer, listAnswer, PWA, restackAnswer, stack12Nodes } from '@kiln/host'
@@ -8,8 +8,12 @@ import { GitHubError, GitHubErrorKind } from '@kiln/github'
 import { PrFrameHarness, StackListHarness } from '@kiln/test-support'
 import { callsOf, fakeHost, startKiln, withPrAnswers } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
+import { value } from 'kiln/tests/helpers/value'
 
 const URL_226 = '/pr/joegaudet/ember-lattice/226/conversation'
+
+/** Reads the queries of the PR frame that the fake answered, with their account. */
+const prReads = (host: FakeHost) => () => callsOf(host).filter(call => call.startsWith('KilnPr'))
 const tree = () => GridHarness.named(ember(), 'Created pull requests', [], 'treegrid')
 const notFound = () =>
   new GitHubError(
@@ -23,13 +27,13 @@ const notFound = () =>
 module('Acceptance | the PR frame (FR-9)', function (hooks) {
   setupApplicationTest(hooks)
 
-  test('a click on #226 opens it in place: "2 of 4 in stack #12", and the URL of its Conversation', async function (assert) {
+  test('a click on #226 opens it in place: "2 of 4 in stack #12", and the URL of its Conversation', async function () {
     const { host } = await startKiln(this.owner)
     await visit('/?view=cards')
 
     await new StackListHarness(ember()).openPr(226)
 
-    assert.strictEqual(currentURL(), URL_226)
+    await value(currentURL).should.equal(URL_226)
     const frame = new PrFrameHarness(ember())
     await frame.title.should.equal('Port the virtualizer test file')
     await frame.number.should.equal('#226')
@@ -58,27 +62,27 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
     ])
     await a11yAuditChecked()
     // One query for the frame (NFR-6). The list had read the links of the repo.
-    assert.deepEqual(callsOf(host).slice(-1), ['KilnPr joegaudet'])
+    await value(() => callsOf(host).slice(-1)).should.eql(['KilnPr joegaudet'])
   })
 
-  test('#229 in the rail replaces #226, and Back shows #226 again', async function (assert) {
+  test('#229 in the rail replaces #226, and Back shows #226 again', async function () {
     await startKiln(this.owner)
     await visit(URL_226)
     const frame = new PrFrameHarness(ember())
 
     await frame.selectInRail(229)
 
-    assert.strictEqual(currentURL(), '/pr/joegaudet/ember-lattice/229/conversation')
+    await value(currentURL).should.equal('/pr/joegaudet/ember-lattice/229/conversation')
     await frame.title.should.equal('Measure rows with ResizeObserver')
     await frame.railCurrent.should.equal('#229')
     await frame.back()
-    assert.strictEqual(currentURL(), URL_226)
+    await value(currentURL).should.equal(URL_226)
     await frame.title.should.equal('Port the virtualizer test file')
   })
 
   // Rebuild FR-9: a new open stops the read of the last pull request, and its late answer
   // does not show.
-  test('#229 while #226 loads stops the read of #226, and the frame shows #229', async function (assert) {
+  test('#229 while #226 loads stops the read of #226, and the frame shows #229', async function () {
     const { host } = await startKiln(this.owner)
     await visit('/pr/joegaudet/ember-lattice/224/conversation')
     const frame = new PrFrameHarness(ember())
@@ -86,23 +90,24 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
     const release = host.hold('KilnPr', vars => vars['number'] === 226)
 
     const toward226 = frame.selectInRail(226)
-    await waitUntil(() =>
+    // The fake has the read of #226, and holds it.
+    await value(() =>
       host.calls.some(c => c.operation === 'KilnPr' && c.variables['number'] === 226),
-    )
+    ).should.be.true()
     // The frame keeps #224 while it reads #226.
     await frame.title.should.equal('Add the virtual package')
     await frame.selectInRail(229)
     await toward226
     release()
 
-    assert.deepEqual(host.stopped, ['KilnPr'])
-    assert.strictEqual(currentURL(), '/pr/joegaudet/ember-lattice/229/conversation')
+    await value(() => host.stopped).should.eql(['KilnPr'])
+    await value(currentURL).should.equal('/pr/joegaudet/ember-lattice/229/conversation')
     await frame.title.should.equal('Measure rows with ResizeObserver')
     await frame.railCurrent.should.equal('#229')
     await a11yAuditChecked()
   })
 
-  test('the rail keeps the tab: Commits of #226 goes to Commits of #224', async function (assert) {
+  test('the rail keeps the tab: Commits of #226 goes to Commits of #224', async function () {
     await startKiln(this.owner)
     await visit('/pr/joegaudet/ember-lattice/226/commits')
     const frame = new PrFrameHarness(ember())
@@ -110,34 +115,34 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
 
     await frame.selectInRail(224)
 
-    assert.strictEqual(currentURL(), '/pr/joegaudet/ember-lattice/224/commits')
+    await value(currentURL).should.equal('/pr/joegaudet/ember-lattice/224/commits')
   })
 
-  test('a tab is a link of the route, and Back with no last view goes to the list', async function (assert) {
+  test('a tab is a link of the route, and Back with no last view goes to the list', async function () {
     await startKiln(this.owner)
     await visit(URL_226)
     const frame = new PrFrameHarness(ember())
 
     await frame.openTab('Checks')
-    assert.strictEqual(currentURL(), '/pr/joegaudet/ember-lattice/226/checks')
+    await value(currentURL).should.equal('/pr/joegaudet/ember-lattice/226/checks')
     await frame.selectedTab.should.equal('Checks 4')
     await frame.back()
-    assert.strictEqual(currentURL(), URL_226)
+    await value(currentURL).should.equal(URL_226)
     await frame.back()
-    assert.strictEqual(currentURL(), '/')
+    await value(currentURL).should.equal('/')
   })
 
-  test('Enter on a pull request of the Tree opens it in the PR frame', async function (assert) {
+  test('Enter on a pull request of the Tree opens it in the PR frame', async function () {
     await startKiln(this.owner)
     await visit('/')
 
     await tree().cell(4, 'review').focus()
     await tree().cell(4, 'review').press('Enter')
 
-    assert.strictEqual(currentURL(), URL_226)
+    await value(currentURL).should.equal(URL_226)
   })
 
-  test('the desktop offers the other accounts for a pull request that the account cannot read', async function (assert) {
+  test('the desktop offers the other accounts for a pull request that the account cannot read', async function () {
     const host = fakeHost(stack12Nodes(), ['joegaudet', 'jg-review']).respond(
       'KilnPr',
       notFound(),
@@ -154,25 +159,19 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
     await frame.press('Use jg-review')
     // jg-review gets the answer of each account.
     await frame.title.should.equal('Port the virtualizer test file')
-    assert.deepEqual(
-      callsOf(host).filter(call => call.startsWith('KilnPr')),
-      ['KilnPr joegaudet', 'KilnPr jg-review'],
-    )
+    await value(prReads(host)).should.eql(['KilnPr joegaudet', 'KilnPr jg-review'])
     // The route holds the account (FR-25).
-    assert.strictEqual(currentURL(), `${URL_226}?account=jg-review`)
+    await value(currentURL).should.equal(`${URL_226}?account=jg-review`)
   })
 
-  test('the route holds the account: a link with an account reads the pull request with it (FR-25)', async function (assert) {
+  test('the route holds the account: a link with an account reads the pull request with it (FR-25)', async function () {
     const host = fakeHost(stack12Nodes(), ['joegaudet', 'jg-review'])
     await startKiln(this.owner, host)
 
     await visit(`${URL_226}?account=jg-review`)
 
     await new PrFrameHarness(ember()).title.should.equal('Port the virtualizer test file')
-    assert.deepEqual(
-      callsOf(host).filter(call => call.startsWith('KilnPr')),
-      ['KilnPr jg-review'],
-    )
+    await value(prReads(host)).should.eql(['KilnPr jg-review'])
   })
 
   test('the PWA offers Install Kiln on this repo', async function () {

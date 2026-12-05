@@ -1,7 +1,7 @@
-import type { PlayContext } from '@jig-ts/ember'
+import type { PlayContext } from '@jig-ts/harnessed'
+import { PrFrameHarness } from '@kiln/test-support'
 import PrFrameView from 'kiln/components/pr-frame/index'
 import { withPr } from 'kiln/stories/seed'
-import { until } from './until.ts'
 import { Tab } from 'kiln/enums'
 
 const model = {
@@ -17,14 +17,15 @@ export const story = {
   name: 'Kiln/PrFrame/#226 Two panes',
   setup: withPr(model.ref),
   parameters: { viewport: 'tablet' },
-  play: async ({ element, step }: PlayContext) => {
+  play: async ({ env, step }: PlayContext) => {
+    const frame = new PrFrameHarness(env)
     await step('The rail is next to the pull request', async () => {
-      await until(() => element.querySelector('[data-layout="panes"] [data-test-kiln-rail]'))
+      await frame.layout.should.equal('panes')
+      await frame.rail.should.have.length(4)
     })
     await step('The chips take the place of the plan panel', async () => {
-      await until(() => element.querySelectorAll('[data-test-kiln-link-chip]')[2])
-      if (element.querySelector('[data-test-kiln-plan-panel]'))
-        throw new Error('The two panes show the plan panel')
+      await frame.chips.should.eql(['LAT-42', 'WI-8', 'ADR-0003'])
+      await frame.plan.should.eql([])
     })
   },
 }

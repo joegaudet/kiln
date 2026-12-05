@@ -187,6 +187,17 @@ export class FilesHarness extends ComponentHarness {
     return Promise.all(rows.map(row => row.text()))
   }
 
+  /** The kind of each row that the page draws, for example `file`, `line` or `pair`. */
+  async drawnKinds(): Promise<string[]> {
+    return this.rows.map(row => row.kind())
+  }
+
+  /** The texts of the threads that the page draws, in the order of the diff. */
+  async threads(): Promise<string[]> {
+    const rows = await this.rows.filter(async row => (await row.kind()) === 'thread')
+    return Promise.all(rows.map(row => row.text()))
+  }
+
   /** The paths of the files whose name row the page draws. */
   async drawnFiles(): Promise<string[]> {
     const rows = await this.rows.filter(async row => (await row.kind()) === 'file')

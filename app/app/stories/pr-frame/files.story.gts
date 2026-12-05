@@ -1,7 +1,7 @@
-import type { PlayContext } from '@jig-ts/ember'
+import type { PlayContext } from '@jig-ts/harnessed'
+import { FilesHarness } from '@kiln/test-support'
 import PrFrameView from 'kiln/components/pr-frame/index'
 import { withPr } from 'kiln/stories/seed'
-import { until } from './until.ts'
 import { Tab } from 'kiln/enums'
 
 const model = {
@@ -16,15 +16,14 @@ const model = {
 export const story = {
   name: 'Kiln/PrFrame/#226 Files changed',
   setup: withPr(model.ref),
-  play: async ({ element, step }: PlayContext) => {
-    await step('The tree lists the 7 files', async () => {
-      await until(() => element.querySelectorAll('[data-test-kiln-tree-file]')[6])
-    })
-    await step('The diff shows the thread under the name of the first file', async () => {
-      const thread = await until(() => element.querySelector('[data-kind="thread"]'))
-      if (!thread.textContent?.includes('Export the type too.'))
-        throw new Error(`The first thread is: ${thread.textContent}`)
-    })
+  play: async ({ env, step }: PlayContext) => {
+    const files = new FilesHarness(env)
+    await step('The tree lists the 7 files', () => files.tree.should.have.length(7))
+    await step('The diff shows the thread under the name of the first file', () =>
+      files.threads.should.include(
+        'Outdated thread, first on line 3 octo-reviewer Export the type too.',
+      ),
+    )
   },
 }
 

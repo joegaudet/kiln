@@ -1,7 +1,7 @@
-import type { PlayContext } from '@jig-ts/ember'
+import type { PlayContext } from '@jig-ts/harnessed'
+import { FilesHarness, PrFrameHarness } from '@kiln/test-support'
 import PrFrameView from 'kiln/components/pr-frame/index'
 import { withPr } from 'kiln/stories/seed'
-import { until } from './until.ts'
 import { Tab } from 'kiln/enums'
 
 const model = {
@@ -17,15 +17,16 @@ export const story = {
   name: 'Kiln/PrFrame/#226 Files changed, two panes',
   setup: withPr(model.ref),
   parameters: { viewport: 'tablet' },
-  play: async ({ element, step }: PlayContext) => {
+  play: async ({ env, step }: PlayContext) => {
+    const files = new FilesHarness(env)
+    const frame = new PrFrameHarness(env)
     await step('The file list is next to the diff', async () => {
-      await until(() => element.querySelectorAll('[data-test-kiln-tree-file]')[6])
+      await files.treeIsMenu.should.equal(false)
+      await files.tree.should.have.length(7)
     })
-    await step('The stack menu says the place of #226', async () => {
-      const menu = await until(() => element.querySelector('[data-test-kiln-stack-menu]'))
-      if (menu.textContent?.trim() !== 'Stack #12, 2 of 4')
-        throw new Error(`The stack menu says: ${menu.textContent}`)
-    })
+    await step('The stack menu says the place of #226', () =>
+      frame.stackMenu.should.equal('Stack #12, 2 of 4'),
+    )
   },
 }
 
