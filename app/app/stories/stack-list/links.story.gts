@@ -1,6 +1,7 @@
 import type { PlayContext } from '@jig-ts/ember'
 import { withList } from 'kiln/stories/seed'
 import ListStage from './list-stage.gts'
+import { View } from 'kiln/enums'
 
 /** Waits until `find` gives an element, for at most 2 s. */
 async function until(find: () => Element | null | undefined): Promise<Element> {
@@ -37,4 +38,4 @@ export const story = {
   },
 }
 
-export const template = <template><ListStage @view='cards' /></template>
+export const template = <template><ListStage @view={{View.Cards}} /></template>

@@ -23,6 +23,7 @@
     "@kiln/pr": "workspace:*",
     "@kiln/stacks": "workspace:*",
     "@kiln/web": "workspace:*",
+    "@real-enums/core": "2.3.1",
     "@switchyard-ts/core": "0.8.0",
     "@switchyard-ts/ember": "0.8.0",
     "@switchyard-ts/graph": "0.8.0",

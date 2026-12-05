@@ -8,7 +8,7 @@
 // client_secret. A desktop app cannot keep a secret, so the refresh goes through the auth
 // worker, POST /auth/refresh, as in the PWA. The worker answers only an allowed origin, so the
 // main process sends the origin of the app, kiln://app.
-import { GitHubError } from '@kiln/github'
+import { GitHubError, GitHubErrorKind } from '@kiln/github'
 import type { Account } from '@kiln/host'
 import { APP_ORIGIN } from './app.ts'
 import type { AppToken } from './device-flow.ts'
@@ -89,7 +89,8 @@ export class AppAccounts {
   /** The token of the login. A token that expires within a minute is refreshed first. */
   async token(login: string): Promise<string> {
     const entry = (await this.#load()).find(stored => stored.login === login)
-    if (entry === undefined) throw new GitHubError('auth', `Kiln has no sign-in for ${login}`)
+    if (entry === undefined)
+      throw new GitHubError(GitHubErrorKind.Auth, `Kiln has no sign-in for ${login}`)
     if (entry.expiresAt === null || Date.parse(entry.expiresAt) - MARGIN_MS > this.#deps.now())
       return entry.token
     let refresh = this.#refreshing.get(login)
@@ -103,7 +104,10 @@ export class AppAccounts {
   async #refresh(entry: Stored): Promise<string> {
     const ended = async () => {
       await this.remove(entry.login)
-      return new GitHubError('auth', `The sign-in of ${entry.login} ended. Sign in again.`)
+      return new GitHubError(
+        GitHubErrorKind.Auth,
+        `The sign-in of ${entry.login} ended. Sign in again.`,
+      )
     }
     if (entry.refreshToken === null) throw await ended()
     let res: Response
@@ -118,13 +122,19 @@ export class AppAccounts {
         body: JSON.stringify({ refreshToken: entry.refreshToken }),
       })
     } catch {
-      throw new GitHubError('network', 'Kiln could not reach the server to refresh the sign-in')
+      throw new GitHubError(
+        GitHubErrorKind.Network,
+        'Kiln could not reach the server to refresh the sign-in',
+      )
     }
     // The worker answers 401 when GitHub refuses the refresh token.
     if (res.status === 401) throw await ended()
     const data: unknown = await res.json().catch(() => null)
     if (!res.ok || !isRefreshed(data))
-      throw new GitHubError('http', `The server answered HTTP ${res.status} to the refresh`)
+      throw new GitHubError(
+        GitHubErrorKind.Http,
+        `The server answered HTTP ${res.status} to the refresh`,
+      )
     const now = this.#deps.now()
     const at = (seconds: number | null) =>
       seconds === null ? null : new Date(now + seconds * 1000).toISOString()

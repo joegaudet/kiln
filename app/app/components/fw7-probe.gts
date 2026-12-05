@@ -119,7 +119,7 @@ export default class Fw7Probe extends Component {
         value:
           this.shellWidth === null
             ? 'Kiln measures the shell'
-            : `${frameLayoutFor(this.shellWidth)}, at ${css(String(this.shellWidth))}`,
+            : `${frameLayoutFor(this.shellWidth).value}, at ${css(String(this.shellWidth))}`,
       },
       { name: 'Home screen app', value: yesNo(v.standalone) },
       { name: 'Posture', value: v.posture ?? NONE },
@@ -213,7 +213,7 @@ export default class Fw7Probe extends Component {
           layout:
             this.shellWidth === null
               ? null
-              : { width: this.shellWidth, layout: frameLayoutFor(this.shellWidth) },
+              : { width: this.shellWidth, layout: frameLayoutFor(this.shellWidth).value },
           events: this.events,
           markers: this.markers,
           visits: this.visits,

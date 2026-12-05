@@ -7,6 +7,7 @@ import PlanLine from './plan-line.gts'
 import Signal, { type SignalKind } from './signal.gts'
 import { groupSummary, mergeLineText, positionOf, prModels } from './text.ts'
 import type { TreeRow } from './tree-rows.ts'
+import { GroupKind, type Group } from '@kiln/stacks'
 
 const pullRequests = (count: number) => `${count} pull ${count === 1 ? 'request' : 'requests'}`
 
@@ -114,4 +115,4 @@ const repoOf = (row: TreeRow) => (row.kind === 'repo' ? row.repo : '')
 const countOf = (row: TreeRow) => (row.kind === 'repo' ? row.count : 0)
 const groupOf = (row: TreeRow) => (row.kind === 'repo' ? undefined : row.group)!
 const memberOf = (row: TreeRow) => (row.kind === 'pr' ? row.member : undefined)!
-const isSingle = (group: { kind: string }) => group.kind === 'single'
+const isSingle = (group: Group) => group.kind === GroupKind.Single

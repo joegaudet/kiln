@@ -18,6 +18,8 @@ import {
   type Annotation,
   type DiffRow,
   type Thread,
+  DiffView,
+  AnnotationLevel,
 } from '@kiln/pr'
 import type { DiffEntry } from '@kiln/github'
 
@@ -82,14 +84,14 @@ const annotation = (line: number): Annotation => ({
   path: 'src/a.ts',
   line,
   endLine: line,
-  level: 'failure',
+  level: AnnotationLevel.Failure,
   title: 'a > b',
   message: 'AssertionError',
 })
 
 describe('diffRows (FR-12)', () => {
   it('gives a row for each file, then its hunks and lines, in the Unified view', () => {
-    const rows = diffRows(files(), { view: 'unified', hideWhitespace: false })
+    const rows = diffRows(files(), { view: DiffView.Unified, hideWhitespace: false })
 
     expect(rows.map(text)).toEqual([
       'file src/a.ts +2 -1 marks ',
@@ -107,7 +109,7 @@ describe('diffRows (FR-12)', () => {
   })
 
   it('gives the base on the left and the head on the right in the Split view', () => {
-    const rows = diffRows(files(), { view: 'split', hideWhitespace: false })
+    const rows = diffRows(files(), { view: DiffView.Split, hideWhitespace: false })
 
     expect(rows.slice(1, 6).map(text)).toEqual([
       'hunk @@ -1,4 +1,5 @@',
@@ -120,7 +122,7 @@ describe('diffRows (FR-12)', () => {
 
   it('puts a thread after the line of its side, and an annotation after its line of the head', () => {
     const rows = diffRows(files(), {
-      view: 'unified',
+      view: DiffView.Unified,
       hideWhitespace: false,
       threads: [thread({}), thread({ id: 'T2', side: 'LEFT', line: 2 })],
       annotations: [annotation(4)],
@@ -142,7 +144,7 @@ describe('diffRows (FR-12)', () => {
 
   it('puts the marks on the same lines in the Split view', () => {
     const rows = diffRows(files(), {
-      view: 'split',
+      view: DiffView.Split,
       hideWhitespace: false,
       threads: [thread({})],
       annotations: [annotation(4)],
@@ -160,7 +162,7 @@ describe('diffRows (FR-12)', () => {
 
   it('puts an outdated thread, and a mark on a line that the patch does not show, under the file', () => {
     const rows = diffRows(files(), {
-      view: 'unified',
+      view: DiffView.Unified,
       hideWhitespace: false,
       threads: [thread({ id: 'T3', line: null, outdated: true, originalLine: 9 })],
       annotations: [annotation(40)],
@@ -176,7 +178,7 @@ describe('diffRows (FR-12)', () => {
 
   it('counts only the open threads in the marks of a file', () => {
     const rows = diffRows(files(), {
-      view: 'unified',
+      view: DiffView.Unified,
       hideWhitespace: false,
       threads: [thread({}), thread({ id: 'T4', resolved: true })],
     })
@@ -188,7 +190,7 @@ describe('diffRows (FR-12)', () => {
   it('Hide whitespace makes a change of white space only a line of context', () => {
     const patch = ['@@ -1,2 +1,2 @@', '-if (a){', '+if (a) {', ' b()'].join('\n')
     const rows = diffRows(diffFiles([entry('x.ts', patch)]), {
-      view: 'unified',
+      view: DiffView.Unified,
       hideWhitespace: true,
     })
 
@@ -212,9 +214,9 @@ describe('inTreeOrder', () => {
 
 describe('fileStarts', () => {
   it('gives the index of the row of each file', () => {
-    expect(fileStarts(diffRows(files(), { view: 'unified', hideWhitespace: false }))).toEqual([
-      0, 7,
-    ])
+    expect(
+      fileStarts(diffRows(files(), { view: DiffView.Unified, hideWhitespace: false })),
+    ).toEqual([0, 7])
   })
 })
 
@@ -240,8 +242,8 @@ describe('the range menu (FR-12)', () => {
 })
 
 describe('the place in the diff (FR-25)', () => {
-  const rows = diffRows(files(), { view: 'unified', hideWhitespace: false })
-  const split = diffRows(files(), { view: 'split', hideWhitespace: false })
+  const rows = diffRows(files(), { view: DiffView.Unified, hideWhitespace: false })
+  const split = diffRows(files(), { view: DiffView.Split, hideWhitespace: false })
 
   it('gives the file and the line of the head of a row, or of the base for a removed line', () => {
     expect(placeOf(rows, 0)).toEqual({ path: 'src/a.ts', line: null })
@@ -253,7 +255,7 @@ describe('the place in the diff (FR-25)', () => {
     expect(placeOf(split, 3)).toEqual({ path: 'src/a.ts', line: { side: 'RIGHT', number: 2 } })
     expect(placeOf(rows, 99)).toBeNull()
     const marked = diffRows(files(), {
-      view: 'unified',
+      view: DiffView.Unified,
       hideWhitespace: false,
       threads: [thread({ id: 'T2', side: 'LEFT', line: 2 })],
     })
@@ -284,7 +286,7 @@ describe('the place in the diff (FR-25)', () => {
 })
 
 describe('the views of the rows on the screen (NFR-5)', () => {
-  const rows = diffRows(files(), { view: 'unified', hideWhitespace: false })
+  const rows = diffRows(files(), { view: DiffView.Unified, hideWhitespace: false })
   const item = (index: number, start: number) => ({ index, key: rows[index]!.id, start })
   const style = (start: number) => `y ${start}`
 

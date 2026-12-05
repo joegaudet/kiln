@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GitHubError } from '@kiln/github'
+import { GitHubError, GitHubErrorKind } from '@kiln/github'
 import { GhAccounts, type Run } from '../src/gh.ts'
 
 /**
@@ -82,6 +82,9 @@ describe('GhAccounts: the accounts of gh on the desktop (FR-2)', () => {
     const failure = await gh.token('jg-review').catch(e => e)
 
     expect(failure).toBeInstanceOf(GitHubError)
-    expect(failure).toMatchObject({ kind: 'auth', message: 'gh has no token for jg-review' })
+    expect(failure).toMatchObject({
+      kind: GitHubErrorKind.Auth,
+      message: 'gh has no token for jg-review',
+    })
   })
 })

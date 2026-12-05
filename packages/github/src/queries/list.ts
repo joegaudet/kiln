@@ -2,6 +2,14 @@
 // the row signals, the stack and the branches. tests/queries.test.ts checks it against the
 // GitHub schema (FW-1).
 // Schema: https://docs.github.com/graphql/reference/queries#search and @octokit/graphql-schema.
+import type {
+  MergeStateStatus,
+  MergeableState,
+  PullRequestState,
+  ReviewDecision,
+  StatusState,
+  WireOf,
+} from '../enums.ts'
 
 /** The lists of WI-1. */
 export type ListKind = 'created' | 'review-requests'
@@ -81,7 +89,7 @@ export interface ListNode {
   body: string
   url: string
   isDraft: boolean
-  state: 'OPEN' | 'CLOSED' | 'MERGED'
+  state: WireOf<typeof PullRequestState>
   updatedAt: string
   author: { login: string } | null
   repository: { nameWithOwner: string }
@@ -89,14 +97,13 @@ export interface ListNode {
   headRefName: string
   headRefOid: string
   isCrossRepository: boolean
-  reviewDecision: 'APPROVED' | 'CHANGES_REQUESTED' | 'REVIEW_REQUIRED' | null
-  mergeable: 'CONFLICTING' | 'MERGEABLE' | 'UNKNOWN'
-  mergeStateStatus:
-    'BEHIND' | 'BLOCKED' | 'CLEAN' | 'DIRTY' | 'DRAFT' | 'HAS_HOOKS' | 'UNKNOWN' | 'UNSTABLE'
+  reviewDecision: WireOf<typeof ReviewDecision> | null
+  mergeable: WireOf<typeof MergeableState>
+  mergeStateStatus: WireOf<typeof MergeStateStatus>
   /** Undefined when GitHub sent no stack fields (FR-5). */
   stack?: { number: number; size: number; baseRefName: string } | null
   stackEntry?: { position: number } | null
-  statusCheckRollup: { state: 'ERROR' | 'EXPECTED' | 'FAILURE' | 'PENDING' | 'SUCCESS' } | null
+  statusCheckRollup: { state: WireOf<typeof StatusState> } | null
 }
 
 export interface ListData {

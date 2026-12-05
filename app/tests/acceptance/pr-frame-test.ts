@@ -4,7 +4,7 @@ import { currentURL, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
 import { GridHarness } from '@ember-lattice/test-support'
 import { FakeHost, linksAnswer, listAnswer, PWA, restackAnswer, stack12Nodes } from '@kiln/host'
-import { GitHubError } from '@kiln/github'
+import { GitHubError, GitHubErrorKind } from '@kiln/github'
 import { PrFrameHarness, StackListHarness } from '@kiln/test-support'
 import { callsOf, fakeHost, startKiln, withPrAnswers } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
@@ -13,7 +13,7 @@ const URL_226 = '/pr/joegaudet/ember-lattice/226/conversation'
 const tree = () => GridHarness.named(ember(), 'Created pull requests', [], 'treegrid')
 const notFound = () =>
   new GitHubError(
-    'graphql',
+    GitHubErrorKind.GraphQL,
     "Could not resolve to a Repository with the name 'joegaudet/secret'.",
     {
       type: 'NOT_FOUND',

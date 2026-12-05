@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { groupPullRequests, NO_STACK_DATA } from '@kiln/stacks'
+import { MergeStateStatus, StatusState } from '@kiln/github'
+import { GroupKind, NO_STACK_DATA, groupPullRequests } from '@kiln/stacks'
 import { pr, stack12 } from './fixtures.ts'
 
 const numbers = (group: { members: { pr: { number: number } }[] }) =>
@@ -9,7 +10,12 @@ describe('a GitHub stack (FR-5)', () => {
   it('is one group, top first, with the label of the stack', () => {
     const { groups, notice } = groupPullRequests(stack12())
     expect(groups).toHaveLength(1)
-    expect(groups[0]).toMatchObject({ kind: 'stack', label: 'Stack #12', base: 'main', size: 4 })
+    expect(groups[0]).toMatchObject({
+      kind: GroupKind.Stack,
+      label: 'Stack #12',
+      base: 'main',
+      size: 4,
+    })
     expect(numbers(groups[0]!)).toEqual([231, 229, 226, 224])
     expect(notice).toBeNull()
   })
@@ -30,7 +36,7 @@ describe('a GitHub stack (FR-5)', () => {
 
   it('has no merge line when the bottom pull request cannot merge', () => {
     const { groups } = groupPullRequests(
-      stack12({ 224: { checks: 'FAILURE', mergeStateStatus: 'BLOCKED' } }),
+      stack12({ 224: { checks: StatusState.Failure, mergeStateStatus: MergeStateStatus.Blocked } }),
     )
     expect(groups[0]!.mergeLine).toBeNull()
   })
@@ -50,7 +56,7 @@ describe('the pull requests with no GitHub stack (FR-5)', () => {
       pr({ number: 11, base: 'a', head: 'b' }),
     ])
     expect(groups).toHaveLength(1)
-    expect(groups[0]).toMatchObject({ kind: 'chain', label: 'Branch chain', base: 'main' })
+    expect(groups[0]).toMatchObject({ kind: GroupKind.Chain, label: 'Branch chain', base: 'main' })
     expect(numbers(groups[0]!)).toEqual([12, 11, 10])
   })
 
@@ -61,7 +67,7 @@ describe('the pull requests with no GitHub stack (FR-5)', () => {
       pr({ number: 12, base: 'a', head: 'c' }),
     ])
     expect(groups).toHaveLength(1)
-    expect(groups[0]!.kind).toBe('tree')
+    expect(groups[0]!.kind).toBe(GroupKind.Tree)
     const root = groups[0]!.members.find(m => m.pr.number === 10)!
     expect(root.depth).toBe(0)
     expect(
@@ -76,8 +82,8 @@ describe('the pull requests with no GitHub stack (FR-5)', () => {
   it('are single when no other pull request is on their branches', () => {
     const { groups } = groupPullRequests([pr({ number: 7 }), pr({ number: 8 })])
     expect(groups.map(g => [g.kind, g.label])).toEqual([
-      ['single', '#7'],
-      ['single', '#8'],
+      [GroupKind.Single, '#7'],
+      [GroupKind.Single, '#8'],
     ])
   })
 
@@ -86,7 +92,7 @@ describe('the pull requests with no GitHub stack (FR-5)', () => {
       pr({ number: 10, base: 'main', head: 'a' }),
       pr({ number: 11, base: 'a', head: 'b', isCrossRepository: true }),
     ])
-    expect(groups.map(g => g.kind)).toEqual(['single', 'single'])
+    expect(groups.map(g => g.kind)).toEqual([GroupKind.Single, GroupKind.Single])
   })
 
   it('do not chain across repos', () => {
@@ -94,7 +100,7 @@ describe('the pull requests with no GitHub stack (FR-5)', () => {
       pr({ number: 10, base: 'main', head: 'a' }),
       pr({ number: 11, base: 'a', head: 'b', repo: 'joegaudet/harnessed' }),
     ])
-    expect(groups.map(g => g.kind)).toEqual(['single', 'single'])
+    expect(groups.map(g => g.kind)).toEqual([GroupKind.Single, GroupKind.Single])
   })
 })
 
@@ -108,7 +114,7 @@ describe('an answer with no stack fields (FR-5)', () => {
     expect(notice).toBe(NO_STACK_DATA)
     expect(NO_STACK_DATA).toBe('GitHub sent no stack data. The groups come from the branches.')
     expect(groups).toHaveLength(1)
-    expect(groups[0]!.kind).toBe('chain')
+    expect(groups[0]!.kind).toBe(GroupKind.Chain)
     expect(numbers(groups[0]!)).toEqual([231, 229, 226, 224])
   })
 })

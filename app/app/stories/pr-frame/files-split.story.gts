@@ -3,16 +3,18 @@ import type { PlayContext } from '@jig-ts/ember'
 import PrFrameView from 'kiln/components/pr-frame/index'
 import type PreferencesService from 'kiln/services/preferences'
 import { withPr } from 'kiln/stories/seed'
+import { DiffView } from '@kiln/pr'
+import { Tab } from 'kiln/enums'
 
 const model = {
   ref: { owner: 'joegaudet', repo: 'ember-lattice', number: 226 },
-  tab: 'files' as const,
+  tab: Tab.Files,
 }
 
 const setup = async (context: { owner: object }): Promise<void> => {
   await withPr(model.ref)(context)
   const preferences = (context.owner as Owner).lookup('service:preferences') as PreferencesService
-  preferences.setDiffView('split')
+  preferences.setDiffView(DiffView.Split)
 }
 
 /**

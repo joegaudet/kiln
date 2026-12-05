@@ -6,6 +6,7 @@
 // machine, so the list is the union of what the search results of FR-7 give. Only the keys of a
 // links file count, so a word such as release-2026 never becomes an issue.
 import type { PullRequest } from './model.ts'
+import { Gap, IssueSource } from './enums.ts'
 
 export const LINKS_VERSION = 1
 
@@ -211,8 +212,6 @@ const MAGIC_WORDS = [
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-export type IssueSource = 'branch' | 'title' | 'description'
-
 export interface FoundIssue {
   /** ABC-123, or owner/name#123 for a GitHub issue. */
   id: string
@@ -234,8 +233,8 @@ export function findIssue(
   if (alternatives) {
     const named = new RegExp(`(?<![A-Za-z0-9])(${alternatives})-(\\d+)(?!\\d)`, 'i')
     for (const [source, text] of [
-      ['branch', pr.head],
-      ['title', pr.title],
+      [IssueSource.Branch, pr.head],
+      [IssueSource.Title, pr.title],
     ] as const) {
       const match = named.exec(text)
       if (match) return { id: `${match[1]!.toUpperCase()}-${match[2]}`, source, quote: text }
@@ -254,12 +253,10 @@ export function findIssue(
   for (const match of pr.body.matchAll(magic)) {
     const [quote, key, number, repo, issue] = match
     const id = key ? `${key.toUpperCase()}-${number}` : `${repo ?? pr.repo}#${issue}`
-    return { id, source: 'description', quote: quote.replace(/\s+/g, ' ') }
+    return { id, source: IssueSource.Description, quote: quote.replace(/\s+/g, ' ') }
   }
   return null
 }
-
-export type Gap = 'no-issue' | 'not-in-plan' | 'no-knowledge-base'
 
 export interface PageLink {
   key: string
@@ -326,16 +323,16 @@ export function prLinks(
   const found = findIssue(pr, keys)
   if (repo.state === 'none') {
     const issue = found ? { ...found, url: issueUrl(found.id, null, []) } : null
-    return { issue, items: [], adrs: [], project: null, gap: 'no-knowledge-base' }
+    return { issue, items: [], adrs: [], project: null, gap: Gap.NoKnowledgeBase }
   }
   const { docs } = repo
-  if (!found) return { issue: null, items: [], adrs: [], project: null, gap: 'no-issue' }
+  if (!found) return { issue: null, items: [], adrs: [], project: null, gap: Gap.NoIssue }
 
   const keysOfItems = (docs.links.issues[found.id] ?? []).filter(key => docs.links.items[key])
   const linked = keysOfItems.map(key => docs.links.items[key]!)
   const issue = { ...found, url: issueUrl(found.id, docs, linked) }
   if (keysOfItems.length === 0)
-    return { issue, items: [], adrs: [], project: null, gap: 'not-in-plan' }
+    return { issue, items: [], adrs: [], project: null, gap: Gap.NotInPlan }
 
   const items = keysOfItems.map((key, i): ItemLink => {
     const [prd = '', id = ''] = key.split('#')
@@ -381,16 +378,9 @@ export function planLines(all: (PrLinks | null)[]): PlanLine[] {
 
 /** The words that say where the issue ID is. */
 export function sourceText(issue: FoundIssue): string {
-  if (issue.source === 'branch') return 'from the branch name'
-  if (issue.source === 'title') return 'from the title'
-  return `from the description: "${issue.quote}"`
-}
-
-/** The text of a gap mark, for the chip and the dialog. */
-export const GAP_LABEL: Record<Gap, string> = {
-  'no-issue': 'No issue',
-  'not-in-plan': 'Not in a plan',
-  'no-knowledge-base': 'No knowledge base',
+  return issue.source === IssueSource.Description
+    ? `${issue.source.text}: "${issue.quote}"`
+    : issue.source.text
 }
 
 const link = (text: string, url: string | null) => (url ? `[${text}](${url})` : text)
@@ -417,7 +407,7 @@ export function linksMarkdown(
     )
   if (links.project)
     lines.push(`- ${links.project.kind === 'epic' ? 'Epic' : 'Project'}: ${links.project.url}`)
-  if (links.gap) lines.push(`- ${GAP_LABEL[links.gap]}`)
+  if (links.gap) lines.push(`- ${links.gap.label}`)
   lines.push('')
   return lines.join('\n')
 }

@@ -16,6 +16,7 @@ import {
   ToggleGroup,
 } from '@ember-joinery/ember'
 import {
+  DiffView as View,
   annotationsOf,
   diffRows,
   fileStarts,
@@ -28,7 +29,6 @@ import {
   rowOfPlace,
   type DiffFile,
   type DiffRow,
-  type DiffView as View,
   type FrameCommit,
   type Place,
   type PrFrame,
@@ -37,7 +37,7 @@ import {
 import type HostService from 'kiln/services/host'
 import type PreferencesService from 'kiln/services/preferences'
 import type PrFrameService from 'kiln/services/pr-frame'
-import type { FrameLayout } from 'kiln/components/stack-list/layout'
+import { FrameLayout } from 'kiln/enums'
 import { DiffScroll } from './diff-scroll.ts'
 import DiffView from './diff-view.gts'
 
@@ -219,16 +219,16 @@ export default class Files extends Component<FilesSignature> {
   }
 
   get canSplit(): boolean {
-    return this.args.layout === 'desktop'
+    return this.args.layout === FrameLayout.Desktop
   }
 
   /** The file list is next to the diff in two panes and on the desktop, else a menu (FR-25). */
   get treeBeside(): boolean {
-    return this.args.layout !== 'phone'
+    return this.args.layout !== FrameLayout.Phone
   }
 
   get view(): View {
-    return this.canSplit ? this.preferences.diffView : 'unified'
+    return this.canSplit ? this.preferences.diffView : View.Unified
   }
 
   @cached get rows(): DiffRow[] {
@@ -329,7 +329,8 @@ export default class Files extends Component<FilesSignature> {
   )
 
   setView = (value: string | string[]): void => {
-    if (value === 'unified' || value === 'split') this.preferences.setDiffView(value)
+    const view = typeof value === 'string' ? View.valueFor(value) : undefined
+    if (view !== undefined) this.preferences.setDiffView(view)
   }
 
   setWhitespace = (pressed: boolean): void => {
@@ -382,7 +383,7 @@ export default class Files extends Component<FilesSignature> {
     <section
       class='kiln-files'
       aria-labelledby='kiln-files-title'
-      data-layout={{@layout}}
+      data-layout={{@layout.value}}
       data-test-kiln-files
       {{this.load @frame this.commit}}
       {{this.keys}}
@@ -408,15 +409,16 @@ export default class Files extends Component<FilesSignature> {
             <span id='kiln-diff-view-label' class='kiln-muted'>View</span>
             <ToggleGroup
               @type='single'
-              @value={{this.view}}
+              @value={{this.view.value}}
               @onValueChange={{this.setView}}
               @variant='outline'
               @size='sm'
               aria-labelledby='kiln-diff-view-label'
               as |g|
             >
-              <g.Item @value='unified'>Unified</g.Item>
-              <g.Item @value='split'>Split</g.Item>
+              {{#each View.values as |view|}}
+                <g.Item @value={{view.value}}>{{view.label}}</g.Item>
+              {{/each}}
             </ToggleGroup>
           </div>
         {{/if}}

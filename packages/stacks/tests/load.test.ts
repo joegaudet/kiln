@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GitHubError } from '@kiln/github'
+import { GitHubError, GitHubErrorKind } from '@kiln/github'
 import { FakeHost, listAnswer, listNode, restackAnswer, stack12Nodes } from '@kiln/host'
 import { loadList, NO_STACK_DATA } from '@kiln/stacks'
 
@@ -116,7 +116,7 @@ describe('loadList', () => {
   it('passes a GitHub error of the list query to the caller', async () => {
     const host = new FakeHost().respond(
       'KilnList',
-      new GitHubError('auth', 'Bad credentials', { status: 401 }),
+      new GitHubError(GitHubErrorKind.Auth, 'Bad credentials', { status: 401 }),
     )
 
     await expect(loadList(graphqlOf(host), 'created')).rejects.toThrow('Bad credentials')

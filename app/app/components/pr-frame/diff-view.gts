@@ -26,8 +26,7 @@ const STATUS_WORDS: Record<string, string> = {
   copied: 'Copied',
 }
 const statusWord = (status: string) => STATUS_WORDS[status] ?? null
-const LEVEL_WORDS = { failure: 'Failure', warning: 'Warning', notice: 'Notice' } as const
-const levelWord = (annotation: Annotation) => LEVEL_WORDS[annotation.level]
+const levelWord = (annotation: Annotation) => annotation.level.label
 const is = (row: DiffRow, kind: DiffRow['kind']) => row.kind === kind
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '])
 const counts = (row: DiffRow) => (row.kind === 'file' ? marksText(row) : '')
@@ -244,7 +243,7 @@ export default class DiffView extends Component<DiffViewSignature> {
               {{/let}}
             {{else if (is view.row 'annotation')}}
               {{#let (annotationOf view.row) as |annotation|}}
-                <div class='kiln-diff-mark' data-level={{annotation.level}}>
+                <div class='kiln-diff-mark' data-level={{annotation.level.value}}>
                   <p>
                     <b>{{levelWord annotation}}</b>
                     {{#if annotation.title}}{{annotation.title}}{{/if}}

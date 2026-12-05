@@ -5,7 +5,7 @@
 // https://cli.github.com/manual/gh_auth_status
 // https://cli.github.com/manual/gh_auth_token
 // The JSON shape is the output of gh 2.89.0: { hosts: { "github.com": [{ login, active, … }] } }.
-import { GitHubError } from '@kiln/github'
+import { GitHubError, GitHubErrorKind } from '@kiln/github'
 import type { Account } from '@kiln/host'
 
 /** `execFile` with no shell: the file, its arguments, and its standard output. */
@@ -71,7 +71,7 @@ export class GhAccounts {
       // gh writes the reason to stderr. It can name the account, but never a token.
     }
     const token = stdout.trim()
-    if (token === '') throw new GitHubError('auth', `gh has no token for ${login}`)
+    if (token === '') throw new GitHubError(GitHubErrorKind.Auth, `gh has no token for ${login}`)
     return token
   }
 }

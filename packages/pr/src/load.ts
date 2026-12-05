@@ -73,7 +73,11 @@ export async function loadPullFiles(
   const { owner, name } = split(repo)
   const files: DiffEntry[] = []
   for (let page = 1; page <= MAX_PAGES; page++) {
-    const answer = await rest('GET', REST.pullFiles.path(owner, name, number, page), {})
+    const answer = await rest(
+      REST.pullFiles.method,
+      REST.pullFiles.path(owner, name, number, page),
+      {},
+    )
     const entries = answer.data as DiffEntry[]
     files.push(...entries)
     if (entries.length < 100) break
@@ -88,13 +92,15 @@ export async function loadCommitFiles(
   sha: string,
 ): Promise<DiffEntry[]> {
   const { owner, name } = split(repo)
-  const answer = await rest('GET', REST.commit.path(owner, name, sha), {})
+  const answer = await rest(REST.commit.method, REST.commit.path(owner, name, sha), {})
   return (answer.data as CommitAnswer).files ?? []
 }
 
 /** The last 200 lines of the log of a job. Only the desktop can read the file of the log. */
 export async function loadJobLog(rest: RestPort, repo: string, jobId: number): Promise<string[]> {
   const { owner, name } = split(repo)
-  const answer = await rest('GET', REST.jobLog.path(owner, name, jobId), { media: 'raw' })
+  const answer = await rest(REST.jobLog.method, REST.jobLog.path(owner, name, jobId), {
+    media: 'raw',
+  })
   return logTail(String(answer.data))
 }

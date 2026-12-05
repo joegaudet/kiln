@@ -6,6 +6,7 @@
 // - REST: the description of @octokit/openapi 24.0.0, https://docs.github.com/rest
 //   The media types `application/vnd.github+json` and `application/vnd.github.raw+json`, and
 //   the headers X-RateLimit-Remaining and X-RateLimit-Reset, are in that description.
+import { GitHubErrorKind, Method } from './enums.ts'
 
 export const API_URL = 'https://api.github.com'
 
@@ -28,8 +29,6 @@ export interface RestAnswer<T> {
   data: T
 }
 
-export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
-
 export interface RestOptions {
   body?: unknown
   /** `raw` reads a file of up to 100 MB as text (FW-1). The default is JSON. */
@@ -50,8 +49,6 @@ export interface GitHubClient {
   ): Promise<GraphQLAnswer<T>>
   rest<T = unknown>(method: Method, path: string, options?: RestOptions): Promise<RestAnswer<T>>
 }
-
-export type GitHubErrorKind = 'auth' | 'rate-limit' | 'graphql' | 'http' | 'network'
 
 export class GitHubError extends Error {
   override name = 'GitHubError'
@@ -84,7 +81,8 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   const apiUrl = options.apiUrl ?? API_URL
 
   async function send(method: Method, path: string, media: 'json' | 'raw', body?: unknown) {
-    if (!path.startsWith('/')) throw new GitHubError('http', `The path must start with /: ${path}`)
+    if (!path.startsWith('/'))
+      throw new GitHubError(GitHubErrorKind.Http, `The path must start with /: ${path}`)
     const headers: Record<string, string> = {
       accept: MEDIA[media],
       authorization: `Bearer ${await options.token()}`,
@@ -93,12 +91,12 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     let response: Response
     try {
       response = await options.fetch(`${apiUrl}${path}`, {
-        method,
+        method: method.value,
         headers,
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       })
     } catch (error) {
-      throw new GitHubError('network', `GitHub did not answer: ${String(error)}`)
+      throw new GitHubError(GitHubErrorKind.Network, `GitHub did not answer: ${String(error)}`)
     }
     if (!response.ok) throw await httpError(response)
     return response
@@ -106,14 +104,14 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
 
   return {
     async graphql<T>(query: string, variables: Record<string, unknown> = {}) {
-      const response = await send('POST', '/graphql', 'json', { query, variables })
+      const response = await send(Method.Post, '/graphql', 'json', { query, variables })
       const answer = (await response.json()) as {
         data?: (T & { rateLimit?: RateLimit }) | null
         errors?: { type?: string; message: string }[]
       }
       const first = answer.errors?.[0]
       if (first) {
-        throw new GitHubError('graphql', first.message, {
+        throw new GitHubError(GitHubErrorKind.GraphQL, first.message, {
           status: response.status,
           ...(first.type === undefined ? {} : { type: first.type }),
         })
@@ -138,14 +136,14 @@ async function httpError(response: Response): Promise<GitHubError> {
     .then((body: { message?: string }) => body.message ?? response.statusText)
     .catch(() => response.statusText)
   const status = response.status
-  if (status === 401) return new GitHubError('auth', message, { status })
+  if (status === 401) return new GitHubError(GitHubErrorKind.Auth, message, { status })
   const remaining = response.headers.get('x-ratelimit-remaining')
   if ((status === 403 || status === 429) && (remaining === '0' || status === 429)) {
     const reset = Number(response.headers.get('x-ratelimit-reset'))
-    return new GitHubError('rate-limit', message, {
+    return new GitHubError(GitHubErrorKind.RateLimit, message, {
       status,
       ...(reset > 0 ? { resetAt: new Date(reset * 1000).toISOString() } : {}),
     })
   }
-  return new GitHubError('http', message, { status })
+  return new GitHubError(GitHubErrorKind.Http, message, { status })
 }

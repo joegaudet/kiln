@@ -7,6 +7,9 @@
   "exports": {
     ".": "./src/index.ts"
   },
+  "dependencies": {
+    "@real-enums/core": "2.3.1"
+  },
   "devDependencies": {
     "@octokit/graphql-schema": "16.0.0",
     "@octokit/openapi": "24.0.0",

@@ -2,6 +2,7 @@ import type { PlayContext } from '@jig-ts/ember'
 import { perfList } from 'kiln/stories/seed'
 import ListStage from 'kiln/stories/stack-list/list-stage'
 import { until } from 'kiln/stories/pr-frame/until'
+import { View } from 'kiln/enums'
 
 /**
  * NFR-5: Created with 100 open pull requests in 12 repos. `scripts/perf.mjs` measures the time
@@ -17,4 +18,4 @@ export const story = {
   },
 }
 
-export const template = <template><ListStage @view='tree' /></template>
+export const template = <template><ListStage @view={{View.Tree}} /></template>

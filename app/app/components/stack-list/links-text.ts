@@ -1,6 +1,6 @@
 // The text of the links of a pull request (FR-7): the chips, the gap marks and the rows of the
 // links dialog. The words of the gap marks come from the mock-up of the one-pager.
-import { GAP_LABEL, type Gap, type PrLinks } from '@kiln/stacks'
+import { Gap, type PrLinks } from '@kiln/stacks'
 
 export interface Chip {
   text: string
@@ -28,8 +28,8 @@ export function chipsOf(links: PrLinks): Chip[] {
     chips.push({ text: adr.label, label: `${adr.label} ${adr.title}. Show the links`, kind: 'adr' })
   if (links.gap)
     chips.push({
-      text: GAP_LABEL[links.gap],
-      label: `${GAP_LABEL[links.gap]}. Show why`,
+      text: links.gap.label,
+      label: `${links.gap.label}. Show why`,
       kind: 'gap',
     })
   return chips
@@ -37,9 +37,9 @@ export function chipsOf(links: PrLinks): Chip[] {
 
 /** Why a pull request has a gap mark. */
 export function gapText(gap: Gap, links: PrLinks, repo: string): string {
-  if (gap === 'no-issue')
+  if (gap === Gap.NoIssue)
     return 'This pull request names no issue. Linear links a pull request to an issue when the branch name or the title has the issue ID, or when the description has a magic word and the ID, for example Fixes LAT-42.'
-  if (gap === 'not-in-plan')
+  if (gap === Gap.NotInPlan)
     return `No work item of the knowledge base has the issue ${links.issue?.id ?? ''}.`
   return `${repo} has no knowledge base, so Kiln has no links file to read.`
 }

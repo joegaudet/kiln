@@ -1,8 +1,9 @@
 // The REST calls of Kiln. tests/rest.test.ts checks each path, method, status and field against
 // the description of @octokit/openapi 24.0.0 (FW-1). The documentation of each call is next to it.
+import { Method } from './enums.ts'
 
 export interface RestCall<Args extends unknown[]> {
-  method: 'GET'
+  method: typeof Method.Get
   /** The path as the description has it. */
   template: string
   /** The status of the answer that Kiln reads. */
@@ -32,7 +33,7 @@ export const REST = {
    * https://docs.github.com/rest/pulls/pulls#list-pull-requests-files
    */
   pullFiles: {
-    method: 'GET',
+    method: Method.Get,
     template: '/repos/{owner}/{repo}/pulls/{pull_number}/files',
     status: 200,
     reads: {
@@ -56,7 +57,7 @@ export const REST = {
    * https://docs.github.com/rest/commits/commits#get-a-commit
    */
   commit: {
-    method: 'GET',
+    method: Method.Get,
     template: '/repos/{owner}/{repo}/commits/{ref}',
     status: 200,
     reads: { commit: ['sha', 'files'], 'diff-entry': ['filename', 'patch'] },
@@ -71,7 +72,7 @@ export const REST = {
    * https://docs.github.com/rest/actions/workflow-jobs#download-job-logs-for-a-workflow-run
    */
   jobLog: {
-    method: 'GET',
+    method: Method.Get,
     template: '/repos/{owner}/{repo}/actions/jobs/{job_id}/logs',
     status: 302,
     reads: {},

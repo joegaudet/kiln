@@ -5,10 +5,7 @@ import type HostService from 'kiln/services/host'
 import type PrFrameService from 'kiln/services/pr-frame'
 import type StackListService from 'kiln/services/stack-list'
 import type { PrRef } from 'kiln/services/pr-frame'
-
-/** The tabs of the PR frame in WI-3. Documents and Polish come with WI-5. */
-export const TABS = ['conversation', 'commits', 'checks', 'files'] as const
-export type Tab = (typeof TABS)[number]
+import { Tab } from 'kiln/enums'
 
 export interface PrModel {
   ref: PrRef
@@ -22,8 +19,6 @@ interface Params {
   tab: string
   account?: string | null
 }
-
-const isTab = (tab: string): tab is Tab => (TABS as readonly string[]).includes(tab)
 
 /**
  * One pull request in the PR frame (FR-9). The route does not wait for GitHub: the frame keeps
@@ -53,8 +48,9 @@ export default class PrRoute extends Route<PrModel | null> {
       return null
     }
     const ref = { owner: params.owner, repo: params.repo, number }
-    if (!isTab(params.tab)) {
-      void this.router.replaceWith('pr', ref.owner, ref.repo, number, 'conversation')
+    const tab = Tab.valueFor(params.tab)
+    if (tab === undefined) {
+      void this.router.replaceWith('pr', ref.owner, ref.repo, number, Tab.Conversation.value)
       return null
     }
     // The account of the route reads the pull request, when the host has it.
@@ -66,6 +62,6 @@ export default class PrRoute extends Route<PrModel | null> {
     )
       void this.stackList.switchAccount(account)
     void this.prFrame.open(ref)
-    return { ref, tab: params.tab }
+    return { ref, tab }
   }
 }

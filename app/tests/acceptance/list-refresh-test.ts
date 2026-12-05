@@ -2,7 +2,7 @@ import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
 import { settled, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
-import { GitHubError, type ListNode } from '@kiln/github'
+import { GitHubError, type ListNode, GitHubErrorKind } from '@kiln/github'
 import { linksAnswer, listAnswer, listNode, stack12Nodes } from '@kiln/host'
 import { StackListHarness } from '@kiln/test-support'
 import { callsOf, fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
@@ -81,7 +81,7 @@ module('Acceptance | the refresh of the list (FR-5)', function (hooks) {
   test('a read that fails keeps the list and says why', async function () {
     await startKiln(
       this.owner,
-      hostThatChanges(new GitHubError('network', 'GitHub did not answer')),
+      hostThatChanges(new GitHubError(GitHubErrorKind.Network, 'GitHub did not answer')),
     )
     await visit('/?view=cards')
     const list = new StackListHarness(ember())
@@ -97,7 +97,8 @@ module('Acceptance | the refresh of the list (FR-5)', function (hooks) {
     let reads = 0
     const host = fakeHost().respond('KilnList', () => {
       reads++
-      if (reads === 1) throw new GitHubError('auth', 'Bad credentials', { status: 401 })
+      if (reads === 1)
+        throw new GitHubError(GitHubErrorKind.Auth, 'Bad credentials', { status: 401 })
       return listAnswer(stack12Nodes())
     })
     await startKiln(this.owner, host)

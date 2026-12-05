@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { MergeStateStatus, MergeableState, ReviewDecision, StatusState } from '@kiln/github'
 import type { ListNode } from '@kiln/github'
 import { fromListNodes } from '@kiln/stacks'
 
@@ -40,10 +41,10 @@ describe('fromListNodes', () => {
       base: 'virtual-1',
       head: 'virtual-2',
       isCrossRepository: false,
-      reviewDecision: 'APPROVED',
-      checks: 'SUCCESS',
-      mergeable: 'MERGEABLE',
-      mergeStateStatus: 'CLEAN',
+      reviewDecision: ReviewDecision.Approved,
+      checks: StatusState.Success,
+      mergeable: MergeableState.Mergeable,
+      mergeStateStatus: MergeStateStatus.Clean,
       stack: { number: 12, size: 4, position: 2, base: 'main' },
       behindBy: 3,
     })

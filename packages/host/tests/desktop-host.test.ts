@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { GitHubError } from '@kiln/github'
-import { DESKTOP, DesktopHost, Unsupported, type Invoke } from '@kiln/host'
+import { GitHubError, GitHubErrorKind, Method, StatusState } from '@kiln/github'
+import { DESKTOP, DesktopHost, Unsupported, errorData, type Invoke } from '@kiln/host'
 
 /** The kiln.invoke of the preload script, with recorded replies of the main process. */
 function bridge(replies: Record<string, unknown>) {
@@ -48,7 +48,7 @@ describe('DesktopHost: the host of the desktop build (DEC-13, NFR-1)', () => {
       'github:rest': { ok: true, value: { status: 200, data: [] } },
     })
 
-    await host.github.rest('GET', '/user/installations', {}, 'joegaudet')
+    await host.github.rest(Method.Get, '/user/installations', {}, 'joegaudet')
 
     expect(calls).toEqual([
       [
@@ -58,6 +58,31 @@ describe('DesktopHost: the host of the desktop build (DEC-13, NFR-1)', () => {
     ])
   })
 
+  // An enum is a String object with a class. IPC keeps neither, so the page sends the value
+  // (rebuild FR-7), and the router of the main process checks a string.
+  it('sends the value of each enum in a call, as a string', async () => {
+    const { host, calls } = bridge({
+      'github:rest': { ok: true, value: { status: 201, data: null } },
+    })
+
+    await host.github.rest(
+      Method.Post,
+      '/repos/o/r/statuses/abc',
+      { body: { state: StatusState.Success, contexts: [StatusState.Pending] } },
+      'joegaudet',
+    )
+
+    const payload = calls[0]![1] as { method: unknown; options: { body: unknown } }
+    expect(typeof payload.method).toBe('string')
+    expect(payload).toStrictEqual({
+      method: 'POST',
+      path: '/repos/o/r/statuses/abc',
+      options: { body: { state: 'SUCCESS', contexts: ['PENDING'] } },
+      account: 'joegaudet',
+    })
+    expect(structuredClone(payload)).toStrictEqual(payload)
+  })
+
   it('gives an error of the main process back as the same GitHubError', async () => {
     const error = { kind: 'rate-limit', message: 'No points left', status: 403, resetAt: 'T' }
     const { host } = bridge({ 'github:graphql': { ok: false, error } })
@@ -65,7 +90,8 @@ describe('DesktopHost: the host of the desktop build (DEC-13, NFR-1)', () => {
     const failure = await host.github.graphql('query KilnList { a }', {}, 'joegaudet').catch(e => e)
 
     expect(failure).toBeInstanceOf(GitHubError)
-    expect(failure).toMatchObject({ kind: 'rate-limit', message: 'No points left', status: 403 })
+    expect(failure).toMatchObject({ message: 'No points left', status: 403 })
+    expect(failure.kind).toBe(GitHubErrorKind.RateLimit)
     expect(failure.resetAt).toBe('T')
   })
 
@@ -107,5 +133,21 @@ describe('DesktopHost: the host of the desktop build (DEC-13, NFR-1)', () => {
       ['auth:device-cancel', {}],
       ['auth:sign-out', { account: 'octo-app' }],
     ])
+  })
+})
+
+describe('errorData: an error of the main process as data for IPC', () => {
+  it('sends the kind as its value', () => {
+    const data = errorData(new GitHubError(GitHubErrorKind.Auth, 'Sign in again', { status: 401 }))
+
+    expect(data).toStrictEqual({ kind: 'auth', message: 'Sign in again', status: 401 })
+    expect(typeof data.kind).toBe('string')
+  })
+
+  it('sends another error as an http error', () => {
+    expect(errorData(new Error('The disk is full'))).toStrictEqual({
+      kind: 'http',
+      message: 'The disk is full',
+    })
   })
 })

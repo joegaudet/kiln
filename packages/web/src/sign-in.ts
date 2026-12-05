@@ -12,7 +12,7 @@
 //   @octokit/openapi 24.0.0.
 // - The redirect URI is the root of the app, with no fragment (RFC 6749 section 3.1.2). The
 //   plan had `#/auth/callback`; the change is in its changelog.
-import { createGitHubClient, GitHubError } from '@kiln/github'
+import { createGitHubClient, GitHubError, GitHubErrorKind, Method } from '@kiln/github'
 import { always, invoke, Machine, onEntry, onExit, State, transition } from '@switchyard-ts/core'
 import type { SessionPort } from './memory-storage.ts'
 import { checkServer, ServerError, serverUrl } from './server.ts'
@@ -96,7 +96,8 @@ class SignInEnded extends Error {}
 class Unreachable extends ServerError {}
 
 const unreachable = (error: unknown) =>
-  error instanceof Unreachable || (error instanceof GitHubError && error.kind === 'network')
+  error instanceof Unreachable ||
+  (error instanceof GitHubError && error.kind === GitHubErrorKind.Network)
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
@@ -358,7 +359,7 @@ export class SignIn extends Machine<SignInState> {
     this.#expiresAt = tokens.expiresIn === null ? null : now + tokens.expiresIn * 1000
     if (this.login === null) {
       const github = createGitHubClient({ fetch: this.#deps.fetch, token: () => this.#token ?? '' })
-      const { data } = await github.rest<{ login: string }>('GET', '/user')
+      const { data } = await github.rest<{ login: string }>(Method.Get, '/user')
       this.login = data.login
     }
   }

@@ -12,8 +12,7 @@ import {
   type TreeNode,
 } from './diff.ts'
 import type { FrameCommit, PrFrame, Thread } from './model.ts'
-
-export type DiffView = 'unified' | 'split'
+import { DiffView } from './enums.ts'
 
 interface Base {
   /** Unique in the list, and the same for the same row after a change of the marks. */
@@ -94,7 +93,7 @@ function markRow(mark: Mark, file: number, at: number | null): DiffRow {
 /** The rows of the lines of one file, in the view. */
 function lineRows(file: DiffFile, index: number, options: DiffOptions): DiffRow[] {
   const lines = options.hideWhitespace ? hideWhitespace(file.lines) : file.lines
-  if (options.view === 'unified')
+  if (options.view === DiffView.Unified)
     return lines.map((line, n): DiffRow => {
       const id = `${index}:${n}`
       return line.kind === 'hunk' || line.kind === 'note'

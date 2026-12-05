@@ -1,6 +1,7 @@
 import { listNode, stack12Nodes } from '@kiln/host'
 import { storyHost, withList } from 'kiln/stories/seed'
 import ListStage from './list-stage.gts'
+import { View } from 'kiln/enums'
 
 /**
  * FR-7: the three gap marks. #240 has a branch with a key of no links file (No issue), #241 names
@@ -24,4 +25,4 @@ export const story = {
   ),
 }
 
-export const template = <template><ListStage @view='cards' /></template>
+export const template = <template><ListStage @view={{View.Cards}} /></template>

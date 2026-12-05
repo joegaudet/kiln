@@ -4,7 +4,7 @@ import { service } from '@ember/service'
 import { on } from '@ember/modifier'
 import { fn } from '@ember/helper'
 import { Button, Dialog } from '@ember-joinery/ember'
-import { linksMarkdown, type PrLinks, type PullRequest } from '@kiln/stacks'
+import { Gap, GroupKind, linksMarkdown, type PrLinks, type PullRequest } from '@kiln/stacks'
 import type ClipboardService from 'kiln/services/clipboard'
 import type HostService from 'kiln/services/host'
 import type StackListService from 'kiln/services/stack-list'
@@ -12,7 +12,7 @@ import LinksRows from './links-rows.gts'
 import { gapText } from './links-text.ts'
 import { positionOf } from './text.ts'
 
-const isNoIssue = (links: PrLinks) => links.gap === 'no-issue'
+const isNoIssue = (links: PrLinks) => links.gap === Gap.NoIssue
 
 /**
  * The links dialog of a pull request (FR-7): the issue and where Kiln found it, the work items
@@ -45,7 +45,7 @@ export default class LinksDialog extends Component {
     const open = this.stackList.linksOpen
     if (!open) return ''
     const { member, group } = open
-    if (group.kind === 'single') return group.repo
+    if (group.kind === GroupKind.Single) return group.repo
     return `${group.repo} · ${group.label}, ${positionOf(member, group)}`
   }
 

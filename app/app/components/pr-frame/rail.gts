@@ -6,6 +6,8 @@ import { Badge, Collapsible } from '@ember-joinery/ember'
 import type { PrFrame } from '@kiln/pr'
 import type StackListService from 'kiln/services/stack-list'
 import { positionOf, prModels } from 'kiln/components/stack-list/text'
+import { GroupKind } from '@kiln/stacks'
+import type { Tab } from 'kiln/enums'
 
 /** One pull request of the stack rail. */
 interface RailItem {
@@ -47,7 +49,7 @@ const RailNav: TOC<{ Args: { label: string; items: RailItem[] } }> = <template>
  * place, for example "Stack #12, 2 of 4", opens it.
  */
 export default class StackRail extends Component<{
-  Args: { frame: PrFrame; tab: string; menu?: boolean }
+  Args: { frame: PrFrame; tab: Tab; menu?: boolean }
 }> {
   @service('stack-list') declare stackList: StackListService
 
@@ -71,7 +73,7 @@ export default class StackRail extends Component<{
       }))
     }
     const found = this.stackList.memberOf(frame.pr.repo, frame.pr.number)
-    if (found === null || found.group.kind === 'single') return []
+    if (found === null || found.group.kind === GroupKind.Single) return []
     const { group } = found
     return group.members.map(member => ({
       number: member.pr.number,

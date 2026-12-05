@@ -60,7 +60,7 @@ function patchIdOf(rest: RestPort, repo: string, sha: string): Promise<string> {
   let id = PATCH_IDS.get(key)
   if (id === undefined) {
     const [owner = '', name = ''] = repo.split('/')
-    id = rest('GET', REST.commit.path(owner, name, sha), {}).then(answer =>
+    id = rest(REST.commit.method, REST.commit.path(owner, name, sha), {}).then(answer =>
       patchId((answer.data as CommitAnswer).files ?? []),
     )
     id.catch(() => PATCH_IDS.delete(key))

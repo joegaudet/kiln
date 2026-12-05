@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GitHubError } from '@kiln/github'
+import { GitHubError, GitHubErrorKind } from '@kiln/github'
 import { pollForToken, requestDeviceCode, type DeviceFlowDeps } from '../src/device-flow.ts'
 
 const NOW = Date.parse('2026-12-05T10:00:00Z')
@@ -194,7 +194,7 @@ describe('the device flow of the Kiln GitHub App (FR-2, DEC-25)', () => {
   it('stops at once when the user cancels', async () => {
     const { deps, requests } = setup({ '/login/device/code': [() => json(CODE)] })
     const cancel = new AbortController()
-    cancel.abort(new GitHubError('auth', 'You cancelled the sign-in.'))
+    cancel.abort(new GitHubError(GitHubErrorKind.Auth, 'You cancelled the sign-in.'))
 
     const poll = pollForToken(deps, await requestDeviceCode(deps), cancel.signal)
 

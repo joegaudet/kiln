@@ -2,7 +2,7 @@ import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { service } from '@ember/service'
 import StackList from 'kiln/components/stack-list/index'
-import type { View } from 'kiln/components/stack-list/views'
+import { View } from 'kiln/enums'
 import type StackListService from 'kiln/services/stack-list'
 
 /** The stack list of the stories: the list of the seeded host, and the view in a field. */
@@ -12,7 +12,7 @@ export default class ListStage extends Component<{ Args: { view?: View } }> {
   @tracked chosen: View | null = null
 
   get view(): View {
-    return this.chosen ?? this.args.view ?? 'tree'
+    return this.chosen ?? this.args.view ?? View.Tree
   }
 
   setView = (view: View): void => {

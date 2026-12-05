@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createGitHubClient, GitHubError } from '@kiln/github'
+import { createGitHubClient, GitHubError, GitHubErrorKind, Method } from '@kiln/github'
 import { fakeFetch, json } from './fake-fetch.ts'
 
 const RATE = { cost: 1, remaining: 4630, resetAt: '2026-12-04T21:00:00Z' }
@@ -51,7 +51,7 @@ describe('graphql', () => {
       .catch((e: unknown) => e)
     expect(error).toBeInstanceOf(GitHubError)
     expect(error).toMatchObject({
-      kind: 'graphql',
+      kind: GitHubErrorKind.GraphQL,
       type: 'NOT_FOUND',
       message: 'Could not resolve',
     })
@@ -62,7 +62,7 @@ describe('graphql', () => {
     const error = await createGitHubClient({ fetch, token: () => 't' })
       .graphql('query { a }')
       .catch((e: unknown) => e)
-    expect(error).toMatchObject({ kind: 'auth', status: 401 })
+    expect(error).toMatchObject({ kind: GitHubErrorKind.Auth, status: 401 })
   })
 
   it('throws a rate-limit error with the reset time when no request remains', async () => {
@@ -76,7 +76,7 @@ describe('graphql', () => {
       .graphql('query { a }')
       .catch((e: unknown) => e)
     expect(error).toMatchObject({
-      kind: 'rate-limit',
+      kind: GitHubErrorKind.RateLimit,
       status: 403,
       resetAt: '2026-12-04T23:00:00.000Z',
     })
@@ -87,7 +87,7 @@ describe('graphql', () => {
     const error = await createGitHubClient({ fetch, token: () => 't' })
       .graphql('query { a }')
       .catch((e: unknown) => e)
-    expect(error).toMatchObject({ kind: 'network' })
+    expect(error).toMatchObject({ kind: GitHubErrorKind.Network })
   })
 })
 
@@ -95,7 +95,7 @@ describe('rest', () => {
   it('sends the JSON media type and parses the answer', async () => {
     const { fetch, calls } = fakeFetch(json({ full_name: 'joegaudet/kiln' }))
     const client = createGitHubClient({ fetch, token: () => 'ghu_one' })
-    const answer = await client.rest<{ full_name: string }>('GET', '/repos/joegaudet/kiln')
+    const answer = await client.rest<{ full_name: string }>(Method.Get, '/repos/joegaudet/kiln')
     expect(answer).toEqual({ status: 200, data: { full_name: 'joegaudet/kiln' } })
     expect(calls[0]!.url).toBe('https://api.github.com/repos/joegaudet/kiln')
     expect(calls[0]!.headers['accept']).toBe('application/vnd.github+json')
@@ -105,7 +105,7 @@ describe('rest', () => {
   it('sends a body as JSON', async () => {
     const { fetch, calls } = fakeFetch(json({ status: 'pending' }, 202))
     const client = createGitHubClient({ fetch, token: () => 't' })
-    const answer = await client.rest('PUT', '/repos/o/r/pulls/2/merge-async', {
+    const answer = await client.rest(Method.Put, '/repos/o/r/pulls/2/merge-async', {
       body: { merge_method: 'squash' },
     })
     expect(answer.status).toBe(202)
@@ -117,9 +117,13 @@ describe('rest', () => {
   it('reads a file over 1 MB with the raw media type, as text', async () => {
     const { fetch, calls } = fakeFetch(new Response('<!doctype html>…', { status: 200 }))
     const client = createGitHubClient({ fetch, token: () => 't' })
-    const answer = await client.rest('GET', '/repos/o/r/contents/docs/index.html?ref=c0ffee1', {
-      media: 'raw',
-    })
+    const answer = await client.rest(
+      Method.Get,
+      '/repos/o/r/contents/docs/index.html?ref=c0ffee1',
+      {
+        media: 'raw',
+      },
+    )
     expect(answer.data).toBe('<!doctype html>…')
     expect(calls[0]!.headers['accept']).toBe('application/vnd.github.raw+json')
   })
@@ -127,14 +131,14 @@ describe('rest', () => {
   it('refuses a path that does not start with a slash', async () => {
     const { fetch } = fakeFetch()
     const client = createGitHubClient({ fetch, token: () => 't' })
-    await expect(client.rest('GET', 'https://evil.example/x')).rejects.toThrow(/path/)
+    await expect(client.rest(Method.Get, 'https://evil.example/x')).rejects.toThrow(/path/)
   })
 
   it('throws an http error with the status and the message of GitHub', async () => {
     const { fetch } = fakeFetch(json({ message: 'Not Found' }, 404))
     const error = await createGitHubClient({ fetch, token: () => 't' })
-      .rest('GET', '/repos/o/r')
+      .rest(Method.Get, '/repos/o/r')
       .catch((e: unknown) => e)
-    expect(error).toMatchObject({ kind: 'http', status: 404, message: 'Not Found' })
+    expect(error).toMatchObject({ kind: GitHubErrorKind.Http, status: 404, message: 'Not Found' })
   })
 })

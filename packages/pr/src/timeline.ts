@@ -1,9 +1,7 @@
 // The timeline of the Conversation tab (FR-10): commits, force pushes, reviews, comments, review
 // requests and state changes, with one text for each.
 import type { PrNode, PushedCommit, TimelineNode } from '@kiln/github'
-
-export type TimelineKind =
-  'commit' | 'restack' | 'force-push' | 'review' | 'comment' | 'request' | 'state'
+import { TimelineKind } from './enums.ts'
 
 export interface TimelineItem {
   kind: TimelineKind
@@ -44,7 +42,7 @@ function item(node: TimelineNode, base: string, heads: Map<string, number>): Tim
   switch (node.__typename) {
     case 'PullRequestCommit':
       return {
-        kind: 'commit',
+        kind: TimelineKind.Commit,
         at: node.commit.committedDate,
         actor: node.commit.author?.user?.login ?? node.commit.author?.name ?? null,
         text: node.commit.messageHeadline,
@@ -56,14 +54,14 @@ function item(node: TimelineNode, base: string, heads: Map<string, number>): Tim
       if (isRestack(node.beforeCommit, node.afterCommit)) {
         const below = heads.get(base)
         return {
-          kind: 'restack',
+          kind: TimelineKind.Restack,
           at: node.createdAt,
           actor,
           text: `Restacked onto ${below === undefined ? base : `#${below}`}`,
         }
       }
       return {
-        kind: 'force-push',
+        kind: TimelineKind.ForcePush,
         at: node.createdAt,
         actor,
         text: `Force-pushed ${node.beforeCommit?.abbreviatedOid ?? 'a commit'} to ${node.afterCommit?.abbreviatedOid ?? 'a commit'}`,
@@ -72,7 +70,7 @@ function item(node: TimelineNode, base: string, heads: Map<string, number>): Tim
     case 'PullRequestReview':
       if (node.submittedAt === null || REVIEW_TEXT[node.state] === undefined) return null
       return {
-        kind: 'review',
+        kind: TimelineKind.Review,
         at: node.submittedAt,
         actor: node.author?.login ?? null,
         text: REVIEW_TEXT[node.state]!,
@@ -80,7 +78,7 @@ function item(node: TimelineNode, base: string, heads: Map<string, number>): Tim
       }
     case 'IssueComment':
       return {
-        kind: 'comment',
+        kind: TimelineKind.Comment,
         at: node.createdAt,
         actor: node.author?.login ?? null,
         text: 'Commented',
@@ -89,7 +87,7 @@ function item(node: TimelineNode, base: string, heads: Map<string, number>): Tim
     case 'ReviewRequestedEvent': {
       const reviewer = node.requestedReviewer?.login ?? node.requestedReviewer?.name ?? 'a reviewer'
       return {
-        kind: 'request',
+        kind: TimelineKind.Request,
         at: node.createdAt,
         actor: node.actor?.login ?? null,
         text: `Requested a review from ${reviewer}`,
@@ -117,7 +115,7 @@ function item(node: TimelineNode, base: string, heads: Map<string, number>): Tim
 }
 
 function state(node: { actor: { login: string } | null; createdAt: string }, text: string) {
-  return { kind: 'state' as const, at: node.createdAt, actor: node.actor?.login ?? null, text }
+  return { kind: TimelineKind.State, at: node.createdAt, actor: node.actor?.login ?? null, text }
 }
 
 /** The items of the timeline, in the order of GitHub. `heads` gives the pull request of a branch. */

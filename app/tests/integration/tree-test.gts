@@ -8,6 +8,7 @@ import { stack12Nodes } from '@kiln/host'
 import { fromListNodes, groupPullRequests, type Group } from '@kiln/stacks'
 import Tree from 'kiln/components/stack-list/tree'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
+import { Layout } from 'kiln/enums'
 
 const groupsNow = (): Group[] => groupPullRequests(fromListNodes(stack12Nodes(), new Map())).groups
 
@@ -26,7 +27,7 @@ module('Integration | the Tree view', function (hooks) {
     await render(
       <template>
         <div style='inline-size: 326px'>
-          <Tree @groups={{state.groups}} @label='Created pull requests' @layout='phone' />
+          <Tree @groups={{state.groups}} @label='Created pull requests' @layout={{Layout.Phone}} />
         </div>
       </template>,
     )

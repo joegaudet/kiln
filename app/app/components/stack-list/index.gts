@@ -6,16 +6,16 @@ import type StackListService from 'kiln/services/stack-list'
 import Cards from './cards.gts'
 import Graph from './graph.gts'
 import LinksDialog from './links-dialog.gts'
-import { layoutFor, watchWidth, type Layout } from './layout.ts'
+import { layoutFor, watchWidth } from './layout.ts'
 import Tree from './tree.gts'
 import ViewSwitch from './view-switch.gts'
-import type { View } from './views.ts'
+import { View, type Layout } from 'kiln/enums'
 
 interface StackListSignature {
   Args: { state: StackListService; view: View; onViewChange: (view: View) => void }
 }
 
-const is = (a: string, b: string) => a === b
+const is = (a: View, b: View) => a === b
 
 const TIME = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 const timeOf = (ms: number) => TIME.format(ms)
@@ -50,8 +50,8 @@ export default class StackList extends Component<StackListSignature> {
   <template>
     <section
       class='kiln-list'
-      data-view={{@view}}
-      data-layout={{this.layout}}
+      data-view={{@view.value}}
+      data-layout={{this.layout.value}}
       data-test-kiln-stack-list
       {{watchWidth this.setWidth}}
     >
@@ -90,9 +90,9 @@ export default class StackList extends Component<StackListSignature> {
           </Alert>
         {{/if}}
         {{#if @state.list.groups.length}}
-          {{#if (is @view 'cards')}}
+          {{#if (is @view View.Cards)}}
             <Cards @groups={{@state.list.groups}} />
-          {{else if (is @view 'graph')}}
+          {{else if (is @view View.Graph)}}
             <Graph @groups={{@state.list.groups}} />
           {{else}}
             <Tree

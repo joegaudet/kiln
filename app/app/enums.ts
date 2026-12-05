@@ -1,0 +1,39 @@
+// The closed sets of the app, as real enums (rebuild plan FR-7). The URL and the width of the
+// shell give strings and numbers. The app reads them back as members with `valueFor`.
+import { Enum } from '@real-enums/core'
+
+/** The three views of the list (FR-6). Each one shows the same groups. Tree is the first. */
+export class View extends Enum {
+  static Tree = View.of('tree')
+  static Cards = View.of('cards')
+  static Graph = View.of('graph')
+}
+
+/** The tabs of the PR frame in WI-3 of the plan (FR-9). Conversation is the first. */
+export class Tab extends Enum {
+  static Conversation = Tab.of('conversation')
+  static Commits = Tab.of('commits')
+  static Checks = Tab.of('checks')
+  static Files = Tab.of('files')
+
+  override get label(): string {
+    return this === Tab.Files ? 'Files changed' : super.label
+  }
+}
+
+/** The layout of the list. `Phone`: one column, three lines for each pull request (FR-24). */
+export class Layout extends Enum {
+  static Phone = Layout.of('phone')
+  static Wide = Layout.of('wide')
+}
+
+/**
+ * The layout of the PR frame. `Phone`: one column (FR-24). `Panes`: two panes, from 600 to 1,023
+ * CSS px, as on the inner screen of the iPhone Duo (FR-25). `Desktop`: the rail, the page and the
+ * plan panel. FW-7 checks the limits on the device.
+ */
+export class FrameLayout extends Enum {
+  static Phone = FrameLayout.of('phone')
+  static Panes = FrameLayout.of('panes')
+  static Desktop = FrameLayout.of('desktop')
+}

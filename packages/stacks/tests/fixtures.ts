@@ -1,3 +1,4 @@
+import { MergeStateStatus, MergeableState, ReviewDecision, StatusState } from '@kiln/github'
 import type { PullRequest } from '@kiln/stacks'
 
 let next = 1
@@ -15,10 +16,10 @@ export function pr(fields: Partial<PullRequest> & { number: number }): PullReque
     base: 'main',
     head: `branch-${fields.number}`,
     isCrossRepository: false,
-    reviewDecision: 'APPROVED',
-    checks: 'SUCCESS',
-    mergeable: 'MERGEABLE',
-    mergeStateStatus: 'CLEAN',
+    reviewDecision: ReviewDecision.Approved,
+    checks: StatusState.Success,
+    mergeable: MergeableState.Mergeable,
+    mergeStateStatus: MergeStateStatus.Clean,
     stack: null,
     behindBy: 0,
     ...fields,

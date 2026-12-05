@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { StatusState } from '@kiln/github'
 import { prNode } from '@kiln/host'
-import { fromPrNode, timelineOf } from '@kiln/pr'
+import { fromPrNode, timelineOf, TimelineKind } from '@kiln/pr'
 
 describe('fromPrNode (FR-9)', () => {
   it('gives the pull request of the list, so the header has the same four signals', () => {
@@ -13,7 +14,7 @@ describe('fromPrNode (FR-9)', () => {
       base: 'virtual/package',
       head: 'virtual/port-tests',
       stack: { number: 12, size: 4, position: 2, base: 'main' },
-      checks: 'SUCCESS',
+      checks: StatusState.Success,
     })
     expect(frame.owner).toBe('joegaudet')
     expect(frame.name).toBe('ember-lattice')
@@ -49,7 +50,7 @@ describe('fromPrNode (FR-9)', () => {
 describe('the timeline (FR-10)', () => {
   it('says "Restacked onto #224" for a force push that keeps the head commit on a new base', () => {
     const items = timelineOf(prNode(226), new Map([['virtual/package', 224]]))
-    const restack = items.find(item => item.kind === 'restack')
+    const restack = items.find(item => item.kind === TimelineKind.Restack)
 
     expect(restack).toMatchObject({
       text: 'Restacked onto #224',
@@ -66,7 +67,7 @@ describe('the timeline (FR-10)', () => {
 
     const items = timelineOf(node, new Map([['virtual/package', 224]]))
 
-    expect(items.find(item => item.kind === 'force-push')?.text).toBe(
+    expect(items.find(item => item.kind === TimelineKind.ForcePush)?.text).toBe(
       'Force-pushed o2aaaaa to c2aaaaa',
     )
   })
@@ -74,7 +75,9 @@ describe('the timeline (FR-10)', () => {
   it('names the base branch when no pull request has it as its head', () => {
     const items = timelineOf(prNode(226), new Map())
 
-    expect(items.find(item => item.kind === 'restack')?.text).toBe('Restacked onto virtual/package')
+    expect(items.find(item => item.kind === TimelineKind.Restack)?.text).toBe(
+      'Restacked onto virtual/package',
+    )
   })
 
   it('gives a text for each kind, in the order of GitHub', () => {
@@ -91,7 +94,7 @@ describe('the timeline (FR-10)', () => {
       'Commented',
     ])
     expect(items[4]).toMatchObject({
-      kind: 'review',
+      kind: TimelineKind.Review,
       actor: 'joegaudet',
       html: expect.stringContaining('jsdom'),
     })

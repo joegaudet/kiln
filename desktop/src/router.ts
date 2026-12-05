@@ -4,7 +4,13 @@
 // message and logs its channel. It adds the token of the account, so the page never holds one:
 // the token of gh, or the token of the Kiln GitHub App after the device flow (DEC-25).
 // https://github.com/electron/electron/blob/v45.6.1/docs/tutorial/security.md (items 17 and 20)
-import { createGitHubClient, GitHubError, type Method, type RestOptions } from '@kiln/github'
+import {
+  createGitHubClient,
+  GitHubError,
+  GitHubErrorKind,
+  Method,
+  type RestOptions,
+} from '@kiln/github'
 import { CHANNELS, errorData, type Account, type Channel, type Reply } from '@kiln/host'
 import { APP_ORIGIN } from './app.ts'
 import type { AppAccounts } from './app-accounts.ts'
@@ -34,8 +40,6 @@ export interface RouterDeps {
   log: (line: string) => void
 }
 
-const METHODS: readonly Method[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
-
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -45,8 +49,9 @@ interface GraphQLCall {
   account: string
 }
 
+/** The call as the page sends it: the method is the value of the Method enum (rebuild FR-7). */
 interface RestCall {
-  method: Method
+  method: string
   path: string
   options: RestOptions
   account: string
@@ -60,7 +65,8 @@ const isGraphQLCall = (p: unknown): p is GraphQLCall =>
 
 const isRestCall = (p: unknown): p is RestCall =>
   isObject(p) &&
-  METHODS.includes(p.method as Method) &&
+  typeof p.method === 'string' &&
+  Method.valueFor(p.method) !== undefined &&
   typeof p.path === 'string' &&
   p.path.startsWith('/') &&
   isObject(p.options) &&
@@ -92,7 +98,8 @@ export function createRouter({ accounts, app, device, fetch, apiUrl, log }: Rout
   /** Only an account that Kiln lists, so no other text reaches the arguments of gh. */
   async function checked(account: string): Promise<Account> {
     const found = (await (known ?? list())).find(a => a.login === account)
-    if (found === undefined) throw new GitHubError('auth', `Kiln has no account ${account}`)
+    if (found === undefined)
+      throw new GitHubError(GitHubErrorKind.Auth, `Kiln has no account ${account}`)
     return found
   }
 
@@ -105,13 +112,16 @@ export function createRouter({ accounts, app, device, fetch, apiUrl, log }: Rout
   let pending: { code: PendingCode; stop: AbortController } | null = null
   const flow = (clientId: string): DeviceFlowDeps => ({ ...device, clientId, fetch })
   const cancel = () => {
-    pending?.stop.abort(new GitHubError('auth', 'You cancelled the sign-in.'))
+    pending?.stop.abort(new GitHubError(GitHubErrorKind.Auth, 'You cancelled the sign-in.'))
     pending = null
   }
 
   async function startDevice(): Promise<unknown> {
     if (device.clientId === null)
-      throw new GitHubError('auth', 'This build of Kiln has no client ID of the Kiln GitHub App.')
+      throw new GitHubError(
+        GitHubErrorKind.Auth,
+        'This build of Kiln has no client ID of the Kiln GitHub App.',
+      )
     cancel()
     const code = await requestDeviceCode(flow(device.clientId))
     pending = { code, stop: new AbortController() }
@@ -125,10 +135,13 @@ export function createRouter({ accounts, app, device, fetch, apiUrl, log }: Rout
   async function waitDevice(): Promise<Account> {
     const current = pending
     if (current === null || device.clientId === null)
-      throw new GitHubError('auth', 'Start the sign-in first.')
+      throw new GitHubError(GitHubErrorKind.Auth, 'Start the sign-in first.')
     const token = await pollForToken(flow(device.clientId), current.code, current.stop.signal)
     // The login of the new token: GET /user (REST description of @octokit/openapi 24.0.0).
-    const { data } = await client(async () => token.token).rest<{ login: string }>('GET', '/user')
+    const { data } = await client(async () => token.token).rest<{ login: string }>(
+      Method.Get,
+      '/user',
+    )
     await app.add(data.login, token)
     if (pending === current) pending = null
     known = null
@@ -138,7 +151,10 @@ export function createRouter({ accounts, app, device, fetch, apiUrl, log }: Rout
   async function signOut(account: string): Promise<null> {
     const { source } = await checked(account)
     if (source === 'gh')
-      throw new GitHubError('auth', 'Kiln does not sign out of gh. Run gh auth logout.')
+      throw new GitHubError(
+        GitHubErrorKind.Auth,
+        'Kiln does not sign out of gh. Run gh auth logout.',
+      )
     await app.remove(account)
     known = null
     return null
@@ -154,7 +170,7 @@ export function createRouter({ accounts, app, device, fetch, apiUrl, log }: Rout
     'github:rest': payload => {
       if (!isRestCall(payload)) return null
       const { method, path, options, account } = payload
-      return github(account).then(c => c.rest(method, path, options))
+      return github(account).then(c => c.rest(Method.valueFor(method)!, path, options))
     },
     'auth:device-start': payload => (isObject(payload) ? startDevice() : null),
     'auth:device-wait': payload => (isObject(payload) ? waitDevice() : null),

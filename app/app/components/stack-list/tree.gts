@@ -15,7 +15,7 @@ import {
 import { LatticeGrid } from '@ember-lattice/ember'
 import type { Group } from '@kiln/stacks'
 import type RouterService from '@ember/routing/router-service'
-import type { Layout } from './layout.ts'
+import { Layout } from 'kiln/enums'
 import { prModels } from './text.ts'
 import { PrCell, PrSignalsCell, SignalCell } from './tree-cells.gts'
 import { childrenOf, treeRows, type TreeRow } from './tree-rows.ts'
@@ -76,7 +76,7 @@ export default class Tree extends Component<{
   @service declare router: RouterService
 
   get phone(): boolean {
-    return this.args.layout === 'phone'
+    return this.args.layout === Layout.Phone
   }
 
   /**

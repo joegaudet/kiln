@@ -1,14 +1,21 @@
 // The Checks tab (FR-11): the jobs of statusCheckRollup by workflow, and the end of the log of a
 // failed job.
-import type { CheckConclusion, ContextNode, PrNode } from '@kiln/github'
-
-export type JobState = 'failing' | 'pending' | 'cancelled' | 'passed' | 'skipped' | 'neutral'
+import {
+  CheckAnnotationLevel,
+  CheckConclusion,
+  CheckStatus,
+  StatusState,
+  type AnnotationNode,
+  type ContextNode,
+  type PrNode,
+} from '@kiln/github'
+import { AnnotationLevel, JobState } from './enums.ts'
 
 export interface Annotation {
   path: string
   line: number
   endLine: number
-  level: 'failure' | 'warning' | 'notice'
+  level: AnnotationLevel
   title: string | null
   message: string
 }
@@ -36,28 +43,56 @@ export interface Checks {
 }
 
 export const STATUSES = 'Commit statuses'
-const ORDER: JobState[] = ['failing', 'pending', 'cancelled', 'passed', 'skipped', 'neutral']
+const ORDER: JobState[] = JobState.values
 
-const FROM_CONCLUSION: Record<CheckConclusion, JobState> = {
-  ACTION_REQUIRED: 'failing',
-  FAILURE: 'failing',
-  STARTUP_FAILURE: 'failing',
-  TIMED_OUT: 'failing',
-  CANCELLED: 'cancelled',
-  STALE: 'cancelled',
-  SUCCESS: 'passed',
-  SKIPPED: 'skipped',
-  NEUTRAL: 'neutral',
+const fromConclusion = (conclusion: CheckConclusion): JobState =>
+  CheckConclusion.match(conclusion)
+    .when(
+      [
+        CheckConclusion.ActionRequired,
+        CheckConclusion.Failure,
+        CheckConclusion.StartupFailure,
+        CheckConclusion.TimedOut,
+      ],
+      () => JobState.Failed,
+    )
+    .when([CheckConclusion.Cancelled, CheckConclusion.Stale], () => JobState.Cancelled)
+    .when([CheckConclusion.Success], () => JobState.Passed)
+    .when([CheckConclusion.Skipped], () => JobState.Skipped)
+    .when([CheckConclusion.Neutral], () => JobState.Neutral)
+    .exhaustive()
+
+/** A state of a commit status. A state that GitHub adds later counts as failed, as ERROR does. */
+const fromStatus = (state: StatusState | undefined): JobState =>
+  state === undefined
+    ? JobState.Failed
+    : StatusState.match(state)
+        .when([StatusState.Success], () => JobState.Passed)
+        .when([StatusState.Pending, StatusState.Expected], () => JobState.Pending)
+        .when([StatusState.Error, StatusState.Failure], () => JobState.Failed)
+        .exhaustive()
+
+/** A check run that runs is pending. A conclusion that GitHub adds later is neutral. */
+function runState(status: string, conclusion: string | null): JobState {
+  if (CheckStatus.valueFor(status) !== CheckStatus.Completed || conclusion === null)
+    return JobState.Pending
+  const known = CheckConclusion.valueFor(conclusion)
+  return known === undefined ? JobState.Neutral : fromConclusion(known)
+}
+
+const levelOf = (level: AnnotationNode['annotationLevel']): AnnotationLevel => {
+  const known = level === null ? undefined : CheckAnnotationLevel.valueFor(level)
+  if (known === undefined) return AnnotationLevel.Notice
+  return CheckAnnotationLevel.match(known)
+    .when([CheckAnnotationLevel.Failure], () => AnnotationLevel.Failure)
+    .when([CheckAnnotationLevel.Warning], () => AnnotationLevel.Warning)
+    .when([CheckAnnotationLevel.Notice], () => AnnotationLevel.Notice)
+    .exhaustive()
 }
 
 function job(node: ContextNode): { workflow: string; job: CheckJob } {
   if (node.__typename === 'StatusContext') {
-    const state: JobState =
-      node.state === 'SUCCESS'
-        ? 'passed'
-        : node.state === 'PENDING' || node.state === 'EXPECTED'
-          ? 'pending'
-          : 'failing'
+    const state = fromStatus(StatusState.valueFor(node.state))
     return {
       workflow: STATUSES,
       job: {
@@ -70,10 +105,7 @@ function job(node: ContextNode): { workflow: string; job: CheckJob } {
       },
     }
   }
-  const state: JobState =
-    node.status !== 'COMPLETED' || node.conclusion === null
-      ? 'pending'
-      : FROM_CONCLUSION[node.conclusion]
+  const state = runState(node.status, node.conclusion)
   return {
     workflow: node.checkSuite?.workflowRun?.workflow.name ?? STATUSES,
     job: {
@@ -86,7 +118,7 @@ function job(node: ContextNode): { workflow: string; job: CheckJob } {
         path: annotation.path,
         line: annotation.location.start.line,
         endLine: annotation.location.end.line,
-        level: (annotation.annotationLevel?.toLowerCase() ?? 'notice') as Annotation['level'],
+        level: levelOf(annotation.annotationLevel),
         title: annotation.title,
         message: annotation.message,
       })),
@@ -107,7 +139,7 @@ export function checksOf(node: PrNode): Checks {
     workflow,
     jobs: jobs.sort((a, b) => rank(a.state) - rank(b.state) || a.name.localeCompare(b.name)),
   }))
-  const failed = (group: CheckGroup) => group.jobs.some(entry => entry.state === 'failing')
+  const failed = (group: CheckGroup) => group.jobs.some(entry => entry.state === JobState.Failed)
   list.sort(
     (a, b) =>
       Number(failed(b)) - Number(failed(a)) ||
@@ -119,12 +151,12 @@ export function checksOf(node: PrNode): Checks {
     state => [state, all.filter(entry => entry.state === state).length] as const,
   )
     .filter(([, count]) => count > 0)
-    .map(([state, count]) => `${count} ${state}`)
+    .map(([state, count]) => `${count} ${state.value}`)
     .join(', ')
   return {
     groups: list,
     summary: summary === '' ? 'No checks' : summary,
-    failing: all.filter(entry => entry.state === 'failing').length,
+    failing: all.filter(entry => entry.state === JobState.Failed).length,
   }
 }
 

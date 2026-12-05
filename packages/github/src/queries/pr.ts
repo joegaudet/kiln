@@ -5,6 +5,14 @@
 // Schema: @octokit/graphql-schema 16.0.0; https://docs.github.com/graphql/reference/objects#pullrequest
 // The cost: about 210 requests of nodes (100 checks with 50 annotations, 100 threads with 20
 // comments), so 2 or 3 points. FW-1 measures it with a real account.
+import type {
+  CheckAnnotationLevel,
+  CheckConclusion,
+  CheckStatus,
+  ReviewState,
+  StatusState,
+  WireOf,
+} from '../enums.ts'
 import type { ListNode } from './list.ts'
 
 /** The types of the timeline of FR-10, in the order of PullRequestTimelineItemsItemType. */
@@ -375,23 +383,9 @@ export interface CommitNode {
   statusCheckRollup?: { state: NonNullable<ListNode['statusCheckRollup']>['state'] } | null
 }
 
-export type CheckConclusion =
-  | 'ACTION_REQUIRED'
-  | 'CANCELLED'
-  | 'FAILURE'
-  | 'NEUTRAL'
-  | 'SKIPPED'
-  | 'STALE'
-  | 'STARTUP_FAILURE'
-  | 'SUCCESS'
-  | 'TIMED_OUT'
-
-export type CheckStatus =
-  'COMPLETED' | 'IN_PROGRESS' | 'PENDING' | 'QUEUED' | 'REQUESTED' | 'WAITING'
-
 export interface AnnotationNode {
   path: string
-  annotationLevel: 'FAILURE' | 'NOTICE' | 'WARNING' | null
+  annotationLevel: WireOf<typeof CheckAnnotationLevel> | null
   title: string | null
   message: string
   location: { start: { line: number }; end: { line: number } }
@@ -402,8 +396,8 @@ export type ContextNode =
       __typename: 'CheckRun'
       databaseId: number | null
       name: string
-      status: CheckStatus
-      conclusion: CheckConclusion | null
+      status: WireOf<typeof CheckStatus>
+      conclusion: WireOf<typeof CheckConclusion> | null
       detailsUrl: string | null
       startedAt: string | null
       completedAt: string | null
@@ -415,7 +409,7 @@ export type ContextNode =
   | {
       __typename: 'StatusContext'
       context: string
-      state: 'ERROR' | 'EXPECTED' | 'FAILURE' | 'PENDING' | 'SUCCESS'
+      state: WireOf<typeof StatusState>
       description: string | null
       targetUrl: string | null
       createdAt: string
@@ -431,7 +425,7 @@ export type TimelineNode =
   | {
       __typename: 'PullRequestReview'
       author: Login | null
-      state: 'APPROVED' | 'CHANGES_REQUESTED' | 'COMMENTED' | 'DISMISSED' | 'PENDING'
+      state: WireOf<typeof ReviewState>
       submittedAt: string | null
       bodyHTML: string
     }

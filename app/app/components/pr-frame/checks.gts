@@ -3,22 +3,20 @@ import { service } from '@ember/service'
 import { modifier } from 'ember-modifier'
 import { Button, Collapsible, Icon } from '@ember-joinery/ember'
 import { Check, ChevronRight, Circle, LoaderCircle, Minus, X } from 'lucide'
-import { LOG_LINES, type CheckJob, type JobState, type PrFrame } from '@kiln/pr'
+import { JobState, LOG_LINES, type CheckJob, type PrFrame } from '@kiln/pr'
 import type HostService from 'kiln/services/host'
 import type PrFrameService from 'kiln/services/pr-frame'
 
 /** The icon of each state. The word next to it carries the meaning (NFR-7). */
-const ICONS: Record<JobState, typeof Check> = {
-  failing: X,
-  pending: LoaderCircle,
-  cancelled: Minus,
-  passed: Check,
-  skipped: Circle,
-  neutral: Circle,
-}
-
-const iconOf = (job: CheckJob) => ICONS[job.state]
-const isFailing = (job: CheckJob) => job.state === 'failing'
+const iconOf = (job: CheckJob): typeof Check =>
+  JobState.match(job.state)
+    .when([JobState.Failed], () => X)
+    .when([JobState.Pending], () => LoaderCircle)
+    .when([JobState.Cancelled], () => Minus)
+    .when([JobState.Passed], () => Check)
+    .when([JobState.Skipped, JobState.Neutral], () => Circle)
+    .exhaustive()
+const isFailing = (job: CheckJob) => job.state === JobState.Failed
 const keyOf = (job: CheckJob) => `${job.id ?? ''}:${job.name}`
 
 /**
@@ -97,7 +95,7 @@ export default class Checks extends Component<{ Args: { frame: PrFrame } }> {
               <Collapsible @as='li' @defaultOpen={{isFailing job}} @name={{keyOf job}} as |c|>
                 <div
                   class='kiln-check-job'
-                  data-state={{job.state}}
+                  data-state={{job.state.value}}
                   data-open={{if c.isOpen 'true' 'false'}}
                   data-test-kiln-check-job
                 >
@@ -105,7 +103,7 @@ export default class Checks extends Component<{ Args: { frame: PrFrame } }> {
                     <Icon @icon={{ChevronRight}} @size={{14}} class='kiln-chevron' />
                     <Icon @icon={{iconOf job}} @size={{14}} class='kiln-check-icon' />
                     <span data-test-kiln-check-job-name>{{job.name}}
-                      <span class='kiln-check-state'>{{job.state}}</span></span>
+                      <span class='kiln-check-state'>{{job.state.value}}</span></span>
                   </c.Trigger>
                   <c.Content class='kiln-check-details'>
                     {{#if job.description}}
@@ -114,7 +112,7 @@ export default class Checks extends Component<{ Args: { frame: PrFrame } }> {
                     {{#if job.annotations.length}}
                       <ul class='kiln-annotations'>
                         {{#each job.annotations as |note|}}
-                          <li data-level={{note.level}} data-test-kiln-check-annotation>
+                          <li data-level={{note.level.value}} data-test-kiln-check-annotation>
                             <code>{{note.path}}:{{note.line}}</code>
                             {{#if note.title}}<b>{{note.title}}</b>{{/if}}
                             {{note.message}}

@@ -1,13 +1,13 @@
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
 import { Badge } from '@ember-joinery/ember'
-import { ago, type PrFrame, type TimelineItem } from '@kiln/pr'
+import { TimelineKind, ago, type PrFrame, type TimelineItem } from '@kiln/pr'
 import type ClockService from 'kiln/services/clock'
 import { safeHtmlOf } from 'kiln/modifiers/safe-html'
 
 /** The text after the name of the person, as one sentence: "joegaudet restacked onto #224". */
 function lineOf(item: TimelineItem): string {
-  if (item.kind === 'commit') return `pushed ${item.short ?? ''} ${item.text}`
+  if (item.kind === TimelineKind.Commit) return `pushed ${item.short ?? ''} ${item.text}`
   return item.text.charAt(0).toLowerCase() + item.text.slice(1)
 }
 
@@ -69,7 +69,11 @@ export default class Conversation extends Component<{ Args: { frame: PrFrame } }
         <h2 class='kiln-section-title'>Timeline</h2>
         <ol class='kiln-timeline'>
           {{#each @frame.timeline as |item|}}
-            <li class='kiln-timeline-item' data-kind={{item.kind}} data-test-kiln-timeline-item>
+            <li
+              class='kiln-timeline-item'
+              data-kind={{item.kind.value}}
+              data-test-kiln-timeline-item
+            >
               <p class='kiln-timeline-line'>
                 <span data-test-kiln-timeline-line><b>{{actorOf item}}</b> {{lineOf item}}</span>
                 <time

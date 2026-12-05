@@ -78,6 +78,9 @@ importers:
       '@kiln/web':
         specifier: workspace:*
         version: link:../packages/web
+      '@real-enums/core':
+        specifier: 2.3.1
+        version: 2.3.1
       '@switchyard-ts/core':
         specifier: 0.8.0
         version: 0.8.0(@real-enums/core@2.3.1)
@@ -265,6 +268,10 @@ importers:
         version: 1.63.0
 
   packages/github:
+    dependencies:
+      '@real-enums/core':
+        specifier: 2.3.1
+        version: 2.3.1
     devDependencies:
       '@octokit/graphql-schema':
         specifier: 16.0.0
@@ -281,6 +288,9 @@ importers:
       '@kiln/github':
         specifier: workspace:*
         version: link:../github
+      '@real-enums/core':
+        specifier: 2.3.1
+        version: 2.3.1
 
   packages/pr:
     dependencies:
@@ -290,6 +300,9 @@ importers:
       '@kiln/stacks':
         specifier: workspace:*
         version: link:../stacks
+      '@real-enums/core':
+        specifier: 2.3.1
+        version: 2.3.1
     devDependencies:
       '@kiln/host':
         specifier: workspace:*
@@ -300,6 +313,9 @@ importers:
       '@kiln/github':
         specifier: workspace:*
         version: link:../github
+      '@real-enums/core':
+        specifier: 2.3.1
+        version: 2.3.1
     devDependencies:
       '@kiln/host':
         specifier: workspace:*

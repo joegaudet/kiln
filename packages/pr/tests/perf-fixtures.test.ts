@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { perfFiles, perfListNodes } from '@kiln/host'
 import { diffFiles } from '@kiln/pr'
-import { fromListNodes, groupPullRequests } from '@kiln/stacks'
+import { GroupKind, fromListNodes, groupPullRequests } from '@kiln/stacks'
 
 // The data of the performance test of NFR-5: the answers that the perf stories record.
 describe('the fixtures of NFR-5', () => {
@@ -14,7 +14,7 @@ describe('the fixtures of NFR-5', () => {
       100,
     )
     const { groups } = groupPullRequests(fromListNodes(nodes, new Map()))
-    expect(groups.some(group => group.kind === 'chain')).toBe(true)
+    expect(groups.some(group => group.kind === GroupKind.Chain)).toBe(true)
   })
 
   it('has a diff of 3,000 changed lines in 40 files', () => {

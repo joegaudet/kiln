@@ -1,3 +1,4 @@
+import { Method } from '@kiln/github'
 import { describe, expect, it } from 'vitest'
 import { PWA, Unsupported } from '@kiln/host'
 import { WebHost } from '@kiln/web'
@@ -49,7 +50,7 @@ describe('WebHost: the host of the PWA (FR-1, FR-3)', () => {
   it('refuses a call with no sign-in, and sends nothing', async () => {
     const { sent, host } = setup()
 
-    await expect(host.github.rest('GET', '/user', {}, 'joegaudet')).rejects.toThrow(
+    await expect(host.github.rest(Method.Get, '/user', {}, 'joegaudet')).rejects.toThrow(
       'Kiln is not signed in',
     )
     expect(sent).toEqual([])

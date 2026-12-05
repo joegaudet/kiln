@@ -1,69 +1,56 @@
+import { MergeStateStatus, MergeableState, ReviewDecision, StatusState } from '@kiln/github'
+import { ChecksSignal, RestackSignal, ReviewSignal, StateSignal } from './enums.ts'
 import type { PullRequest } from './model.ts'
 
-export interface Signal<V extends string> {
-  value: V
-  /** The word next to the icon. A row never shows a signal with an icon only (NFR-7). */
-  word: string
-}
-
+/** The four signals of a row. Each member has the word next to its icon (NFR-7). */
 export interface Signals {
-  review: Signal<'approved' | 'changes' | 'required' | 'none'>
-  checks: Signal<'pass' | 'fail' | 'running' | 'none'>
-  restack: Signal<'ok' | 'needed' | 'unknown'>
-  state: Signal<'open' | 'draft' | 'conflict'>
+  review: ReviewSignal
+  checks: ChecksSignal
+  restack: RestackSignal
+  state: StateSignal
 }
 
 /** The four signals of a row: the review, the checks, the restack need and the state (FR-5). */
 export function signalsOf(pr: PullRequest): Signals {
   return {
-    review: review(pr),
-    checks: checks(pr),
-    restack: restack(pr),
+    review: review(pr.reviewDecision),
+    checks: checks(pr.checks),
+    restack: restack(pr.behindBy),
     state: pr.isDraft
-      ? { value: 'draft', word: 'Draft' }
-      : pr.mergeable === 'CONFLICTING'
-        ? { value: 'conflict', word: 'Conflicts' }
-        : { value: 'open', word: 'Ready' },
+      ? StateSignal.Draft
+      : pr.mergeable === MergeableState.Conflicting
+        ? StateSignal.Conflict
+        : StateSignal.Open,
   }
 }
 
-function review(pr: PullRequest): Signals['review'] {
-  switch (pr.reviewDecision) {
-    case 'APPROVED':
-      return { value: 'approved', word: 'Approved' }
-    case 'CHANGES_REQUESTED':
-      return { value: 'changes', word: 'Changes requested' }
-    case 'REVIEW_REQUIRED':
-      return { value: 'required', word: 'Review required' }
-    default:
-      return { value: 'none', word: 'No review rule' }
-  }
-}
+const review = (decision: ReviewDecision | null): ReviewSignal =>
+  decision === null
+    ? ReviewSignal.None
+    : ReviewDecision.match(decision)
+        .when([ReviewDecision.Approved], () => ReviewSignal.Approved)
+        .when([ReviewDecision.ChangesRequested], () => ReviewSignal.Changes)
+        .when([ReviewDecision.ReviewRequired], () => ReviewSignal.Required)
+        .exhaustive()
 
-function checks(pr: PullRequest): Signals['checks'] {
-  switch (pr.checks) {
-    case 'SUCCESS':
-      return { value: 'pass', word: 'Checks pass' }
-    case 'FAILURE':
-    case 'ERROR':
-      return { value: 'fail', word: 'Checks fail' }
-    case 'PENDING':
-    case 'EXPECTED':
-      return { value: 'running', word: 'Checks run' }
-    default:
-      return { value: 'none', word: 'No checks' }
-  }
-}
+const checks = (state: StatusState | null): ChecksSignal =>
+  state === null
+    ? ChecksSignal.None
+    : StatusState.match(state)
+        .when([StatusState.Success], () => ChecksSignal.Pass)
+        .when([StatusState.Failure, StatusState.Error], () => ChecksSignal.Fail)
+        .when([StatusState.Pending, StatusState.Expected], () => ChecksSignal.Running)
+        .exhaustive()
 
-function restack(pr: PullRequest): Signals['restack'] {
-  if (pr.behindBy === null) return { value: 'unknown', word: 'Restack unknown' }
-  return pr.behindBy > 0
-    ? { value: 'needed', word: 'Needs restack' }
-    : { value: 'ok', word: 'Up to date' }
-}
+const restack = (behindBy: number | null): RestackSignal =>
+  behindBy === null ? RestackSignal.Unknown : behindBy > 0 ? RestackSignal.Needed : RestackSignal.Ok
 
 /** GitHub says that it can merge: MergeStateStatus CLEAN, HAS_HOOKS or UNSTABLE. */
-const CAN_MERGE = new Set(['CLEAN', 'HAS_HOOKS', 'UNSTABLE'])
+const CAN_MERGE = new Set<MergeStateStatus>([
+  MergeStateStatus.Clean,
+  MergeStateStatus.HasHooks,
+  MergeStateStatus.Unstable,
+])
 
 /**
  * Green (the glossary): ready for review, the required reviews approve it, the checks pass, it
@@ -73,10 +60,10 @@ const CAN_MERGE = new Set(['CLEAN', 'HAS_HOOKS', 'UNSTABLE'])
 export function isGreen(pr: PullRequest): boolean {
   return (
     !pr.isDraft &&
-    (pr.reviewDecision === 'APPROVED' || pr.reviewDecision === null) &&
-    (pr.checks === 'SUCCESS' || pr.checks === null) &&
+    (pr.reviewDecision === ReviewDecision.Approved || pr.reviewDecision === null) &&
+    (pr.checks === StatusState.Success || pr.checks === null) &&
     pr.behindBy === 0 &&
-    pr.mergeable === 'MERGEABLE' &&
+    pr.mergeable === MergeableState.Mergeable &&
     CAN_MERGE.has(pr.mergeStateStatus)
   )
 }

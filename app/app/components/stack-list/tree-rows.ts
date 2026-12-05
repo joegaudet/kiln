@@ -1,6 +1,6 @@
 // The rows of the Tree view: a repo, its groups, and the pull requests of each group, top first.
 // A single pull request has no group row: it is a row under its repo.
-import type { Group, Member } from '@kiln/stacks'
+import { GroupKind, type Group, type Member } from '@kiln/stacks'
 
 export type TreeRow =
   | { kind: 'repo'; id: string; repo: string; count: number; children: TreeRow[] }
@@ -16,7 +16,7 @@ export function treeRows(groups: Group[]): TreeRow[] {
       repos.set(group.repo, repo)
     }
     const prs = group.members.map(member => prRow(group, member))
-    if (group.kind === 'single') repo.children.push(...prs)
+    if (group.kind === GroupKind.Single) repo.children.push(...prs)
     else repo.children.push({ kind: 'group', id: `group:${group.key}`, group, children: prs })
     repo.count += group.members.length
   }

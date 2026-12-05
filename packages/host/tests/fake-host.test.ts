@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GitHubError } from '@kiln/github'
+import { GitHubError, GitHubErrorKind, Method } from '@kiln/github'
 import {
   DesktopHost,
   FakeHost,
@@ -95,7 +95,7 @@ describe('FakeHost: the network of the phone runs of NFR-5', () => {
     host.respond('KilnList', answer).respond('GET /x', { data: [1, 2] })
 
     await host.github.graphql(LIST, {}, 'joegaudet')
-    await host.github.rest('GET', '/x', {}, 'joegaudet')
+    await host.github.rest(Method.Get, '/x', {}, 'joegaudet')
 
     expect(waits).toEqual([
       transferMs(JSON.stringify(answer).length, FOUR_G),
@@ -133,11 +133,14 @@ describe('fakeMainProcess: the main process of the desktop, on a FakeHost', () =
   })
 
   it('gives a GitHubError back as an error reply', async () => {
-    const host = new FakeHost().respond('KilnList', new GitHubError('auth', 'Bad credentials'))
+    const host = new FakeHost().respond(
+      'KilnList',
+      new GitHubError(GitHubErrorKind.Auth, 'Bad credentials'),
+    )
     const desktop = new DesktopHost(fakeMainProcess(host).invoke)
 
     await expect(desktop.github.graphql('query KilnList { a }', {}, 'x')).rejects.toMatchObject({
-      kind: 'auth',
+      kind: GitHubErrorKind.Auth,
       message: 'Bad credentials',
     })
   })

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  Gap,
+  IssueSource,
   findIssue,
   knownKeys,
   linksMarkdown,
@@ -111,12 +113,12 @@ describe('findIssue: the issue ID by the rules of Linear (FR-7)', () => {
   it('finds the ID after a magic word in the description', () => {
     expect(find({ body: 'Port the tests.\n\nFixes LAT-42' })).toEqual({
       id: 'LAT-42',
-      source: 'description',
+      source: IssueSource.Description,
       quote: 'Fixes LAT-42',
     })
     expect(find({ body: 'part of mer-22, and more' })).toEqual({
       id: 'MER-22',
-      source: 'description',
+      source: IssueSource.Description,
       quote: 'part of mer-22',
     })
     expect(find({ body: 'Closes: [LAT-7](https://linear.app/w/issue/LAT-7)' })!.id).toBe('LAT-7')
@@ -129,12 +131,12 @@ describe('findIssue: the issue ID by the rules of Linear (FR-7)', () => {
   it('finds the ID in the branch name, then in the title, before the description', () => {
     expect(find({ head: 'joe/lat-42-port-tests', title: 'MER-1 x', body: 'Fixes MER-2' })).toEqual({
       id: 'LAT-42',
-      source: 'branch',
+      source: IssueSource.Branch,
       quote: 'joe/lat-42-port-tests',
     })
     expect(find({ title: '[MER-1] Cache the rows', body: 'Fixes MER-2' })).toEqual({
       id: 'MER-1',
-      source: 'title',
+      source: IssueSource.Title,
       quote: '[MER-1] Cache the rows',
     })
     expect(find({ head: 'feature_lat-9' })!.id).toBe('LAT-9')
@@ -149,7 +151,7 @@ describe('findIssue: the issue ID by the rules of Linear (FR-7)', () => {
   it('reads a GitHub issue after a magic word, in the repo or in another repo', () => {
     expect(find({ body: 'Closes #12' })).toEqual({
       id: 'joegaudet/ember-lattice#12',
-      source: 'description',
+      source: IssueSource.Description,
       quote: 'Closes #12',
     })
     expect(find({ body: 'Resolves joegaudet/kiln#3' })!.id).toBe('joegaudet/kiln#3')
@@ -169,7 +171,7 @@ describe('prLinks: the chips and the gap mark of a pull request', () => {
     expect(links.gap).toBeNull()
     expect(links.issue).toEqual({
       id: 'LAT-42',
-      source: 'description',
+      source: IssueSource.Description,
       quote: 'Fixes LAT-42',
       url: 'https://linear.app/workbench/issue/LAT-42',
     })
@@ -202,14 +204,14 @@ describe('prLinks: the chips and the gap mark of a pull request', () => {
     const repo = lattice()
     const keys = knownKeys([repo])
 
-    expect(prLinks(p226({ body: '' }), repo, keys)!.gap).toBe('no-issue')
+    expect(prLinks(p226({ body: '' }), repo, keys)!.gap).toBe(Gap.NoIssue)
     expect(prLinks(p226({ body: 'Fixes LAT-99' }), repo, keys)).toMatchObject({
-      gap: 'not-in-plan',
+      gap: Gap.NotInPlan,
       issue: { id: 'LAT-99', url: 'https://linear.app/workbench/issue/LAT-99' },
       items: [],
     })
     expect(prLinks(p226(), NONE, keys)).toMatchObject({
-      gap: 'no-knowledge-base',
+      gap: Gap.NoKnowledgeBase,
       issue: { id: 'LAT-42' },
       items: [],
     })

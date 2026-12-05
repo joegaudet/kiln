@@ -1,16 +1,17 @@
 // The model of the PR frame (FR-9): one pull request, as the header, the tabs, the stack rail and
 // the plan panel read it. It comes from one answer of the PR query of @kiln/github.
-import type { PrNode, ThreadNode } from '@kiln/github'
+import { PullRequestState, type PrNode, type ThreadNode } from '@kiln/github'
 import { toPullRequest, type PullRequest } from '@kiln/stacks'
 import { checksOf, type Checks } from './checks.ts'
 import { timelineOf, type TimelineItem } from './timeline.ts'
+import { TimelineKind } from './enums.ts'
 
 /** One pull request of the stack rail. */
 export interface RailEntry {
   position: number
   number: number
   title: string
-  state: 'OPEN' | 'CLOSED' | 'MERGED'
+  state: PullRequestState
   isDraft: boolean
   head: string
 }
@@ -51,7 +52,7 @@ export interface PrFrame {
   owner: string
   name: string
   viewer: string
-  state: 'OPEN' | 'CLOSED' | 'MERGED'
+  state: PullRequestState
   createdAt: string
   /** The description as GitHub renders it. The page filters it with `safeHtml`. */
   bodyHtml: string
@@ -100,6 +101,10 @@ function thread(node: ThreadNode): Thread {
   }
 }
 
+/** The state of a pull request. A state that GitHub adds later reads as open: no state word. */
+const stateOf = (state: string): PullRequestState =>
+  PullRequestState.valueFor(state) ?? PullRequestState.Open
+
 /**
  * The PR frame of one answer. `heads` gives the pull request of a head branch, so that a restack
  * names the pull request below (the list knows the branch chains). `behindBy` comes from the list.
@@ -125,7 +130,7 @@ export function fromPrNode(
     owner,
     name,
     viewer,
-    state: node.state,
+    state: stateOf(node.state),
     createdAt: node.createdAt,
     bodyHtml: node.bodyHTML,
     headOid: node.headRefOid,
@@ -139,7 +144,7 @@ export function fromPrNode(
         position: entry.position,
         number: entry.pullRequest.number,
         title: entry.pullRequest.title,
-        state: entry.pullRequest.state,
+        state: stateOf(entry.pullRequest.state),
         isDraft: entry.pullRequest.isDraft,
         head: entry.pullRequest.headRefName,
       }))
@@ -166,8 +171,9 @@ export function fromPrNode(
       viewed: file.viewerViewedState === 'VIEWED',
     })),
     counts: {
-      conversation: timeline.filter(item => item.kind === 'comment' || item.kind === 'review')
-        .length,
+      conversation: timeline.filter(
+        item => item.kind === TimelineKind.Comment || item.kind === TimelineKind.Review,
+      ).length,
       commits: node.commits.totalCount,
       checks: checks.groups.reduce((count, group) => count + group.jobs.length, 0),
       files: node.changedFiles,

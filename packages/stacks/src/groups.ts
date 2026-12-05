@@ -1,7 +1,6 @@
 import type { PullRequest } from './model.ts'
 import { isGreen, signalsOf, type Signals } from './signals.ts'
-
-export type GroupKind = 'stack' | 'chain' | 'tree' | 'single'
+import { GroupKind } from './enums.ts'
 
 export interface Member {
   pr: PullRequest
@@ -68,7 +67,7 @@ function stackGroup(key: string, prs: PullRequest[]): Group {
   const bottomUp = [...prs].sort((a, b) => a.stack!.position - b.stack!.position)
   const first = bottomUp[0]!
   return linear(
-    'stack',
+    GroupKind.Stack,
     key,
     `Stack #${first.stack!.number}`,
     first.stack!.base,
@@ -133,7 +132,7 @@ function branchGroups(prs: PullRequest[]): Group[] {
     const key = `${root.repo}@${root.head}#${root.number}`
     if (all.length === 1) {
       groups.push({
-        kind: 'single',
+        kind: GroupKind.Single,
         key,
         repo: root.repo,
         label: `#${root.number}`,
@@ -145,7 +144,7 @@ function branchGroups(prs: PullRequest[]): Group[] {
     } else if (all.every(m => (children.get(m.pr.id) ?? []).length <= 1)) {
       groups.push(
         linear(
-          'chain',
+          GroupKind.Chain,
           key,
           'Branch chain',
           root.base,
@@ -155,7 +154,7 @@ function branchGroups(prs: PullRequest[]): Group[] {
       )
     } else {
       groups.push({
-        kind: 'tree',
+        kind: GroupKind.Tree,
         key,
         repo: root.repo,
         label: 'Branch tree',

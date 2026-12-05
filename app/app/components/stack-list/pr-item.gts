@@ -1,13 +1,13 @@
 import type { TOC } from '@ember/component/template-only'
 import { LinkTo } from '@ember/routing'
 import { Badge } from '@ember-joinery/ember'
-import type { Group, Member } from '@kiln/stacks'
+import { GroupKind, type Group, type Member } from '@kiln/stacks'
 import LinksChips from './links-chips.gts'
 import Signal from './signal.gts'
 import { positionOf, prModels } from './text.ts'
 
 /** A single pull request has no position. */
-const inStack = (group: Group) => group.kind !== 'single'
+const inStack = (group: Group) => group.kind !== GroupKind.Single
 
 /**
  * One pull request of a group in the Cards and the Graph views: its position, its title, its

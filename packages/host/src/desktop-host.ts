@@ -3,7 +3,7 @@
 // script, kiln.invoke(channel, payload). The main process checks the channel and the sender, adds
 // the token of the gh account, and answers with a Reply.
 // https://github.com/electron/electron/blob/v45.6.1/docs/tutorial/ipc.md
-import { GitHubError, type GitHubErrorKind } from '@kiln/github'
+import { GitHubError, GitHubErrorKind, type WireOf } from '@kiln/github'
 import {
   DESKTOP,
   Unsupported,
@@ -13,6 +13,7 @@ import {
   type DeviceSignInPort,
   type Host,
 } from './host.ts'
+import { toWire } from './wire.ts'
 
 /** The channels of the main process (NFR-1). Each other channel is refused, and logged. */
 export const CHANNELS = [
@@ -26,9 +27,9 @@ export const CHANNELS = [
 ] as const
 export type Channel = (typeof CHANNELS)[number]
 
-/** A GitHubError, as data: an Error does not keep its fields through IPC. */
+/** A GitHubError, as data: an Error does not keep its fields through IPC, nor an enum its class. */
 export interface ErrorData {
-  kind: GitHubErrorKind
+  kind: WireOf<typeof GitHubErrorKind>
   message: string
   status?: number
   type?: string
@@ -48,11 +49,13 @@ export interface KilnBridge {
   platform: string
 }
 
+const errorKindValue = (kind: GitHubErrorKind) => kind.value as WireOf<typeof GitHubErrorKind>
+
 /** An error of the main process as data, for the reply. */
 export function errorData(error: unknown): ErrorData {
   if (!(error instanceof GitHubError))
     return { kind: 'http', message: error instanceof Error ? error.message : String(error) }
-  const data: ErrorData = { kind: error.kind, message: error.message }
+  const data: ErrorData = { kind: errorKindValue(error.kind), message: error.message }
   if (error.status !== undefined) data.status = error.status
   if (error.type !== undefined) data.type = error.type
   if (error.resetAt !== undefined) data.resetAt = error.resetAt
@@ -97,11 +100,11 @@ export class DesktopHost implements Host {
   }
 
   async #call<T>(channel: Channel, payload: object): Promise<T> {
-    const reply = await this.#invoke(channel, payload)
+    const reply = await this.#invoke(channel, toWire(payload) as object)
     if (!isReply(reply))
-      throw new GitHubError('http', `The desktop app refused the call ${channel}`)
+      throw new GitHubError(GitHubErrorKind.Http, `The desktop app refused the call ${channel}`)
     if (reply.ok) return reply.value as T
     const { kind, message, ...details } = reply.error
-    throw new GitHubError(kind, message, details)
+    throw new GitHubError(GitHubErrorKind.valueFor(kind) ?? GitHubErrorKind.Http, message, details)
   }
 }

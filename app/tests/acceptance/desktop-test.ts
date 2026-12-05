@@ -3,7 +3,7 @@ import { setupApplicationTest } from 'ember-qunit'
 import { settled, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
 import { DropdownMenuHarness, TitleBarHarness } from '@ember-joinery/test-support'
-import { GitHubError } from '@kiln/github'
+import { GitHubError, GitHubErrorKind } from '@kiln/github'
 import {
   AccountMenuHarness,
   AccountSwitchHarness,
@@ -154,7 +154,7 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
     await screen.signInWithApp()
     await screen.userCode.should.equal('WDJB-MJHT')
 
-    host.failDevice(new GitHubError('auth', 'You did not approve Kiln on GitHub.'))
+    host.failDevice(new GitHubError(GitHubErrorKind.Auth, 'You did not approve Kiln on GitHub.'))
     await settled()
 
     await screen.error.should.equal('You did not approve Kiln on GitHub.')

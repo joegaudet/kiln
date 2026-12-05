@@ -14,7 +14,7 @@
 // - @octokit/auth-oauth-device 8.0.5, waitForAccessToken: authorization_pending waits the
 //   interval, slow_down waits the interval and 7 s, and each other error stops the poll.
 // https://docs.github.com/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app
-import { GitHubError } from '@kiln/github'
+import { GitHubError, GitHubErrorKind } from '@kiln/github'
 import type { DeviceCode } from '@kiln/host'
 
 export const GITHUB_URL = 'https://github.com'
@@ -61,10 +61,11 @@ async function oauth(
       body: JSON.stringify(body),
     })
   } catch {
-    throw new GitHubError('network', 'Kiln could not reach github.com')
+    throw new GitHubError(GitHubErrorKind.Network, 'Kiln could not reach github.com')
   }
   const data = (await res.json().catch(() => null)) as Record<string, unknown> | null
-  if (!res.ok || data === null) throw new GitHubError('http', `GitHub answered HTTP ${res.status}`)
+  if (!res.ok || data === null)
+    throw new GitHubError(GitHubErrorKind.Http, `GitHub answered HTTP ${res.status}`)
   return data
 }
 
@@ -73,7 +74,7 @@ const expiry = (now: number, seconds: unknown): string | null =>
 
 const refused = (data: Record<string, unknown>) =>
   new GitHubError(
-    'auth',
+    GitHubErrorKind.Auth,
     `GitHub refused the sign-in: ${String(data.error_description ?? data.error)}`,
   )
 
@@ -89,10 +90,13 @@ export async function requestDeviceCode(deps: DeviceFlowDeps): Promise<PendingCo
     typeof expires_in !== 'number' ||
     typeof interval !== 'number'
   )
-    throw new GitHubError('http', 'GitHub sent a device code with missing fields')
+    throw new GitHubError(GitHubErrorKind.Http, 'GitHub sent a device code with missing fields')
   // The page opens this URL in the browser of the system, so it must be a page of GitHub.
   if (!verification_uri.startsWith(`${GITHUB_URL}/`))
-    throw new GitHubError('http', 'GitHub sent a verification page that is not on github.com')
+    throw new GitHubError(
+      GitHubErrorKind.Http,
+      'GitHub sent a verification page that is not on github.com',
+    )
   return {
     userCode: user_code,
     verificationUri: verification_uri,
@@ -116,7 +120,7 @@ export async function pollForToken(
   for (;;) {
     await deps.sleep(interval * 1000, signal)
     if (deps.now() >= expiresAt)
-      throw new GitHubError('auth', 'The code expired. Start the sign-in again.')
+      throw new GitHubError(GitHubErrorKind.Auth, 'The code expired. Start the sign-in again.')
     const data = await oauth(deps, '/login/oauth/access_token', {
       client_id: deps.clientId,
       device_code: code.deviceCode,
@@ -129,11 +133,12 @@ export async function pollForToken(
       continue
     }
     if (data.error === 'access_denied')
-      throw new GitHubError('auth', 'You did not approve Kiln on GitHub.')
+      throw new GitHubError(GitHubErrorKind.Auth, 'You did not approve Kiln on GitHub.')
     if (data.error === 'expired_token')
-      throw new GitHubError('auth', 'The code expired. Start the sign-in again.')
+      throw new GitHubError(GitHubErrorKind.Auth, 'The code expired. Start the sign-in again.')
     if (typeof data.error === 'string') throw refused(data)
-    if (typeof data.access_token !== 'string') throw new GitHubError('http', 'GitHub sent no token')
+    if (typeof data.access_token !== 'string')
+      throw new GitHubError(GitHubErrorKind.Http, 'GitHub sent no token')
     const now = deps.now()
     return {
       token: data.access_token,

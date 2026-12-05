@@ -1,26 +1,23 @@
 import { modifier } from 'ember-modifier'
 import { waitForPromise } from '@ember/test-waiters'
+import { FrameLayout, Layout } from 'kiln/enums'
 
 /** Under this width of the window, in CSS px, Kiln shows the phone layout (FR-24). */
 export const PHONE_MAX = 600
 
-/** `phone`: one column, three lines for each pull request. `wide`: the columns of the views. */
-export type Layout = 'phone' | 'wide'
-
-export const layoutFor = (width: number): Layout => (width < PHONE_MAX ? 'phone' : 'wide')
+/** The layout of the list for a width of the shell. */
+export const layoutFor = (width: number): Layout => (width < PHONE_MAX ? Layout.Phone : Layout.Wide)
 
 /** From this width in CSS px, the PR frame has the desktop layout: rail, page and plan (FR-9). */
 export const PANES_MAX = 1024
 
-/**
- * The layout of the PR frame. `phone`: one column (FR-24). `panes`: two panes, from 600 to 1,023
- * CSS px, as on the inner screen of the iPhone Duo (FR-25). `desktop`: the rail, the page and the
- * plan panel. FW-7 checks the limits on the device.
- */
-export type FrameLayout = 'phone' | 'panes' | 'desktop'
-
+/** The layout of the PR frame for a width of the shell (FrameLayout). */
 export const frameLayoutFor = (width: number): FrameLayout =>
-  width < PHONE_MAX ? 'phone' : width < PANES_MAX ? 'panes' : 'desktop'
+  width < PHONE_MAX
+    ? FrameLayout.Phone
+    : width < PANES_MAX
+      ? FrameLayout.Panes
+      : FrameLayout.Desktop
 
 /**
  * Reports the width of the Kiln shell around the element, and each change of it. The shell is

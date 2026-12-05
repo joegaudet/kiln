@@ -1,7 +1,7 @@
 import Controller from '@ember/controller'
 import { service } from '@ember/service'
 import { tracked } from '@glimmer/tracking'
-import { VIEWS, type View } from 'kiln/components/stack-list/views'
+import { View } from 'kiln/enums'
 import type HostService from 'kiln/services/host'
 import type PwaService from 'kiln/services/pwa'
 
@@ -16,7 +16,7 @@ export default class IndexController extends Controller {
 
   /** The view to show. An unknown value in the URL shows Tree. */
   get shown(): View {
-    return (VIEWS as readonly string[]).includes(this.view) ? (this.view as View) : 'tree'
+    return View.valueFor(this.view) ?? View.Tree
   }
 
   /** No network, or no answer to the refresh of the sign-in: the page says so (FR-4). */
@@ -25,7 +25,7 @@ export default class IndexController extends Controller {
   }
 
   setView = (view: View): void => {
-    this.view = view
+    this.view = view.value
   }
 }
 

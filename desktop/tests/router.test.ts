@@ -46,6 +46,7 @@ function setup(
   const log: string[] = []
   const tokens: string[] = []
   const requests: Array<{ url: string; authorization: string | null }> = []
+  const methods: string[] = []
   const app = options.app ?? memoryApp()
   const route = createRouter({
     accounts: {
@@ -71,6 +72,7 @@ function setup(
     fetch: (async (input: string | URL | Request, init: RequestInit = {}) => {
       const url = String(input)
       requests.push({ url, authorization: new Headers(init.headers).get('authorization') })
+      methods.push(init.method ?? 'GET')
       if (url === 'https://github.com/login/device/code') return json(CODE)
       if (url === 'https://github.com/login/oauth/access_token')
         return json({ access_token: 'ghu_app', scope: '' })
@@ -78,7 +80,7 @@ function setup(
     }) as typeof globalThis.fetch,
     log: line => void log.push(line),
   })
-  return { route, log, tokens, requests, app }
+  return { route, log, tokens, requests, methods, app }
 }
 
 const graphql = (account: string) => ({
@@ -120,6 +122,35 @@ describe('the IPC router of the main process (NFR-1)', () => {
 
     expect(reply).toEqual({ ok: true, value: { status: 200, data: [] } })
     expect(requests.map(r => r.url)).toEqual(['https://api.github.com/user/installations'])
+  })
+
+  // The page sends the value of the Method enum (rebuild FR-7). The router reads it back as
+  // the member, and the client sends its text.
+  it('sends a REST call with the method that the page names', async () => {
+    const { route, methods } = setup(() => json({ id: 1 }))
+
+    const reply = await route(
+      'github:rest',
+      {
+        method: 'POST',
+        path: '/repos/o/r/issues/1/comments',
+        options: { body: { body: 'Looks good' } },
+        account: 'joegaudet',
+      },
+      APP_FRAME,
+    )
+
+    expect(reply).toEqual({ ok: true, value: { status: 200, data: { id: 1 } } })
+    expect(methods).toEqual(['POST'])
+  })
+
+  it('refuses a method that is not a string, as a String object from IPC', async () => {
+    const { route, log } = setup()
+
+    const payload = { method: Object('GET'), path: '/user', options: {}, account: 'joegaudet' }
+
+    expect(await route('github:rest', payload, APP_FRAME)).toBeNull()
+    expect(log).toEqual(['Kiln refused a payload on the IPC channel github:rest'])
   })
 
   it('ignores a channel that is not in the allowlist, and logs the channel', async () => {

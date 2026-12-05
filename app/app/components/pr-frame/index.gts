@@ -7,7 +7,8 @@ import { LinkTo } from '@ember/routing'
 import { Badge, Button, Empty, Icon, Skeleton, Tabs } from '@ember-joinery/ember'
 import { ArrowLeft } from 'lucide'
 import { lineParam, parseLine, type Place, type PrFrame } from '@kiln/pr'
-import { isGreen, signalsOf, type Group, type Member } from '@kiln/stacks'
+import { PullRequestState } from '@kiln/github'
+import { GroupKind, isGreen, signalsOf, type Group, type Member } from '@kiln/stacks'
 import type RouterService from '@ember/routing/router-service'
 import type HostService from 'kiln/services/host'
 import type NavigationService from 'kiln/services/navigation'
@@ -18,7 +19,8 @@ import type { PrModel } from 'kiln/routes/pr'
 import LinksChips from 'kiln/components/stack-list/links-chips'
 import LinksDialog from 'kiln/components/stack-list/links-dialog'
 import Signal from 'kiln/components/stack-list/signal'
-import { frameLayoutFor, watchWidth, type FrameLayout } from 'kiln/components/stack-list/layout'
+import { frameLayoutFor, watchWidth } from 'kiln/components/stack-list/layout'
+import { FrameLayout, Tab } from 'kiln/enums'
 import { prModels } from 'kiln/components/stack-list/text'
 import Checks from './checks.gts'
 import Commits from './commits.gts'
@@ -28,19 +30,30 @@ import PlanPanel from './plan-panel.gts'
 import StackRail from './rail.gts'
 
 interface TabItem {
+  tab: Tab
+  /** The value of the tab: the key of each item, and the value of the Tabs component. */
   id: string
-  name: string
   count: number
   models: [string, string, number, string]
 }
 
-const isTab = (tab: TabItem, id: string) => tab.id === id
+const isTab = (item: TabItem, tab: Tab) => item.tab === tab
+
+/** The count in the label of a tab, for example the 3 of "Checks 3". */
+const countOf = (counts: PrFrame['counts'], tab: Tab): number =>
+  Tab.match(tab)
+    .when([Tab.Conversation], () => counts.conversation)
+    .when([Tab.Commits], () => counts.commits)
+    .when([Tab.Checks], () => counts.checks)
+    .when([Tab.Files], () => counts.files)
+    .exhaustive()
 const commitsText = (count: number) => `${count} ${count === 1 ? 'commit' : 'commits'}`
 const isAccount = (offer: Offer) => offer.kind === 'account'
 const loginOf = (offer: Offer) => (offer.kind === 'account' ? offer.login : '')
 const urlOf = (offer: Offer) => (offer.kind === 'install' ? offer.url : '')
-const STATE_WORDS = { MERGED: 'Merged', CLOSED: 'Closed' } as const
-const stateWord = (frame: PrFrame) => (frame.state === 'OPEN' ? null : STATE_WORDS[frame.state])
+/** The header names a pull request that is not open: Merged or Closed. */
+const stateWord = (frame: PrFrame) =>
+  frame.state === PullRequestState.Open ? null : frame.state.label
 
 /**
  * The PR frame (FR-9): one pull request in place, in the same window. The header has the title,
@@ -65,7 +78,7 @@ export default class PrFrameView extends Component<{
   @service declare navigation: NavigationService
   @service declare router: RouterService
 
-  @tracked layout: FrameLayout = 'desktop'
+  @tracked layout: FrameLayout = FrameLayout.Desktop
 
   setWidth = (width: number): void => {
     this.layout = frameLayoutFor(width)
@@ -96,7 +109,7 @@ export default class PrFrameView extends Component<{
     if (found !== null) return found.group
     const { pr } = member
     return {
-      kind: 'single',
+      kind: GroupKind.Single,
       key: pr.id,
       repo: pr.repo,
       label: '',
@@ -109,13 +122,13 @@ export default class PrFrameView extends Component<{
 
   /** The rail is next to the page on the desktop, and in two panes except in Files changed. */
   get showRail(): boolean {
-    if (this.layout === 'desktop') return true
-    return this.layout === 'panes' && this.args.model.tab !== 'files'
+    if (this.layout === FrameLayout.Desktop) return true
+    return this.layout === FrameLayout.Panes && this.args.model.tab !== Tab.Files
   }
 
   /** Only the desktop has room for the plan panel. The other layouts show its chips. */
   get showPlan(): boolean {
-    return this.layout === 'desktop'
+    return this.layout === FrameLayout.Desktop
   }
 
   /** The place of Files changed in the route: the file and the line (FR-25). */
@@ -127,18 +140,12 @@ export default class PrFrameView extends Component<{
   get tabs(): TabItem[] {
     const frame = this.frame
     if (frame === null) return []
-    const tab = (id: string, name: string, count: number): TabItem => ({
-      id,
-      name,
-      count,
-      models: prModels(frame.pr, id),
-    })
-    return [
-      tab('conversation', 'Conversation', frame.counts.conversation),
-      tab('commits', 'Commits', frame.counts.commits),
-      tab('checks', 'Checks', frame.counts.checks),
-      tab('files', 'Files changed', frame.counts.files),
-    ]
+    return Tab.values.map(tab => ({
+      tab,
+      id: tab.value,
+      count: countOf(frame.counts, tab),
+      models: prModels(frame.pr, tab),
+    }))
   }
 
   get problemText(): string {
@@ -182,7 +189,7 @@ export default class PrFrameView extends Component<{
       class='kiln-pr-frame'
       aria-busy={{if this.prFrame.busy 'true' 'false'}}
       aria-labelledby='kiln-pr-frame-heading'
-      data-layout={{this.layout}}
+      data-layout={{this.layout.value}}
       data-test-kiln-pr-frame
       {{watchWidth this.setWidth}}
     >
@@ -279,22 +286,22 @@ export default class PrFrameView extends Component<{
                 {{/if}}
               {{/if}}
             </header>
-            <Tabs @value={{@model.tab}} @activationMode='manual' @name='pr' as |t|>
+            <Tabs @value={{@model.tab.value}} @activationMode='manual' @name='pr' as |t|>
               <div {{t.list variant='line'}} class='kiln-pr-tabs' aria-label='Pull request'>
                 {{#each this.tabs key='id' as |tab|}}
                   <LinkTo @route='pr' @models={{tab.models}} {{t.trigger value=tab.id}}>
-                    {{tab.name}}
+                    {{tab.tab.label}}
                     <Badge @variant='secondary' class='kiln-count'>{{tab.count}}</Badge>
                   </LinkTo>
                 {{/each}}
               </div>
               {{#each this.tabs key='id' as |tab|}}
                 <t.Content @value={{tab.id}} class='kiln-pr-panel'>
-                  {{#if (isTab tab 'conversation')}}
+                  {{#if (isTab tab Tab.Conversation)}}
                     <Conversation @frame={{this.frame}} />
-                  {{else if (isTab tab 'commits')}}
+                  {{else if (isTab tab Tab.Commits)}}
                     <Commits @frame={{this.frame}} />
-                  {{else if (isTab tab 'checks')}}
+                  {{else if (isTab tab Tab.Checks)}}
                     <Checks @frame={{this.frame}} />
                   {{else}}
                     <Files

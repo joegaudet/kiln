@@ -150,8 +150,8 @@ export class FakeHost implements Host {
       await this.#transfer(value)
       return value
     },
-    rest: async <T>(method: string, path: string, _options: unknown, account: string) => {
-      const operation = `${method} ${path}`
+    rest: async <T>(method: Method, path: string, _options: unknown, account: string) => {
+      const operation = `${method.value} ${path}`
       this.calls.push({ kind: 'rest', operation, variables: {}, account })
       const answer =
         this.#answers.get(`${operation}|${account}`) ?? this.#answers.get(`${operation}|*`)

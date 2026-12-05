@@ -1,6 +1,6 @@
 import Service from '@ember/service'
 import { tracked } from '@glimmer/tracking'
-import type { DiffView } from '@kiln/pr'
+import { DiffView } from '@kiln/pr'
 
 /** The part of `localStorage` that the preferences use. */
 export type PreferenceStorage = Pick<Storage, 'getItem' | 'setItem'>
@@ -46,7 +46,7 @@ export default class PreferencesService extends Service {
   setDiffView(view: DiffView): void {
     this.diffView = view
     try {
-      this.#storage?.setItem(VIEW, view)
+      this.#storage?.setItem(VIEW, view.value)
     } catch {
       // A full or a blocked storage keeps the choice until Kiln closes.
     }
@@ -54,9 +54,9 @@ export default class PreferencesService extends Service {
 
   #read(): DiffView {
     try {
-      return this.#storage?.getItem(VIEW) === 'split' ? 'split' : 'unified'
+      return DiffView.valueFor(this.#storage?.getItem(VIEW) ?? '') ?? DiffView.Unified
     } catch {
-      return 'unified'
+      return DiffView.Unified
     }
   }
 }

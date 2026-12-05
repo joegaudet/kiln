@@ -7,6 +7,7 @@ import { ago, type FrameCommit, type PrFrame } from '@kiln/pr'
 import type ClockService from 'kiln/services/clock'
 import type PrFrameService from 'kiln/services/pr-frame'
 import { prModels } from 'kiln/components/stack-list/text'
+import { Tab } from 'kiln/enums'
 
 /** A commit, or the line of the last review above the first commit after it. */
 type Row = { kind: 'commit'; commit: FrameCommit } | { kind: 'since' }
@@ -53,7 +54,7 @@ export default class Commits extends Component<{ Args: { frame: PrFrame } }> {
   agoOf = (iso: string): string => ago(iso, this.clock.clock.now())
 
   get filesAt(): [string, string, number, string] {
-    return prModels(this.args.frame.pr, 'files')
+    return prModels(this.args.frame.pr, Tab.Files)
   }
 
   /** True while Kiln compares the patches (DEC-21). */

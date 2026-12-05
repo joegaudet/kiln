@@ -1,24 +1,22 @@
 import Component from '@glimmer/component'
 import { ToggleGroup } from '@ember-joinery/ember'
-import { VIEW_LABELS, VIEWS, type View } from './views.ts'
+import { View } from 'kiln/enums'
 
 interface ViewSwitchSignature {
   Args: { view: View; onChange: (view: View) => void }
 }
-
-const labelOf = (view: View) => VIEW_LABELS[view]
 
 /**
  * The switch of the three views (FR-6). The list changes under it, and the switch stays, so the
  * focus stays on the item that the user selected.
  */
 export default class ViewSwitch extends Component<ViewSwitchSignature> {
-  views = VIEWS
+  views = View.values
 
   /** A click on the selected item gives no value. The list always shows one view. */
   change = (value: string | string[]) => {
-    if (typeof value === 'string' && (VIEWS as readonly string[]).includes(value))
-      this.args.onChange(value as View)
+    const view = typeof value === 'string' ? View.valueFor(value) : undefined
+    if (view !== undefined) this.args.onChange(view)
   }
 
   <template>
@@ -26,7 +24,7 @@ export default class ViewSwitch extends Component<ViewSwitchSignature> {
       <span id='kiln-view-label' class='kiln-muted'>View</span>
       <ToggleGroup
         @type='single'
-        @value={{@view}}
+        @value={{@view.value}}
         @onValueChange={{this.change}}
         @variant='outline'
         @size='sm'
@@ -34,7 +32,7 @@ export default class ViewSwitch extends Component<ViewSwitchSignature> {
         as |g|
       >
         {{#each this.views as |view|}}
-          <g.Item @value={{view}}>{{labelOf view}}</g.Item>
+          <g.Item @value={{view.value}}>{{view.label}}</g.Item>
         {{/each}}
       </ToggleGroup>
     </div>

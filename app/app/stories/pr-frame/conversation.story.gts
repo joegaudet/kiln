@@ -1,10 +1,11 @@
 import type { PlayContext } from '@jig-ts/ember'
 import PrFrameView from 'kiln/components/pr-frame/index'
 import { withPr } from 'kiln/stories/seed'
+import { Tab } from 'kiln/enums'
 
 const model = {
   ref: { owner: 'joegaudet', repo: 'ember-lattice', number: 226 },
-  tab: 'conversation' as const,
+  tab: Tab.Conversation,
 }
 
 /**

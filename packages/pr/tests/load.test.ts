@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FakeHost, files226, jobLog, prAnswer, prRest, FAILED_JOB } from '@kiln/host'
-import { GitHubError, type Method, type RestOptions } from '@kiln/github'
+import { GitHubError, type Method, type RestOptions, GitHubErrorKind } from '@kiln/github'
 import { CannotRead, loadCommitFiles, loadJobLog, loadPr, loadPullFiles } from '@kiln/pr'
 
 function ports(host: FakeHost, account = 'joegaudet') {
@@ -34,7 +34,7 @@ describe('loadPr (FR-9, NFR-6)', () => {
     const host = new FakeHost().respond(
       'KilnPr',
       new GitHubError(
-        'graphql',
+        GitHubErrorKind.GraphQL,
         "Could not resolve to a Repository with the name 'joegaudet/secret'.",
         {
           type: 'NOT_FOUND',

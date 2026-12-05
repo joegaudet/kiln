@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { jobLog, prNode } from '@kiln/host'
-import { checksOf, logTail } from '@kiln/pr'
+import { checksOf, logTail, JobState, AnnotationLevel } from '@kiln/pr'
 
 describe('checksOf (FR-11)', () => {
   it('groups the jobs by workflow, with the failed job first and a summary', () => {
@@ -9,10 +9,10 @@ describe('checksOf (FR-11)', () => {
     expect(checks.summary).toBe('1 failing, 3 passed')
     expect(checks.groups.map(group => group.workflow)).toEqual(['CI'])
     expect(checks.groups[0]!.jobs.map(job => [job.name, job.state])).toEqual([
-      ['test / unit (node 24)', 'failing'],
-      ['lint', 'passed'],
-      ['test / unit (node 22)', 'passed'],
-      ['typecheck', 'passed'],
+      ['test / unit (node 24)', JobState.Failed],
+      ['lint', JobState.Passed],
+      ['test / unit (node 22)', JobState.Passed],
+      ['typecheck', JobState.Passed],
     ])
     expect(checks.groups[0]!.jobs[0]).toMatchObject({
       id: 9001,
@@ -21,7 +21,7 @@ describe('checksOf (FR-11)', () => {
         {
           path: 'packages/virtual/tests/measure.test.ts',
           line: 40,
-          level: 'failure',
+          level: AnnotationLevel.Failure,
           title: 'measure > reads the size of a row',
           message: 'AssertionError: expected 0 to be 32',
         },
@@ -49,7 +49,7 @@ describe('checksOf (FR-11)', () => {
     expect(checks.groups.map(group => group.workflow)).toEqual(['CI', 'Commit statuses'])
     expect(checks.groups[1]!.jobs[0]).toMatchObject({
       name: 'netlify/deploy-preview',
-      state: 'passed',
+      state: JobState.Passed,
       id: null,
     })
   })

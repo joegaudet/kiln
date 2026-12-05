@@ -1,4 +1,10 @@
-import type { ListNode } from '@kiln/github'
+import {
+  MergeStateStatus,
+  MergeableState,
+  ReviewDecision,
+  StatusState,
+  type ListNode,
+} from '@kiln/github'
 import type { PullRequest } from './model.ts'
 
 /**
@@ -29,10 +35,14 @@ export function toPullRequest(node: ListNode, behindBy: number | null): PullRequ
     base: node.baseRefName,
     head: node.headRefName,
     isCrossRepository: node.isCrossRepository,
-    reviewDecision: node.reviewDecision,
-    checks: node.statusCheckRollup?.state ?? null,
-    mergeable: node.mergeable,
-    mergeStateStatus: node.mergeStateStatus,
+    reviewDecision:
+      node.reviewDecision === null ? null : (ReviewDecision.valueFor(node.reviewDecision) ?? null),
+    checks:
+      node.statusCheckRollup === null
+        ? null
+        : (StatusState.valueFor(node.statusCheckRollup.state) ?? null),
+    mergeable: MergeableState.valueFor(node.mergeable) ?? MergeableState.Unknown,
+    mergeStateStatus: MergeStateStatus.valueFor(node.mergeStateStatus) ?? MergeStateStatus.Unknown,
     behindBy,
   }
   if (node.stack === null || node.stackEntry === null) pr.stack = null
