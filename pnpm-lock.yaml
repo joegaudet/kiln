@@ -275,6 +275,9 @@ importers:
 
   packages/github:
     dependencies:
+      '@millwork-ts/core':
+        specifier: 1.1.1
+        version: 1.1.1
       '@real-enums/core':
         specifier: 2.3.1
         version: 2.3.1
@@ -1678,6 +1681,10 @@ packages:
 
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
+
+  '@millwork-ts/core@1.1.1':
+    resolution: {integrity: sha512-R8XQdYx0n7fSHGzZhJjNMCtg7Yk4eiysvKjWyNqFApKwgQLoEExd7NSWFxT4FhOve5ORuBVKd0mW6B28tVpRug==}
+    engines: {node: '>=22.12.0'}
 
   '@mswjs/interceptors@0.39.8':
     resolution: {integrity: sha512-2+BzZbjRO7Ct61k8fMNHEtoKjeWI9pIlHFTqBwZ5icHpqszIgEZbjb1MW5Z0+bITTCTl3gk4PDBxs9tA/csXvA==}
@@ -7750,6 +7757,11 @@ snapshots:
       keyv: 5.6.0
 
   '@keyv/serialize@1.1.1': {}
+
+  '@millwork-ts/core@1.1.1':
+    dependencies:
+      '@sindresorhus/is': 8.1.0
+      '@standard-schema/spec': 1.1.0
 
   '@mswjs/interceptors@0.39.8':
     dependencies:

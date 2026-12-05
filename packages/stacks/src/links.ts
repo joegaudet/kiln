@@ -5,6 +5,20 @@
 // The magic words are an assumption of the plan: linear.app cannot be read from the build
 // machine, so the list is the union of what the search results of FR-7 give. Only the keys of a
 // links file count, so a word such as release-2026 never becomes an issue.
+import {
+  UnreadableAnswer,
+  defineValue,
+  entries,
+  httpsUrl,
+  list,
+  num,
+  one,
+  orMissing,
+  orNull,
+  readValue,
+  text,
+  type Read,
+} from '@kiln/github'
 import type { PullRequest } from './model.ts'
 import { Gap, IssueSource } from './enums.ts'
 
@@ -36,11 +50,59 @@ export interface LinksFile {
   pages: Record<string, LinkedPage>
 }
 
+/**
+ * The value of links.json (rebuild WI-6). Kiln opens each link of the file, so each one is https:
+ * an item or a page with another link is left out, and the other links show.
+ */
+export const LinksFileValue = defineValue<LinksFile>('links-file', {
+  version: num(),
+  tracker: orNull(
+    one(
+      defineValue<NonNullable<LinksFile['tracker']>>('links-tracker', {
+        kind: orMissing(text()),
+        space: orMissing(text()),
+        issueUrl: orMissing(httpsUrl()),
+      }),
+    ),
+  ),
+  issues: entries(list(text())),
+  items: entries(
+    one(
+      defineValue<LinkedItem>('linked-item', {
+        title: text(),
+        issue: orNull(httpsUrl()),
+        reqs: list(text()),
+        decisions: list(text()),
+        adrs: list(text()),
+        depends: list(text()),
+      }),
+    ),
+  ),
+  pages: entries(
+    one(
+      defineValue<LinkedPage>('linked-page', {
+        title: text(),
+        kind: text(),
+        path: text(),
+        onePager: orNull(text()),
+        tracker: orNull(
+          one(
+            defineValue<NonNullable<LinkedPage['tracker']>>('page-tracker', {
+              kind: text(),
+              url: httpsUrl(),
+            }),
+          ),
+        ),
+      }),
+    ),
+  ),
+})
+
 /** The knowledge base of one repo, as Kiln reads it from the default branch. */
 export interface RepoDocs {
   /** The folder of links.json and tree.json. */
   folder: string
-  links: LinksFile
+  links: Read<LinksFile>
   /** The claude.ai link of each published page, by page key. */
   published: Record<string, string>
   /** tracker.pagesUrl of the config, or null. */
@@ -64,7 +126,7 @@ function parseJson(text: string | null): unknown {
 }
 
 /** Reads links.json. It refuses a file of another version (FR-7). */
-export function parseLinks(text: string): LinksFile {
+export function parseLinks(text: string): Read<LinksFile> {
   let value: unknown
   try {
     value = JSON.parse(text)
@@ -76,15 +138,12 @@ export function parseLinks(text: string): LinksFile {
     throw new Error(
       `links.json has the version ${version === undefined ? 'none' : String(version)}. Kiln reads the version ${LINKS_VERSION}.`,
     )
-  const file = value as Record<string, unknown>
-  if (!isObject(file.issues) || !isObject(file.items) || !isObject(file.pages))
-    throw new Error('links.json has no issues, items and pages.')
-  return {
-    version: LINKS_VERSION,
-    tracker: isObject(file.tracker) ? (file.tracker as LinksFile['tracker']) : null,
-    issues: file.issues as LinksFile['issues'],
-    items: file.items as LinksFile['items'],
-    pages: file.pages as LinksFile['pages'],
+  try {
+    return readValue(LinksFileValue, value).value
+  } catch (error) {
+    if (error instanceof UnreadableAnswer)
+      throw new Error(`Kiln cannot read links.json: ${error.reason}.`, { cause: error })
+    throw error
   }
 }
 
@@ -128,7 +187,7 @@ export function treeFolder(configText: string | null): string {
 /** The knowledge base of a repo from the text of its files. */
 export function repoDocs(files: {
   folder: string
-  links: LinksFile
+  links: Read<LinksFile>
   tree: string | null
   config: string | null
 }): RepoDocs {
@@ -291,7 +350,11 @@ export interface PrLinks {
 
 const GITHUB_ISSUE = /^([^/\s]+\/[^/\s#]+)#(\d+)$/
 
-function issueUrl(id: string, docs: RepoDocs | null, items: LinkedItem[]): string | null {
+function issueUrl(
+  id: string,
+  docs: RepoDocs | null,
+  items: readonly Read<LinkedItem>[],
+): string | null {
   const github = GITHUB_ISSUE.exec(id)
   if (github) return `https://github.com/${github[1]}/issues/${github[2]}`
   const rule = docs?.links.tracker?.issueUrl
@@ -307,7 +370,8 @@ function pageLink(docs: RepoDocs, key: string): PageLink {
 function projectOf(docs: RepoDocs, prd: string): PrLinks['project'] {
   const page = docs.links.pages[prd]
   const onePager = page?.onePager ? docs.links.pages[page.onePager] : undefined
-  return page?.tracker ?? onePager?.tracker ?? null
+  const tracker = page?.tracker ?? onePager?.tracker ?? null
+  return tracker && { kind: tracker.kind, url: tracker.url }
 }
 
 /**
@@ -341,8 +405,8 @@ export function prLinks(
       key,
       id,
       title: item.title,
-      reqs: item.reqs,
-      decisions: item.decisions,
+      reqs: [...item.reqs],
+      decisions: [...item.decisions],
       url: pageUrl(docs, prd, id),
       prd: pageLink(docs, prd),
     }

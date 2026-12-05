@@ -20,12 +20,12 @@ const PRD = 'prd/2026-12-01-lattice-plan'
 const PRD_URL = 'https://claude.ai/artifact/LatticePlan'
 
 /** The links of joegaudet/ember-lattice: the Lattice plan, published, with LAT as the space. */
-function lattice(): RepoLinks {
+function lattice(file: object = latticeLinks()): RepoLinks {
   return {
     state: 'ok',
     docs: repoDocs({
       folder: 'docs',
-      links: parseLinks(JSON.stringify(latticeLinks())),
+      links: parseLinks(JSON.stringify(file)),
       tree: JSON.stringify(latticeTree()),
       config: '{"tracker":{"pagesUrl":"https://joegaudet.com/ember-lattice/"}}',
     }),
@@ -54,7 +54,40 @@ describe('parseLinks', () => {
       'links.json has the version none. Kiln reads the version 1.',
     )
     expect(() => parseLinks('{"version":1,"issues":[]}')).toThrow(
-      'links.json has no issues, items and pages.',
+      'Kiln cannot read links.json: issues: not an object.',
+    )
+  })
+
+  it('leaves out an item whose issue link is not https, and keeps the others (rebuild WI-6)', () => {
+    const file = latticeLinks()
+    file.items[`${PRD}#WI-7`]!.issue = 'javascript:alert(1)'
+
+    const links = parseLinks(JSON.stringify(file))
+
+    expect(links.items[`${PRD}#WI-7`]).toBeUndefined()
+    expect(links.items[`${PRD}#WI-8`]!.issue).toBe(
+      'https://linear.app/workbench/issue/LAT-42/port-the-tests',
+    )
+    expect(Object.keys(links.pages)).toHaveLength(3)
+  })
+
+  it('leaves out a page whose tracker link is not https', () => {
+    const file = latticeLinks()
+    const pages = file.pages as Record<string, { kind: string; tracker: object | null }>
+    const onePager = Object.values(pages).find(page => page.kind === 'one-pager')!
+    onePager.tracker = { kind: 'project', url: 'javascript:alert(1)' }
+
+    const links = parseLinks(JSON.stringify(file))
+
+    expect(Object.values(links.pages).map(page => page.kind)).toEqual(['prd', 'adr'])
+  })
+
+  it('refuses a links file whose issue URL rule is not https', () => {
+    const file = latticeLinks()
+    file.tracker.issueUrl = 'javascript:alert("{id}")'
+
+    expect(() => parseLinks(JSON.stringify(file))).toThrow(
+      'Kiln cannot read links.json: tracker.issueUrl: not an https URL.',
     )
   })
 })
@@ -223,8 +256,7 @@ describe('prLinks: the chips and the gap mark of a pull request', () => {
   })
 
   it('opens a GitHub issue on GitHub, and an issue with no URL rule from its work item', () => {
-    const plain = lattice()
-    if (plain.state === 'ok') plain.docs.links.tracker = null
+    const plain = lattice({ ...latticeLinks(), tracker: null })
     const keys = new Set(['LAT'])
 
     expect(prLinks(p226(), plain, keys)!.issue!.url).toBe(

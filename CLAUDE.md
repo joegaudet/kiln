@@ -21,7 +21,8 @@ pnpm gate
 `pnpm gate` runs each check that CI runs, in the same order: format, the copies check
 (`scripts/check-copies.mjs`: one version of `@switchyard-ts/ember` and of `@harnessed-ts/core` in
 the lockfile), build, the check of the PWA
-build (`scripts/check-pwa.mjs`: the policy, the manifest, the shell list and no `FakeHost`), lint,
+build (`scripts/check-pwa.mjs`: the policy, the manifest, the shell list, no `FakeHost`, and the
+scripts of the page at 435,639 bytes with gzip or less, rebuild NFR-1), lint,
 typecheck, the unit tests (Vitest) and the Ember tests (`app`, in headless Chrome). CI runs
 `pnpm gate` and nothing else. `pnpm gate --from <step>` starts at one step. `pages.yml` deploys
 the PWA to GitHub Pages under `/kiln/` (`https://joegaudet.com/kiln/`), with the knowledge base
@@ -63,10 +64,22 @@ The Electron binary downloads when it starts for the first time.
 
 - `packages/github`: the GitHub client (GraphQL and REST with `fetch`) and the queries. A test
   checks each query against the GitHub schema of `@octokit/graphql-schema`.
+  - The answers are Millwork values (rebuild WI-6): `values.ts` has the field helpers and
+    `readValue`, and `answers.ts` has a value class for the list answer and the PR answer.
+  - `defineValue<W>` needs a field for each key of the wire type `W`, of the same type. Use
+    `orNull` for a field that GitHub sends as null.
+  - The lists of nodes (`nodes`, `searchNodes`, `entries`) are forgiving. Kiln drops a bad node,
+    and `readValue` counts it in `dropped`. The list and the PR frame show the count.
+  - Each other field is strict: a bad field refuses the answer with `UnreadableAnswer`.
+  - The loaders of the page read the answers, not the client: on the desktop the client runs in
+    the main process, and IPC sends only JSON. The enums stay wire strings, and the mappers read
+    them with `valueFor`.
+  - Each recorded answer must read with no drop (`packages/pr/tests/recorded-answers.test.ts`).
 - `packages/stacks`: the groups of the list, the signals and the merge line. Also the links of
   FR-7: the read of `links.json` of a knowledge base (`load-links.ts`, one query of 1 point, read
   again after 15 minutes), and the issue ID by the rules of Linear (`links.ts`). Only the keys of
-  a links file count.
+  a links file count. `LinksFileValue` reads `links.json`: each link is https, and Kiln drops an
+  item or a page with another link.
 - `packages/host`: the `Host` interface, the capabilities of each build, `DesktopHost` (it calls
   `window.kiln.invoke` of the preload script), `FakeHost` and `fakeMainProcess`.
 - `packages/web`: the PWA: WebHost, the sign-in machine (Switchyard), the sealed token store on

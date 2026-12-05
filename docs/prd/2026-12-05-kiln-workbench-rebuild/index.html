@@ -738,7 +738,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
   </article>
   <article class="req" id="FR-8">
     <h3><span class="req-id">FR-8</span>GitHub answers become Millwork values</h3>
-    <p>Each query of the list, of the PR frame and of the links has a Millwork value class. The GitHub client hydrates the answer into it. A bad node gives <code>undefined</code> and one report to <code>onInvalid</code>, and the rest of the answer shows. The URLs of <code>links.json</code> use the <code>url</code> codec with only <code>https:</code>. The values live in memory only, so plan NFR-8 holds. A unit test checks each recorded answer with <code>toStandardSchema</code>.</p>
+    <p>Each query of the list, of the PR frame and of the links has a Millwork value class. The loader of the page hydrates the answer into it. This changed in WI-6: on the desktop the client runs in the main process, and IPC sends only JSON. A bad node gives <code>undefined</code> and one report to <code>onInvalid</code>, and the rest of the answer shows. The URLs of <code>links.json</code> use the <code>url</code> codec with only <code>https:</code>. The values live in memory only, so plan NFR-8 holds. A unit test checks each recorded answer with <code>toStandardSchema</code>.</p>
     <ul class="ac">
       <li><b>Given</b> a list answer with 100 pull requests, and one with no <code>headRefName</code><br><b>When</b> Kiln reads it<br><b>Then</b> the list shows 99 pull requests<br><b>And</b> a notice says "Kiln could not read 1 pull request"<br></li>
       <li><b>Given</b> a <code>links.json</code> with the issue URL <code>javascript:alert(1)</code><br><b>When</b> Kiln reads it<br><b>Then</b> that link is <code>undefined</code>, and the other links show<br></li>
@@ -827,12 +827,13 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <h3 id="api">API</h3>
     <p>Three library functions of Kiln change or are new. No HTTP endpoint changes.</p>
     <details class="endpoint" id="api-1" data-change="changed" data-kind="function" data-reqs="FR-8">
-      <summary><code class="signature">client.graphql(query, variables, Answer)</code><span class="purpose">Read a GraphQL answer as a value</span></summary>
-      <div class="semantics"><p>The third argument is the Millwork value class of the query. The client hydrates <code>data</code> into it. Each bad field goes to <code>onInvalid</code> with its path. A GraphQL error still throws <code>GitHubError</code>.</p></div>
+      <summary><code class="signature">readValue(Answer, data)</code><span class="purpose">Read a GraphQL answer as a value</span></summary>
+      <div class="semantics"><p>The first argument is the value class of the query, from <code>@kiln/github</code>. The loader of the page calls it with <code>data</code> of the answer. Kiln drops a bad node of a list, and <code>dropped</code> has one report for each. A bad field outside a list throws <code>UnreadableAnswer</code> with its path. A GraphQL error still throws <code>GitHubError</code> in the client.</p><p>Changed in WI-6. The plan gave the value class to <code>client.graphql</code>. On the desktop the client runs in the main process, and IPC sends only JSON, so a value cannot go back to the page.</p></div>
       <div class="exchange">
-        <div><div class="overline">Call</div><pre class="request"><code>await client.graphql(PR_QUERY, { owner, name, number }<ins>, PrAnswer</ins>)</code></pre></div>
-        <div><div class="overline">Return</div><pre class="response"><code>{ data: <del>PrData (a cast)</del><ins>PrAnswer (frozen)</ins>, rateLimit,
-  <ins>invalid: [{ path: 'repository.pullRequest.headRefName', reason: 'missing' }]</ins> }</code></pre></div>
+        <div><div class="overline">Call</div><pre class="request"><code>const answer = await graphql(PR_QUERY, { owner, name, number })
+<ins>const { value, dropped } = readValue(PrAnswerValue, answer.data)</ins></code></pre></div>
+        <div><div class="overline">Return</div><pre class="response"><code>{ value: <del>PrData (a cast)</del><ins>Read&lt;PrData&gt; (a value)</ins>,
+  <ins>dropped: [{ codec: 'kiln-file', error: 'path: required' }]</ins> }</code></pre></div>
       </div>
     </details>
     <details class="endpoint" id="api-2" data-change="added" data-kind="function" data-reqs="FR-11">
@@ -1059,6 +1060,13 @@ ul.assumptions li::marker{color:var(--accent-strong)}
   <article class="work" id="WI-6" data-depends="WI-5" data-reqs="FR-8 NFR-1" data-estimate="5" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-6</span>Millwork values for the GitHub answers</h3>
     <p>A value class for each query and for <code>links.json</code>, the notice of the bad nodes, and a schema test of each recorded answer. Measures the size first (FW-2).</p>
+    <p>Done on 2026-12-05, with values for each read, as Joe Gaudet decided after FW-2. <code>@kiln/github</code> has <code>defineValue</code>, the field helpers and <code>readValue</code>. It has 60 value classes for the list answer and the PR answer, in the JSON form of Millwork 1.1.1. <code>@kiln/stacks</code> has 5 classes for <code>links.json</code>.</p>
+    <p><code>defineValue&lt;W&gt;</code> needs a field for each key of the wire type, of the same type. So a missing field, a wrong type or a strict field for a nullable one does not compile. A type test covers the three cases.</p>
+    <p>A list of nodes is forgiving: Kiln drops a bad node, counts it and shows the others. Each other field is strict, and a bad one refuses the answer with <code>UnreadableAnswer</code> and its path. The list shows <code>Kiln could not read 1 pull request of this list.</code> The PR frame shows <code>Kiln could not read 2 parts of this pull request.</code> An acceptance test covers each notice.</p>
+    <p>Each link of <code>links.json</code> must be https. Kiln drops an item or a page with another link, and the other links show. A rule of the issue URL that is not https refuses the file. Before, the project link of a page had no check.</p>
+    <p>Each recorded answer of the tests and the stories reads with no drop. The check of the PWA build now measures the scripts of the page against NFR-1. They are 417,597 bytes with gzip, under the limit of 435,639.</p>
+    <p>Changes to the plan: the loaders of the page read the answers (<a href="#api-1">api-1</a>), because IPC sends only JSON. The enum fields stay wire strings, so a new value of GitHub reads as Unknown. The https codec of Kiln keeps the string, where the <code>url</code> codec of Millwork gives a <code>URL</code>.</p>
+    <p>Not done: the restack query, the history query and the REST answers still use casts. Gaps of Millwork: a field with no codec has no type check, so Kiln has codecs for a string, a number and a boolean. A list that drops a bad item and counts it needs a custom codec. An error in a nested value keeps its path only in the message.</p>
   </article>
   <article class="work" id="WI-7" data-depends="WI-1" data-reqs="FR-9" data-estimate="3" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-7</span>Machines for the app sign-in and the PR frame load</h3>
@@ -1134,6 +1142,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <p>The codegen reads the GitHub schema of <code>@octokit/graphql-schema</code> 16.0.0 in 0.7 s. With the target <code>real-enums</code>, it writes 273 enums in 5,208 lines. It needs a codec name for each of the 14 custom scalars, also for this target. It has no option that selects the enums of the queries.</p>
     <p>A bundler keeps all 273 classes, because each static member calls <code>of()</code>. The 9 enums of Kiln from the generated file add 67 KB with gzip, or 16 KB with <code>enumAccessors: false</code> (esbuild 0.27). The hand-written file adds 1 KB. The generated names are the schema names, such as <code>CheckConclusionState</code>. The <code>@is()</code> accessors are standard decorators, and the app compiles legacy ones.</p>
     <p>Recommendation: values for each read, as DEC-9 says, and the hand-written enums of WI-5 with their schema test. Two changes for Millwork: a lazy codec record, and a codegen option that selects types by the query documents.</p>
+    <p>Joe Gaudet decided on 2026-12-05: values for each read, and the hand-written enums.</p>
   </article>
   <article class="future" id="FW-3" data-kind="stretch" data-depends="WI-11">
     <h3><span class="future-id">FW-3</span>A Joinery tree for the file list of Files changed</h3>
@@ -1373,7 +1382,8 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-3: the perf case of the list passes, with p90 348 ms.</td></tr>
     <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-4 is done: the tests and the stories read the page only through harnesses, and the lint step refuses <code>assert</code> and <code>querySelector</code> there.</td></tr>
     <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-8 is ready in Lattice, and Lattice accepts Harnessed 0.11 (WI-2).</td></tr>
-    <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>FW-2 is done: Millwork values add 13.7 KB with gzip to the PWA. The codegen writes all 273 GitHub enums, so the hand-written enums stay.</td></tr></tbody>
+    <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>FW-2 is done: Millwork values add 13.7 KB with gzip to the PWA. The codegen writes all 273 GitHub enums, so the hand-written enums stay.</td></tr>
+    <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-6 is done: the list, the PR frame and <code>links.json</code> read Millwork values, and a notice counts the bad nodes. The loaders of the page read the answers (api-1).</td></tr></tbody>
   </table></div>
 </section>
 

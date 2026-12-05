@@ -3,12 +3,13 @@
 import {
   GitHubError,
   PR_QUERY,
+  PrAnswerValue,
   REST,
+  readValue,
   type CommitAnswer,
   type DiffEntry,
   type GraphQLAnswer,
   type Method,
-  type PrData,
   type RateLimit,
   type RestAnswer,
   type RestOptions,
@@ -54,13 +55,17 @@ export async function loadPr(
       throw new CannotRead(error.message)
     throw error
   }
-  const data = answer.data as PrData
+  const { value: data, dropped } = readValue(PrAnswerValue, answer.data)
   const node = data.repository?.pullRequest
   if (!node) throw new CannotRead(`GitHub gave no pull request ${repo}#${number}.`)
-  return {
-    frame: fromPrNode(node, data.viewer.login, options.heads, options.behindBy ?? null),
-    rateLimit: answer.rateLimit,
-  }
+  const frame = fromPrNode(node, data.viewer.login, options.heads, options.behindBy ?? null)
+  return { frame: { ...frame, unreadable: dropped.length }, rateLimit: answer.rateLimit }
+}
+
+/** The notice of the parts of a pull request that Kiln cannot read, or null (FR-8). */
+export function unreadableText(count: number): string | null {
+  if (count === 0) return null
+  return `Kiln could not read ${count} ${count === 1 ? 'part' : 'parts'} of this pull request.`
 }
 
 /** GitHub lists 3,000 files of a pull request at most, 100 on a page. */

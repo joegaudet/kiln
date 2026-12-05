@@ -112,6 +112,18 @@ module('Acceptance | the stack list', function (hooks) {
     await a11yAuditChecked()
   })
 
+  test('a pull request that Kiln cannot read is left out, and the notice counts it (rebuild WI-6)', async function () {
+    const bad = { ...listNode({ number: 300 }), headRefName: 7 } as unknown as ListNode
+    await useHost(this.owner, [...stack12Nodes(), bad])
+
+    await visit('/?view=cards')
+
+    const list = new StackListHarness(ember())
+    await list.notice.should.equal('Kiln could not read 1 pull request of this list.')
+    await list.cards.label.should.equal('Stack #12')
+    await a11yAuditChecked()
+  })
+
   test('a single pull request is one row under its repo, with no group row', async function () {
     await useHost(this.owner, [listNode({ number: 7, title: 'Fix the docs' })])
 

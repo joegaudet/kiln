@@ -1,7 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { FakeHost, files226, jobLog, prAnswer, prRest, FAILED_JOB } from '@kiln/host'
-import { GitHubError, type Method, type RestOptions, GitHubErrorKind } from '@kiln/github'
-import { CannotRead, loadCommitFiles, loadJobLog, loadPr, loadPullFiles } from '@kiln/pr'
+import { FakeHost, files226, jobLog, prAnswer, prNode, prRest, FAILED_JOB } from '@kiln/host'
+import {
+  GitHubError,
+  GitHubErrorKind,
+  UnreadableAnswer,
+  type FileNode,
+  type Method,
+  type RestOptions,
+  type TimelineNode,
+} from '@kiln/github'
+import {
+  CannotRead,
+  fromPrNode,
+  loadCommitFiles,
+  loadJobLog,
+  loadPr,
+  loadPullFiles,
+  unreadableText,
+} from '@kiln/pr'
 
 function ports(host: FakeHost, account = 'joegaudet') {
   return {
@@ -62,6 +78,58 @@ describe('loadPr (FR-9, NFR-6)', () => {
 
     await expect(loadPr(ports(host, 'jg-review').graphql, 'joegaudet/secret', 1)).rejects.toThrow(
       CannotRead,
+    )
+  })
+})
+
+describe('loadPr with parts that Kiln cannot read (rebuild WI-6)', () => {
+  it('leaves out a timeline item of an unknown type and a file with no path, and counts them', async () => {
+    const node = prNode(226)
+    const pinned = { __typename: 'PinnedEvent', createdAt: '2026-12-04T10:00:00Z' }
+    const host = new FakeHost().respond(
+      'KilnPr',
+      prAnswer({
+        226: {
+          timelineItems: {
+            totalCount: 9,
+            nodes: [...node.timelineItems.nodes, pinned as unknown as TimelineNode],
+          },
+          files: {
+            totalCount: node.files.totalCount,
+            nodes: [{ additions: 1 } as unknown as FileNode, ...node.files.nodes.slice(1)],
+          },
+        },
+      }),
+    )
+
+    const { frame } = await loadPr(ports(host).graphql, 'joegaudet/ember-lattice', 226)
+    const whole = fromPrNode(prNode(226), 'joegaudet')
+
+    expect(frame.timeline).toEqual(whole.timeline)
+    expect(frame.files).toEqual(whole.files.slice(1))
+    expect(frame.unreadable).toBe(2)
+    expect(unreadableText(frame.unreadable)).toBe(
+      'Kiln could not read 2 parts of this pull request.',
+    )
+  })
+
+  it('reads a whole pull request with no notice', async () => {
+    const host = new FakeHost().respond('KilnPr', prAnswer())
+
+    const { frame } = await loadPr(ports(host).graphql, 'joegaudet/ember-lattice', 226)
+
+    expect(frame.unreadable).toBe(0)
+    expect(unreadableText(frame.unreadable)).toBeNull()
+  })
+
+  it('names the account that cannot read an answer with no viewer', async () => {
+    const host = new FakeHost().respond('KilnPr', () => ({
+      data: { viewer: null, repository: { pullRequest: prNode(226) } },
+      rateLimit: null,
+    }))
+
+    await expect(loadPr(ports(host).graphql, 'joegaudet/ember-lattice', 226)).rejects.toThrow(
+      UnreadableAnswer,
     )
   })
 })

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { checkPwa } from './check-pwa.mjs'
+import { MAX_SCRIPTS_GZIP, checkPwa } from './check-pwa.mjs'
 
 const SERVER = 'https://kiln-auth.ember-workbench.dev'
 const POLICY = `default-src 'self'; script-src 'self'; connect-src https://api.github.com ${SERVER}`
@@ -179,4 +179,49 @@ test('under a base, a file of the shell must be in the build', () => {
     'manifest.webmanifest: no file icons/icon-192.png',
     'kiln-shell.json: /kiln/icons/icon-192.png is not in the build',
   ])
+})
+
+/** A script of `bytes` random characters: gzip cannot make it much smaller. */
+const randomScript = bytes => {
+  let text = ''
+  for (let i = 0; i < bytes; i++) text += String.fromCharCode(33 + Math.floor(Math.random() * 90))
+  return `console.log(${JSON.stringify(text)})`
+}
+
+test('the scripts of the page are 435,639 bytes with gzip or less (rebuild NFR-1)', () => {
+  assert.equal(MAX_SCRIPTS_GZIP, 435_639)
+  const big = randomScript(560_000)
+  const problems = problemsOf({ 'assets/app-1.js': big })
+
+  assert.equal(problems.length, 1)
+  assert.match(
+    problems[0],
+    /^the scripts of the page are [\d,]+ bytes with gzip, more than 435,639 \(NFR-1\)$/,
+  )
+})
+
+test('the size counts each script of the page, and not the service worker', () => {
+  const half = randomScript(300_000)
+  const body = [
+    '<script type="module" src="/assets/app-1.js"></script>',
+    '<link rel="modulepreload" href="/assets/vendor-1.js">',
+  ].join('')
+  const shell = [
+    '/',
+    '/assets/app-1.js',
+    '/assets/vendor-1.js',
+    '/icons/icon-192.png',
+    '/manifest.webmanifest',
+  ]
+
+  assert.equal(
+    problemsOf({
+      'index.html': page(HEAD, body),
+      'assets/app-1.js': half,
+      'assets/vendor-1.js': half,
+      'kiln-shell.json': JSON.stringify({ version: 'v1', shell }),
+    }).length,
+    1,
+  )
+  assert.deepEqual(problemsOf({ 'sw.js': randomScript(560_000) }), [])
 })

@@ -4,9 +4,9 @@ import { service } from '@ember/service'
 import { on } from '@ember/modifier'
 import { fn } from '@ember/helper'
 import { LinkTo } from '@ember/routing'
-import { Badge, Button, Empty, Icon, Skeleton, Tabs } from '@ember-joinery/ember'
+import { Alert, Badge, Button, Empty, Icon, Skeleton, Tabs } from '@ember-joinery/ember'
 import { ArrowLeft } from 'lucide'
-import { lineParam, parseLine, type Place, type PrFrame } from '@kiln/pr'
+import { lineParam, parseLine, unreadableText, type Place, type PrFrame } from '@kiln/pr'
 import { PullRequestState } from '@kiln/github'
 import { GroupKind, isGreen, signalsOf, type Group, type Member } from '@kiln/stacks'
 import type RouterService from '@ember/routing/router-service'
@@ -272,6 +272,13 @@ export default class PrFrameView extends Component<{
                 from
                 <code>{{this.frame.pr.head}}</code>
               </p>
+              {{#let (unreadableText this.frame.unreadable) as |notice|}}
+                {{#if notice}}
+                  <Alert role='status' class='kiln-notice' as |alert|>
+                    <alert.Description data-test-kiln-pr-frame-notice>{{notice}}</alert.Description>
+                  </Alert>
+                {{/if}}
+              {{/let}}
               {{#if this.member}}
                 <span class='kiln-signals'>
                   <Signal @member={{this.member}} @kind='review' />

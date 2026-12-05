@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GitHubError, GitHubErrorKind } from '@kiln/github'
+import { GitHubError, GitHubErrorKind, UnreadableAnswer } from '@kiln/github'
 import { FakeHost, listAnswer, listNode, restackAnswer, stack12Nodes } from '@kiln/host'
 import { loadList, NO_STACK_DATA } from '@kiln/stacks'
 
@@ -120,5 +120,54 @@ describe('loadList', () => {
     )
 
     await expect(loadList(graphqlOf(host), 'created')).rejects.toThrow('Bad credentials')
+  })
+  it('leaves out a pull request that Kiln cannot read, and tells how many (rebuild WI-6)', async () => {
+    const nodes = Array.from({ length: 100 }, (_, i) => listNode({ number: 1000 + i }))
+    const { headRefName: _head, ...noHead } = nodes[40]!
+    nodes[40] = noHead as (typeof nodes)[number]
+    const host = hostWith(nodes)
+
+    const list = await loadList(graphqlOf(host), 'created')
+
+    const numbers = list.groups.flatMap(group => group.members.map(m => m.pr.number))
+    expect(numbers).toHaveLength(99)
+    expect(numbers).not.toContain(1040)
+    expect(list.unreadable).toBe(1)
+    expect(list.notice).toBe('Kiln could not read 1 pull request of this list.')
+  })
+
+  it('adds the count of the bad pull requests to the notice of a list with no stack data', async () => {
+    const nodes = stack12Nodes().map(node => ({ ...node, stack: undefined, stackEntry: undefined }))
+    nodes.push({ ...listNode({ number: 300 }), title: 7 } as unknown as (typeof nodes)[number])
+    nodes.push({
+      ...listNode({ number: 301 }),
+      repository: null,
+    } as unknown as (typeof nodes)[number])
+    const host = hostWith(nodes)
+
+    const list = await loadList(graphqlOf(host), 'created')
+
+    expect(list.unreadable).toBe(2)
+    expect(list.notice).toBe(`${NO_STACK_DATA} Kiln could not read 2 pull requests of this list.`)
+  })
+
+  it('refuses an answer that has no viewer', async () => {
+    const answer = listAnswer(stack12Nodes())
+    const host = new FakeHost().respond('KilnList', {
+      ...answer,
+      data: { ...answer.data, viewer: null },
+    })
+
+    await expect(loadList(graphqlOf(host), 'created')).rejects.toThrow(UnreadableAnswer)
+  })
+
+  it('keeps a search result that is not a pull request out of the list, with no notice', async () => {
+    const nodes = [...stack12Nodes(), {}] as Parameters<typeof listAnswer>[0]
+    const host = hostWith(nodes)
+
+    const list = await loadList(graphqlOf(host), 'created')
+
+    expect(list.unreadable).toBe(0)
+    expect(list.notice).toBeNull()
   })
 })

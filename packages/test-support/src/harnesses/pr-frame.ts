@@ -24,6 +24,12 @@ export class PrFrameHarness extends ComponentHarness {
     return (await position.count()) === 0 ? '' : flat(await position.text())
   }
 
+  /** The notice of the parts that Kiln cannot read (rebuild WI-6), or an empty text. */
+  async notice(): Promise<string> {
+    const notice = this.elementBy(testId('kiln-pr-frame-notice'))
+    return (await notice.count()) === 0 ? '' : flat(await notice.text())
+  }
+
   /** The author and the branches, as GitHub says them: "… wants to merge 4 commits into … from …". */
   async branches(): Promise<string> {
     return flat(await this.elementBy(testId('kiln-pr-frame-branches')).text())

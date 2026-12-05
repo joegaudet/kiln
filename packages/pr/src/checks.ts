@@ -8,6 +8,7 @@ import {
   type AnnotationNode,
   type ContextNode,
   type PrNode,
+  type Read,
 } from '@kiln/github'
 import { AnnotationLevel, JobState } from './enums.ts'
 
@@ -90,7 +91,7 @@ const levelOf = (level: AnnotationNode['annotationLevel']): AnnotationLevel => {
     .exhaustive()
 }
 
-function job(node: ContextNode): { workflow: string; job: CheckJob } {
+function job(node: Read<ContextNode>): { workflow: string; job: CheckJob } {
   if (node.__typename === 'StatusContext') {
     const state = fromStatus(StatusState.valueFor(node.state))
     return {
@@ -129,7 +130,7 @@ function job(node: ContextNode): { workflow: string; job: CheckJob } {
 const rank = (state: JobState) => ORDER.indexOf(state)
 
 /** The jobs by workflow: the groups with a failed job first, and in a group the failed jobs first. */
-export function checksOf(node: PrNode): Checks {
+export function checksOf(node: Read<PrNode>): Checks {
   const groups = new Map<string, CheckJob[]>()
   for (const context of node.statusCheckRollup?.contexts.nodes ?? []) {
     const { workflow, job: entry } = job(context)

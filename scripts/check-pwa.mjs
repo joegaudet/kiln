@@ -9,9 +9,16 @@
 // `KILN_BASE` is the path of the site that the build is for (`/kiln/` on GitHub Pages). Each path
 // of the page, of the manifest and of the shell must be under it, and the rootURL of the config
 // must be it.
+//
+// The scripts that the page loads are 435,639 bytes with gzip or less (rebuild NFR-1): 385,639
+// bytes at the start of the rebuild, and 50 KB more at most.
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gzipSync } from 'node:zlib'
+
+/** The size limit of the scripts of the page, in bytes with gzip (rebuild NFR-1). */
+export const MAX_SCRIPTS_GZIP = 435_639
 
 export const HOSTED_SERVER = 'https://kiln-auth.ember-workbench.dev'
 const GITHUB_API = 'https://api.github.com'
@@ -94,6 +101,19 @@ export function checkPwa(dir, server = HOSTED_SERVER, base = '/') {
     else if (!existsSync(join(dir, url === base ? 'index.html' : url.slice(base.length))))
       problems.push(`kiln-shell.json: ${url} is not in the build`)
   }
+
+  const pageScripts = pathsOf(html)
+    .filter(url => url.endsWith('.js') && url.startsWith(base))
+    .map(url => url.slice(base.length))
+    .filter(path => existsSync(join(dir, path)))
+  const size = pageScripts.reduce(
+    (sum, path) => sum + gzipSync(readFileSync(join(dir, path))).length,
+    0,
+  )
+  if (size > MAX_SCRIPTS_GZIP)
+    problems.push(
+      `the scripts of the page are ${size.toLocaleString('en')} bytes with gzip, more than ${MAX_SCRIPTS_GZIP.toLocaleString('en')} (NFR-1)`,
+    )
 
   const scripts = readdirSync(dir, { recursive: true }).filter(path => String(path).endsWith('.js'))
   for (const path of scripts.map(String).sort())

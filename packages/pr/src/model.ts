@@ -1,6 +1,6 @@
 // The model of the PR frame (FR-9): one pull request, as the header, the tabs, the stack rail and
 // the plan panel read it. It comes from one answer of the PR query of @kiln/github.
-import { PullRequestState, type PrNode, type ThreadNode } from '@kiln/github'
+import { PullRequestState, type PrNode, type ThreadNode, type Read } from '@kiln/github'
 import { toPullRequest, type PullRequest } from '@kiln/stacks'
 import { checksOf, type Checks } from './checks.ts'
 import { timelineOf, type TimelineItem } from './timeline.ts'
@@ -75,13 +75,15 @@ export interface PrFrame {
   threads: Thread[]
   files: FrameFile[]
   counts: { conversation: number; commits: number; checks: number; files: number }
+  /** The nodes of the answer that Kiln cannot read, and left out (rebuild WI-6). */
+  unreadable: number
 }
 
 const author = (commit: {
   author: { name: string | null; user: { login: string } | null } | null
 }) => commit.author?.user?.login ?? commit.author?.name ?? 'unknown'
 
-function thread(node: ThreadNode): Thread {
+function thread(node: Read<ThreadNode>): Thread {
   return {
     id: node.id,
     path: node.path,
@@ -110,7 +112,7 @@ const stateOf = (state: string): PullRequestState =>
  * names the pull request below (the list knows the branch chains). `behindBy` comes from the list.
  */
 export function fromPrNode(
-  node: PrNode,
+  node: Read<PrNode>,
   viewer: string,
   heads: Map<string, number> = new Map(),
   behindBy: number | null = null,
@@ -178,6 +180,7 @@ export function fromPrNode(
       checks: checks.groups.reduce((count, group) => count + group.jobs.length, 0),
       files: node.changedFiles,
     },
+    unreadable: 0,
   }
 }
 

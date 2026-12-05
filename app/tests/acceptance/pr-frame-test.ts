@@ -3,8 +3,17 @@ import { setupApplicationTest } from 'ember-qunit'
 import { currentURL, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
 import { GridHarness } from '@ember-lattice/test-support'
-import { FakeHost, linksAnswer, listAnswer, PWA, restackAnswer, stack12Nodes } from '@kiln/host'
-import { GitHubError, GitHubErrorKind } from '@kiln/github'
+import {
+  FakeHost,
+  linksAnswer,
+  listAnswer,
+  prAnswer,
+  prNode,
+  PWA,
+  restackAnswer,
+  stack12Nodes,
+} from '@kiln/host'
+import { GitHubError, GitHubErrorKind, type FileNode } from '@kiln/github'
 import { PrFrameHarness, StackListHarness } from '@kiln/test-support'
 import { callsOf, fakeHost, startKiln, withPrAnswers } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
@@ -63,6 +72,23 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
     await a11yAuditChecked()
     // One query for the frame (NFR-6). The list had read the links of the repo.
     await value(() => callsOf(host).slice(-1)).should.eql(['KilnPr joegaudet'])
+  })
+
+  test('the frame tells how many parts of the pull request Kiln cannot read (rebuild WI-6)', async function () {
+    const files = prNode(226).files
+    const bad = { additions: 1 } as unknown as FileNode
+    const host = fakeHost().respond(
+      'KilnPr',
+      prAnswer({ 226: { files: { ...files, nodes: [bad, ...files.nodes.slice(1)] } } }),
+    )
+    await startKiln(this.owner, host)
+
+    await visit(URL_226)
+
+    const frame = new PrFrameHarness(ember())
+    await frame.title.should.equal('Port the virtualizer test file')
+    await frame.notice.should.equal('Kiln could not read 1 part of this pull request.')
+    await a11yAuditChecked()
   })
 
   test('#229 in the rail replaces #226, and Back shows #226 again', async function () {

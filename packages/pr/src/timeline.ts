@@ -1,6 +1,6 @@
 // The timeline of the Conversation tab (FR-10): commits, force pushes, reviews, comments, review
 // requests and state changes, with one text for each.
-import type { PrNode, PushedCommit, TimelineNode } from '@kiln/github'
+import type { PrNode, PushedCommit, Read, TimelineNode } from '@kiln/github'
 import { TimelineKind } from './enums.ts'
 
 export interface TimelineItem {
@@ -29,7 +29,10 @@ const REVIEW_TEXT: Record<string, string> = {
  * An amend keeps the parent. An edit of the message changes the message. FW-2 checks the rule
  * on real stacks before WI-4.
  */
-export function isRestack(before: PushedCommit | null, after: PushedCommit | null): boolean {
+export function isRestack(
+  before: Read<PushedCommit> | null,
+  after: Read<PushedCommit> | null,
+): boolean {
   if (before === null || after === null) return false
   return (
     before.messageHeadline === after.messageHeadline &&
@@ -38,7 +41,11 @@ export function isRestack(before: PushedCommit | null, after: PushedCommit | nul
   )
 }
 
-function item(node: TimelineNode, base: string, heads: Map<string, number>): TimelineItem | null {
+function item(
+  node: Read<TimelineNode>,
+  base: string,
+  heads: Map<string, number>,
+): TimelineItem | null {
   switch (node.__typename) {
     case 'PullRequestCommit':
       return {
@@ -119,7 +126,7 @@ function state(node: { actor: { login: string } | null; createdAt: string }, tex
 }
 
 /** The items of the timeline, in the order of GitHub. `heads` gives the pull request of a branch. */
-export function timelineOf(node: PrNode, heads: Map<string, number>): TimelineItem[] {
+export function timelineOf(node: Read<PrNode>, heads: Map<string, number>): TimelineItem[] {
   return node.timelineItems.nodes
     .map(timelineNode => item(timelineNode, node.baseRefName, heads))
     .filter(entry => entry !== null)

@@ -3,7 +3,7 @@ import { setupRenderingTest } from 'ember-qunit'
 import { render } from '@ember/test-helpers'
 import { configure, getConfig } from '@harnessed-ts/core'
 import { ember } from '@harnessed-ts/ember'
-import { FilesHarness, TreeHarness } from '@kiln/test-support'
+import { FilesHarness, PrFrameHarness, TreeHarness } from '@kiln/test-support'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
@@ -43,6 +43,34 @@ module('Integration | the Kiln harnesses', function (hooks) {
 
     await files.drawnKinds.should.eql(['file', 'thread', 'pair'])
     await files.threads.should.eql(['joegaudet: Export the type too.'])
+    await a11yAuditChecked()
+  })
+
+  test('PrFrameHarness reads the notice of the frame', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-pr-frame style='color: #111; background: #fff'>
+          <p data-test-kiln-pr-frame-notice>
+            Kiln could not read 2 parts of this pull request.
+          </p>
+        </div>
+      </template>,
+    )
+
+    await new PrFrameHarness(ember()).notice.should.equal(
+      'Kiln could not read 2 parts of this pull request.',
+    )
+    await a11yAuditChecked()
+  })
+
+  test('PrFrameHarness reads an empty notice when the frame has none', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-pr-frame style='color: #111; background: #fff'>Frame</div>
+      </template>,
+    )
+
+    await new PrFrameHarness(ember()).notice.should.equal('')
     await a11yAuditChecked()
   })
 

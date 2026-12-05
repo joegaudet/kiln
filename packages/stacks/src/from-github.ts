@@ -4,6 +4,7 @@ import {
   ReviewDecision,
   StatusState,
   type ListNode,
+  type Read,
 } from '@kiln/github'
 import type { PullRequest } from './model.ts'
 
@@ -13,7 +14,7 @@ import type { PullRequest } from './model.ts'
  * empty object, and is left out.
  */
 export function fromListNodes(
-  nodes: (ListNode | Record<string, never>)[],
+  nodes: readonly (Read<ListNode> | Read<Record<string, never>>)[],
   behindBy: Map<string, number | null>,
 ): PullRequest[] {
   return nodes
@@ -22,7 +23,7 @@ export function fromListNodes(
 }
 
 /** One node of GitHub as the model of the list, open or not. The PR frame uses it too (FR-9). */
-export function toPullRequest(node: ListNode, behindBy: number | null): PullRequest {
+export function toPullRequest(node: Read<ListNode>, behindBy: number | null): PullRequest {
   const pr: PullRequest = {
     id: node.id,
     repo: node.repository.nameWithOwner,
@@ -56,6 +57,8 @@ export function toPullRequest(node: ListNode, behindBy: number | null): PullRequ
   return pr
 }
 
-function isOpenPullRequest(node: ListNode | Record<string, never>): node is ListNode {
+function isOpenPullRequest(
+  node: Read<ListNode> | Read<Record<string, never>>,
+): node is Read<ListNode> {
   return 'id' in node && node.state === 'OPEN'
 }

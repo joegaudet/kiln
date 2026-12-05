@@ -3,14 +3,16 @@
 // DesktopHost, WebHost and FakeHost. Two queries for each refresh (NFR-6).
 import {
   LIST_QUERY,
+  ListAnswerValue,
   listSearch,
   readRestack,
+  readValue,
   restackQuery,
   type GraphQLAnswer,
-  type ListData,
   type ListKind,
   type ListNode,
   type RateLimit,
+  type Read,
   type RestackItem,
 } from '@kiln/github'
 import { fromListNodes } from './from-github.ts'
@@ -25,8 +27,10 @@ export interface LoadedList {
   /** The login of the account that the list is for. */
   login: string
   groups: Group[]
-  /** The notice of a list with no stack data, or null. */
+  /** The notice of a list with no stack data or with bad pull requests, or null. */
   notice: string | null
+  /** The pull requests of the answer that Kiln cannot read, and left out (rebuild WI-6). */
+  unreadable: number
   /** True when the search has more pull requests than one page. */
   more: boolean
   /** The points of the last answer. */
@@ -37,12 +41,13 @@ export interface LoadedList {
 export const PAGE_SIZE = 50
 
 export async function loadList(graphql: GraphQLCall, kind: ListKind): Promise<LoadedList> {
-  const list = (await graphql(LIST_QUERY, {
+  const list = await graphql(LIST_QUERY, {
     search: listSearch(kind),
     first: PAGE_SIZE,
     after: null,
-  })) as GraphQLAnswer<ListData>
-  const nodes = list.data.search.nodes
+  })
+  const { value: data, dropped } = readValue(ListAnswerValue, list.data)
+  const nodes = data.search.nodes
 
   const items = nodes.filter(isOpenSameRepo).map(restackItem)
   let behindBy = new Map<string, number | null>()
@@ -55,21 +60,32 @@ export async function loadList(graphql: GraphQLCall, kind: ListKind): Promise<Lo
   }
 
   const { groups, notice } = groupPullRequests(fromListNodes(nodes, behindBy))
+  const unreadable = dropped.length
+  const notices = [notice, unreadableNotice(unreadable)].filter(text => text !== null)
   return {
-    login: list.data.viewer.login,
+    login: data.viewer.login,
     groups,
-    notice,
-    more: list.data.search.pageInfo.hasNextPage,
+    notice: notices.length > 0 ? notices.join(' ') : null,
+    unreadable,
+    more: data.search.pageInfo.hasNextPage,
     rateLimit,
   }
 }
 
+/** The notice of the pull requests that Kiln cannot read, or null (FR-8). */
+export function unreadableNotice(count: number): string | null {
+  if (count === 0) return null
+  return `Kiln could not read ${count} pull ${count === 1 ? 'request' : 'requests'} of this list.`
+}
+
 /** The head of a fork is in another repo, so the compare of its base repo cannot find it. */
-function isOpenSameRepo(node: ListNode | Record<string, never>): node is ListNode {
+function isOpenSameRepo(node: ListNodeLike): node is Read<ListNode> {
   return 'id' in node && node.state === 'OPEN' && !node.isCrossRepository
 }
 
-function restackItem(node: ListNode): RestackItem {
+type ListNodeLike = Read<ListNode> | Read<Record<string, never>>
+
+function restackItem(node: Read<ListNode>): RestackItem {
   const [owner = '', repo = ''] = node.repository.nameWithOwner.split('/')
   return { key: node.id, owner, repo, base: node.baseRefName, head: node.headRefName }
 }
