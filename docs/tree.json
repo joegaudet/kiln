@@ -16,6 +16,10 @@
     "prd/2026-12-04-kiln-plan": {
       "group": "plan",
       "order": 2
+    },
+    "prd/2026-12-05-kiln-workbench-rebuild": {
+      "group": "plan",
+      "order": 3
     }
   },
   "published": {

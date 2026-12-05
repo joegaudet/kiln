@@ -195,6 +195,29 @@
         "FR-29"
       ],
       "title": "Deploy your own server on Vercel"
+    },
+    "prd/2026-12-05-kiln-workbench-rebuild#WI-1": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [],
+      "issue": null,
+      "reqs": [
+        "FR-1",
+        "NFR-1"
+      ],
+      "title": "{{Issue title, as the tracker will show it}}"
+    },
+    "prd/2026-12-05-kiln-workbench-rebuild#WI-2": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [
+        "WI-1"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-1"
+      ],
+      "title": "{{Issue title}}"
     }
   },
   "pages": {
@@ -245,6 +268,13 @@
       "onePager": "one-pager/2026-12-04-kiln",
       "path": "docs/prd/2026-12-04-kiln-plan/index.html",
       "title": "Kiln",
+      "tracker": null
+    },
+    "prd/2026-12-05-kiln-workbench-rebuild": {
+      "kind": "prd",
+      "onePager": null,
+      "path": "docs/prd/2026-12-05-kiln-workbench-rebuild/index.html",
+      "title": "Rebuild Kiln on the current Ember Workbench",
       "tracker": null
     }
   },
