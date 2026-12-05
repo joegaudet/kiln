@@ -20,6 +20,10 @@
     "prd/2026-12-05-kiln-workbench-rebuild": {
       "group": "plan",
       "order": 3
+    },
+    "one-pager/2026-12-05-kiln-tracker": {
+      "group": "plan",
+      "order": 4
     }
   },
   "published": {
