@@ -198,14 +198,23 @@ export default class HostService extends Service {
   opensUrl = (url: string | null): boolean =>
     url !== null && this.host !== null && opensUrl(this.host.capabilities(), url)
 
-  /** One GraphQL call for the account of the lists. It records the points of the answer. */
+  /**
+   * One GraphQL call for the account of the lists. It records the points of the answer. The call
+   * stops when the signal aborts (rebuild FR-9).
+   */
   graphql = async (
     query: string,
     variables: Record<string, unknown>,
+    signal?: AbortSignal,
   ): Promise<GraphQLAnswer<unknown>> => {
     const { host, account } = this
     if (host === null || account === null) throw new Error('Kiln has no account yet')
-    const answer = await host.github.graphql(query, variables, account)
+    const answer = await host.github.graphql(
+      query,
+      variables,
+      account,
+      signal === undefined ? {} : { signal },
+    )
     this.#points.record(account, answer.rateLimit, this.clock.clock.now())
     this.pointsAnswers++
     return answer

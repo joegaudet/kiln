@@ -47,6 +47,25 @@ describe('WebHost: the host of the PWA (FR-1, FR-3)', () => {
     ])
   })
 
+  it('gives the signal of a GraphQL call to fetch, so the call can stop (rebuild FR-9)', async () => {
+    const signals: (AbortSignal | null | undefined)[] = []
+    const fetch = async (_input: string | URL | Request, init: RequestInit = {}) => {
+      signals.push(init.signal)
+      return json({ data: { viewer: { login: 'joegaudet' } } })
+    }
+    const host = new WebHost(
+      { token: 'ghu_1', login: 'joegaudet' },
+      fetch as typeof globalThis.fetch,
+    )
+    const stop = new AbortController()
+
+    await host.github.graphql('query { viewer { login } }', {}, 'joegaudet', {
+      signal: stop.signal,
+    })
+
+    expect(signals).toEqual([stop.signal])
+  })
+
   it('refuses a call with no sign-in, and sends nothing', async () => {
     const { sent, host } = setup()
 

@@ -1,9 +1,10 @@
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
+import type Owner from '@ember/owner'
 import { tracked } from '@glimmer/tracking'
 import { on } from '@ember/modifier'
-import { isDestroying } from '@ember/destroyable'
 import { waitForPromise } from '@ember/test-waiters'
+import { machine, matches, SwitchyardAnnouncer } from '@switchyard-ts/ember'
 import {
   Alert,
   Button,
@@ -13,7 +14,7 @@ import {
   Kbd,
   Spinner,
 } from '@ember-joinery/ember'
-import type { DeviceCode } from '@kiln/host'
+import { DeviceSignIn, DeviceSignInState } from '@kiln/host'
 import { REVOKE_URL } from '@kiln/web'
 import type ClipboardService from 'kiln/services/clipboard'
 import type HostService from 'kiln/services/host'
@@ -21,73 +22,103 @@ import type HostService from 'kiln/services/host'
 /** The command that adds a github.com account to gh. */
 export const GH_LOGIN = 'gh auth login'
 
-const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
+/** The text of each step for a screen reader (the Switchyard announcer). */
+const STEPS = {
+  checking: 'Kiln lists the accounts of gh.',
+  requesting: 'Kiln asks GitHub for a code.',
+  waiting: 'Kiln shows the code. Enter it on GitHub.',
+  signingIn: 'Kiln uses the account that you approved.',
+  signedIn: 'You signed in.',
+  failed: 'The sign-in stopped.',
+}
 
 /**
  * The desktop app with no account (FR-2). The user runs `gh auth login` in a terminal, then
  * clicks Check again. Or the user signs in with the Kiln GitHub App by the device flow (DEC-25):
  * the screen shows the code, and the user enters it on the page of GitHub. The main process keeps
- * the device code and the tokens; the page gets the code and the login only (NFR-1).
+ * the device code and the tokens; the page gets the code and the login only (NFR-1). A Switchyard
+ * machine holds the step (rebuild FR-9). It stops when the screen goes.
  */
 export default class GhSignIn extends Component {
   @service declare host: HostService
   @service declare clipboard: ClipboardService
 
+  /** The result of the last Copy of the command, or null after Check again. */
+  @tracked copied: string | null = null
+  /** The result of the last Copy of the code, or null for a new code. */
+  @tracked copiedCode: string | null = null
+
+  /** The step of the screen. */
+  signIn: DeviceSignIn
+
+  constructor(owner: Owner, args: object) {
+    super(owner, args)
+    this.signIn = machine(
+      this,
+      new DeviceSignIn({
+        device: this.host.deviceSignIn,
+        checkAccounts: () => this.host.checkAccounts(),
+        signedIn: account => this.host.signedInWithApp(account),
+        track: waitForPromise,
+      }),
+    )
+  }
+
+  steps = STEPS
+
   /** The text after Copy or Check again. */
-  @tracked status = ''
-  @tracked checking = false
+  get status(): string {
+    if (this.copied !== null) return this.copied
+    return matches(this.signIn, DeviceSignInState.Idle) && this.signIn.noAccount
+      ? 'gh has no github.com account yet.'
+      : ''
+  }
 
-  /** The code of the sign-in with the app that runs now, or null. */
-  @tracked code: DeviceCode | null = null
-  /** True while the main process asks GitHub for a code. */
-  @tracked starting = false
   /** The text of the sign-in with the app, for example after Copy the code. */
-  @tracked deviceStatus = ''
-  /** Why the last sign-in with the app stopped, or "". */
-  @tracked error = ''
+  get deviceStatus(): string {
+    if (!matches(this.signIn, DeviceSignInState.Waiting)) return ''
+    return this.copiedCode ?? 'Kiln waits until you approve the app on GitHub.'
+  }
 
-  #cancelled = false
+  get checking(): boolean {
+    return matches(this.signIn, DeviceSignInState.Checking)
+  }
+
+  get starting(): boolean {
+    return matches(this.signIn, DeviceSignInState.Requesting)
+  }
+
+  get code() {
+    return matches(this.signIn, DeviceSignInState.Waiting) ? this.signIn.code : null
+  }
+
+  get error(): string | null {
+    return matches(this.signIn, DeviceSignInState.Failed) ? this.signIn.error : null
+  }
+
+  /** After an error, the button of the app starts the sign-in again. */
+  get appLabel(): string {
+    return matches(this.signIn, DeviceSignInState.Failed)
+      ? 'Start again'
+      : 'Sign in with the Kiln GitHub App'
+  }
 
   copy = (): Promise<void> =>
     waitForPromise(
       this.clipboard.write(GH_LOGIN).then(
-        () => this.#say('Kiln copied the command.'),
-        () => this.#say('Kiln could not copy the command. Select it, then copy it.'),
+        () => (this.copied = 'Kiln copied the command.'),
+        () => (this.copied = 'Kiln could not copy the command. Select it, then copy it.'),
       ),
-    )
+    ).then(() => {})
 
-  checkAgain = async (): Promise<void> => {
-    this.checking = true
-    this.status = ''
-    try {
-      const found = await waitForPromise(this.host.checkAccounts())
-      if (!found) this.#say('gh has no github.com account yet.')
-    } finally {
-      if (!isDestroying(this)) this.checking = false
-    }
+  checkAgain = (): void => {
+    this.copied = null
+    this.signIn.check()
   }
 
-  signInWithApp = async (): Promise<void> => {
-    const device = this.host.deviceSignIn
-    if (device === null) return
-    this.error = ''
-    this.starting = true
-    this.#cancelled = false
-    try {
-      this.code = await waitForPromise(device.start())
-    } catch (error) {
-      return this.#stop(error)
-    } finally {
-      if (!isDestroying(this)) this.starting = false
-    }
-    this.deviceStatus = 'Kiln waits until you approve the app on GitHub.'
-    try {
-      // Not a test waiter: the wait lasts until the user approves the app on GitHub.
-      const account = await device.wait()
-      await waitForPromise(this.host.signedInWithApp(account))
-    } catch (error) {
-      this.#stop(error)
-    }
+  signInWithApp = (): void => {
+    this.copiedCode = null
+    this.signIn.signInWithApp()
   }
 
   copyCode = (): Promise<void> => {
@@ -95,36 +126,19 @@ export default class GhSignIn extends Component {
     if (code === null) return Promise.resolve()
     return waitForPromise(
       this.clipboard.write(code.userCode).then(
-        () => this.#device('Kiln copied the code.'),
-        () => this.#device('Kiln could not copy the code. Type it on GitHub.'),
+        () => (this.copiedCode = 'Kiln copied the code.'),
+        () => (this.copiedCode = 'Kiln could not copy the code. Type it on GitHub.'),
       ),
-    )
+    ).then(() => {})
   }
 
-  cancel = (): Promise<void> => {
-    this.#cancelled = true
-    this.code = null
-    return waitForPromise(this.host.deviceSignIn?.cancel() ?? Promise.resolve())
-  }
-
-  /** A sign-in that stopped: the error shows, but not after a Cancel of the user. */
-  #stop(error: unknown): void {
-    if (isDestroying(this)) return
-    this.code = null
-    this.deviceStatus = ''
-    if (!this.#cancelled) this.error = messageOf(error)
-  }
-
-  #say(text: string): void {
-    if (!isDestroying(this)) this.status = text
-  }
-
-  #device(text: string): void {
-    if (!isDestroying(this)) this.deviceStatus = text
+  cancel = (): void => {
+    this.signIn.cancel()
   }
 
   <template>
     <section class='kiln-list' data-test-kiln-gh-sign-in>
+      <SwitchyardAnnouncer @machine={{this.signIn}} @messages={{this.steps}} />
       <h1 class='kiln-title' data-test-kiln-gh-sign-in-title>Sign in to GitHub</h1>
       <Empty class='kiln-empty' as |e|>
         <e.Header>
@@ -207,7 +221,7 @@ export default class GhSignIn extends Component {
                 {{#if this.starting}}
                   <Spinner @label='Kiln asks GitHub for a code' />
                 {{/if}}
-                Sign in with the Kiln GitHub App
+                {{this.appLabel}}
               </Button>
             {{/if}}
           {{/if}}

@@ -2,6 +2,9 @@ import { ComponentHarness, Harness, role, testId } from '@harnessed-ts/core'
 
 const joined = (text: string) => text.replace(/\s+/g, ' ').trim()
 
+/** The button of the app: its name after an error is Start again (rebuild FR-9). */
+const APP_BUTTON = /^(Sign in with the Kiln GitHub App|Start again)$/
+
 /**
  * The screen of the desktop app with no account (FR-2): the command `gh auth login` with Copy
  * and Check again, or the sign-in with the Kiln GitHub App by the device flow (DEC-25).
@@ -43,9 +46,15 @@ export class GhSignInHarness extends ComponentHarness {
     return (await this.#appButton().count()) === 1
   }
 
-  /** Clicks Sign in with the Kiln GitHub App. */
+  /** Clicks Sign in with the Kiln GitHub App, or Start again after an error. */
   async signInWithApp(): Promise<void> {
     await this.#appButton().click()
+  }
+
+  /** The name of the button of the app: "Sign in with the Kiln GitHub App" or "Start again". */
+  async appLabel(): Promise<string> {
+    const button = this.#appButton()
+    return (await button.count()) === 0 ? '' : joined(await button.text())
   }
 
   /** The code to enter on GitHub, or "" when no sign-in with the app runs. */
@@ -88,7 +97,7 @@ export class GhSignInHarness extends ComponentHarness {
   }
 
   #appButton() {
-    return this.elementBy(role('button', { name: 'Sign in with the Kiln GitHub App' }))
+    return this.elementBy(role('button', { name: APP_BUTTON }))
   }
 
   async #text(id: string): Promise<string> {

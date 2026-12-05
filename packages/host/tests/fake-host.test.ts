@@ -104,6 +104,64 @@ describe('FakeHost: the network of the phone runs of NFR-5', () => {
   })
 })
 
+describe('FakeHost: a call that stops (rebuild FR-9)', () => {
+  it('stops a GraphQL call when its signal aborts, also during the wait of the network', async () => {
+    const host = new FakeHost({ network: { profile: FOUR_G, wait: () => new Promise(() => {}) } })
+    host.respond('KilnList', { data: {}, rateLimit: null })
+    const stop = new AbortController()
+
+    const call = host.github
+      .graphql(LIST, {}, 'joegaudet', { signal: stop.signal })
+      .catch((e: unknown) => e)
+    stop.abort(new DOMException('Stopped', 'AbortError'))
+
+    expect(await call).toMatchObject({ name: 'AbortError', message: 'Stopped' })
+    expect(host.stopped).toEqual(['KilnList'])
+  })
+
+  it('refuses a call whose signal aborted before it', async () => {
+    const host = new FakeHost().respond('KilnList', { data: {}, rateLimit: null })
+
+    const call = host.github.graphql(LIST, {}, 'joegaudet', { signal: AbortSignal.abort() })
+
+    await expect(call).rejects.toMatchObject({ name: 'AbortError' })
+    expect(host.stopped).toEqual(['KilnList'])
+  })
+
+  it('holds a call that matches until the test releases it', async () => {
+    const host = new FakeHost().respond('KilnList', vars => ({
+      data: { search: vars['search'] },
+      rateLimit: null,
+    }))
+    const release = host.hold('KilnList', vars => vars['search'] === 'held')
+    let answered = false
+
+    const held = host.github.graphql(LIST, { search: 'held' }, 'joegaudet').then(answer => {
+      answered = true
+      return answer
+    })
+    const free = await host.github.graphql(LIST, { search: 'free' }, 'joegaudet')
+    await new Promise(done => setTimeout(done, 0))
+
+    expect(free.data).toEqual({ search: 'free' })
+    expect(answered).toBe(false)
+    release()
+    expect((await held).data).toEqual({ search: 'held' })
+  })
+
+  it('stops a held call when its signal aborts', async () => {
+    const host = new FakeHost().respond('KilnList', { data: {}, rateLimit: null })
+    host.hold('KilnList')
+    const stop = new AbortController()
+
+    const call = host.github.graphql(LIST, {}, 'joegaudet', { signal: stop.signal })
+    stop.abort(new DOMException('Stopped', 'AbortError'))
+
+    await expect(call).rejects.toMatchObject({ name: 'AbortError' })
+    expect(host.stopped).toEqual(['KilnList'])
+  })
+})
+
 describe('FakeHost: a sign-in during the test', () => {
   it('lists an account that the test adds, as gh auth login does', async () => {
     const host = new FakeHost()

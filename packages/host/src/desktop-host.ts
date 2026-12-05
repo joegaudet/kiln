@@ -19,6 +19,8 @@ import { toWire } from './wire.ts'
 export const CHANNELS = [
   'accounts:list',
   'github:graphql',
+  /** Stops the GraphQL call of an ID: an AbortSignal does not go through IPC (rebuild FR-9). */
+  'github:abort',
   'github:rest',
   'auth:device-start',
   'auth:device-wait',
@@ -67,6 +69,8 @@ const isReply = (value: unknown): value is Reply =>
 
 export class DesktopHost implements Host {
   readonly #invoke: Invoke
+  /** The count of the calls that can stop: each one gets its own ID. */
+  #calls = 0
 
   constructor(invoke: Invoke) {
     this.#invoke = invoke
@@ -81,8 +85,13 @@ export class DesktopHost implements Host {
   }
 
   github: Host['github'] = {
-    graphql: (query, variables, account) =>
-      this.#call('github:graphql', { query, variables, account }),
+    graphql: (query, variables, account, options = {}) => {
+      const { signal } = options
+      if (signal === undefined) return this.#call('github:graphql', { query, variables, account })
+      return this.#stoppable(signal, id =>
+        this.#call('github:graphql', { query, variables, account, id }),
+      )
+    },
     rest: (method, path, options, account) =>
       this.#call('github:rest', { method, path, options, account }),
   }
@@ -97,6 +106,28 @@ export class DesktopHost implements Host {
     wait: (): Promise<Account> => this.#call('auth:device-wait', {}),
     cancel: async () => void (await this.#call('auth:device-cancel', {})),
     signOut: async account => void (await this.#call('auth:sign-out', { account })),
+  }
+
+  /**
+   * A call that stops when its signal aborts. The page rejects at once, and tells the main
+   * process to stop the request of the call ID. A reply that comes later goes nowhere.
+   */
+  async #stoppable<T>(signal: AbortSignal, call: (id: string) => Promise<T>): Promise<T> {
+    signal.throwIfAborted()
+    const id = `call-${++this.#calls}`
+    let onAbort = () => {}
+    const stopped = new Promise<never>((_resolve, reject) => {
+      onAbort = () => {
+        void this.#invoke('github:abort', { id })
+        reject(signal.reason)
+      }
+      signal.addEventListener('abort', onAbort, { once: true })
+    })
+    try {
+      return await Promise.race([call(id), stopped])
+    } finally {
+      signal.removeEventListener('abort', onAbort)
+    }
   }
 
   async #call<T>(channel: Channel, payload: object): Promise<T> {

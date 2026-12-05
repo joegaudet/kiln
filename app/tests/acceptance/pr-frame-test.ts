@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
-import { currentURL, visit } from '@ember/test-helpers'
+import { currentURL, visit, waitUntil } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
 import { GridHarness } from '@ember-lattice/test-support'
 import { FakeHost, linksAnswer, listAnswer, PWA, restackAnswer, stack12Nodes } from '@kiln/host'
@@ -74,6 +74,32 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
     await frame.back()
     assert.strictEqual(currentURL(), URL_226)
     await frame.title.should.equal('Port the virtualizer test file')
+  })
+
+  // Rebuild FR-9: a new open stops the read of the last pull request, and its late answer
+  // does not show.
+  test('#229 while #226 loads stops the read of #226, and the frame shows #229', async function (assert) {
+    const { host } = await startKiln(this.owner)
+    await visit('/pr/joegaudet/ember-lattice/224/conversation')
+    const frame = new PrFrameHarness(ember())
+    await frame.title.should.equal('Add the virtual package')
+    const release = host.hold('KilnPr', vars => vars['number'] === 226)
+
+    const toward226 = frame.selectInRail(226)
+    await waitUntil(() =>
+      host.calls.some(c => c.operation === 'KilnPr' && c.variables['number'] === 226),
+    )
+    // The frame keeps #224 while it reads #226.
+    await frame.title.should.equal('Add the virtual package')
+    await frame.selectInRail(229)
+    await toward226
+    release()
+
+    assert.deepEqual(host.stopped, ['KilnPr'])
+    assert.strictEqual(currentURL(), '/pr/joegaudet/ember-lattice/229/conversation')
+    await frame.title.should.equal('Measure rows with ResizeObserver')
+    await frame.railCurrent.should.equal('#229')
+    await a11yAuditChecked()
   })
 
   test('the rail keeps the tab: Commits of #226 goes to Commits of #224', async function (assert) {

@@ -82,6 +82,22 @@ describe('graphql', () => {
     })
   })
 
+  it('gives the signal to fetch, and stops with its reason, not a network error (rebuild FR-9)', async () => {
+    const { fetch, calls } = fakeFetch(new Promise<Response>(() => {}))
+    const stop = new AbortController()
+    const call = createGitHubClient({ fetch, token: () => 't' })
+      .graphql('query { a }', {}, { signal: stop.signal })
+      .catch((e: unknown) => e)
+    await Promise.resolve()
+
+    stop.abort(new DOMException('The PR frame opened another pull request.', 'AbortError'))
+
+    const error = await call
+    expect(calls[0]!.signal).toBe(stop.signal)
+    expect(error).not.toBeInstanceOf(GitHubError)
+    expect(error).toMatchObject({ name: 'AbortError' })
+  })
+
   it('throws a network error when fetch fails', async () => {
     const { fetch } = fakeFetch(new TypeError('fetch failed'))
     const error = await createGitHubClient({ fetch, token: () => 't' })

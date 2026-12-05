@@ -47,6 +47,8 @@ interface GraphQLCall {
   query: string
   variables: Record<string, unknown>
   account: string
+  /** The ID of a call that the page can stop with github:abort (rebuild FR-9). */
+  id?: string
 }
 
 /** The call as the page sends it: the method is the value of the Method enum (rebuild FR-7). */
@@ -61,7 +63,10 @@ const isGraphQLCall = (p: unknown): p is GraphQLCall =>
   isObject(p) &&
   typeof p.query === 'string' &&
   isObject(p.variables) &&
-  typeof p.account === 'string'
+  typeof p.account === 'string' &&
+  (p.id === undefined || typeof p.id === 'string')
+
+const isAbortCall = (p: unknown): p is { id: string } => isObject(p) && typeof p.id === 'string'
 
 const isRestCall = (p: unknown): p is RestCall =>
   isObject(p) &&
@@ -94,6 +99,9 @@ export function createRouter({ accounts, app, device, fetch, apiUrl, log }: Rout
 
   const client = (token: () => Promise<string>) =>
     createGitHubClient({ fetch, token, ...(apiUrl === undefined ? {} : { apiUrl }) })
+
+  /** The GraphQL calls that the page can stop, by their ID. */
+  const running = new Map<string, AbortController>()
 
   /** Only an account that Kiln lists, so no other text reaches the arguments of gh. */
   async function checked(account: string): Promise<Account> {
@@ -164,8 +172,19 @@ export function createRouter({ accounts, app, device, fetch, apiUrl, log }: Rout
     'accounts:list': () => list(),
     'github:graphql': payload => {
       if (!isGraphQLCall(payload)) return null
-      const { query, variables, account } = payload
-      return github(account).then(c => c.graphql(query, variables))
+      const { query, variables, account, id } = payload
+      if (id === undefined) return github(account).then(c => c.graphql(query, variables))
+      const stop = new AbortController()
+      running.set(id, stop)
+      return github(account)
+        .then(c => c.graphql(query, variables, { signal: stop.signal }))
+        .finally(() => running.delete(id))
+    },
+    // A call that ended has no controller: the stop does nothing.
+    'github:abort': payload => {
+      if (!isAbortCall(payload)) return null
+      running.get(payload.id)?.abort(new DOMException('The page stopped the call.', 'AbortError'))
+      return Promise.resolve(null)
     },
     'github:rest': payload => {
       if (!isRestCall(payload)) return null

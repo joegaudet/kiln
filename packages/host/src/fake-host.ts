@@ -1,4 +1,4 @@
-import type { GraphQLAnswer, Method, RestOptions } from '@kiln/github'
+import type { CallOptions, GraphQLAnswer, Method, RestOptions } from '@kiln/github'
 import { transferMs, type NetworkProfile } from './network.ts'
 import { errorData, type Channel, type Invoke, type Reply } from './desktop-host.ts'
 import {
@@ -45,6 +45,8 @@ export interface FakeNetwork {
  */
 export class FakeHost implements Host {
   readonly calls: FakeCall[] = []
+  /** The operation of each call that stopped because its signal aborted (rebuild FR-9). */
+  readonly stopped: string[] = []
   readonly #capabilities: Capabilities
   readonly #accounts: Account[]
   readonly #answers = new Map<string, Answer>()
@@ -120,6 +122,31 @@ export class FakeHost implements Host {
     }
   }
 
+  readonly #holds: {
+    operation: string
+    when: (v: Record<string, unknown>) => boolean
+    gate: Promise<void>
+  }[] = []
+
+  /**
+   * Holds each call of the operation whose variables match, until the test calls the release.
+   * A held call that stops still fails at once. It is not a test waiter: the test releases it, or
+   * stops it (rebuild FR-9).
+   */
+  hold(
+    operation: string,
+    when: (variables: Record<string, unknown>) => boolean = () => true,
+  ): () => void {
+    let release: () => void = () => {}
+    const gate = new Promise<void>(done => (release = done))
+    const hold = { operation, when, gate }
+    this.#holds.push(hold)
+    return () => {
+      this.#holds.splice(this.#holds.indexOf(hold), 1)
+      release()
+    }
+  }
+
   /** Records the answer of one operation, for one account or for each account. */
   respond(operation: string, answer: Answer, account = '*'): this {
     this.#answers.set(`${operation}|${account}`, answer)
@@ -138,17 +165,19 @@ export class FakeHost implements Host {
   }
 
   github = {
-    graphql: async <T>(query: string, variables: Record<string, unknown>, account: string) => {
+    graphql: async <T>(
+      query: string,
+      variables: Record<string, unknown>,
+      account: string,
+      options: CallOptions = {},
+    ) => {
       const operation = /\b(?:query|mutation)\s+(\w+)/.exec(query)?.[1] ?? 'anonymous'
       this.calls.push({ kind: 'graphql', operation, variables, account })
-      const answer =
-        this.#answers.get(`${operation}|${account}`) ?? this.#answers.get(`${operation}|*`)
-      if (answer === undefined)
-        throw new Error(`FakeHost: no answer for ${operation} (account ${account})`)
-      if (answer instanceof Error) throw answer
-      const value = (typeof answer === 'function' ? answer(variables) : answer) as GraphQLAnswer<T>
-      await this.#transfer(value)
-      return value
+      const held = this.#holds.find(h => h.operation === operation && h.when(variables))
+      return this.#stoppable(operation, options.signal, async () => {
+        if (held !== undefined) await held.gate
+        return this.#graphql<T>(operation, variables, account)
+      })
     },
     rest: async <T>(method: Method, path: string, _options: unknown, account: string) => {
       const operation = `${method.value} ${path}`
@@ -162,6 +191,42 @@ export class FakeHost implements Host {
       await this.#transfer(value.data)
       return { status: 200, data: value.data }
     },
+  }
+
+  /** The recorded answer of a GraphQL call, after the wait of the network. */
+  async #graphql<T>(
+    operation: string,
+    variables: Record<string, unknown>,
+    account: string,
+  ): Promise<GraphQLAnswer<T>> {
+    const answer =
+      this.#answers.get(`${operation}|${account}`) ?? this.#answers.get(`${operation}|*`)
+    if (answer === undefined)
+      throw new Error(`FakeHost: no answer for ${operation} (account ${account})`)
+    if (answer instanceof Error) throw answer
+    const value = (typeof answer === 'function' ? answer(variables) : answer) as GraphQLAnswer<T>
+    await this.#transfer(value)
+    return value
+  }
+
+  /** Runs a call that stops when its signal aborts, as a call of the GitHub client does. */
+  async #stoppable<T>(
+    operation: string,
+    signal: AbortSignal | undefined,
+    run: () => Promise<T>,
+  ): Promise<T> {
+    if (signal === undefined) return run()
+    const stop = () => {
+      this.stopped.push(operation)
+      return signal.reason as unknown
+    }
+    if (signal.aborted) throw stop()
+    return Promise.race([
+      run(),
+      new Promise<never>((_, fail) =>
+        signal.addEventListener('abort', () => fail(stop()), { once: true }),
+      ),
+    ])
   }
 
   /** Waits the time of the answer on the network of the host, if it has one. */
@@ -187,14 +252,34 @@ export class FakeHost implements Host {
  */
 export function fakeMainProcess(host: Host): { invoke: Invoke; channels: Channel[] } {
   const channels: Channel[] = []
+  /** The GraphQL calls that can stop, by the ID of the page (rebuild FR-9). */
+  const running = new Map<string, AbortController>()
+  const graphql = async (p: {
+    query: string
+    variables: Record<string, unknown>
+    account: string
+    id?: string
+  }) => {
+    if (p.id === undefined) return host.github.graphql(p.query, p.variables, p.account)
+    const stop = new AbortController()
+    running.set(p.id, stop)
+    try {
+      return await host.github.graphql(p.query, p.variables, p.account, { signal: stop.signal })
+    } finally {
+      running.delete(p.id)
+    }
+  }
   const device = () => {
     if (host.deviceSignIn === undefined) throw new Unsupported('This host has no device flow')
     return host.deviceSignIn
   }
   const calls: Record<Channel, (payload: never) => Promise<unknown>> = {
     'accounts:list': () => host.accounts.list(),
-    'github:graphql': (p: { query: string; variables: Record<string, unknown>; account: string }) =>
-      host.github.graphql(p.query, p.variables, p.account),
+    'github:graphql': graphql,
+    'github:abort': async (p: { id: string }) => {
+      running.get(p.id)?.abort(new DOMException('The page stopped the call.', 'AbortError'))
+      return null
+    },
     'github:rest': (p: { method: Method; path: string; options: RestOptions; account: string }) =>
       host.github.rest(p.method, p.path, p.options, p.account),
     'auth:device-start': () => device().start(),

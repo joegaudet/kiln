@@ -291,6 +291,9 @@ importers:
       '@real-enums/core':
         specifier: 2.3.1
         version: 2.3.1
+      '@switchyard-ts/core':
+        specifier: 0.8.0
+        version: 0.8.0(@real-enums/core@2.3.1)
 
   packages/pr:
     dependencies:
@@ -303,6 +306,9 @@ importers:
       '@real-enums/core':
         specifier: 2.3.1
         version: 2.3.1
+      '@switchyard-ts/core':
+        specifier: 0.8.0
+        version: 0.8.0(@real-enums/core@2.3.1)
     devDependencies:
       '@kiln/host':
         specifier: workspace:*

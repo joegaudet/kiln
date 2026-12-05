@@ -1,7 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { linksAnswer, listAnswer, restackAnswer, stack12Nodes } from '../packages/host/src/index.ts'
+// Not the index of @kiln/host: it has the Switchyard machines, and Node type stripping cannot
+// read their decorators.
+import {
+  linksAnswer,
+  listAnswer,
+  restackAnswer,
+  stack12Nodes,
+} from '../packages/host/src/fixtures.ts'
 import { readArgs, REVOKE_URL, runFw1 } from './fw1.mjs'
 
 const json = (body, status = 200) =>

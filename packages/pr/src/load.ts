@@ -16,9 +16,11 @@ import {
 import { logTail } from './checks.ts'
 import { fromPrNode, type PrFrame } from './model.ts'
 
+/** One GraphQL call. The call stops when the signal aborts (rebuild FR-9). */
 export type GraphQLPort = (
   query: string,
   variables: Record<string, unknown>,
+  signal?: AbortSignal,
 ) => Promise<GraphQLAnswer<unknown>>
 
 export type RestPort = (
@@ -42,11 +44,11 @@ export async function loadPr(
   graphql: GraphQLPort,
   repo: string,
   number: number,
-  options: { heads?: Map<string, number>; behindBy?: number | null } = {},
+  options: { heads?: Map<string, number>; behindBy?: number | null; signal?: AbortSignal } = {},
 ): Promise<{ frame: PrFrame; rateLimit: RateLimit | null }> {
   let answer: GraphQLAnswer<unknown>
   try {
-    answer = await graphql(PR_QUERY, { ...split(repo), number })
+    answer = await graphql(PR_QUERY, { ...split(repo), number }, options.signal)
   } catch (error) {
     if (error instanceof GitHubError && error.type === 'NOT_FOUND')
       throw new CannotRead(error.message)

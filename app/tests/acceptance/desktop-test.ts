@@ -163,6 +163,36 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
     await a11yAuditChecked()
   })
 
+  // Rebuild FR-9: given the screen that waits for the user, when GitHub answers expired_token,
+  // then the screen shows the step Failed with Start again.
+  test('a code that expires shows Failed with Start again, and Start again gives a new code', async function (assert) {
+    const host = fakeHost(undefined, [])
+    await startDesktop(this.owner, host)
+    await visit('/')
+    const screen = new GhSignInHarness(ember())
+    await screen.appLabel.should.equal('Sign in with the Kiln GitHub App')
+    await screen.signInWithApp()
+    await screen.userCode.should.equal('WDJB-MJHT')
+
+    // The main process gives this error for expired_token (desktop/src/device-flow.ts).
+    host.failDevice(
+      new GitHubError(GitHubErrorKind.Auth, 'The code expired. Start the sign-in again.'),
+    )
+    await settled()
+
+    await screen.error.should.equal('The code expired. Start the sign-in again.')
+    await screen.userCode.should.equal('')
+    await screen.appLabel.should.equal('Start again')
+    await a11yAuditChecked()
+
+    host.deviceCode = { ...host.deviceCode, userCode: 'KQRT-WXYZ' }
+    await screen.signInWithApp()
+
+    await screen.userCode.should.equal('KQRT-WXYZ')
+    await screen.error.should.equal('')
+    assert.deepEqual(host.deviceCalls, ['start', 'wait', 'start', 'wait'])
+  })
+
   test('Cancel stops the sign-in with the app, with no error', async function (assert) {
     const host = fakeHost(undefined, [])
     await startDesktop(this.owner, host)

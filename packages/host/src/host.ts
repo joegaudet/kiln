@@ -2,7 +2,7 @@
 // DesktopHost calls the Electron main process, WebHost calls GitHub from the browser, and
 // FakeHost answers tests. WI-1 has the capabilities, the accounts, GitHub and the restack;
 // the later work items add the documents (WI-5) and Claude (WI-7).
-import type { GraphQLAnswer, Method, RestAnswer, RestOptions } from '@kiln/github'
+import type { CallOptions, GraphQLAnswer, Method, RestAnswer, RestOptions } from '@kiln/github'
 
 export interface Capabilities {
   build: 'desktop' | 'pwa'
@@ -27,10 +27,12 @@ export interface Account {
 }
 
 export interface GitHubPort {
+  /** One GraphQL call. It stops when the signal of `options` aborts (rebuild FR-9). */
   graphql<T = unknown>(
     query: string,
     variables: Record<string, unknown>,
     account: string,
+    options?: CallOptions,
   ): Promise<GraphQLAnswer<T>>
   rest<T = unknown>(
     method: Method,

@@ -55,9 +55,9 @@ export class WebHost implements Host {
   }
 
   github: Host['github'] = {
-    graphql: async (query, variables, account) => {
+    graphql: async (query, variables, account, options) => {
       this.#check(account)
-      return this.#client.graphql(query, variables)
+      return this.#client.graphql(query, variables, options)
     },
     rest: async (method, path, options, account) => {
       this.#check(account)

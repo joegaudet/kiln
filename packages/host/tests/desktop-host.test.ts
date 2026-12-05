@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { GitHubError, GitHubErrorKind, Method, StatusState } from '@kiln/github'
-import { DESKTOP, DesktopHost, Unsupported, errorData, type Invoke } from '@kiln/host'
+import {
+  DESKTOP,
+  DesktopHost,
+  FakeHost,
+  FOUR_G,
+  Unsupported,
+  errorData,
+  fakeMainProcess,
+  type Invoke,
+} from '@kiln/host'
 
 /** The kiln.invoke of the preload script, with recorded replies of the main process. */
 function bridge(replies: Record<string, unknown>) {
@@ -11,6 +20,64 @@ function bridge(replies: Record<string, unknown>) {
   }
   return { calls, host: new DesktopHost(invoke) }
 }
+
+describe('DesktopHost: a GraphQL call that stops (rebuild FR-9)', () => {
+  const LIST = 'query KilnList { viewer { login } }'
+
+  it('gives a call with a signal an ID, and on abort sends github:abort with that ID', async () => {
+    const calls: Array<[string, unknown]> = []
+    const host = new DesktopHost(async (channel, payload) => {
+      calls.push([channel, payload])
+      return channel === 'github:abort' ? { ok: true, value: null } : new Promise(() => {})
+    })
+    const stop = new AbortController()
+
+    const call = host.github
+      .graphql(LIST, {}, 'joegaudet', { signal: stop.signal })
+      .catch((e: unknown) => e)
+    stop.abort(new DOMException('Stopped', 'AbortError'))
+
+    expect(await call).toMatchObject({ name: 'AbortError' })
+    const id = (calls[0]![1] as { id: string }).id
+    expect(typeof id).toBe('string')
+    expect(calls).toEqual([
+      ['github:graphql', { query: LIST, variables: {}, account: 'joegaudet', id }],
+      ['github:abort', { id }],
+    ])
+  })
+
+  it('gives each call its own ID', async () => {
+    const ids: string[] = []
+    const host = new DesktopHost(async (_channel, payload) => {
+      ids.push((payload as { id: string }).id)
+      return { ok: true, value: { data: {}, rateLimit: null } }
+    })
+    const { signal } = new AbortController()
+
+    await host.github.graphql(LIST, {}, 'joegaudet', { signal })
+    await host.github.graphql(LIST, {}, 'joegaudet', { signal })
+
+    expect(new Set(ids).size).toBe(2)
+  })
+
+  it('stops the call in the main process, on a FakeHost', async () => {
+    const fake = new FakeHost({ network: { profile: FOUR_G, wait: () => new Promise(() => {}) } })
+    fake.respond('KilnList', { data: {}, rateLimit: null })
+    const main = fakeMainProcess(fake)
+    const host = new DesktopHost(main.invoke)
+    const stop = new AbortController()
+
+    const call = host.github
+      .graphql(LIST, {}, 'joegaudet', { signal: stop.signal })
+      .catch((e: unknown) => e)
+    await Promise.resolve()
+    stop.abort(new DOMException('Stopped', 'AbortError'))
+    await call
+
+    expect(main.channels).toEqual(['github:graphql', 'github:abort'])
+    expect(fake.stopped).toEqual(['KilnList'])
+  })
+})
 
 describe('DesktopHost: the host of the desktop build (DEC-13, NFR-1)', () => {
   it('has each capability of the desktop', () => {

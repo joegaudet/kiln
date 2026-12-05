@@ -1,28 +1,28 @@
 import Service, { service } from '@ember/service'
 import { tracked } from '@glimmer/tracking'
 import { waitForPromise } from '@ember/test-waiters'
+import { waitFor } from '@switchyard-ts/core'
+import { machine } from '@switchyard-ts/ember'
 import {
-  CannotRead,
   diffFiles,
   loadCommitFiles,
   loadJobLog,
   loadPr,
   loadPullFiles,
   loadSinceReview,
+  PrLoad,
+  PrLoadState,
   sinceReview,
   type DiffFile,
   type FrameCommit,
   type PrFrame,
+  type PrRef,
+  type PrRequest,
 } from '@kiln/pr'
 import type HostService from 'kiln/services/host'
 import type StackListService from 'kiln/services/stack-list'
 
-/** The pull request of the route: `#/pr/<owner>/<repo>/<number>/<tab>` (DEC-22). */
-export interface PrRef {
-  owner: string
-  repo: string
-  number: number
-}
+export type { PrRef } from '@kiln/pr'
 
 /** What the frame offers for a pull request that the account cannot read (FR-9). */
 export type Offer = { kind: 'account'; login: string } | { kind: 'install'; url: string }
@@ -55,22 +55,22 @@ const refOf = (frame: PrFrame): PrRef => ({
 
 /**
  * The pull request of the PR frame (FR-9): one query for each pull request and account (NFR-6).
- * A change of tab reads nothing. While the frame reads another pull request, it keeps the last
- * one and is busy. The list gives the restack signal and the head branches, when it has them.
+ * A change of tab reads nothing. The load is a Switchyard machine (rebuild FR-9): while the frame
+ * reads another pull request, it keeps the last one and is busy, and a new open stops the old
+ * read. The list gives the restack signal and the head branches, when it has them.
  */
 export default class PrFrameService extends Service {
   @service declare host: HostService
   @service('stack-list') declare stackList: StackListService
 
-  /** The pull request that the route asks for. */
-  @tracked ref: PrRef | null = null
-  /** The last pull request that Kiln read. It can be another one while Kiln reads. */
-  @tracked frame: PrFrame | null = null
-  /** The account cannot read the pull request of the route. */
-  @tracked problem: Problem | null = null
-  /** The message of a read that failed for another reason. */
-  @tracked error: string | null = null
-  @tracked reading = 0
+  /** The load of the pull request. It stops when the service goes. */
+  load = machine(
+    this,
+    new PrLoad<Offer[]>({
+      read: (request, signal) => this.#read(request, signal),
+      offers: request => this.#offers(request.account ?? ''),
+    }),
+  )
 
   /** The commits since the last review of the viewer, by pull request and head (FR-11). */
   @tracked since: Map<string, string[]> = new Map()
@@ -79,63 +79,78 @@ export default class PrFrameService extends Service {
   /** The files of each range that Kiln read (FR-12): the pull request, or one commit. */
   @tracked files: Map<string, FilesRead> = new Map()
 
-  #account: string | null = null
   #comparing = new Set<string>()
   #reading = new Set<number>()
   #readingFiles = new Set<string>()
 
+  /** The pull request that the route asks for. */
+  get ref(): PrRef | null {
+    return this.load.matches(PrLoadState.Empty) ? null : (this.load.request?.ref ?? null)
+  }
+
+  /** The last pull request that Kiln read. It can be another one while Kiln reads. */
+  get frame(): PrFrame | null {
+    return this.load.matches(PrLoadState.Empty) ? null : this.load.frame
+  }
+
+  /** The account cannot read the pull request of the route. */
+  get problem(): Problem | null {
+    if (!this.load.matches(PrLoadState.CannotRead)) return null
+    return { account: this.load.request?.account ?? '', offers: this.load.offers ?? [] }
+  }
+
+  /** The message of a read that failed for another reason. */
+  get error(): string | null {
+    return this.load.matches(PrLoadState.Failed) ? this.load.error : null
+  }
+
   get busy(): boolean {
-    return this.reading > 0
+    return this.load.matches(PrLoadState.Loading)
   }
 
   /** True when the frame shows the pull request of the route. */
   get current(): boolean {
-    return this.frame !== null && sameRef(refOf(this.frame), this.ref)
+    const frame = this.frame
+    return frame !== null && sameRef(refOf(frame), this.ref)
   }
 
-  /** Shows a pull request. It reads it only when the frame does not have it for this account. */
+  /**
+   * Shows a pull request. It reads it only when the frame does not have it, or does not read it
+   * now, for this account. A new open stops the read of another pull request.
+   */
   open(ref: PrRef): Promise<void> {
-    this.ref = ref
-    if (this.current && this.#account === this.host.account && this.problem === null)
+    const request: PrRequest = { ref, account: this.host.account }
+    const now = this.load.request
+    const same = now !== null && sameRef(now.ref, ref) && now.account === request.account
+    if (same && (this.load.matches(PrLoadState.Shown) || this.load.matches(PrLoadState.Loading)))
       return Promise.resolve()
-    return waitForPromise(this.#read(ref, this.host.account))
+    this.load.open(request)
+    return waitFor(this.load, load => !load.matches(PrLoadState.Loading)).then(() => {})
   }
 
-  async #read(ref: PrRef, account: string | null): Promise<void> {
+  async #read(request: PrRequest, signal: AbortSignal): Promise<PrFrame> {
+    const { ref } = request
     const repo = `${ref.owner}/${ref.repo}`
     const fromList = this.stackList.memberOf(repo, ref.number)
-    this.reading++
-    try {
-      const { frame } = await loadPr(this.host.graphql, repo, ref.number, {
-        heads: this.stackList.headsOf(repo),
-        behindBy: fromList?.member.pr.behindBy ?? null,
-      })
-      if (!sameRef(ref, this.ref) || account !== this.host.account) return
-      this.frame = frame
-      this.#account = account
-      this.problem = null
-      this.error = null
-      void this.stackList.ensureLinks(repo)
-    } catch (error) {
-      if (!sameRef(ref, this.ref) || account !== this.host.account) return
-      this.frame = null
-      if (error instanceof CannotRead) this.problem = await this.#problem(account ?? '')
-      else this.error = error instanceof Error ? error.message : String(error)
-    } finally {
-      this.reading--
-    }
+    const { frame } = await loadPr(this.host.graphql, repo, ref.number, {
+      heads: this.stackList.headsOf(repo),
+      behindBy: fromList?.member.pr.behindBy ?? null,
+      signal,
+    })
+    void this.stackList.ensureLinks(repo)
+    return frame
   }
 
   /**
    * The desktop offers the other accounts of gh and of the app. The PWA has one account, and it
    * sees only the repos of the Kiln GitHub App: it links the page where the user installs it.
    */
-  async #problem(account: string): Promise<Problem> {
+  async #offers(account: string): Promise<Offer[]> {
     const others: Offer[] = this.host.accounts
       .filter(other => other.login !== account)
       .map(other => ({ kind: 'account', login: other.login }))
     const url = await this.host.installUrl()
-    return { account, offers: url === null ? others : [...others, { kind: 'install', url }] }
+    return url === null ? others : [...others, { kind: 'install', url }]
   }
 
   /**
@@ -225,11 +240,7 @@ export default class PrFrameService extends Service {
 
   /** No pull request: after a sign-out, the frame of the old account goes. */
   clear(): void {
-    this.ref = null
-    this.frame = null
-    this.problem = null
-    this.error = null
-    this.#account = null
+    this.load.clear()
     this.since = new Map()
     this.logs = new Map()
     this.files = new Map()

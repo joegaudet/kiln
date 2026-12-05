@@ -30,6 +30,24 @@ describe('loadPr (FR-9, NFR-6)', () => {
     expect(rateLimit).toEqual({ cost: 2, remaining: 4980, resetAt: '2026-12-04T21:00:00Z' })
   })
 
+  it('gives the signal of the read to the GraphQL port, so a new open stops it (rebuild FR-9)', async () => {
+    const host = new FakeHost().respond('KilnPr', prAnswer())
+    const signals: (AbortSignal | undefined)[] = []
+    const stop = new AbortController()
+
+    await loadPr(
+      (query, variables, signal) => {
+        signals.push(signal)
+        return ports(host).graphql(query, variables)
+      },
+      'joegaudet/ember-lattice',
+      226,
+      { signal: stop.signal },
+    )
+
+    expect(signals).toEqual([stop.signal])
+  })
+
   it('names the account that cannot read the pull request', async () => {
     const host = new FakeHost().respond(
       'KilnPr',

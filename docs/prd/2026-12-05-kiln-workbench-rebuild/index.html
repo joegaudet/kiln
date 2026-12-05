@@ -1052,6 +1052,9 @@ ul.assumptions li::marker{color:var(--accent-strong)}
   <article class="work" id="WI-7" data-depends="WI-1" data-reqs="FR-9" data-estimate="3" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-7</span>Machines for the app sign-in and the PR frame load</h3>
     <p>Two machines with their state tests, and the Switchyard announcer for the steps of the sign-in.</p>
+    <p>Done on 2026-12-05. <code>DeviceSignIn</code> in <code>@kiln/host</code> has the states Idle, Checking, Requesting, Waiting, Signing in, Signed in and Failed. After an error, the button of the app reads Start again. The screen shows the step to a screen reader with <code>SwitchyardAnnouncer</code>. A Cancel, or the screen that goes, aborts the step, and the main process stops its poll. <code>PrLoad</code> in <code>@kiln/pr</code> has the states Empty, Loading, Shown, Cannot read and Failed. While it reads, the frame keeps the last pull request.</p>
+    <p>A new open stops the read of the last pull request. The GitHub client gives the signal to <code>fetch</code>. An <code>AbortSignal</code> does not go through IPC, so on the desktop the page gives each call an ID. On an abort, the page sends <code>github:abort</code> with that ID, and the router of the main process aborts the call. <code>FakeHost</code> records each stopped call in <code>stopped</code>, and <code>hold</code> keeps a call open for a test.</p>
+    <p>A gap of Switchyard 0.8: in Ember, each <code>@invoke</code> promise is a test waiter, and no option keeps an invoke out. The wait for the user on GitHub can take minutes, and then an Ember test does not settle. So the wait is not an invoke: <code>@onEntry</code> of Waiting starts it, and <code>@onExit</code> stops it. A unit test checks that no test waiter gets it. An option of <code>@invoke</code> for a wait of the user is a change for Switchyard.</p>
   </article>
   <article class="work" id="WI-8" data-depends="" data-reqs="FR-4" data-estimate="5" data-team="Lattice" data-issue="">
     <h3><span class="work-id">WI-8</span>LatticeList for a diff, and the flex pass upstream</h3>
@@ -1084,10 +1087,13 @@ ul.assumptions li::marker{color:var(--accent-strong)}
   <article class="work" id="WI-15" data-depends="" data-reqs="FR-13" data-estimate="5" data-team="skillsaw" data-issue="">
     <h3><span class="work-id">WI-15</span>A skillsaw release for Kiln</h3>
     <p>Merge the work for Kiln onto skillsaw 0.5.0: <code>links.json</code> in <code>tree build</code>. Add the option that commits the report of a polish round, and the polish marker. These are WI-3 and WI-4 of the skillsaw PRD of the Kiln links. Joe Gaudet releases.</p>
+    <p>Ready on 2026-12-05, on the branch <code>claude/epic-ptolemy-sorpcd</code> of skillsaw, as 0.6.0 from two changesets. Not on npm yet. The option is <code>report=repo</code> of polish-once and polish-loop, with the config key <code>polish.report</code>. The default stays <code>artifact</code>. With it, a round commits its report into <code>docs/quality/</code>, and the review links the page. The first line of the review body is the polish marker. The tests of the CLI pass: 1134, and 1 skip that was there before.</p>
+    <p>Open questions for Joe Gaudet: the review has no separate line for the report, because the link is in the Report cell. A round with <code>report=repo</code> adds no rung to the ladder. A committed report goes into the group "Not placed".</p>
   </article>
   <article class="work" id="WI-16" data-depends="" data-reqs="FR-14" data-estimate="1" data-team="Site" data-issue="">
     <h3><span class="work-id">WI-16</span>Kiln in the Workbench knowledge base</h3>
     <p>Add Kiln to the project list of the Workbench knowledge base in <code>joegaudet.github.io</code>.</p>
+    <p>Done on 2026-12-05, on the branch <code>claude/epic-ptolemy-sorpcd</code> of <code>joegaudet.github.io</code>. <code>projects.txt</code> has Kiln, and <code>family.json</code> does not, so Kiln comes after the tools, with no card. A test checks it. The public page needs a build from the checkouts of Joe Gaudet: <code>node workbench-tree.mjs build --public</code>.</p>
   </article>
   <article class="work" id="WI-17" data-depends="WI-2 WI-9 WI-11 WI-15" data-reqs="FR-1 FR-2 FR-13" data-estimate="2" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-17</span>Remove the overrides and the workarounds</h3>
@@ -1338,7 +1344,9 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <thead><tr><th>Date</th><th>Author</th><th>Change</th></tr></thead>
     <tbody><tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>First draft, from a survey of the newest Workbench releases and seven answers of the owner.</td></tr>
     <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-1 is done: Lattice 1.1.0, Switchyard 0.8.0, Real Enums 2.3.1 and the gate step <code>copies</code>. Harnessed has overrides at 0.11.0 until WI-2.</td></tr>
-    <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-5 is done: 26 real enums in the packages and the app. The IPC sends the value of an enum. The change fixed a REST call from the page that lost its method.</td></tr></tbody>
+    <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-5 is done: 26 real enums in the packages and the app. The IPC sends the value of an enum. The change fixed a REST call from the page that lost its method.</td></tr>
+    <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-7 is done: the machines <code>DeviceSignIn</code> and <code>PrLoad</code>. A new open stops the last read, also through the IPC of the desktop (<code>github:abort</code>).</td></tr>
+    <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-15 is ready for the release of skillsaw 0.6.0, with three open questions. WI-16 is done: Kiln is in the project list of the Workbench knowledge base.</td></tr></tbody>
   </table></div>
 </section>
 

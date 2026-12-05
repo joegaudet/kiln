@@ -42,10 +42,16 @@ export interface GitHubClientOptions {
   apiUrl?: string
 }
 
+/** The options of one call. A call stops when its signal aborts. */
+export interface CallOptions {
+  signal?: AbortSignal
+}
+
 export interface GitHubClient {
   graphql<T = unknown>(
     query: string,
     variables?: Record<string, unknown>,
+    options?: CallOptions,
   ): Promise<GraphQLAnswer<T>>
   rest<T = unknown>(method: Method, path: string, options?: RestOptions): Promise<RestAnswer<T>>
 }
@@ -80,7 +86,13 @@ const MEDIA = {
 export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   const apiUrl = options.apiUrl ?? API_URL
 
-  async function send(method: Method, path: string, media: 'json' | 'raw', body?: unknown) {
+  async function send(
+    method: Method,
+    path: string,
+    media: 'json' | 'raw',
+    body?: unknown,
+    signal?: AbortSignal,
+  ) {
     if (!path.startsWith('/'))
       throw new GitHubError(GitHubErrorKind.Http, `The path must start with /: ${path}`)
     const headers: Record<string, string> = {
@@ -94,8 +106,11 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
         method: method.value,
         headers,
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        ...(signal === undefined ? {} : { signal }),
       })
     } catch (error) {
+      // A stop is not a failure of the network: the caller gets the reason of its signal.
+      if (signal?.aborted) throw signal.reason
       throw new GitHubError(GitHubErrorKind.Network, `GitHub did not answer: ${String(error)}`)
     }
     if (!response.ok) throw await httpError(response)
@@ -103,8 +118,13 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   }
 
   return {
-    async graphql<T>(query: string, variables: Record<string, unknown> = {}) {
-      const response = await send(Method.Post, '/graphql', 'json', { query, variables })
+    async graphql<T>(
+      query: string,
+      variables: Record<string, unknown> = {},
+      callOptions: CallOptions = {},
+    ) {
+      const { signal } = callOptions
+      const response = await send(Method.Post, '/graphql', 'json', { query, variables }, signal)
       const answer = (await response.json()) as {
         data?: (T & { rateLimit?: RateLimit }) | null
         errors?: { type?: string; message: string }[]

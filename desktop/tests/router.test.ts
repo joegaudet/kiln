@@ -41,12 +41,19 @@ function memoryApp(initial: Record<string, string> = {}) {
  */
 function setup(
   answer: () => Response = () => json({ data: { viewer: { login: 'jg-review' } } }),
-  options: { app?: ReturnType<typeof memoryApp>; clientId?: string | null; hold?: boolean } = {},
+  options: {
+    app?: ReturnType<typeof memoryApp>
+    clientId?: string | null
+    hold?: boolean
+    /** Each call to api.github.com waits until its signal aborts. */
+    stall?: boolean
+  } = {},
 ) {
   const log: string[] = []
   const tokens: string[] = []
   const requests: Array<{ url: string; authorization: string | null }> = []
   const methods: string[] = []
+  const signals: (AbortSignal | null | undefined)[] = []
   const app = options.app ?? memoryApp()
   const route = createRouter({
     accounts: {
@@ -76,11 +83,17 @@ function setup(
       if (url === 'https://github.com/login/device/code') return json(CODE)
       if (url === 'https://github.com/login/oauth/access_token')
         return json({ access_token: 'ghu_app', scope: '' })
+      signals.push(init.signal)
+      const signal = init.signal
+      if (options.stall && signal)
+        return new Promise<Response>((_resolve, reject) =>
+          signal.addEventListener('abort', () => reject(signal.reason)),
+        )
       return answer()
     }) as typeof globalThis.fetch,
     log: line => void log.push(line),
   })
-  return { route, log, tokens, requests, methods, app }
+  return { route, log, tokens, requests, methods, app, signals }
 }
 
 const graphql = (account: string) => ({
@@ -109,6 +122,33 @@ describe('the IPC router of the main process (NFR-1)', () => {
       { url: 'https://api.github.com/graphql', authorization: 'Bearer gho_review' },
     ])
     expect(JSON.stringify(reply)).not.toContain('gho_')
+  })
+
+  it('stops the GraphQL call of an ID on github:abort (rebuild FR-9)', async () => {
+    const { route, signals } = setup(undefined, { stall: true })
+
+    const call = route('github:graphql', { ...graphql('jg-review'), id: 'call-1' }, APP_FRAME)
+    await new Promise(done => setTimeout(done, 0))
+    const abort = await route('github:abort', { id: 'call-1' }, APP_FRAME)
+
+    expect(abort).toEqual({ ok: true, value: null })
+    expect(signals.map(signal => signal?.aborted)).toEqual([true])
+    expect(await call).toMatchObject({ ok: false })
+  })
+
+  it('answers github:abort for an ID that has no call, as a call that ended', async () => {
+    const { route } = setup()
+
+    expect(await route('github:abort', { id: 'no-call' }, APP_FRAME)).toEqual({
+      ok: true,
+      value: null,
+    })
+  })
+
+  it('refuses github:abort with no ID', async () => {
+    const { route } = setup()
+
+    expect(await route('github:abort', {}, APP_FRAME)).toBeNull()
   })
 
   it('sends a REST call to api.github.com', async () => {
