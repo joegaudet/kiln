@@ -82,4 +82,30 @@ describe('DesktopHost: the host of the desktop build (DEC-13, NFR-1)', () => {
       Unsupported,
     )
   })
+
+  it('signs in with the Kiln GitHub App through the main process (FR-2, DEC-25)', async () => {
+    const code = {
+      userCode: 'WDJB-MJHT',
+      verificationUri: 'https://github.com/login/device',
+      expiresAt: '2026-12-05T10:15:00.000Z',
+    }
+    const { host, calls } = bridge({
+      'auth:device-start': { ok: true, value: code },
+      'auth:device-wait': { ok: true, value: { login: 'octo-app', source: 'app' } },
+      'auth:device-cancel': { ok: true, value: null },
+      'auth:sign-out': { ok: true, value: null },
+    })
+
+    expect(await host.deviceSignIn.start()).toEqual(code)
+    expect(await host.deviceSignIn.wait()).toEqual({ login: 'octo-app', source: 'app' })
+    await host.deviceSignIn.cancel()
+    await host.deviceSignIn.signOut('octo-app')
+
+    expect(calls).toEqual([
+      ['auth:device-start', {}],
+      ['auth:device-wait', {}],
+      ['auth:device-cancel', {}],
+      ['auth:sign-out', { account: 'octo-app' }],
+    ])
+  })
 })

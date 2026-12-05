@@ -1,9 +1,23 @@
 import type { GraphQLAnswer, Method, RestOptions } from '@kiln/github'
 import { errorData, type Channel, type Invoke, type Reply } from './desktop-host.ts'
-import { DESKTOP, Unsupported, type Account, type Capabilities, type Host } from './host.ts'
+import {
+  DESKTOP,
+  Unsupported,
+  type Account,
+  type Capabilities,
+  type DeviceCode,
+  type DeviceSignInPort,
+  type Host,
+} from './host.ts'
 
 type Answer =
   GraphQLAnswer<unknown> | Error | ((variables: Record<string, unknown>) => GraphQLAnswer<unknown>)
+
+/** The wait of the device flow that runs now. */
+interface Waiting {
+  resolve: (account: Account) => void
+  reject: (error: Error) => void
+}
 
 export interface FakeCall {
   kind: 'graphql' | 'rest'
@@ -25,6 +39,63 @@ export class FakeHost implements Host {
   constructor(options: { capabilities?: Capabilities; accounts?: Account[] } = {}) {
     this.#capabilities = options.capabilities ?? DESKTOP
     this.#accounts = [...(options.accounts ?? [])]
+    if (this.#capabilities.build === 'desktop') this.deviceSignIn = this.#deviceSignIn()
+  }
+
+  /** The code that `deviceSignIn.start` gives. */
+  deviceCode: DeviceCode = {
+    userCode: 'WDJB-MJHT',
+    verificationUri: 'https://github.com/login/device',
+    expiresAt: '2026-12-05T10:15:00.000Z',
+  }
+
+  /** The calls of the device flow: start, wait, cancel and `sign-out <login>`. */
+  readonly deviceCalls: string[] = []
+
+  /** The device flow of the desktop (FR-2, DEC-25). The PWA host has none. */
+  deviceSignIn?: DeviceSignInPort
+
+  #waiting: Waiting | null = null
+
+  /** The user approves the app on GitHub: the wait gives this account, and the list has it. */
+  approveDevice(login: string): void {
+    const account: Account = { login, source: 'app' }
+    this.#accounts.push(account)
+    this.#settle(waiting => waiting.resolve(account))
+  }
+
+  /** GitHub stops the sign-in, for example when the user denies the app. */
+  failDevice(error: Error): void {
+    this.#settle(waiting => waiting.reject(error))
+  }
+
+  #settle(how: (waiting: Waiting) => void): void {
+    const waiting = this.#waiting
+    this.#waiting = null
+    if (waiting !== null) how(waiting)
+  }
+
+  #deviceSignIn(): DeviceSignInPort {
+    return {
+      start: async () => {
+        this.deviceCalls.push('start')
+        return { ...this.deviceCode }
+      },
+      // Not a test waiter: it waits for the user. The test calls approveDevice or failDevice.
+      wait: () => {
+        this.deviceCalls.push('wait')
+        return new Promise<Account>((resolve, reject) => (this.#waiting = { resolve, reject }))
+      },
+      cancel: async () => {
+        this.deviceCalls.push('cancel')
+        this.failDevice(new Error('You cancelled the sign-in.'))
+      },
+      signOut: async login => {
+        this.deviceCalls.push(`sign-out ${login}`)
+        const index = this.#accounts.findIndex(a => a.login === login && a.source === 'app')
+        if (index >= 0) this.#accounts.splice(index, 1)
+      },
+    }
   }
 
   /** Records the answer of one operation, for one account or for each account. */
@@ -83,12 +154,20 @@ export class FakeHost implements Host {
  */
 export function fakeMainProcess(host: Host): { invoke: Invoke; channels: Channel[] } {
   const channels: Channel[] = []
+  const device = () => {
+    if (host.deviceSignIn === undefined) throw new Unsupported('This host has no device flow')
+    return host.deviceSignIn
+  }
   const calls: Record<Channel, (payload: never) => Promise<unknown>> = {
     'accounts:list': () => host.accounts.list(),
     'github:graphql': (p: { query: string; variables: Record<string, unknown>; account: string }) =>
       host.github.graphql(p.query, p.variables, p.account),
     'github:rest': (p: { method: Method; path: string; options: RestOptions; account: string }) =>
       host.github.rest(p.method, p.path, p.options, p.account),
+    'auth:device-start': () => device().start(),
+    'auth:device-wait': () => device().wait(),
+    'auth:device-cancel': () => device().cancel(),
+    'auth:sign-out': (p: { account: string }) => device().signOut(p.account),
   }
   const invoke: Invoke = async (channel, payload): Promise<Reply> => {
     channels.push(channel)

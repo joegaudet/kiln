@@ -107,4 +107,52 @@ describe('fakeMainProcess: the main process of the desktop, on a FakeHost', () =
       message: 'Bad credentials',
     })
   })
+
+  describe('the device flow of the desktop (FR-2, DEC-25)', () => {
+    it('gives the code, then the account that the test approves', async () => {
+      const host = new FakeHost()
+
+      const code = await host.deviceSignIn!.start()
+      const wait = host.deviceSignIn!.wait()
+      host.approveDevice('octo-app')
+
+      expect(code.userCode).toBe('WDJB-MJHT')
+      expect(await wait).toEqual({ login: 'octo-app', source: 'app' })
+      expect(await host.accounts.list()).toEqual([{ login: 'octo-app', source: 'app' }])
+      expect(host.deviceCalls).toEqual(['start', 'wait'])
+    })
+
+    it('fails the wait when the test denies the app, or the user cancels', async () => {
+      const host = new FakeHost()
+      await host.deviceSignIn!.start()
+      const denied = host.deviceSignIn!.wait()
+      host.failDevice(new Error('You did not approve Kiln on GitHub.'))
+      await expect(denied).rejects.toThrow('You did not approve Kiln on GitHub.')
+
+      const cancelled = host.deviceSignIn!.wait()
+      await host.deviceSignIn!.cancel()
+      await expect(cancelled).rejects.toThrow('You cancelled the sign-in.')
+    })
+
+    it('signs out of an account of the app', async () => {
+      const host = new FakeHost({ accounts: [{ login: 'octo-app', source: 'app' }] })
+
+      await host.deviceSignIn!.signOut('octo-app')
+
+      expect(await host.accounts.list()).toEqual([])
+      expect(host.deviceCalls).toEqual(['sign-out octo-app'])
+    })
+
+    it('is not on a host of the PWA', () => {
+      expect(new FakeHost({ capabilities: PWA }).deviceSignIn).toBeUndefined()
+    })
+
+    it('answers on the channels of the main process', async () => {
+      const host = new FakeHost()
+      const { invoke, channels } = fakeMainProcess(host)
+
+      expect(await invoke('auth:device-start', {})).toMatchObject({ ok: true })
+      expect(channels).toEqual(['auth:device-start'])
+    })
+  })
 })

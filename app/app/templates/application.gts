@@ -24,6 +24,7 @@ const ApplicationTemplate: TOC<{ Args: { controller: ApplicationController } }> 
           </bar.Leading>
           <bar.Trailing data-no-drag>
             <AccountSwitch />
+            <AccountMenu />
           </bar.Trailing>
         </TitleBar>
       </shell.Header>

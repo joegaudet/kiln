@@ -1,17 +1,22 @@
 // The main process of the desktop app (DEC-12, NFR-1). It serves the Ember app at kiln://app,
 // opens one window, and answers the page on one IPC channel through the router. The tokens of gh
-// stay here. The guards follow the security checklist of Electron.
+// and of the Kiln GitHub App stay here. The guards follow the security checklist of Electron.
 // https://github.com/electron/electron/blob/v45.6.1/docs/tutorial/security.md
 // https://github.com/electron/electron/blob/v45.6.1/docs/api/protocol.md
+// https://github.com/electron/electron/blob/v45.6.1/docs/api/app.md (getPath, isPackaged)
 import { execFile } from 'node:child_process'
-import { readFile } from 'node:fs/promises'
+import { readFile, rename, writeFile } from 'node:fs/promises'
 import { delimiter, join } from 'node:path'
 import { promisify } from 'node:util'
-import { app, BrowserWindow, ipcMain, protocol, session, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, protocol, safeStorage, session, shell } from 'electron'
 import { APP_SCHEME, APP_URL } from '../src/app.ts'
+import { AppAccounts, type VaultFile } from '../src/app-accounts.ts'
+import { desktopConfig } from '../src/config.ts'
+import { sleep } from '../src/device-flow.ts'
 import { GhAccounts } from '../src/gh.ts'
 import { appFile, contentType, DESKTOP_POLICY } from '../src/protocol.ts'
 import { createRouter } from '../src/router.ts'
+import { safeStorageVault } from '../src/vault.ts'
 import { allowNavigation, allowPermission, externalUrl, windowOptions } from '../src/window.ts'
 
 /** The build of the Ember app: the same files as the PWA (FR-1). */
@@ -31,6 +36,23 @@ const gh = new GhAccounts(async (file, args) => {
   const { stdout } = await run(file, args, { encoding: 'utf8', timeout: 15_000, windowsHide: true })
   return { stdout }
 })
+
+const settings = desktopConfig(process.env, app.isPackaged)
+
+/** The sealed file of the app accounts. A write goes to a new file first, then takes its place. */
+function sealedFile(path: string): VaultFile {
+  return {
+    read: () =>
+      readFile(path).then(
+        bytes => new Uint8Array(bytes),
+        () => null,
+      ),
+    write: async bytes => {
+      await writeFile(`${path}.new`, bytes, { mode: 0o600 })
+      await rename(`${path}.new`, path)
+    },
+  }
+}
 
 async function serve(request: Request): Promise<Response> {
   const file = appFile(request.url, APP_DIR)
@@ -72,10 +94,27 @@ void app.whenReady().then(() => {
     allowPermission(permission, origin),
   )
   protocol.handle(APP_SCHEME, serve)
+  const log = (line: string) => console.warn(line)
+  const appAccounts = new AppAccounts({
+    vault: safeStorageVault(safeStorage, process.platform),
+    file: sealedFile(join(app.getPath('userData'), 'kiln-app-accounts.bin')),
+    fetch: globalThis.fetch,
+    server: settings.server,
+    now: Date.now,
+    log,
+  })
   const route = createRouter({
     accounts: gh,
+    app: appAccounts,
+    device: {
+      clientId: settings.clientId,
+      now: Date.now,
+      sleep,
+      ...(settings.githubUrl === undefined ? {} : { githubUrl: settings.githubUrl }),
+    },
     fetch: globalThis.fetch,
-    log: line => console.warn(line),
+    ...(settings.apiUrl === undefined ? {} : { apiUrl: settings.apiUrl }),
+    log,
   })
   ipcMain.handle('kiln', (event, channel: unknown, payload: unknown) =>
     route(channel, payload, event.senderFrame),

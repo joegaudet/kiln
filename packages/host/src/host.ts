@@ -35,6 +35,27 @@ export interface GitHubPort {
   ): Promise<RestAnswer<T>>
 }
 
+/** The code that the user enters on GitHub, in the device flow of the desktop (FR-2, DEC-25). */
+export interface DeviceCode {
+  userCode: string
+  /** A page of github.com. The page opens it in the browser of the system. */
+  verificationUri: string
+  expiresAt: string
+}
+
+/**
+ * The sign-in with the Kiln GitHub App on the desktop, by the device flow (FR-2, DEC-25). The
+ * main process keeps the device code and the tokens; the page gets the user code and the login.
+ */
+export interface DeviceSignInPort {
+  start(): Promise<DeviceCode>
+  /** Waits until the user approves the app on GitHub. */
+  wait(): Promise<Account>
+  cancel(): Promise<void>
+  /** Deletes the tokens of an account of the app. An account of gh stays in gh. */
+  signOut(account: string): Promise<void>
+}
+
 /** A restack, a merge or a collapse (the entity OPERATION of the plan). */
 export interface Operation {
   id: string
@@ -52,6 +73,8 @@ export interface Host {
   accounts: { list(): Promise<Account[]> }
   github: GitHubPort
   operations: OperationsPort
+  /** Only on the desktop: the PWA signs in with the web flow (FR-3). */
+  deviceSignIn?: DeviceSignInPort
 }
 
 /** A call that this host cannot do. */

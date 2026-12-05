@@ -28,7 +28,7 @@ no `KILN_BASE`, the path is `/`, as the desktop build needs.
 
 The gate does not start Electron. The CI job `smoke-desktop` runs the smoke test of the desktop
 build in real Electron (NFR-1). To run it on your computer, run it after `pnpm build`. It uses a
-fake gh, so it calls no network. On Linux it needs a display, and as root it needs
+fake gh and a fake GitHub on 127.0.0.1 for the device flow, so it calls no network. On Linux it needs a display, and as root it needs
 `KILN_SMOKE_NO_SANDBOX=1`:
 
 ```bash
@@ -53,9 +53,17 @@ The Electron binary downloads when it starts for the first time.
   tsc), because the harnesses use the TC39 decorators and the app compiles legacy ones.
 - `worker`: the auth worker, as Vercel functions.
 - `desktop`: the Electron main process (esbuild, CommonJS): the window, the preload script, the
-  IPC router, the gh accounts and the scheme `kiln://app`. The logic is in `desktop/src` with
-  Vitest tests. `desktop/electron` has only the Electron glue. It has its own `tsconfig.json`,
-  which `pnpm typecheck` checks.
+  IPC router, the gh accounts, the scheme `kiln://app`, and the sign-in with the Kiln GitHub App
+  by the device flow (DEC-25, ADR-0005). The logic is in `desktop/src` with Vitest tests.
+  `desktop/electron` has only the Electron glue. It has its own `tsconfig.json`, which
+  `pnpm typecheck` checks.
+  - The tokens of the app stay in the main process, sealed with the async API of `safeStorage`
+    in `kiln-app-accounts.bin` of the user data folder. With no secret store, they stay in memory.
+  - A refresh needs the client secret, so it goes through `POST /auth/refresh` of the worker, with
+    the origin `kiln://app`.
+  - `KILN_CLIENT_ID` and `KILN_SERVER` set the app and the worker. A build that is not packaged
+    also reads `KILN_DEV_GITHUB_URL` and `KILN_DEV_API_URL`: the smoke test sets them to its fake
+    GitHub.
 - `app`: the Ember app (Vite and Embroider). Its render and acceptance tests use the harnesses,
   and each one ends with `a11yAuditChecked()`.
 

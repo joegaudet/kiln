@@ -1,9 +1,16 @@
 import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
-import { visit } from '@ember/test-helpers'
+import { settled, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
-import { TitleBarHarness } from '@ember-joinery/test-support'
-import { GhSignInHarness, ShellHarness, StackListHarness } from '@kiln/test-support'
+import { DropdownMenuHarness, TitleBarHarness } from '@ember-joinery/test-support'
+import { GitHubError } from '@kiln/github'
+import {
+  AccountMenuHarness,
+  AccountSwitchHarness,
+  GhSignInHarness,
+  ShellHarness,
+  StackListHarness,
+} from '@kiln/test-support'
 import { callsOf, fakeClipboard, fakeHost, startDesktop, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 
@@ -47,6 +54,20 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
     await new ShellHarness(ember()).brand.should.equal('Kiln')
   })
 
+  test('with no gh account, the page offers gh auth login and the Kiln GitHub App', async function () {
+    await startDesktop(this.owner, fakeHost(undefined, []))
+    await visit('/')
+    const screen = new GhSignInHarness(ember())
+
+    await screen.title.should.equal('Sign in to GitHub')
+    await screen.description.should.equal(
+      'Sign in with gh auth login, or sign in with the Kiln GitHub App.',
+    )
+    await screen.offersApp.should.equal(true)
+    await screen.userCode.should.equal('')
+    await a11yAuditChecked()
+  })
+
   test('with no gh account, the page shows gh auth login, Copy and Check again', async function (assert) {
     const host = fakeHost(undefined, [])
     await startDesktop(this.owner, host)
@@ -54,7 +75,6 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
     await visit('/')
     const screen = new GhSignInHarness(ember())
 
-    await screen.title.should.equal('Sign in to GitHub with gh')
     await screen.command.should.equal('gh auth login')
     await screen.status.should.equal('')
 
@@ -72,5 +92,114 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
     assert.strictEqual(await screen.count(), 0)
     await new StackListHarness(ember()).shownView.should.equal('tree')
     assert.deepEqual(callsOf(host), ['KilnList joegaudet', 'KilnRestack joegaudet'])
+  })
+
+  test('the sign-in with the Kiln GitHub App shows the code, links GitHub, then loads the list (DEC-25)', async function (assert) {
+    const host = fakeHost(undefined, [])
+    const { channels } = await startDesktop(this.owner, host)
+    const clipboard = fakeClipboard(this.owner)
+    await visit('/')
+    const screen = new GhSignInHarness(ember())
+
+    await screen.signInWithApp()
+
+    await screen.userCode.should.equal('WDJB-MJHT')
+    await screen.githubPage.should.deep.equal({
+      href: 'https://github.com/login/device',
+      target: '_blank',
+    })
+    await screen.deviceStatus.should.equal('Kiln waits until you approve the app on GitHub.')
+    await a11yAuditChecked()
+
+    await screen.copyCode()
+    await screen.deviceStatus.should.equal('Kiln copied the code.')
+    assert.deepEqual(clipboard, ['WDJB-MJHT'])
+
+    host.approveDevice('octo-app')
+    await settled()
+
+    assert.strictEqual(await screen.count(), 0)
+    await new StackListHarness(ember()).shownView.should.equal('tree')
+    assert.deepEqual(callsOf(host), ['KilnList octo-app', 'KilnRestack octo-app'])
+    assert.deepEqual(channels.slice(0, 3), [
+      'accounts:list',
+      'auth:device-start',
+      'auth:device-wait',
+    ])
+    await new AccountSwitchHarness(ember()).accounts.should.deep.equal(['octo-app'])
+  })
+
+  test('a sign-in that GitHub stops says why, and offers the app again', async function () {
+    const host = fakeHost(undefined, [])
+    await startDesktop(this.owner, host)
+    await visit('/')
+    const screen = new GhSignInHarness(ember())
+    await screen.signInWithApp()
+    await screen.userCode.should.equal('WDJB-MJHT')
+
+    host.failDevice(new GitHubError('auth', 'You did not approve Kiln on GitHub.'))
+    await settled()
+
+    await screen.error.should.equal('You did not approve Kiln on GitHub.')
+    await screen.userCode.should.equal('')
+    await screen.offersApp.should.equal(true)
+    await a11yAuditChecked()
+  })
+
+  test('Cancel stops the sign-in with the app, with no error', async function (assert) {
+    const host = fakeHost(undefined, [])
+    await startDesktop(this.owner, host)
+    await visit('/')
+    const screen = new GhSignInHarness(ember())
+    await screen.signInWithApp()
+    await screen.userCode.should.equal('WDJB-MJHT')
+
+    await screen.cancel()
+
+    await screen.userCode.should.equal('')
+    await screen.error.should.equal('')
+    await screen.offersApp.should.equal(true)
+    assert.deepEqual(host.deviceCalls, ['start', 'wait', 'cancel'])
+  })
+
+  test('Sign out of an account of the app deletes its tokens, and gh accounts stay', async function (assert) {
+    const host = fakeHost()
+    host.addAccount({ login: 'octo-app', source: 'app' })
+    await startDesktop(this.owner, host)
+    await visit('/')
+    const switcher = new AccountSwitchHarness(ember())
+    await switcher.accounts.should.deep.equal(['joegaudet', 'octo-app'])
+    assert.strictEqual(await new AccountMenuHarness(ember()).count(), 0, 'no menu for gh')
+
+    await switcher.select('octo-app')
+    await new AccountMenuHarness(ember()).login.should.equal('octo-app')
+    const menu = new DropdownMenuHarness('account')
+    await menu.open()
+    assert.deepEqual(menu.items, ['Sign out'])
+    await menu.select('Sign out')
+    await settled()
+
+    assert.deepEqual(host.deviceCalls, ['sign-out octo-app'])
+    await switcher.accounts.should.deep.equal(['joegaudet'])
+    await switcher.selected.should.equal('joegaudet')
+    await a11yAuditChecked()
+  })
+
+  test('after Sign out of the last account, the screen links the page where the user revokes the app', async function () {
+    const host = fakeHost(undefined, [])
+    host.addAccount({ login: 'octo-app', source: 'app' })
+    await startDesktop(this.owner, host)
+    await visit('/')
+    const menu = new DropdownMenuHarness('account')
+    await menu.open()
+
+    await menu.select('Sign out')
+    await settled()
+
+    const screen = new GhSignInHarness(ember())
+    await screen.notice.should.equal(
+      'You signed out. Kiln deleted its tokens on this computer. To remove the access of Kiln too, revoke the Kiln app on GitHub.',
+    )
+    await a11yAuditChecked()
   })
 })

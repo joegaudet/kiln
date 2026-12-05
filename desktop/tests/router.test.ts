@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Account } from '@kiln/host'
 import { APP_ORIGIN } from '../src/app.ts'
+import type { AppToken } from '../src/device-flow.ts'
 import { createRouter, type SenderFrame } from '../src/router.ts'
 
 const APP_FRAME: SenderFrame = { origin: APP_ORIGIN, parent: null }
@@ -13,11 +14,39 @@ const TOKENS: Record<string, string> = { joegaudet: 'gho_joe', 'jg-review': 'gho
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
-/** The main process with fake gh and a fake GitHub: no test calls the network. */
-function setup(answer: () => Response = () => json({ data: { viewer: { login: 'jg-review' } } })) {
+const CODE = {
+  device_code: 'dc_123',
+  user_code: 'WDJB-MJHT',
+  verification_uri: 'https://github.com/login/device',
+  expires_in: 900,
+  interval: 5,
+}
+
+/** The accounts of the Kiln GitHub App, in memory. */
+function memoryApp(initial: Record<string, string> = {}) {
+  const tokens = new Map(Object.entries(initial))
+  return {
+    tokens,
+    list: async (): Promise<Account[]> =>
+      [...tokens.keys()].map(login => ({ login, source: 'app' })),
+    add: async (login: string, token: AppToken) => void tokens.set(login, token.token),
+    remove: async (login: string) => void tokens.delete(login),
+    token: async (login: string) => tokens.get(login)!,
+  }
+}
+
+/**
+ * The main process with fake gh and a fake GitHub: no test calls the network. github.com answers
+ * the device flow; each other call gets `answer`. With `hold`, the poll waits until a cancel.
+ */
+function setup(
+  answer: () => Response = () => json({ data: { viewer: { login: 'jg-review' } } }),
+  options: { app?: ReturnType<typeof memoryApp>; clientId?: string | null; hold?: boolean } = {},
+) {
   const log: string[] = []
   const tokens: string[] = []
   const requests: Array<{ url: string; authorization: string | null }> = []
+  const app = options.app ?? memoryApp()
   const route = createRouter({
     accounts: {
       list: async () => ACCOUNTS,
@@ -26,16 +55,30 @@ function setup(answer: () => Response = () => json({ data: { viewer: { login: 'j
         return TOKENS[login]!
       },
     },
+    app,
+    device: {
+      clientId: options.clientId === undefined ? 'Iv23liKiln' : options.clientId,
+      now: () => Date.parse('2026-12-05T10:00:00Z'),
+      sleep: (_ms, signal) =>
+        signal.aborted
+          ? Promise.reject(signal.reason)
+          : options.hold
+            ? new Promise((_resolve, reject) =>
+                signal.addEventListener('abort', () => reject(signal.reason)),
+              )
+            : Promise.resolve(),
+    },
     fetch: (async (input: string | URL | Request, init: RequestInit = {}) => {
-      requests.push({
-        url: String(input),
-        authorization: new Headers(init.headers).get('authorization'),
-      })
+      const url = String(input)
+      requests.push({ url, authorization: new Headers(init.headers).get('authorization') })
+      if (url === 'https://github.com/login/device/code') return json(CODE)
+      if (url === 'https://github.com/login/oauth/access_token')
+        return json({ access_token: 'ghu_app', scope: '' })
       return answer()
     }) as typeof globalThis.fetch,
     log: line => void log.push(line),
   })
-  return { route, log, tokens, requests }
+  return { route, log, tokens, requests, app }
 }
 
 const graphql = (account: string) => ({
@@ -119,14 +162,14 @@ describe('the IPC router of the main process (NFR-1)', () => {
     ])
   })
 
-  it('gets no token for an account that gh does not list', async () => {
+  it('gets no token for an account that Kiln does not list', async () => {
     const { route, tokens } = setup()
 
     const reply = await route('github:graphql', graphql('--hostname=evil.example'), APP_FRAME)
 
     expect(reply).toEqual({
       ok: false,
-      error: { kind: 'auth', message: 'gh has no account --hostname=evil.example' },
+      error: { kind: 'auth', message: 'Kiln has no account --hostname=evil.example' },
     })
     expect(tokens).toEqual([])
   })
@@ -137,5 +180,117 @@ describe('the IPC router of the main process (NFR-1)', () => {
     const reply = await route('github:graphql', graphql('joegaudet'), APP_FRAME)
 
     expect(reply).toMatchObject({ ok: false, error: { kind: 'auth', status: 401 } })
+  })
+})
+
+describe('the sign-in with the Kiln GitHub App on the desktop (FR-2, DEC-25)', () => {
+  it('lists the accounts of gh first, then the accounts of the app, each login once', async () => {
+    const { route } = setup(undefined, {
+      app: memoryApp({ 'octo-app': 'ghu_octo', 'jg-review': 'ghu_dup' }),
+    })
+
+    expect(await route('accounts:list', {}, APP_FRAME)).toEqual({
+      ok: true,
+      value: [...ACCOUNTS, { login: 'octo-app', source: 'app' }],
+    })
+  })
+
+  it('adds the token of the app to a call of an account of the app', async () => {
+    const { route, requests, tokens } = setup(undefined, {
+      app: memoryApp({ 'octo-app': 'ghu_octo' }),
+    })
+
+    await route('github:graphql', graphql('octo-app'), APP_FRAME)
+
+    expect(requests).toEqual([
+      { url: 'https://api.github.com/graphql', authorization: 'Bearer ghu_octo' },
+    ])
+    expect(tokens).toEqual([])
+  })
+
+  it('gives the page the user code, and keeps the device code in the main process', async () => {
+    const { route } = setup()
+
+    const reply = await route('auth:device-start', {}, APP_FRAME)
+
+    expect(reply).toEqual({
+      ok: true,
+      value: {
+        userCode: 'WDJB-MJHT',
+        verificationUri: 'https://github.com/login/device',
+        expiresAt: '2026-12-05T10:15:00.000Z',
+      },
+    })
+    expect(JSON.stringify(reply)).not.toContain('dc_123')
+  })
+
+  it('waits for the approval, reads the login, keeps the token and lists the account', async () => {
+    const { route, requests, app } = setup(() => json({ login: 'octo-app', id: 1 }))
+    await route('auth:device-start', {}, APP_FRAME)
+
+    const reply = await route('auth:device-wait', {}, APP_FRAME)
+
+    expect(reply).toEqual({ ok: true, value: { login: 'octo-app', source: 'app' } })
+    expect(JSON.stringify(reply)).not.toContain('ghu_')
+    expect(requests.at(-1)).toEqual({
+      url: 'https://api.github.com/user',
+      authorization: 'Bearer ghu_app',
+    })
+    expect(app.tokens.get('octo-app')).toBe('ghu_app')
+    expect(await route('accounts:list', {}, APP_FRAME)).toEqual({
+      ok: true,
+      value: [...ACCOUNTS, { login: 'octo-app', source: 'app' }],
+    })
+  })
+
+  it('stops the wait when the user cancels', async () => {
+    const { route, app } = setup(undefined, { hold: true })
+    await route('auth:device-start', {}, APP_FRAME)
+
+    const wait = route('auth:device-wait', {}, APP_FRAME)
+    expect(await route('auth:device-cancel', {}, APP_FRAME)).toEqual({ ok: true, value: null })
+
+    expect(await wait).toEqual({
+      ok: false,
+      error: { kind: 'auth', message: 'You cancelled the sign-in.' },
+    })
+    expect(app.tokens.size).toBe(0)
+  })
+
+  it('has no wait before a start', async () => {
+    const { route } = setup()
+
+    expect(await route('auth:device-wait', {}, APP_FRAME)).toEqual({
+      ok: false,
+      error: { kind: 'auth', message: 'Start the sign-in first.' },
+    })
+  })
+
+  it('says so when the build has no client ID of the app', async () => {
+    const { route, requests } = setup(undefined, { clientId: null })
+
+    expect(await route('auth:device-start', {}, APP_FRAME)).toEqual({
+      ok: false,
+      error: {
+        kind: 'auth',
+        message: 'This build of Kiln has no client ID of the Kiln GitHub App.',
+      },
+    })
+    expect(requests).toEqual([])
+  })
+
+  it('signs out of an account of the app, and never out of gh', async () => {
+    const { route, app } = setup(undefined, { app: memoryApp({ 'octo-app': 'ghu_octo' }) })
+
+    expect(await route('auth:sign-out', { account: 'octo-app' }, APP_FRAME)).toEqual({
+      ok: true,
+      value: null,
+    })
+    expect(app.tokens.size).toBe(0)
+    expect(await route('auth:sign-out', { account: 'joegaudet' }, APP_FRAME)).toEqual({
+      ok: false,
+      error: { kind: 'auth', message: 'Kiln does not sign out of gh. Run gh auth logout.' },
+    })
+    expect(await route('auth:sign-out', { account: 1 }, APP_FRAME)).toBeNull()
   })
 })

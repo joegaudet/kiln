@@ -1,11 +1,19 @@
 // The IPC router of the main process (NFR-1). The page sends each call through the one function
 // of the preload script. The router answers only the channels of its allowlist, only from the
 // top frame of the app, and only with a payload of the right shape. It ignores each other
-// message and logs its channel. It adds the token of the gh account, so the page never holds one.
+// message and logs its channel. It adds the token of the account, so the page never holds one:
+// the token of gh, or the token of the Kiln GitHub App after the device flow (DEC-25).
 // https://github.com/electron/electron/blob/v45.6.1/docs/tutorial/security.md (items 17 and 20)
 import { createGitHubClient, GitHubError, type Method, type RestOptions } from '@kiln/github'
 import { CHANNELS, errorData, type Account, type Channel, type Reply } from '@kiln/host'
 import { APP_ORIGIN } from './app.ts'
+import type { AppAccounts } from './app-accounts.ts'
+import {
+  pollForToken,
+  requestDeviceCode,
+  type DeviceFlowDeps,
+  type PendingCode,
+} from './device-flow.ts'
 import type { GhAccounts } from './gh.ts'
 
 /** The part of Electron's WebFrameMain that the check reads. */
@@ -16,7 +24,13 @@ export interface SenderFrame {
 
 export interface RouterDeps {
   accounts: Pick<GhAccounts, 'list' | 'token'>
+  /** The accounts that signed in with the Kiln GitHub App. */
+  app: Pick<AppAccounts, 'list' | 'add' | 'remove' | 'token'>
+  /** The device flow. With no client ID, the build cannot sign in with the app. */
+  device: Omit<DeviceFlowDeps, 'fetch' | 'clientId'> & { clientId: string | null }
   fetch: typeof globalThis.fetch
+  /** api.github.com. The smoke test gives the URL of its fake GitHub. */
+  apiUrl?: string
   log: (line: string) => void
 }
 
@@ -59,18 +73,75 @@ export type Route = (
   sender: SenderFrame | null,
 ) => Promise<Reply | null>
 
-export function createRouter({ accounts, fetch, log }: RouterDeps): Route {
+const isAccountCall = (p: unknown): p is { account: string } =>
+  isObject(p) && typeof p.account === 'string'
+
+export function createRouter({ accounts, app, device, fetch, apiUrl, log }: RouterDeps): Route {
   /** The accounts of the last list. A GitHub call needs one of them. */
   let known: Promise<Account[]> | null = null
-  const list = () => (known = accounts.list())
+  /** The accounts of gh first. A login in gh and in the app is one account of gh. */
+  const list = () =>
+    (known = Promise.all([accounts.list(), app.list()]).then(([gh, signedIn]) => {
+      const logins = new Set(gh.map(a => a.login))
+      return [...gh, ...signedIn.filter(a => !logins.has(a.login))]
+    }))
 
-  const client = (account: string) =>
-    createGitHubClient({ fetch, token: () => accounts.token(account) })
+  const client = (token: () => Promise<string>) =>
+    createGitHubClient({ fetch, token, ...(apiUrl === undefined ? {} : { apiUrl }) })
 
-  /** Only an account that gh lists, so no other text reaches the arguments of gh. */
-  async function checked(account: string): Promise<void> {
-    const logins = (await (known ?? list())).map(a => a.login)
-    if (!logins.includes(account)) throw new GitHubError('auth', `gh has no account ${account}`)
+  /** Only an account that Kiln lists, so no other text reaches the arguments of gh. */
+  async function checked(account: string): Promise<Account> {
+    const found = (await (known ?? list())).find(a => a.login === account)
+    if (found === undefined) throw new GitHubError('auth', `Kiln has no account ${account}`)
+    return found
+  }
+
+  const github = async (account: string) => {
+    const { source } = await checked(account)
+    return client(() => (source === 'gh' ? accounts.token(account) : app.token(account)))
+  }
+
+  /** The device flow that runs now, if any. One at a time: a new start cancels the old one. */
+  let pending: { code: PendingCode; stop: AbortController } | null = null
+  const flow = (clientId: string): DeviceFlowDeps => ({ ...device, clientId, fetch })
+  const cancel = () => {
+    pending?.stop.abort(new GitHubError('auth', 'You cancelled the sign-in.'))
+    pending = null
+  }
+
+  async function startDevice(): Promise<unknown> {
+    if (device.clientId === null)
+      throw new GitHubError('auth', 'This build of Kiln has no client ID of the Kiln GitHub App.')
+    cancel()
+    const code = await requestDeviceCode(flow(device.clientId))
+    pending = { code, stop: new AbortController() }
+    return {
+      userCode: code.userCode,
+      verificationUri: code.verificationUri,
+      expiresAt: code.expiresAt,
+    }
+  }
+
+  async function waitDevice(): Promise<Account> {
+    const current = pending
+    if (current === null || device.clientId === null)
+      throw new GitHubError('auth', 'Start the sign-in first.')
+    const token = await pollForToken(flow(device.clientId), current.code, current.stop.signal)
+    // The login of the new token: GET /user (REST description of @octokit/openapi 24.0.0).
+    const { data } = await client(async () => token.token).rest<{ login: string }>('GET', '/user')
+    await app.add(data.login, token)
+    if (pending === current) pending = null
+    known = null
+    return { login: data.login, source: 'app' }
+  }
+
+  async function signOut(account: string): Promise<null> {
+    const { source } = await checked(account)
+    if (source === 'gh')
+      throw new GitHubError('auth', 'Kiln does not sign out of gh. Run gh auth logout.')
+    await app.remove(account)
+    known = null
+    return null
   }
 
   const handlers: Record<Channel, (payload: unknown) => Promise<unknown> | null> = {
@@ -78,13 +149,18 @@ export function createRouter({ accounts, fetch, log }: RouterDeps): Route {
     'github:graphql': payload => {
       if (!isGraphQLCall(payload)) return null
       const { query, variables, account } = payload
-      return checked(account).then(() => client(account).graphql(query, variables))
+      return github(account).then(c => c.graphql(query, variables))
     },
     'github:rest': payload => {
       if (!isRestCall(payload)) return null
       const { method, path, options, account } = payload
-      return checked(account).then(() => client(account).rest(method, path, options))
+      return github(account).then(c => c.rest(method, path, options))
     },
+    'auth:device-start': payload => (isObject(payload) ? startDevice() : null),
+    'auth:device-wait': payload => (isObject(payload) ? waitDevice() : null),
+    'auth:device-cancel': payload =>
+      isObject(payload) ? Promise.resolve(cancel()).then(() => null) : null,
+    'auth:sign-out': payload => (isAccountCall(payload) ? signOut(payload.account) : null),
   }
 
   return async (channel, payload, sender) => {

@@ -125,6 +125,19 @@ describe('POST /auth/refresh (FR-3)', () => {
     })
   })
 
+  it('refreshes for the desktop app, whose main process sends the origin kiln://app (DEC-25)', async () => {
+    const env = { ...ENV, KILN_ALLOWED_ORIGINS: `${ORIGIN}, kiln://app` }
+    const { deps: d } = deps([json(TOKENS)], env)
+    const res = await handle(post('/auth/refresh', { refreshToken: 'ghr_old' }, 'kiln://app'), d)
+    expect(res.status).toBe(200)
+
+    const refused = await handle(
+      post('/auth/refresh', { refreshToken: 'ghr_old' }, 'kiln://app'),
+      deps([json(TOKENS)]).deps,
+    )
+    expect(refused.status).toBe(403)
+  })
+
   it('gives 401 when GitHub refuses the refresh token, so the PWA signs out', async () => {
     const { deps: d } = deps([json({ error: 'bad_refresh_token' })])
     const res = await handle(post('/auth/refresh', { refreshToken: 'ghr_old' }), d)

@@ -3,7 +3,13 @@ import { tracked } from '@glimmer/tracking'
 import { waitForPromise } from '@ember/test-waiters'
 import type RouterService from '@ember/routing/router-service'
 import type { GraphQLAnswer } from '@kiln/github'
-import { DesktopHost, type Account, type Host, type KilnBridge } from '@kiln/host'
+import {
+  DesktopHost,
+  type Account,
+  type DeviceSignInPort,
+  type Host,
+  type KilnBridge,
+} from '@kiln/host'
 import { HOSTED_SERVER, IdbKeyStore, SignIn, SignInState, TokenStore, WebHost } from '@kiln/web'
 import { waitFor } from '@switchyard-ts/core'
 // Machine reads are tracked, and each @invoke promise is a test waiter.
@@ -103,9 +109,39 @@ export default class HostService extends Service {
     await this.#decided()
   }
 
-  /** Deletes both tokens, and shows the sign-in screen with the revoke link (FR-3). */
+  /** The device flow of the desktop host (FR-2, DEC-25), or null in the PWA. */
+  get deviceSignIn(): DeviceSignInPort | null {
+    return this.signIn === null ? (this.host?.deviceSignIn ?? null) : null
+  }
+
+  /** The account of the lists, when it signed in with the Kiln GitHub App (FR-2, FR-3). */
+  get appAccount(): string | null {
+    const current = this.accounts.find(account => account.login === this.account)
+    return current?.source === 'app' ? current.login : null
+  }
+
+  /** A sign-in with the app on the desktop ended: the lists are for that account. */
+  async signedInWithApp(account: Account): Promise<void> {
+    this.signedOut = false
+    this.account = account.login
+    await this.checkAccounts()
+  }
+
+  /**
+   * Deletes the tokens of the account of the app, and shows the revoke link when no account
+   * stays (FR-2, FR-3). On the desktop the accounts of gh stay.
+   */
   async signOut(): Promise<void> {
     this.signedOut = true
+    const device = this.deviceSignIn
+    const account = this.appAccount
+    if (device !== null && account !== null)
+      return waitForPromise(
+        device.signOut(account).then(async () => {
+          this.account = null
+          if (!(await this.checkAccounts())) this.#reload()
+        }),
+      )
     await this.signIn?.signOut()
   }
 

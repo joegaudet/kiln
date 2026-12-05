@@ -4,10 +4,26 @@
 // the token of the gh account, and answers with a Reply.
 // https://github.com/electron/electron/blob/v45.6.1/docs/tutorial/ipc.md
 import { GitHubError, type GitHubErrorKind } from '@kiln/github'
-import { DESKTOP, Unsupported, type Account, type Capabilities, type Host } from './host.ts'
+import {
+  DESKTOP,
+  Unsupported,
+  type Account,
+  type Capabilities,
+  type DeviceCode,
+  type DeviceSignInPort,
+  type Host,
+} from './host.ts'
 
 /** The channels of the main process (NFR-1). Each other channel is refused, and logged. */
-export const CHANNELS = ['accounts:list', 'github:graphql', 'github:rest'] as const
+export const CHANNELS = [
+  'accounts:list',
+  'github:graphql',
+  'github:rest',
+  'auth:device-start',
+  'auth:device-wait',
+  'auth:device-cancel',
+  'auth:sign-out',
+] as const
 export type Channel = (typeof CHANNELS)[number]
 
 /** A GitHubError, as data: an Error does not keep its fields through IPC. */
@@ -70,6 +86,14 @@ export class DesktopHost implements Host {
 
   operations: Host['operations'] = {
     restack: () => Promise.reject(new Unsupported('Restack comes with the writes of WI-6')),
+  }
+
+  /** The sign-in with the Kiln GitHub App (FR-2, DEC-25). The main process keeps the tokens. */
+  deviceSignIn: DeviceSignInPort = {
+    start: (): Promise<DeviceCode> => this.#call('auth:device-start', {}),
+    wait: (): Promise<Account> => this.#call('auth:device-wait', {}),
+    cancel: async () => void (await this.#call('auth:device-cancel', {})),
+    signOut: async account => void (await this.#call('auth:sign-out', { account })),
   }
 
   async #call<T>(channel: Channel, payload: object): Promise<T> {

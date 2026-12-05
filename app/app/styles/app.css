@@ -367,6 +367,39 @@ span.kiln-signal {
   width: 100%;
 }
 
+.kiln-gh-sign-in-actions > .jn-field-separator {
+  width: 100%;
+}
+
+/* The sign-in with the Kiln GitHub App (DEC-25): the code to enter on GitHub, large. */
+.kiln-device {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+}
+
+.kiln-device-code {
+  height: auto;
+  padding: 0.5rem 1rem;
+  font-size: 1.5rem;
+  letter-spacing: 0.1em;
+  /* The user types this code: the text colour, not the muted colour of a Kbd. */
+  color: var(--foreground);
+}
+
+.kiln-device-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.kiln-device-wait {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .kiln-mono {
   font-family: var(--font-mono, ui-monospace, monospace);
 }

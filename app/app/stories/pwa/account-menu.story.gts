@@ -5,7 +5,11 @@ import AccountMenu from 'kiln/components/account-menu'
 export const story = {
   name: 'Kiln/PWA/Account menu',
   setup: mockServices(() => ({
-    host: { accounts: [{ login: 'joegaudet', source: 'app' }], signOut() {} },
+    host: {
+      accounts: [{ login: 'joegaudet', source: 'app' }],
+      appAccount: 'joegaudet',
+      signOut() {},
+    },
     pwa: { ios: false, installable: true, install() {} },
   })),
 }

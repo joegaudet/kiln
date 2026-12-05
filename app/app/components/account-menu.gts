@@ -6,8 +6,9 @@ import type HostService from 'kiln/services/host'
 import type PwaService from 'kiln/services/pwa'
 
 /**
- * The account menu of the PWA (FR-3, FR-4): the login of the sign-in, Install Kiln and Sign out.
- * One sign-in gives one account. The desktop uses the account switch for its gh accounts.
+ * The account menu (FR-3, FR-4): the login of the sign-in with the Kiln GitHub App, Install Kiln
+ * and Sign out. In the PWA, one sign-in gives one account. On the desktop it shows when the
+ * account of the lists signed in with the app (FR-2); an account of gh has no menu.
  */
 export default class AccountMenu extends Component {
   @service declare host: HostService
@@ -17,7 +18,7 @@ export default class AccountMenu extends Component {
   @tracked installSteps = false
 
   get login(): string | null {
-    return this.host.accounts.find(account => account.source === 'app')?.login ?? null
+    return this.host.appAccount
   }
 
   /** Safari has no install prompt, so iOS gets the steps. Chromium gets its own prompt. */
