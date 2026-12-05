@@ -24,9 +24,10 @@ typecheck, the unit tests (Vitest) and the Ember tests (`app`, in headless Chrom
 `pnpm gate` and nothing else. `pnpm gate --from <step>` starts at one step. `pages.yml` deploys
 the PWA and the knowledge base (under `/docs/`) to GitHub Pages.
 
-The gate does not start Electron. To check the desktop build in real Electron (NFR-1), run the
-smoke test after `pnpm build`. It uses a fake gh, so it calls no network. On Linux it needs a
-display, and as root it needs `KILN_SMOKE_NO_SANDBOX=1`:
+The gate does not start Electron. The CI job `smoke-desktop` runs the smoke test of the desktop
+build in real Electron (NFR-1). To run it on your computer, run it after `pnpm build`. It uses a
+fake gh, so it calls no network. On Linux it needs a display, and as root it needs
+`KILN_SMOKE_NO_SANDBOX=1`:
 
 ```bash
 xvfb-run -a pnpm smoke:desktop
