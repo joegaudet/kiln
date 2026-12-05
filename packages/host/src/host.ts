@@ -11,6 +11,11 @@ export interface Capabilities {
   restack: boolean
   claude: boolean
   mcp: boolean
+  /**
+   * The log of a job of GitHub Actions (FR-11). Its endpoint answers 302 to another host, and the
+   * connect-src of the PWA allows only api.github.com and the server: the PWA links to GitHub.
+   */
+  jobLogs: boolean
   documents: 'kiln-doc' | 'srcdoc'
   /** Where a feature that this host does not have works. */
   whereItWorks: string
@@ -75,6 +80,11 @@ export interface Host {
   operations: OperationsPort
   /** Only on the desktop: the PWA signs in with the web flow (FR-3). */
   deviceSignIn?: DeviceSignInPort
+  /**
+   * The page of the Kiln GitHub App, where the user installs it on a repo (FR-9). Only the PWA
+   * has it: its account sees only the repos of the app. Null when the server does not answer.
+   */
+  installUrl?(): Promise<string | null>
 }
 
 /** A call that this host cannot do. */
@@ -88,6 +98,7 @@ export const DESKTOP: Capabilities = Object.freeze({
   restack: true,
   claude: true,
   mcp: true,
+  jobLogs: true,
   documents: 'kiln-doc',
   whereItWorks: 'the Kiln desktop app',
 })
@@ -98,6 +109,7 @@ export const PWA: Capabilities = Object.freeze({
   restack: false,
   claude: false,
   mcp: false,
+  jobLogs: false,
   documents: 'srcdoc',
   whereItWorks: 'the Kiln desktop app',
 })

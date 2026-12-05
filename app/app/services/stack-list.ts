@@ -1,6 +1,7 @@
 import Service, { service } from '@ember/service'
 import { tracked } from '@glimmer/tracking'
 import { waitForPromise } from '@ember/test-waiters'
+import type RouterService from '@ember/routing/router-service'
 import {
   createRefresher,
   knownKeys,
@@ -30,6 +31,7 @@ import type HostService from 'kiln/services/host'
 export default class StackListService extends Service {
   @service declare host: HostService
   @service declare clock: ClockService
+  @service declare router: RouterService
 
   @tracked list: LoadedList | null = null
   /** The message of the last read that failed, or null. */
@@ -70,6 +72,17 @@ export default class StackListService extends Service {
   /** Reads the links of the repos that are new, old, or failed. A failed read shows no chip. */
   async #readLinks(account: string | null, force: boolean): Promise<void> {
     const repos = [...new Set(this.list?.groups.map(group => group.repo) ?? [])]
+    await this.#readLinksOf(repos, account, force)
+  }
+
+  /**
+   * The links of the repo of a pull request that the PR frame shows (FR-7 in the plan panel),
+   * when the list did not read them. A repo is read again after 15 minutes, as in the list.
+   */
+  ensureLinks = (repo: string): Promise<void> =>
+    waitForPromise(this.#readLinksOf([repo], this.host.account, false))
+
+  async #readLinksOf(repos: string[], account: string | null, force: boolean): Promise<void> {
     const now = this.clock.clock.now()
     const due = force ? repos : this.#links.due(repos, now)
     if (due.length === 0) return
@@ -87,6 +100,24 @@ export default class StackListService extends Service {
   /** The chips of a pull request, or null while the links of its repo are not read. */
   linksOf = (pr: PullRequest): PrLinks | null =>
     prLinks(pr, this.repoLinks.get(pr.repo), this.linkKeys)
+
+  /** The member of the list and its group for a pull request, or null when the list has none. */
+  memberOf = (repo: string, number: number): { member: Member; group: Group } | null => {
+    for (const group of this.list?.groups ?? []) {
+      if (group.repo !== repo) continue
+      const member = group.members.find(member => member.pr.number === number)
+      if (member) return { member, group }
+    }
+    return null
+  }
+
+  /** The pull request of each head branch of a repo in the list: a restack names it (FR-10). */
+  headsOf = (repo: string): Map<string, number> =>
+    new Map(
+      (this.list?.groups ?? [])
+        .filter(group => group.repo === repo)
+        .flatMap(group => group.members.map(member => [member.pr.head, member.pr.number] as const)),
+    )
 
   /** The plan line of a group. */
   planOf = (group: Group): PlanLine[] =>
@@ -113,7 +144,10 @@ export default class StackListService extends Service {
     this.linksOpen = null
   }
 
-  /** The list of another account. The list of the old account goes at once. */
+  /**
+   * The list of another account. The list of the old account goes at once. The PR frame reads
+   * its pull request again for the new account (FR-9).
+   */
   async useAccount(login: string): Promise<void> {
     if (login === this.host.account) return
     this.host.account = login
@@ -121,6 +155,7 @@ export default class StackListService extends Service {
     this.error = null
     this.updatedAt = null
     this.#forgetLinks()
+    if (this.router.currentRouteName === 'pr') void this.router.refresh('pr')
     await this.load()
   }
 

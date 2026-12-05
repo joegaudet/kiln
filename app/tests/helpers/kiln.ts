@@ -6,6 +6,8 @@ import {
   fakeMainProcess,
   linksAnswer,
   listAnswer,
+  prAnswer,
+  prRest,
   restackAnswer,
   stack12Nodes,
   type Channel,
@@ -23,10 +25,19 @@ export const START = Date.UTC(2026, 11, 4, 14, 2)
  * #226 two commits behind its base, and the knowledge base of ember-lattice (FR-7).
  */
 export function fakeHost(nodes: ListNode[] = stack12Nodes(), logins = ['joegaudet']): FakeHost {
-  return new FakeHost({ accounts: logins.map(login => ({ login, source: 'gh' as const })) })
-    .respond('KilnList', listAnswer(nodes))
-    .respond('KilnRestack', restackAnswer({ 'virtual/port-tests': 2 }))
-    .respond('KilnLinks', linksAnswer())
+  return withPrAnswers(
+    new FakeHost({ accounts: logins.map(login => ({ login, source: 'gh' as const })) })
+      .respond('KilnList', listAnswer(nodes))
+      .respond('KilnRestack', restackAnswer({ 'virtual/port-tests': 2 }))
+      .respond('KilnLinks', linksAnswer()),
+  )
+}
+
+/** The answers of the PR frame of Stack #12 (WI-3): the PR query, the files and the log. */
+export function withPrAnswers(host: FakeHost): FakeHost {
+  host.respond('KilnPr', prAnswer())
+  for (const [operation, answer] of prRest()) host.respond(operation, answer)
+  return host
 }
 
 /** Starts Kiln on this host and a fake clock, before `visit`. No real timer runs in a test. */

@@ -20,6 +20,7 @@
     "@ember-lattice/theme": "^1.0.0",
     "@kiln/github": "workspace:*",
     "@kiln/host": "workspace:*",
+    "@kiln/pr": "workspace:*",
     "@kiln/stacks": "workspace:*",
     "@kiln/web": "workspace:*",
     "@switchyard-ts/core": "0.6.0",

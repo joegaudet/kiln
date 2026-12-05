@@ -569,3 +569,178 @@ span.kiln-signal {
   margin: 0;
   font-size: 0.8125rem;
 }
+
+/* The PR frame (FR-9): the stack rail, the page of the pull request and the plan panel. */
+.kiln-pr-frame {
+  max-width: 96rem;
+  margin: 0 auto;
+}
+
+.kiln-pr-frame[aria-busy='true'] .kiln-pr-layout {
+  opacity: 0.6;
+}
+
+.kiln-pr-top {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-end: 0.75rem;
+}
+
+.kiln-pr-layout {
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 1fr) 18rem;
+  grid-template-areas: 'rail main plan';
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.kiln-rail {
+  grid-area: rail;
+}
+
+.kiln-pr-main {
+  grid-area: main;
+  min-width: 0;
+}
+
+.kiln-plan-panel {
+  grid-area: plan;
+}
+
+/* Two panes (FR-25): the rail next to the page. The plan panel goes under the header. */
+.kiln-pr-frame[data-layout='panes'] .kiln-pr-layout {
+  grid-template-columns: 14rem minmax(0, 1fr);
+  grid-template-areas:
+    'rail main'
+    'rail plan';
+}
+
+/* The phone (FR-24): one column. WI-3e makes the rail a stack menu. */
+.kiln-pr-frame[data-layout='phone'] .kiln-pr-layout {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'main'
+    'plan'
+    'rail';
+}
+
+.kiln-rail-title,
+.kiln-plan-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+}
+
+.kiln-rail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.kiln-rail-pr {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: var(--radius, 0.5rem);
+  color: inherit;
+  text-decoration: none;
+}
+
+.kiln-rail-pr:hover {
+  background: var(--accent);
+}
+
+.kiln-rail-pr[aria-current='page'] {
+  background: var(--muted);
+  font-weight: 600;
+}
+
+.kiln-rail-pr:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.kiln-rail-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.kiln-pr-head {
+  display: grid;
+  gap: 0.375rem;
+  margin-block-end: 1rem;
+}
+
+.kiln-pr-crumb,
+.kiln-pr-sub {
+  margin: 0;
+}
+
+.kiln-pr-heading {
+  font-size: 1.375rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.kiln-pr-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.kiln-pr-head .kiln-signals {
+  grid-column: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.kiln-pr-tabs {
+  flex-wrap: wrap;
+  margin-block-end: 1rem;
+}
+
+.kiln-pr-tabs .kiln-count {
+  margin-inline-start: 0.375rem;
+}
+
+.kiln-pr-panel {
+  min-width: 0;
+}
+
+.kiln-plan-panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 0.5rem);
+  padding: 0.75rem;
+}
+
+.kiln-plan-panel .kiln-links-dl {
+  margin: 0;
+}
+
+.kiln-plan-skeleton {
+  height: 4rem;
+}
+
+.kiln-pr-loading {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.kiln-pr-loading h1 {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.kiln-pr-skeleton {
+  height: 2rem;
+}
+
+.kiln-pr-problem {
+  margin-block-start: 2rem;
+}

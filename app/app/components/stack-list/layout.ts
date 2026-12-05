@@ -9,6 +9,19 @@ export type Layout = 'phone' | 'wide'
 
 export const layoutFor = (width: number): Layout => (width < PHONE_MAX ? 'phone' : 'wide')
 
+/** From this width in CSS px, the PR frame has the desktop layout: rail, page and plan (FR-9). */
+export const PANES_MAX = 1024
+
+/**
+ * The layout of the PR frame. `phone`: one column (FR-24). `panes`: two panes, from 600 to 1,023
+ * CSS px, as on the inner screen of the iPhone Duo (FR-25). `desktop`: the rail, the page and the
+ * plan panel. FW-7 checks the limits on the device.
+ */
+export type FrameLayout = 'phone' | 'panes' | 'desktop'
+
+export const frameLayoutFor = (width: number): FrameLayout =>
+  width < PHONE_MAX ? 'phone' : width < PANES_MAX ? 'panes' : 'desktop'
+
 /**
  * Reports the width of the Kiln shell around the element, and each change of it. The shell is
  * the width of the window in the app; a story or a test can give it another width. The report

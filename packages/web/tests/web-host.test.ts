@@ -72,3 +72,33 @@ describe('WebHost: the host of the PWA (FR-1, FR-3)', () => {
     )
   })
 })
+
+describe('WebHost.installUrl (FR-9)', () => {
+  it('gives the page of the app from the slug of GET /health, and reads it once', async () => {
+    const urls: string[] = []
+    const fetch = async (input: string | URL | Request) => {
+      urls.push(String(input))
+      return json({ kiln: '1.0.0', app: { slug: 'kiln', clientId: 'Iv1.abc' } })
+    }
+    const host = new WebHost(
+      { token: 'ghu_1', login: 'joegaudet', server: 'https://kiln-auth.example' },
+      fetch as typeof globalThis.fetch,
+    )
+
+    expect(await host.installUrl()).toBe('https://github.com/apps/kiln')
+    expect(await host.installUrl()).toBe('https://github.com/apps/kiln')
+    expect(urls).toEqual(['https://kiln-auth.example/health'])
+  })
+
+  it('gives null with no server, or when the server does not answer', async () => {
+    const down = async () => {
+      throw new TypeError('Failed to fetch')
+    }
+    expect(await setup().host.installUrl()).toBeNull()
+    const host = new WebHost(
+      { token: 'ghu_1', login: 'joegaudet', server: 'https://kiln-auth.example' },
+      down as typeof globalThis.fetch,
+    )
+    expect(await host.installUrl()).toBeNull()
+  })
+})

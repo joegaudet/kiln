@@ -14,8 +14,9 @@ import {
 } from '@ember-lattice/core'
 import { LatticeGrid } from '@ember-lattice/ember'
 import type { Group } from '@kiln/stacks'
-import type StackListService from 'kiln/services/stack-list'
+import type RouterService from '@ember/routing/router-service'
 import type { Layout } from './layout.ts'
+import { prModels } from './text.ts'
 import { PrCell, PrSignalsCell, SignalCell } from './tree-cells.gts'
 import { childrenOf, treeRows, type TreeRow } from './tree-rows.ts'
 
@@ -72,19 +73,19 @@ const PHONE: Array<ColumnDef<typeof features, TreeRow>> = [
 export default class Tree extends Component<{
   Args: { groups: Group[]; label: string; layout: Layout }
 }> {
-  @service('stack-list') declare stackList: StackListService
+  @service declare router: RouterService
 
   get phone(): boolean {
     return this.args.layout === 'phone'
   }
 
   /**
-   * Enter on a cell of a pull request opens its links (FR-7): in the grid, the chips are not tab
-   * stops. The PR frame of WI-3 takes Enter, and has the links in its plan panel.
+   * Enter on a cell of a pull request opens it in the PR frame (FR-9). In the grid, the title and
+   * the chips are not tab stops: the plan panel of the frame has the links (FR-7).
    */
   activate = ({ row }: { row: { original: unknown } }): void => {
     const tree = row.original as TreeRow
-    if (tree.kind === 'pr') this.stackList.openLinks(tree.member, tree.group)
+    if (tree.kind === 'pr') void this.router.transitionTo('pr', ...prModels(tree.member.pr))
   }
 
   /** The groups and the layout that the table has now. */

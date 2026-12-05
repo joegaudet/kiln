@@ -65,6 +65,9 @@ importers:
       '@kiln/host':
         specifier: workspace:*
         version: link:../packages/host
+      '@kiln/pr':
+        specifier: workspace:*
+        version: link:../packages/pr
       '@kiln/stacks':
         specifier: workspace:*
         version: link:../packages/stacks

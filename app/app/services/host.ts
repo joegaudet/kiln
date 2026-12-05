@@ -2,7 +2,7 @@ import Service, { service } from '@ember/service'
 import { tracked } from '@glimmer/tracking'
 import { waitForPromise } from '@ember/test-waiters'
 import type RouterService from '@ember/routing/router-service'
-import type { GraphQLAnswer } from '@kiln/github'
+import type { GraphQLAnswer, Method, RestAnswer, RestOptions } from '@kiln/github'
 import {
   DesktopHost,
   opensUrl,
@@ -180,11 +180,17 @@ export default class HostService extends Service {
     return this.host !== null && this.account !== null
   }
 
-  /** One GraphQL call for the account of the lists. */
+  /**
+   * The page where the user installs the Kiln GitHub App on a repo, or null (FR-9). Only the PWA
+   * has it: the desktop reads each repo of the gh account.
+   */
+  installUrl = async (): Promise<string | null> => (await this.host?.installUrl?.()) ?? null
+
   /** True when a link opens in a browser in this build (NFR-1): see `opensUrl` of @kiln/host. */
   opensUrl = (url: string | null): boolean =>
     url !== null && this.host !== null && opensUrl(this.host.capabilities(), url)
 
+  /** One GraphQL call for the account of the lists. */
   graphql = (
     query: string,
     variables: Record<string, unknown>,
@@ -192,6 +198,13 @@ export default class HostService extends Service {
     const { host, account } = this
     if (host === null || account === null) throw new Error('Kiln has no account yet')
     return host.github.graphql(query, variables, account)
+  }
+
+  /** One REST call for the account of the lists: the patches and the logs of the PR frame. */
+  rest = (method: Method, path: string, options: RestOptions): Promise<RestAnswer<unknown>> => {
+    const { host, account } = this
+    if (host === null || account === null) throw new Error('Kiln has no account yet')
+    return host.github.rest(method, path, options, account)
   }
 
   /**

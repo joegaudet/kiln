@@ -26,6 +26,11 @@ export class PrItemHarness extends ComponentHarness {
     await this.elementBy(testId('kiln-link-chip')).first().click()
   }
 
+  /** Opens the pull request in the PR frame, with a click on its title (FR-9). */
+  async open(): Promise<void> {
+    await this.elementBy(testId('kiln-pr-title')).click()
+  }
+
   /** The words of the signals that show. The phone layout hides a signal with nothing to do. */
   async shownSignals(): Promise<string[]> {
     const shown = await this.elementBy(testId('kiln-signal')).filter(signal => signal.isVisible())
@@ -171,6 +176,11 @@ export class StackListHarness extends ComponentHarness {
   /** Opens the links dialog of one pull request, in the Cards or the Graph view. */
   async openLinksOf(number: number): Promise<void> {
     await (await prOf(this.prs, number)).openLinks()
+  }
+
+  /** Opens one pull request in the PR frame, in the Cards or the Graph view (FR-9). */
+  async openPr(number: number): Promise<void> {
+    await (await prOf(this.prs, number)).open()
   }
 
   /** Reads the list again, with the Refresh button. */

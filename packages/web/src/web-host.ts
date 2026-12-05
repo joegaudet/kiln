@@ -3,20 +3,44 @@
 // no Claude panel and no MCP endpoint (FR-1).
 import { createGitHubClient, GitHubError, type GitHubClient } from '@kiln/github'
 import { PWA, Unsupported, type Account, type Capabilities, type Host } from '@kiln/host'
+import { checkServer } from './server.ts'
 
 /** What WebHost reads from the sign-in: the SignIn machine in the app. */
 export interface WebSession {
   readonly token: string | null
   readonly login: string | null
+  /** The URL of the server of the sign-in. */
+  readonly server?: string
 }
 
 export class WebHost implements Host {
   readonly #session: WebSession
   readonly #client: GitHubClient
+  readonly #fetch: typeof globalThis.fetch
+  #installUrl: Promise<string | null> | null = null
 
   constructor(session: WebSession, fetch: typeof globalThis.fetch) {
     this.#session = session
+    this.#fetch = fetch
     this.#client = createGitHubClient({ fetch, token: () => session.token ?? '' })
+  }
+
+  /**
+   * The public page of the app, from its slug in GET /health of the server. The page has the
+   * Install button. In the example \`integration\` of @octokit/openapi 24.0.0, the slug
+   * \`octoapp\` has the page https://github.com/apps/octoapp. A failed read is read again later.
+   */
+  installUrl(): Promise<string | null> {
+    const server = this.#session.server
+    if (server === undefined) return Promise.resolve(null)
+    this.#installUrl ??= checkServer(server, this.#fetch).then(
+      health => `https://github.com/apps/${encodeURIComponent(health.app.slug)}`,
+      () => {
+        this.#installUrl = null
+        return null
+      },
+    )
+    return this.#installUrl
   }
 
   capabilities(): Capabilities {

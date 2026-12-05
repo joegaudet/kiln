@@ -1,17 +1,18 @@
 import type { TOC } from '@ember/component/template-only'
+import { LinkTo } from '@ember/routing'
 import { Badge } from '@ember-joinery/ember'
 import type { Group, Member } from '@kiln/stacks'
 import LinksChips from './links-chips.gts'
 import Signal from './signal.gts'
-import { positionOf } from './text.ts'
+import { positionOf, prModels } from './text.ts'
 
 /** A single pull request has no position. */
 const inStack = (group: Group) => group.kind !== 'single'
 
 /**
  * One pull request of a group in the Cards and the Graph views: its position, its title, its
- * number and head branch, the link chips (FR-7), and the four signals. The title opens the pull request on GitHub until
- * the PR frame comes (WI-3).
+ * number and head branch, the link chips (FR-7), and the four signals. The title opens the pull
+ * request in the PR frame (FR-9).
  */
 const PrItem: TOC<{ Args: { member: Member; group: Group }; Element: HTMLLIElement }> = <template>
   <li
@@ -24,15 +25,14 @@ const PrItem: TOC<{ Args: { member: Member; group: Group }; Element: HTMLLIEleme
       <Badge @variant='secondary' class='kiln-pos'>{{positionOf @member @group}}</Badge>
     {{/if}}
     <span class='kiln-pr-text'>
-      <a
+      <LinkTo
+        @route='pr'
+        @models={{prModels @member.pr}}
         class='kiln-pr-title'
-        href={{@member.pr.url}}
-        target='_blank'
-        rel='noopener noreferrer'
         data-test-kiln-pr-title
       >
         {{@member.pr.title}}
-      </a>
+      </LinkTo>
       <span class='kiln-muted' data-test-kiln-pr-meta>
         <span data-test-kiln-pr-number>#{{@member.pr.number}}</span>
         ·

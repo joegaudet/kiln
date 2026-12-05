@@ -1,10 +1,11 @@
 import Component from '@glimmer/component'
+import { LinkTo } from '@ember/routing'
 import { Badge } from '@ember-joinery/ember'
 import type { LatticeCellSignature } from '@ember-lattice/ember'
 import LinksChips from './links-chips.gts'
 import PlanLine from './plan-line.gts'
 import Signal, { type SignalKind } from './signal.gts'
-import { groupSummary, mergeLineText, positionOf } from './text.ts'
+import { groupSummary, mergeLineText, positionOf, prModels } from './text.ts'
 import type { TreeRow } from './tree-rows.ts'
 
 const pullRequests = (count: number) => `${count} pull ${count === 1 ? 'request' : 'requests'}`
@@ -52,14 +53,14 @@ export class PrCell extends Component<LatticeCellSignature> {
               <Badge @variant='secondary' class='kiln-pos'>{{positionOf member group}}</Badge>
             {{/unless}}
             <span class='kiln-pr-text'>
-              <a
+              {{! The grid has the focus: Enter on the row opens the pull request (FR-9). }}
+              <LinkTo
+                @route='pr'
+                @models={{prModels member.pr}}
                 class='kiln-pr-title'
-                href={{member.pr.url}}
-                target='_blank'
-                rel='noopener noreferrer'
                 tabindex='-1'
                 data-test-kiln-pr-title
-              >{{member.pr.title}}</a>
+              >{{member.pr.title}}</LinkTo>
               <span class='kiln-muted' data-test-kiln-pr-meta>
                 <span data-test-kiln-pr-number>#{{member.pr.number}}</span>
                 ·

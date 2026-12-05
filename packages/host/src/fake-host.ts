@@ -61,6 +61,9 @@ export class FakeHost implements Host {
   /** The device flow of the desktop (FR-2, DEC-25). The PWA host has none. */
   deviceSignIn?: DeviceSignInPort
 
+  /** The page of the app, in a PWA test (FR-9). */
+  installUrl?: () => Promise<string | null>
+
   #waiting: Waiting | null = null
 
   /** The user approves the app on GitHub: the wait gives this account, and the list has it. */

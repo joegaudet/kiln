@@ -123,6 +123,11 @@ export class SignIn extends Machine<SignInState> {
 
   readonly #deps: SignInDeps
   readonly #server: string
+
+  /** The URL of the server of the sign-in, with no slash at the end. */
+  get server(): string {
+    return this.#server
+  }
   #token: string | null = null
   #expiresAt: number | null = null
   #code: string | null = null

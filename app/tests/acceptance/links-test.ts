@@ -164,7 +164,7 @@ module('Acceptance | the links to the issues and the plan (FR-7)', function (hoo
     await a11yAuditChecked(dialogContent())
   })
 
-  test('the Tree shows the chips and the plan line, and Enter on a pull request opens its links', async function () {
+  test('the Tree shows the chips and the plan line', async function () {
     await startKiln(this.owner)
     await visit('/')
 
@@ -175,10 +175,6 @@ module('Acceptance | the links to the issues and the plan (FR-7)', function (hoo
       .cell(4, 'pr')
       .text.should.match(/LAT-42\s+WI-8\s+ADR-0003/)
     await a11yAuditChecked()
-    await tree().cell(4, 'review').focus()
-    await tree().cell(4, 'review').press('Enter')
-
-    await new LinksDialogHarness(ember()).title.should.equal('#226 Port the virtualizer test file')
   })
 
   test('the list reads the links again after 15 minutes, and with Refresh (NFR-6)', async function (assert) {

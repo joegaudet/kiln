@@ -3,6 +3,7 @@ import compatModules from '@embroider/virtual/compat-modules'
 import { startJig } from '@jig-ts/ember'
 import App from 'kiln/app'
 import config from 'kiln/config/environment'
+import { kilnRoutes } from 'kiln/route-map'
 import { allStories } from './stories.ts'
 
 // The Jig theme tool sets `data-theme` on <html>. Joinery puts its dark tokens on `.dark`.
@@ -19,4 +20,6 @@ void startJig({
   title: 'Kiln',
   themes: ['light', 'dark'],
   stories: allStories,
+  // The links of the list and of the PR frame render in a story, and go nowhere.
+  routes: kilnRoutes,
 })

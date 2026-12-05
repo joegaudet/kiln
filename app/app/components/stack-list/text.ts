@@ -17,3 +17,12 @@ export function mergeLineText(group: Group): string {
 export function positionOf(member: Member, group: Group): string {
   return `${member.depth + 1}/${group.kind === 'stack' ? group.size : group.members.length}`
 }
+
+/** The models of the PR route for a pull request: owner, repo, number and tab (FR-9, DEC-22). */
+export function prModels(
+  pr: { repo: string; number: number },
+  tab = 'conversation',
+): [string, string, number, string] {
+  const [owner = '', repo = ''] = pr.repo.split('/')
+  return [owner, repo, pr.number, tab]
+}

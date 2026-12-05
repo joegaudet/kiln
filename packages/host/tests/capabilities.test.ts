@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { DESKTOP, opensUrl, PWA, unavailableNote } from '@kiln/host'
 
 describe('the capabilities of each build (FR-1)', () => {
-  it('the PWA has no restack, no Claude panel and no MCP endpoint, and shows documents in srcdoc', () => {
+  it('the PWA has no restack, no Claude panel, no MCP endpoint and no job log, and shows documents in srcdoc', () => {
     expect(PWA).toEqual({
       build: 'pwa',
       accounts: 'app',
       restack: false,
       claude: false,
       mcp: false,
+      // The log endpoint answers 302 to another host, and connect-src of the PWA refuses it.
+      jobLogs: false,
       documents: 'srcdoc',
       whereItWorks: 'the Kiln desktop app',
     })
@@ -21,6 +23,7 @@ describe('the capabilities of each build (FR-1)', () => {
       restack: true,
       claude: true,
       mcp: true,
+      jobLogs: true,
       documents: 'kiln-doc',
     })
   })

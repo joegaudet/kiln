@@ -9,6 +9,8 @@ import {
   fakeMainProcess,
   linksAnswer,
   listAnswer,
+  prAnswer,
+  prRest,
   restackAnswer,
   stack12Nodes,
   type Account,
@@ -17,6 +19,8 @@ import type { ListNode } from '@kiln/github'
 import type ClipboardService from 'kiln/services/clipboard'
 import type ClockService from 'kiln/services/clock'
 import type HostService from 'kiln/services/host'
+import type PrFrameService from 'kiln/services/pr-frame'
+import type { PrRef } from 'kiln/services/pr-frame'
 import type StackListService from 'kiln/services/stack-list'
 
 /** 14:02 UTC on the day of the plan. */
@@ -25,12 +29,15 @@ export const START = Date.UTC(2026, 11, 4, 14, 2)
 export const gh = (...logins: string[]): Account[] =>
   logins.map(login => ({ login, source: 'gh' as const }))
 
-/** A desktop FakeHost with the list of stack #12, or of the nodes. */
+/** A desktop FakeHost with the list of stack #12, or of the nodes, and the PR frame (WI-3). */
 export function storyHost(nodes: ListNode[] = stack12Nodes(), accounts = gh('joegaudet')) {
-  return new FakeHost({ accounts })
+  const host = new FakeHost({ accounts })
     .respond('KilnList', listAnswer(nodes))
     .respond('KilnRestack', restackAnswer({ 'virtual/port-tests': 2 }))
     .respond('KilnLinks', linksAnswer())
+    .respond('KilnPr', prAnswer())
+  for (const [operation, answer] of prRest()) host.respond(operation, answer)
+  return host
 }
 
 interface StorySetupContext {
@@ -45,6 +52,14 @@ export function withList(host: () => FakeHost = () => storyHost()) {
     lookup<ClockService>(owner, 'service:clock').use(new FakeClock(START))
     await lookup<HostService>(owner, 'service:host').use(host())
     await lookup<StackListService>(owner, 'service:stack-list').load()
+  }
+}
+
+/** A story setup: the list, then one pull request of it in the PR frame (FR-9). */
+export function withPr(ref: PrRef, host: () => FakeHost = () => storyHost()) {
+  return async (context: StorySetupContext): Promise<void> => {
+    await withList(host)(context)
+    await lookup<PrFrameService>(context.owner, 'service:pr-frame').open(ref)
   }
 }
 

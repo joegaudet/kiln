@@ -4,22 +4,15 @@ import { service } from '@ember/service'
 import { on } from '@ember/modifier'
 import { fn } from '@ember/helper'
 import { Button, Dialog } from '@ember-joinery/ember'
-import { linksMarkdown, sourceText, type PrLinks, type PullRequest } from '@kiln/stacks'
+import { linksMarkdown, type PrLinks, type PullRequest } from '@kiln/stacks'
 import type ClipboardService from 'kiln/services/clipboard'
 import type HostService from 'kiln/services/host'
 import type StackListService from 'kiln/services/stack-list'
-import LinkOut from './link-out.gts'
-import { gapText, trackerWord } from './links-text.ts'
+import LinksRows from './links-rows.gts'
+import { gapText } from './links-text.ts'
 import { positionOf } from './text.ts'
 
-const unique = (values: string[]) => [...new Set(values)]
-const reqsOf = (links: PrLinks) => unique(links.items.flatMap(item => item.reqs)).join(', ')
-const decisionsOf = (links: PrLinks) =>
-  unique(links.items.flatMap(item => item.decisions)).join(', ')
-const hasRows = (links: PrLinks) => links.issue !== null || links.items.length > 0
 const isNoIssue = (links: PrLinks) => links.gap === 'no-issue'
-const itemText = (item: { id: string; title: string }) => `${item.id} ${item.title}`
-const adrText = (adr: { label: string; title: string }) => `${adr.label} ${adr.title}`
 
 /**
  * The links dialog of a pull request (FR-7): the issue and where Kiln found it, the work items
@@ -98,47 +91,7 @@ export default class LinksDialog extends Component {
             <p class='kiln-links-gap' data-test-kiln-links-gap>{{this.gap}}</p>
           {{/if}}
           {{#if this.links}}
-            {{#if (hasRows this.links)}}
-              <dl class='kiln-links-dl'>
-                {{#if this.links.issue}}
-                  <dt data-test-kiln-links-term>Issue</dt>
-                  <dd data-test-kiln-links-value>
-                    <LinkOut @url={{this.links.issue.url}} @text={{this.links.issue.id}} />
-                    <small>{{sourceText this.links.issue}}</small>
-                  </dd>
-                {{/if}}
-                {{#each this.links.items as |item|}}
-                  <dt data-test-kiln-links-term>Work item</dt>
-                  <dd data-test-kiln-links-value>
-                    <LinkOut @url={{item.url}} @text={{itemText item}} />
-                    <small>in the PRD
-                      <LinkOut @url={{item.prd.url}} @text={{item.prd.title}} /></small>
-                  </dd>
-                {{/each}}
-                {{#if this.links.items.length}}
-                  <dt data-test-kiln-links-term>Covers</dt>
-                  <dd data-test-kiln-links-value>{{reqsOf this.links}}</dd>
-                  {{#if (decisionsOf this.links)}}
-                    <dt data-test-kiln-links-term>Decisions</dt>
-                    <dd data-test-kiln-links-value>{{decisionsOf this.links}}</dd>
-                  {{/if}}
-                {{/if}}
-                {{#if this.links.adrs.length}}
-                  <dt data-test-kiln-links-term>ADRs</dt>
-                  <dd data-test-kiln-links-value>
-                    {{#each this.links.adrs as |adr|}}
-                      <LinkOut @url={{adr.url}} @text={{adrText adr}} />
-                    {{/each}}
-                  </dd>
-                {{/if}}
-                {{#if this.links.project}}
-                  <dt data-test-kiln-links-term>{{trackerWord this.links.project}}</dt>
-                  <dd data-test-kiln-links-value>
-                    <LinkOut @url={{this.links.project.url}} @text={{this.links.project.url}} />
-                  </dd>
-                {{/if}}
-              </dl>
-            {{/if}}
+            <LinksRows @links={{this.links}} />
           {{/if}}
           <p role='status' class='kiln-muted kiln-links-status'>{{this.status}}</p>
           <d.Footer @showCloseButton={{true}}>
