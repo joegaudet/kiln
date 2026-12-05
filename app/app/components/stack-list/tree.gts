@@ -1,82 +1,63 @@
 import Component from '@glimmer/component'
-import { isDestroying } from '@ember/destroyable'
 import { service } from '@ember/service'
-import { waitForPromise } from '@ember/test-waiters'
-import { modifier } from 'ember-modifier'
-import {
-  columnSizingFeature,
-  constructTable,
-  createExpandedRowModel,
-  emberReactivityBindings,
-  rowExpandingFeature,
-  tableFeatures,
-  type ColumnDef,
-} from '@ember-lattice/core'
-import { LatticeGrid } from '@ember-lattice/ember'
+import { tracked } from '@glimmer/tracking'
+import { createExpandedRowModel, rowExpandingFeature } from '@ember-lattice/core'
+import { LatticeGrid, type GridState } from '@ember-lattice/ember'
 import type { Group } from '@kiln/stacks'
 import type RouterService from '@ember/routing/router-service'
 import { Layout } from 'kiln/enums'
 import { prModels } from './text.ts'
-import { PrCell, PrSignalsCell, SignalCell } from './tree-cells.gts'
+import { PrCell, SignalCell } from './tree-cells.gts'
 import { childrenOf, treeRows, type TreeRow } from './tree-rows.ts'
 
-// The expanding feature and its row model make the grid a treegrid (ADR 0018 of Lattice).
-const features = tableFeatures({
-  coreReactivityFeature: emberReactivityBindings(),
-  columnSizingFeature,
-  rowExpandingFeature,
-  expandedRowModel: createExpandedRowModel(),
-})
+// The expanding feature and its row model make the grid a treegrid (ADR 0018 of Lattice). The
+// grid of the template form adds them to its own features.
+const FEATURES = { rowExpandingFeature, expandedRowModel: createExpandedRowModel() }
 
-const signalColumn = (
-  id: 'review' | 'checks' | 'restack' | 'state',
-  header: string,
-): ColumnDef<typeof features, TreeRow> => ({
-  id,
-  header,
-  size: 150,
-  accessorFn: row => (row.kind === 'pr' ? row.member.signals[id].word : ''),
-  meta: { lattice: { cell: SignalCell } },
-})
-
-const prColumn: ColumnDef<typeof features, TreeRow> = {
-  id: 'pr',
-  header: 'Pull request',
-  size: 520,
-  accessorFn: row => row.id,
-  meta: { lattice: { cell: PrCell } },
+const OPTIONS = {
+  getSubRows: childrenOf,
+  // A refresh gives new rows with the same IDs: a group that the user collapsed stays so.
+  autoResetExpanded: false,
 }
 
-const WIDE: Array<ColumnDef<typeof features, TreeRow>> = [
-  prColumn,
-  signalColumn('review', 'Review'),
-  signalColumn('checks', 'Checks'),
-  signalColumn('restack', 'Restack'),
-  signalColumn('state', 'State'),
-]
+const rowId = (row: TreeRow) => row.id
+const prValue = (row: TreeRow) => row.id
+const word = (kind: 'review' | 'checks' | 'restack' | 'state') => (row: TreeRow) =>
+  row.kind === 'pr' ? row.member.signals[kind].word : ''
+
+/** The expanded rows of the engine: true for all rows, or one entry for each row ID. */
+type Expanded = true | Record<string, boolean>
 
 /**
- * The phone layout (FR-24): one column that takes the width. The cell of a pull request has
- * its signals on a third line.
- */
-const PHONE: Array<ColumnDef<typeof features, TreeRow>> = [
-  { ...prColumn, size: 240, flex: 1, meta: { lattice: { cell: PrSignalsCell } } },
-]
-
-/**
- * The Tree view (FR-6): the Lattice treegrid of repos, groups and pull requests.
- *
- * The view keeps one table. New groups and a new layout go into it with `setOptions`, as the
- * Lattice examples do. A new table would lose the rows that the user collapsed, and LatticeGrid
- * 1.0 gives a new table at the same width no flex pass, so the phone column would lose its width.
+ * The Tree view (FR-6): the Lattice treegrid of repos, groups and pull requests, in the template
+ * form of LatticeGrid 1.1 (rebuild FR-3). Each layout has its own grid, because the row height
+ * of a grid does not change: a row of the phone layout has three lines, and a long title wraps.
+ * The two grids share the expanded rows through `@state`, so a stack that the user collapsed
+ * stays collapsed when the layout changes. A new `@data` array keeps the table of the grid.
  */
 export default class Tree extends Component<{
   Args: { groups: Group[]; label: string; layout: Layout }
 }> {
   @service declare router: RouterService
 
+  /** The rows that the user opened or closed. All rows are open at first. */
+  @tracked expanded: Expanded = true
+
   get phone(): boolean {
     return this.args.layout === Layout.Phone
+  }
+
+  get rows(): TreeRow[] {
+    return treeRows(this.args.groups)
+  }
+
+  get state(): GridState {
+    return { expanded: this.expanded }
+  }
+
+  onStateChange = (state: GridState): void => {
+    const expanded = state['expanded'] as Expanded | undefined
+    if (expanded !== undefined && expanded !== this.expanded) this.expanded = expanded
   }
 
   /**
@@ -88,61 +69,56 @@ export default class Tree extends Component<{
     if (tree.kind === 'pr') void this.router.transitionTo('pr', ...prModels(tree.member.pr))
   }
 
-  /** The groups and the layout that the table has now. */
-  #shown = { groups: this.args.groups, phone: this.phone }
-
-  readonly table = constructTable({
-    features,
-    columns: this.phone ? PHONE : WIDE,
-    data: treeRows(this.args.groups),
-    getRowId: (row: TreeRow) => row.id,
-    getSubRows: childrenOf,
-    initialState: { expanded: true },
-    // A refresh gives new rows with the same IDs: a group that the user collapsed stays so.
-    autoResetExpanded: false,
-  })
-
-  /**
-   * Puts new groups or a new layout into the table. A tracked write must wait until the render
-   * ends, so the change goes in a microtask, before the browser paints.
-   */
-  syncTable = modifier((_element: HTMLElement, [groups, phone]: [Group[], boolean]) => {
-    if (groups === this.#shown.groups && phone === this.#shown.phone) return
-    const layoutChanged = phone !== this.#shown.phone
-    this.#shown = { groups, phone }
-    void waitForPromise(
-      Promise.resolve().then(() => {
-        if (isDestroying(this) || this.#shown.groups !== groups || this.#shown.phone !== phone)
-          return
-        // The sizes of one layout do not apply to the columns of the other.
-        if (layoutChanged) this.table.setColumnSizing({})
-        this.table.setOptions(old => ({
-          ...old,
-          columns: phone ? PHONE : WIDE,
-          data: treeRows(groups),
-        }))
-      }),
-    )
-  })
-
   <template>
-    <div class='kiln-tree' data-test-kiln-tree {{this.syncTable @groups this.phone}}>
-      {{! A row of the phone layout has three lines, and a long title wraps: each row is measured.
-        A new grid for each layout: the row height of a grid does not change. }}
+    <div class='kiln-tree' data-test-kiln-tree>
       {{#if this.phone}}
+        {{! The phone layout (FR-24): one column that takes the width, with the signals of a pull
+          request on a third line. Each row is measured. }}
         <LatticeGrid
-          @table={{this.table}}
+          @data={{this.rows}}
+          @getRowId={{rowId}}
+          @features={{FEATURES}}
+          @tableOptions={{OPTIONS}}
+          @state={{this.state}}
+          @onStateChange={{this.onStateChange}}
           @label={{@label}}
           @rowHeight='auto'
           @onCellActivate={{this.activate}}
-        />
+          as |g|
+        >
+          <g.Column @id='pr' @label='Pull request' @size={{240}} @flex={{1}} @value={{prValue}}>
+            <:cell as |c|><PrCell @row={{c.data}} @withSignals={{true}} /></:cell>
+          </g.Column>
+        </LatticeGrid>
       {{else}}
         <LatticeGrid
-          @table={{this.table}}
+          @data={{this.rows}}
+          @getRowId={{rowId}}
+          @features={{FEATURES}}
+          @tableOptions={{OPTIONS}}
+          @state={{this.state}}
+          @onStateChange={{this.onStateChange}}
           @label={{@label}}
           @rowHeight={{52}}
           @onCellActivate={{this.activate}}
-        />
+          as |g|
+        >
+          <g.Column @id='pr' @label='Pull request' @size={{520}} @value={{prValue}}>
+            <:cell as |c|><PrCell @row={{c.data}} /></:cell>
+          </g.Column>
+          <g.Column @id='review' @label='Review' @size={{150}} @value={{word 'review'}}>
+            <:cell as |c|><SignalCell @row={{c.data}} @kind='review' /></:cell>
+          </g.Column>
+          <g.Column @id='checks' @label='Checks' @size={{150}} @value={{word 'checks'}}>
+            <:cell as |c|><SignalCell @row={{c.data}} @kind='checks' /></:cell>
+          </g.Column>
+          <g.Column @id='restack' @label='Restack' @size={{150}} @value={{word 'restack'}}>
+            <:cell as |c|><SignalCell @row={{c.data}} @kind='restack' /></:cell>
+          </g.Column>
+          <g.Column @id='state' @label='State' @size={{150}} @value={{word 'state'}}>
+            <:cell as |c|><SignalCell @row={{c.data}} @kind='state' /></:cell>
+          </g.Column>
+        </LatticeGrid>
       {{/if}}
     </div>
   </template>

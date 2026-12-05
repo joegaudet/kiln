@@ -1030,10 +1030,15 @@ ul.assumptions li::marker{color:var(--accent-strong)}
   <article class="work" id="WI-2" data-depends="" data-reqs="FR-2" data-estimate="5" data-team="Workbench tools" data-issue="">
     <h3><span class="work-id">WI-2</span>Widen the Harnessed and Switchyard ranges in each tool</h3>
     <p>A branch in Lattice, Joinery, Jig, Formwright, Marquetry, Scribe and Dovetail, each with its gate green. The Joinery skin of Formwright accepts Formwright 4 and declares its control names. Joe Gaudet merges and releases.</p>
+    <p>Five of the seven repos are ready on 2026-12-05, each on the branch <code>claude/epic-ptolemy-sorpcd</code> with a changeset. Each one accepts the old and the new versions: Harnessed <code>^0.10.0 || ^0.11.0</code>, and Switchyard from its old version up to 0.8. The core of Switchyard has no change from 0.5 to 0.8. Jig, Formwright and Marquetry are pushed, and each gate passes. Jig installs Switchyard 0.8.0 and Harnessed 0.11.0, one copy of each. Marquetry has three overrides that give <code>@jig-ts/harnessed</code> Harnessed 0.11 until the next release of Jig.</p>
+    <p>Scribe and Dovetail are committed and not pushed, as their rules say. In these two repos, only the published ranges change: their own install is in shared files, which only Joe Gaudet changes. The gate of Dovetail passes. The gate of Scribe passes up to its PHP step, which needs PHP 8.4. Lattice and Joinery are not ready yet.</p>
+    <p>Open questions for Joe Gaudet: keep the ranges for the old and the new versions, or accept only the new ones? Move the shared files of Scribe and Dovetail to the new versions? Move Jig ember from Formwright <code>^2.0.1</code> to Formwright 4? Remove the overrides of Marquetry after the release of Jig?</p>
   </article>
   <article class="work" id="WI-3" data-depends="WI-1" data-reqs="FR-3 NFR-1" data-estimate="3" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-3</span>The Tree in the template form of Lattice</h3>
     <p>Two grids that share <code>@state</code>, <code>g.Column</code> with cell blocks, and the tests of the collapsed rows and the phone column. Runs <code>scripts/perf.mjs</code>.</p>
+    <p>Done on 2026-12-05. The Tree gives <code>@data</code>, <code>@getRowId</code>, the expanding feature and <code>getSubRows</code> to LatticeGrid, and declares its columns with <code>g.Column</code> and a <code>&lt;:cell&gt;</code> block. The wide layout and the phone layout each have a grid. The expanded rows are a tracked field of the Tree, and the two grids get them through <code>@state</code> and <code>@onStateChange</code>. Kiln no longer has <code>constructTable</code>, the sync modifier or the column arrays. The cells take the data row, so they no longer read <code>row.original</code>.</p>
+    <p>Two render tests cover FR-3. A stack that the user collapses in the wide grid stays collapsed in the phone grid. A refresh keeps it collapsed. The grid runs its flex pass in a frame after a ResizeObserver callback, and no test waiter covers that frame. So the test helper turns on <code>retryAssertions</code> of Harnessed: a <code>should</code> retries for up to 5 seconds.</p>
   </article>
   <article class="work" id="WI-4" data-depends="WI-1" data-reqs="FR-6 NFR-2" data-estimate="5" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-4</span>Harness-only tests and stories</h3>
@@ -1346,7 +1351,9 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-1 is done: Lattice 1.1.0, Switchyard 0.8.0, Real Enums 2.3.1 and the gate step <code>copies</code>. Harnessed has overrides at 0.11.0 until WI-2.</td></tr>
     <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-5 is done: 26 real enums in the packages and the app. The IPC sends the value of an enum. The change fixed a REST call from the page that lost its method.</td></tr>
     <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-7 is done: the machines <code>DeviceSignIn</code> and <code>PrLoad</code>. A new open stops the last read, also through the IPC of the desktop (<code>github:abort</code>).</td></tr>
-    <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-15 is ready for the release of skillsaw 0.6.0, with three open questions. WI-16 is done: Kiln is in the project list of the Workbench knowledge base.</td></tr></tbody>
+    <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-15 is ready for the release of skillsaw 0.6.0, with three open questions. WI-16 is done: Kiln is in the project list of the Workbench knowledge base.</td></tr>
+    <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-3 is done: the Tree uses the template form of LatticeGrid 1.1, with two grids that share the expanded rows.</td></tr>
+    <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-2: Jig, Formwright, Marquetry, Scribe and Dovetail accept Harnessed 0.11 and Switchyard 0.8, with four open questions.</td></tr></tbody>
   </table></div>
 </section>
 

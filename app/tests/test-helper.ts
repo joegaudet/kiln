@@ -11,7 +11,9 @@ import { start as qunitStart, setupEmberOnerrorValidation } from 'ember-qunit'
 // The harnessed matchers and the `should` assertions, once for all test files.
 // `testId('x')` finds `data-test-x`.
 install(QUnit)
-configure({ testIdAttribute: 'data-test-*' })
+// A `should` retries until it passes, for up to 5 seconds: a frame of the page can change what a
+// harness reads after the app settles (the flex pass of a new Lattice grid, for example).
+configure({ testIdAttribute: 'data-test-*', retryAssertions: true })
 
 // The QUnit UI gives #qunit the role main. The page of an acceptance test has the main of Kiln
 // too, and axe refuses two. The QUnit UI is not part of Kiln, so it loses the role.
