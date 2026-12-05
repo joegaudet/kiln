@@ -25,7 +25,7 @@
   "published": {
     "prd/2026-12-04-kiln-plan": {
       "url": "https://claude.ai/artifact/GLoxrR1wGxAJteDLAJqXC1",
-      "hash": "734b2562a1b5007f25e79a1d4c4f2e0e02ef86e8eb37d0083cd88530a118215d"
+      "hash": "a83cfde3b4821722c01aa9d3f37e786e204f07411db7dfa88e2e360b85a6b83e"
     },
     "one-pager/2026-12-04-kiln": {
       "url": "https://claude.ai/artifact/5pkGbzzGBseC2ksr6XH6pU",
@@ -49,11 +49,19 @@
     },
     "tree": {
       "url": "https://claude.ai/artifact/MrX23DGr8TUYzK9MXrSrMf",
-      "hash": "5d4da39ea6f846c8320b7200c151bd0a927c4b70bf217ee30c7959adc980d774"
+      "hash": "62c4a027e455d2b33f968201ed2f65d58523f4e55c21da995817e5c9fc1bed31"
     },
     "adr/0005-desktop-device-flow": {
       "url": "https://claude.ai/artifact/V18CPGkZrPPQkFcqhS33tU",
       "hash": "96971210f1a11417488dd3c62d77add78a3d2d454dcab71e23eda1ce4e08df3e"
+    },
+    "prd/2026-12-05-kiln-workbench-rebuild": {
+      "url": "https://claude.ai/artifact/8nfgDQrMRA7BdF68zdLDua",
+      "hash": "505aef341a24b14966e76f19095029837d9928d1f61a56983382564511fd1bab"
+    },
+    "adr/0006-workbench-tools-for-the-rebuild": {
+      "url": "https://claude.ai/artifact/KW4Pd6dqZZUoJ18RGX2iSi",
+      "hash": "7beb6753ac4b237c0c0c73c7bb0b3dbc6879e0a4ff3b611101d4a6caefc713e3"
     }
   },
   "up": {
