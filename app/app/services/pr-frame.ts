@@ -3,10 +3,15 @@ import { tracked } from '@glimmer/tracking'
 import { waitForPromise } from '@ember/test-waiters'
 import {
   CannotRead,
+  diffFiles,
+  loadCommitFiles,
   loadJobLog,
   loadPr,
+  loadPullFiles,
   loadSinceReview,
   sinceReview,
+  type DiffFile,
+  type FrameCommit,
   type PrFrame,
 } from '@kiln/pr'
 import type HostService from 'kiln/services/host'
@@ -32,6 +37,15 @@ const sameRef = (a: PrRef | null, b: PrRef | null) =>
 
 const sinceKey = (frame: PrFrame) =>
   `${frame.pr.repo}#${frame.pr.number}@${frame.headOid}:${frame.reviewedOid}`
+
+/** The files of a pull request at its head, or of one commit. */
+const filesKey = (frame: PrFrame, commit: FrameCommit | null) =>
+  commit === null
+    ? `${frame.pr.repo}#${frame.pr.number}@${frame.headOid}`
+    : `${frame.pr.repo}@${commit.oid}`
+
+/** The files of a range, or the message of a read that failed. */
+export type FilesRead = { files: DiffFile[] } | { error: string }
 
 const refOf = (frame: PrFrame): PrRef => ({
   owner: frame.owner,
@@ -62,10 +76,13 @@ export default class PrFrameService extends Service {
   @tracked since: Map<string, string[]> = new Map()
   /** The last lines of the log of each job that Kiln read, or the message of a failed read. */
   @tracked logs: Map<number, { lines: string[] } | { error: string }> = new Map()
+  /** The files of each range that Kiln read (FR-12): the pull request, or one commit. */
+  @tracked files: Map<string, FilesRead> = new Map()
 
   #account: string | null = null
   #comparing = new Set<string>()
   #reading = new Set<number>()
+  #readingFiles = new Set<string>()
 
   get busy(): boolean {
     return this.reading > 0
@@ -168,6 +185,44 @@ export default class PrFrameService extends Service {
     )
   }
 
+  /** The files of the range: all the changes, or one commit. Undefined until Kiln reads them. */
+  filesOf(frame: PrFrame, commit: FrameCommit | null): FilesRead | undefined {
+    return this.files.get(filesKey(frame, commit))
+  }
+
+  /**
+   * Reads the files of the range with their patches, one time for each head (FR-12). The files
+   * of a pull request come from pulls/list-files, and those of a commit from repos/get-commit.
+   */
+  readFiles = (frame: PrFrame, commit: FrameCommit | null): void => {
+    const key = filesKey(frame, commit)
+    if (this.files.has(key) || this.#readingFiles.has(key)) return
+    this.#readingFiles.add(key)
+    const read =
+      commit === null
+        ? loadPullFiles(this.host.rest, frame.pr.repo, frame.pr.number)
+        : loadCommitFiles(this.host.rest, frame.pr.repo, commit.oid)
+    void waitForPromise(
+      read
+        .then((entries): FilesRead => ({ files: diffFiles(entries) }))
+        .catch((error: unknown): FilesRead => ({
+          error: error instanceof Error ? error.message : String(error),
+        }))
+        .then(files => {
+          this.files = new Map(this.files).set(key, files)
+          this.#readingFiles.delete(key)
+        }),
+    )
+  }
+
+  /** Reads the files of a range again, after a read that failed. */
+  retryFiles = (frame: PrFrame, commit: FrameCommit | null): void => {
+    const files = new Map(this.files)
+    files.delete(filesKey(frame, commit))
+    this.files = files
+    this.readFiles(frame, commit)
+  }
+
   /** No pull request: after a sign-out, the frame of the old account goes. */
   clear(): void {
     this.ref = null
@@ -177,6 +232,7 @@ export default class PrFrameService extends Service {
     this.#account = null
     this.since = new Map()
     this.logs = new Map()
+    this.files = new Map()
   }
 }
 

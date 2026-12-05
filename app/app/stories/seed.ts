@@ -19,6 +19,7 @@ import type { ListNode } from '@kiln/github'
 import type ClipboardService from 'kiln/services/clipboard'
 import type ClockService from 'kiln/services/clock'
 import type HostService from 'kiln/services/host'
+import { memoryStorage, type default as PreferencesService } from 'kiln/services/preferences'
 import type PrFrameService from 'kiln/services/pr-frame'
 import type { PrRef } from 'kiln/services/pr-frame'
 import type StackListService from 'kiln/services/stack-list'
@@ -50,6 +51,7 @@ const lookup = <T>(owner: object, name: `${string}:${string}`) => (owner as Owne
 export function withList(host: () => FakeHost = () => storyHost()) {
   return async ({ owner }: StorySetupContext): Promise<void> => {
     lookup<ClockService>(owner, 'service:clock').use(new FakeClock(START))
+    lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
     await lookup<HostService>(owner, 'service:host').use(host())
     await lookup<StackListService>(owner, 'service:stack-list').load()
   }
@@ -67,6 +69,7 @@ export function withPr(ref: PrRef, host: () => FakeHost = () => storyHost()) {
 export function withDesktop(host: () => FakeHost, platform = 'darwin') {
   return async ({ owner }: StorySetupContext): Promise<void> => {
     lookup<ClockService>(owner, 'service:clock').use(new FakeClock(START))
+    lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
     lookup<ClipboardService>(owner, 'service:clipboard').use(async () => {})
     await lookup<HostService>(owner, 'service:host').startDesktop({
       invoke: fakeMainProcess(host()).invoke,

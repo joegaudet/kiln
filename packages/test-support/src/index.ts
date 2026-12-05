@@ -20,3 +20,4 @@ export {
   ConversationHarness,
   TimelineItemHarness,
 } from './harnesses/pr-tabs'
+export { DiffRowHarness, FilesHarness, TreeFileHarness } from './harnesses/pr-files'

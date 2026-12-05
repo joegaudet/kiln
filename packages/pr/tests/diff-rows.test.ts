@@ -1,0 +1,234 @@
+import { describe, expect, it } from 'vitest'
+import { prNode } from '@kiln/host'
+import {
+  diffFiles,
+  diffRows,
+  fileStarts,
+  fromPrNode,
+  inTreeOrder,
+  marksText,
+  rangeOptions,
+  rangeCommit,
+  type Annotation,
+  type DiffRow,
+  type Thread,
+} from '@kiln/pr'
+import type { DiffEntry } from '@kiln/github'
+
+const entry = (filename: string, patch: string | undefined, fields: Partial<DiffEntry> = {}) =>
+  ({
+    filename,
+    status: 'modified',
+    additions: 2,
+    deletions: 1,
+    ...(patch === undefined ? {} : { patch }),
+    blob_url: `https://github.com/o/r/blob/abc/${filename}`,
+    ...fields,
+  }) as DiffEntry
+
+const PATCH = [
+  '@@ -1,4 +1,5 @@',
+  ' const a = 1',
+  '-const b = 2',
+  '+const b = 3',
+  '+const c = 4',
+  ' const d = 5',
+].join('\n')
+
+const files = () => diffFiles([entry('src/a.ts', PATCH), entry('big.json', undefined)])
+
+/** A row as one short text, for the tests. */
+function text(row: DiffRow): string {
+  switch (row.kind) {
+    case 'file':
+      return `file ${row.path} +${row.additions} -${row.deletions} marks ${marksText(row)}`
+    case 'nopatch':
+      return `nopatch ${row.url}`
+    case 'hunk':
+    case 'note':
+      return `${row.kind} ${row.text}`
+    case 'line':
+      return `${row.line.kind} ${row.line.old ?? '.'} ${row.line.new ?? '.'} ${row.line.text}`
+    case 'pair':
+      return `pair ${row.left ? `${row.left.num} ${row.left.text}` : '-'} | ${row.right ? `${row.right.num} ${row.right.text}` : '-'}`
+    case 'thread':
+      return `thread ${row.thread.id} at ${row.at ?? 'none'}`
+    case 'annotation':
+      return `annotation ${row.annotation.path}:${row.annotation.line}`
+  }
+}
+
+const thread = (fields: Partial<Thread>): Thread => ({
+  id: 'T1',
+  path: 'src/a.ts',
+  line: 2,
+  startLine: null,
+  originalLine: 2,
+  side: 'RIGHT',
+  resolved: false,
+  outdated: false,
+  comments: [{ id: 'C1', author: 'octo-reviewer', body: 'Why 3?', at: '2026-12-04T09:00:00Z' }],
+  total: 1,
+  ...fields,
+})
+
+const annotation = (line: number): Annotation => ({
+  path: 'src/a.ts',
+  line,
+  endLine: line,
+  level: 'failure',
+  title: 'a > b',
+  message: 'AssertionError',
+})
+
+describe('diffRows (FR-12)', () => {
+  it('gives a row for each file, then its hunks and lines, in the Unified view', () => {
+    const rows = diffRows(files(), { view: 'unified', hideWhitespace: false })
+
+    expect(rows.map(text)).toEqual([
+      'file src/a.ts +2 -1 marks ',
+      'hunk @@ -1,4 +1,5 @@',
+      'context 1 1 const a = 1',
+      'del 2 . const b = 2',
+      'add . 2 const b = 3',
+      'add . 3 const c = 4',
+      'context 3 4 const d = 5',
+      'file big.json +2 -1 marks ',
+      'nopatch https://github.com/o/r/blob/abc/big.json',
+    ])
+    expect(new Set(rows.map(row => row.id)).size).toBe(rows.length)
+    expect(rows.map(row => row.file)).toEqual([0, 0, 0, 0, 0, 0, 0, 1, 1])
+  })
+
+  it('gives the base on the left and the head on the right in the Split view', () => {
+    const rows = diffRows(files(), { view: 'split', hideWhitespace: false })
+
+    expect(rows.slice(1, 6).map(text)).toEqual([
+      'hunk @@ -1,4 +1,5 @@',
+      'pair 1 const a = 1 | 1 const a = 1',
+      'pair 2 const b = 2 | 2 const b = 3',
+      'pair - | 3 const c = 4',
+      'pair 3 const d = 5 | 4 const d = 5',
+    ])
+  })
+
+  it('puts a thread after the line of its side, and an annotation after its line of the head', () => {
+    const rows = diffRows(files(), {
+      view: 'unified',
+      hideWhitespace: false,
+      threads: [thread({}), thread({ id: 'T2', side: 'LEFT', line: 2 })],
+      annotations: [annotation(4)],
+    })
+
+    expect(rows.slice(0, 10).map(text)).toEqual([
+      'file src/a.ts +2 -1 marks 2 open threads, 1 annotation',
+      'hunk @@ -1,4 +1,5 @@',
+      'context 1 1 const a = 1',
+      'del 2 . const b = 2',
+      'thread T2 at 2',
+      'add . 2 const b = 3',
+      'thread T1 at 2',
+      'add . 3 const c = 4',
+      'context 3 4 const d = 5',
+      'annotation src/a.ts:4',
+    ])
+  })
+
+  it('puts the marks on the same lines in the Split view', () => {
+    const rows = diffRows(files(), {
+      view: 'split',
+      hideWhitespace: false,
+      threads: [thread({})],
+      annotations: [annotation(4)],
+    })
+
+    expect(rows.slice(2, 8).map(text)).toEqual([
+      'pair 1 const a = 1 | 1 const a = 1',
+      'pair 2 const b = 2 | 2 const b = 3',
+      'thread T1 at 2',
+      'pair - | 3 const c = 4',
+      'pair 3 const d = 5 | 4 const d = 5',
+      'annotation src/a.ts:4',
+    ])
+  })
+
+  it('puts an outdated thread, and a mark on a line that the patch does not show, under the file', () => {
+    const rows = diffRows(files(), {
+      view: 'unified',
+      hideWhitespace: false,
+      threads: [thread({ id: 'T3', line: null, outdated: true, originalLine: 9 })],
+      annotations: [annotation(40)],
+    })
+
+    expect(rows.slice(0, 4).map(text)).toEqual([
+      'file src/a.ts +2 -1 marks 1 open thread, 1 annotation',
+      'thread T3 at none',
+      'annotation src/a.ts:40',
+      'hunk @@ -1,4 +1,5 @@',
+    ])
+  })
+
+  it('counts only the open threads in the marks of a file', () => {
+    const rows = diffRows(files(), {
+      view: 'unified',
+      hideWhitespace: false,
+      threads: [thread({}), thread({ id: 'T4', resolved: true })],
+    })
+
+    expect(text(rows[0]!)).toBe('file src/a.ts +2 -1 marks 1 open thread')
+    expect(rows.filter(row => row.kind === 'thread')).toHaveLength(2)
+  })
+
+  it('Hide whitespace makes a change of white space only a line of context', () => {
+    const patch = ['@@ -1,2 +1,2 @@', '-if (a){', '+if (a) {', ' b()'].join('\n')
+    const rows = diffRows(diffFiles([entry('x.ts', patch)]), {
+      view: 'unified',
+      hideWhitespace: true,
+    })
+
+    expect(rows.slice(1).map(text)).toEqual([
+      'hunk @@ -1,2 +1,2 @@',
+      'context 1 1 if (a) {',
+      'context 2 2 b()',
+    ])
+  })
+})
+
+describe('inTreeOrder', () => {
+  it('gives the files in the order of the file tree: the folders first', () => {
+    const ordered = inTreeOrder(
+      diffFiles([entry('README.md', PATCH), entry('src/b.ts', PATCH), entry('src/a/c.ts', PATCH)]),
+    )
+
+    expect(ordered.map(file => file.path)).toEqual(['src/a/c.ts', 'src/b.ts', 'README.md'])
+  })
+})
+
+describe('fileStarts', () => {
+  it('gives the index of the row of each file', () => {
+    expect(fileStarts(diffRows(files(), { view: 'unified', hideWhitespace: false }))).toEqual([
+      0, 7,
+    ])
+  })
+})
+
+describe('the range menu (FR-12)', () => {
+  const frame = fromPrNode(prNode(226), 'joegaudet')
+
+  it('offers all the changes, then each commit, oldest first', () => {
+    expect(rangeOptions(frame)).toEqual([
+      { value: 'all', text: 'All changes (7 files)' },
+      { value: 'c1aaaaa', text: 'c1aaaaa Port the virtualizer tests' },
+      { value: 'c2aaaaa', text: 'c2aaaaa Port the measure tests' },
+      { value: 'c3bbbbb', text: 'c3bbbbb Fix the scroll offset test' },
+      { value: 'c4bbbbb', text: 'c4bbbbb Port the range extractor tests' },
+    ])
+  })
+
+  it('finds the commit of a range, and all the changes for no range or an unknown one', () => {
+    expect(rangeCommit(frame, 'c3bbbbb')?.headline).toBe('Fix the scroll offset test')
+    expect(rangeCommit(frame, null)).toBeNull()
+    expect(rangeCommit(frame, 'all')).toBeNull()
+    expect(rangeCommit(frame, 'fffffff')).toBeNull()
+  })
+})

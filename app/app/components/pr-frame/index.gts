@@ -8,6 +8,7 @@ import { Badge, Button, Empty, Icon, Skeleton, Tabs } from '@ember-joinery/ember
 import { ArrowLeft } from 'lucide'
 import type { PrFrame } from '@kiln/pr'
 import { isGreen, signalsOf, type Member } from '@kiln/stacks'
+import type RouterService from '@ember/routing/router-service'
 import type HostService from 'kiln/services/host'
 import type NavigationService from 'kiln/services/navigation'
 import type PrFrameService from 'kiln/services/pr-frame'
@@ -20,6 +21,7 @@ import { prModels } from 'kiln/components/stack-list/text'
 import Checks from './checks.gts'
 import Commits from './commits.gts'
 import Conversation from './conversation.gts'
+import Files from './files.gts'
 import PlanPanel from './plan-panel.gts'
 import StackRail from './rail.gts'
 
@@ -44,11 +46,14 @@ const stateWord = (frame: PrFrame) => (frame.state === 'OPEN' ? null : STATE_WOR
  * tabs of WI-3 are Conversation, Commits, Checks and Files changed: each tab is a link of the
  * route, so Back and a reload keep it. The stack rail and the plan panel are next to the page.
  */
-export default class PrFrameView extends Component<{ Args: { model: PrModel } }> {
+export default class PrFrameView extends Component<{
+  Args: { model: PrModel; range?: string | null | undefined }
+}> {
   @service('pr-frame') declare prFrame: PrFrameService
   @service('stack-list') declare stackList: StackListService
   @service declare host: HostService
   @service declare navigation: NavigationService
+  @service declare router: RouterService
 
   @tracked layout: FrameLayout = 'desktop'
 
@@ -100,6 +105,15 @@ export default class PrFrameView extends Component<{ Args: { model: PrModel } }>
 
   useAccount = (login: string): void => {
     void this.stackList.useAccount(login)
+  }
+
+  get range(): string | null {
+    return this.args.range ?? null
+  }
+
+  /** The range menu of Files changed: the route holds the range (FR-25). */
+  setRange = (range: string): void => {
+    void this.router.transitionTo({ queryParams: { range: range === 'all' ? null : range } })
   }
 
   /** Try again after a read that failed. */
@@ -216,7 +230,12 @@ export default class PrFrameView extends Component<{ Args: { model: PrModel } }>
                   {{else if (isTab tab 'checks')}}
                     <Checks @frame={{this.frame}} />
                   {{else}}
-                    <p class='kiln-muted'>{{tab.name}} of #{{this.frame.pr.number}}.</p>
+                    <Files
+                      @frame={{this.frame}}
+                      @range={{this.range}}
+                      @layout={{this.layout}}
+                      @onRange={{this.setRange}}
+                    />
                   {{/if}}
                 </t.Content>
               {{/each}}

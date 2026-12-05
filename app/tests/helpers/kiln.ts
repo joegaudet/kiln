@@ -16,6 +16,7 @@ import type { ListNode } from '@kiln/github'
 import type ClipboardService from 'kiln/services/clipboard'
 import type ClockService from 'kiln/services/clock'
 import type HostService from 'kiln/services/host'
+import { memoryStorage, type default as PreferencesService } from 'kiln/services/preferences'
 
 /** 14:02 UTC on the day of the plan. */
 export const START = Date.UTC(2026, 11, 4, 14, 2)
@@ -47,6 +48,7 @@ export async function startKiln(
   clock: FakeClock = new FakeClock(START),
 ): Promise<{ host: FakeHost; clock: FakeClock }> {
   ;(owner.lookup('service:clock') as ClockService).use(clock)
+  ;(owner.lookup('service:preferences') as PreferencesService).use(memoryStorage())
   await (owner.lookup('service:host') as HostService).use(host)
   return { host, clock }
 }
@@ -68,6 +70,7 @@ export async function startDesktop(
   clock: FakeClock = new FakeClock(START),
 ): Promise<{ host: FakeHost; channels: Channel[]; clock: FakeClock }> {
   ;(owner.lookup('service:clock') as ClockService).use(clock)
+  ;(owner.lookup('service:preferences') as PreferencesService).use(memoryStorage())
   const main = fakeMainProcess(host)
   await (owner.lookup('service:host') as HostService).startDesktop({
     invoke: main.invoke,
