@@ -101,7 +101,7 @@ export class DiffScroll {
       estimateSize: index => ESTIMATE[rows[index]?.kind ?? 'line'],
       // A new function for each list of rows, as in LatticeList.
       getItemKey: index => rows[index]?.id ?? index,
-      overscan: 12,
+      overscan: 6,
       onChange: instance => {
         const offset = instance.scrollOffset ?? 0
         if (offset !== this.#offset) {

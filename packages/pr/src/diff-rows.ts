@@ -191,6 +191,64 @@ export function fileStarts(rows: DiffRow[]): number[] {
   return rows.flatMap((row, index) => (row.kind === 'file' ? [index] : []))
 }
 
+/** A row on the screen: its row, its index and its start, with the style that places it. */
+export interface RowView<S> {
+  id: string
+  index: number
+  row: DiffRow
+  start: number
+  style: S
+}
+
+/** An item of the virtual scroll: the index, the key and the start of a row on the screen. */
+export interface ScrollItem {
+  index: number
+  key: string | number | bigint
+  start: number
+}
+
+/**
+ * The views of the rows on the screen, by id. A row with the same index and start keeps its view
+ * of `last`: a new object makes Glimmer update the whole row, so a scroll then draws all the rows,
+ * not only the new ones (NFR-5). An item with a key of an old list of rows has no view.
+ */
+export function rowViews<S>(
+  rows: DiffRow[],
+  items: readonly ScrollItem[],
+  last: ReadonlyMap<string, RowView<S>>,
+  style: (start: number) => S,
+): Map<string, RowView<S>> {
+  const views = new Map<string, RowView<S>>()
+  for (const item of items) {
+    const row = rows[item.index]
+    if (row === undefined || row.id !== String(item.key)) continue
+    const old = last.get(row.id)
+    const same = old?.row === row && old.index === item.index && old.start === item.start
+    views.set(
+      row.id,
+      same
+        ? old
+        : { id: row.id, index: item.index, row, start: item.start, style: style(item.start) },
+    )
+  }
+  return views
+}
+
+/** The views of the last render: each render gives the rows on the screen with `rowViews`. */
+export class RowViewCache<S> {
+  readonly #style: (start: number) => S
+  #last = new Map<string, RowView<S>>()
+
+  constructor(style: (start: number) => S) {
+    this.#style = style
+  }
+
+  views(rows: DiffRow[], items: readonly ScrollItem[]): RowView<S>[] {
+    this.#last = rowViews(rows, items, this.#last, this.#style)
+    return [...this.#last.values()]
+  }
+}
+
 /** A line of one side of the diff: the head (RIGHT) or the base (LEFT). */
 export interface PlaceLine {
   side: 'LEFT' | 'RIGHT'

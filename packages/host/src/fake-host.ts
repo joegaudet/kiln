@@ -1,4 +1,5 @@
 import type { GraphQLAnswer, Method, RestOptions } from '@kiln/github'
+import { transferMs, type NetworkProfile } from './network.ts'
 import { errorData, type Channel, type Invoke, type Reply } from './desktop-host.ts'
 import {
   DESKTOP,
@@ -32,6 +33,12 @@ export interface FakeCall {
   account: string
 }
 
+/** The network of a FakeHost: the profile, and the wait (a test gives its own). */
+export interface FakeNetwork {
+  profile: NetworkProfile
+  wait?: (ms: number) => Promise<void>
+}
+
 /**
  * The host of the tests: recorded GitHub answers by operation name and account, and a list of
  * the calls. A call with no recorded answer fails, so a test never reaches the network.
@@ -42,9 +49,15 @@ export class FakeHost implements Host {
   readonly #accounts: Account[]
   readonly #answers = new Map<string, Answer>()
 
-  constructor(options: { capabilities?: Capabilities; accounts?: Account[] } = {}) {
+  readonly #network: FakeNetwork | null
+
+  /** With `network`, each answer waits the time that it takes on that network (NFR-5). */
+  constructor(
+    options: { capabilities?: Capabilities; accounts?: Account[]; network?: FakeNetwork } = {},
+  ) {
     this.#capabilities = options.capabilities ?? DESKTOP
     this.#accounts = [...(options.accounts ?? [])]
+    this.#network = options.network ?? null
     if (this.#capabilities.build === 'desktop') this.deviceSignIn = this.#deviceSignIn()
   }
 
@@ -133,7 +146,9 @@ export class FakeHost implements Host {
       if (answer === undefined)
         throw new Error(`FakeHost: no answer for ${operation} (account ${account})`)
       if (answer instanceof Error) throw answer
-      return (typeof answer === 'function' ? answer(variables) : answer) as GraphQLAnswer<T>
+      const value = (typeof answer === 'function' ? answer(variables) : answer) as GraphQLAnswer<T>
+      await this.#transfer(value)
+      return value
     },
     rest: async <T>(method: string, path: string, _options: unknown, account: string) => {
       const operation = `${method} ${path}`
@@ -144,8 +159,17 @@ export class FakeHost implements Host {
         throw new Error(`FakeHost: no answer for ${operation} (account ${account})`)
       if (answer instanceof Error) throw answer
       const value = (typeof answer === 'function' ? answer({}) : answer) as { data: T }
+      await this.#transfer(value.data)
       return { status: 200, data: value.data }
     },
+  }
+
+  /** Waits the time of the answer on the network of the host, if it has one. */
+  async #transfer(body: unknown): Promise<void> {
+    const network = this.#network
+    if (network === null) return
+    const wait = network.wait ?? (ms => new Promise<void>(done => setTimeout(done, ms)))
+    await wait(transferMs(JSON.stringify(body).length, network.profile))
   }
 
   operations = {

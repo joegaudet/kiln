@@ -13,6 +13,8 @@ import {
   rowOfPlace,
   rangeOptions,
   rangeCommit,
+  rowViews,
+  RowViewCache,
   type Annotation,
   type DiffRow,
   type Thread,
@@ -278,5 +280,50 @@ describe('the place in the diff (FR-25)', () => {
     expect(parseLine('x')).toBeNull()
     expect(parseLine('0')).toBeNull()
     expect(parseLine(null)).toBeNull()
+  })
+})
+
+describe('the views of the rows on the screen (NFR-5)', () => {
+  const rows = diffRows(files(), { view: 'unified', hideWhitespace: false })
+  const item = (index: number, start: number) => ({ index, key: rows[index]!.id, start })
+  const style = (start: number) => `y ${start}`
+
+  it('gives a view for each item, with its row and its style', () => {
+    const views = rowViews(rows, [item(0, 0), item(1, 30)], new Map(), style)
+
+    expect([...views.values()]).toEqual([
+      { id: '0:file', index: 0, row: rows[0], start: 0, style: 'y 0' },
+      { id: '0:0', index: 1, row: rows[1], start: 30, style: 'y 30' },
+    ])
+  })
+
+  it('keeps the view of a row that has the same place, so a scroll draws only the new rows', () => {
+    const first = rowViews(rows, [item(0, 0), item(1, 30), item(2, 52)], new Map(), style)
+    const next = rowViews(rows, [item(1, 30), item(2, 60), item(3, 82)], first, style)
+
+    expect(next.get('0:0')).toBe(first.get('0:0'))
+    expect(next.get('0:1')).not.toBe(first.get('0:1'))
+    expect(next.get('0:1')?.style).toBe('y 60')
+    expect([...next.keys()]).toEqual(['0:0', '0:1', '0:2'])
+  })
+
+  it('RowViewCache keeps the views between two renders', () => {
+    const cache = new RowViewCache(style)
+    const first = cache.views(rows, [item(0, 0), item(1, 30)])
+    const next = cache.views(rows, [item(1, 30), item(2, 52)])
+
+    expect(next[0]).toBe(first[1])
+    expect(next.map(view => view.id)).toEqual(['0:0', '0:1'])
+  })
+
+  it('skips an item with the key of an old list of rows', () => {
+    const views = rowViews(
+      rows,
+      [{ index: 0, key: 'old', start: 0 }, item(1, 30)],
+      new Map(),
+      style,
+    )
+
+    expect([...views.keys()]).toEqual(['0:0'])
   })
 })

@@ -3,16 +3,20 @@ import { htmlSafe, type SafeString } from '@ember/template'
 import { modifier } from 'ember-modifier'
 import { Badge } from '@ember-joinery/ember'
 import { VirtualScroll } from '@ember-lattice/virtual'
-import { marksText, type Annotation, type DiffLine, type DiffRow, type SplitSide } from '@kiln/pr'
+import {
+  marksText,
+  RowViewCache,
+  type Annotation,
+  type DiffLine,
+  type DiffRow,
+  type RowView,
+  type SplitSide,
+} from '@kiln/pr'
 import type { DiffScroll } from './diff-scroll.ts'
 
-interface View {
-  id: string
-  index: number
-  row: DiffRow
-  style: SafeString
-}
+type View = RowView<SafeString>
 
+const place = (start: number) => htmlSafe(`transform: translateY(${start}px)`)
 const SIGNS = { add: '+', del: '-', context: '', hunk: '', note: '' } as const
 const signOf = (side: DiffLine | SplitSide) => SIGNS[side.kind]
 const STATUS_WORDS: Record<string, string> = {
@@ -61,21 +65,11 @@ interface DiffViewSignature {
  * a thread or an annotation. The signs + and - say what the colours say.
  */
 export default class DiffView extends Component<DiffViewSignature> {
+  readonly #views = new RowViewCache(place)
+
+  /** The rows on the screen. A row that keeps its place keeps its view (`rowViews`, NFR-5). */
   get views(): View[] {
-    const { rows } = this.args
-    const views: View[] = []
-    for (const item of this.args.scroll.state.virtualItems) {
-      const row = rows[item.index]
-      // The first render after a change of the rows can still have the old keys.
-      if (row === undefined || row.id !== String(item.key)) continue
-      views.push({
-        id: row.id,
-        index: item.index,
-        row,
-        style: htmlSafe(`transform: translateY(${item.start}px)`),
-      })
-    }
-    return views
+    return this.#views.views(this.args.rows, this.args.scroll.state.virtualItems)
   }
 
   get sizerStyle(): SafeString {

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { GitHubError } from '@kiln/github'
-import { DesktopHost, FakeHost, Unsupported, PWA, fakeMainProcess } from '@kiln/host'
+import {
+  DesktopHost,
+  FakeHost,
+  FOUR_G,
+  Unsupported,
+  PWA,
+  fakeMainProcess,
+  transferMs,
+} from '@kiln/host'
 
 const LIST = 'query KilnList($search: String!) { viewer { login } }'
 const RATE = { cost: 1, remaining: 4999, resetAt: '2026-12-04T23:00:00Z' }
@@ -67,6 +75,32 @@ describe('FakeHost', () => {
     await expect(host.operations.restack('joegaudet/ember-lattice', 12)).rejects.toBeInstanceOf(
       Unsupported,
     )
+  })
+})
+
+describe('FakeHost: the network of the phone runs of NFR-5', () => {
+  it('gives the time of an answer on 4G: one round trip, then the bytes at 9 Mbit/s', () => {
+    expect(FOUR_G).toEqual({ mbps: 9, rttMs: 170 })
+    expect(transferMs(0, FOUR_G)).toBe(170)
+    // 112,500 bytes are 900,000 bits: 100 ms at 9 Mbit/s.
+    expect(transferMs(112_500, FOUR_G)).toBe(270)
+  })
+
+  it('waits that time before each answer, with the network of the host', async () => {
+    const waits: number[] = []
+    const host = new FakeHost({
+      network: { profile: FOUR_G, wait: async ms => void waits.push(ms) },
+    })
+    const answer = { data: { viewer: { login: 'joegaudet' } }, rateLimit: RATE }
+    host.respond('KilnList', answer).respond('GET /x', { data: [1, 2] })
+
+    await host.github.graphql(LIST, {}, 'joegaudet')
+    await host.github.rest('GET', '/x', {}, 'joegaudet')
+
+    expect(waits).toEqual([
+      transferMs(JSON.stringify(answer).length, FOUR_G),
+      transferMs(JSON.stringify([1, 2]).length, FOUR_G),
+    ])
   })
 })
 
