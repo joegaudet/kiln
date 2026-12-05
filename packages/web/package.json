@@ -11,7 +11,7 @@
   "dependencies": {
     "@kiln/github": "workspace:*",
     "@kiln/host": "workspace:*",
-    "@real-enums/core": "2.3.0",
-    "@switchyard-ts/core": "0.6.0"
+    "@real-enums/core": "2.3.1",
+    "@switchyard-ts/core": "0.8.0"
   }
 }

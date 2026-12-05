@@ -980,6 +980,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
   <article class="work" id="WI-1" data-depends="" data-reqs="FR-1 NFR-2" data-estimate="2" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-1</span>Move Kiln to the newest Workbench releases</h3>
     <p>Lattice 1.1 (ember and theme together), Switchyard 0.8 with the override at 0.8.0, Real Enums 2.3.1. A gate check for two versions of Switchyard ember or Harnessed core. The plan and the package files say the version that runs.</p>
+    <p>Done on 2026-12-05. The gate step <code>copies</code> (<code>scripts/check-copies.mjs</code>) reads the lockfile. Before the change, it found Harnessed core 0.10.0 and 0.11.0. Lattice test-support 1.1.0 asks for Harnessed ^0.10.0, so Harnessed core, dom, mock and resolve have an override at 0.11.0 too.</p>
   </article>
   <article class="work" id="WI-2" data-depends="" data-reqs="FR-2" data-estimate="5" data-team="Workbench tools" data-issue="">
     <h3><span class="work-id">WI-2</span>Widen the Harnessed and Switchyard ranges in each tool</h3>
@@ -1288,7 +1289,8 @@ ul.assumptions li::marker{color:var(--accent-strong)}
   <h2>Changelog</h2>
   <div class="table-wrap"><table>
     <thead><tr><th>Date</th><th>Author</th><th>Change</th></tr></thead>
-    <tbody><tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>First draft, from a survey of the newest Workbench releases and seven answers of the owner.</td></tr></tbody>
+    <tbody><tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>First draft, from a survey of the newest Workbench releases and seven answers of the owner.</td></tr>
+    <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-1 is done: Lattice 1.1.0, Switchyard 0.8.0, Real Enums 2.3.1 and the gate step <code>copies</code>. Harnessed has overrides at 0.11.0 until WI-2.</td></tr></tbody>
   </table></div>
 </section>
 

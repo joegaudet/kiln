@@ -2,10 +2,17 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { STEPS, stepsFrom, NODE_MAJOR } from './gate.mjs'
 
-test('the gate runs format, build, pwa, lint, typecheck, unit and ember, in that order', () => {
+test('the gate runs format, copies, build, pwa, lint, typecheck, unit and ember, in that order', () => {
   assert.deepEqual(
     STEPS.map(([name]) => name),
-    ['format', 'build', 'pwa', 'lint', 'typecheck', 'unit', 'ember'],
+    ['format', 'copies', 'build', 'pwa', 'lint', 'typecheck', 'unit', 'ember'],
+  )
+})
+
+test('the copies step reads the lockfile before the build', () => {
+  assert.deepEqual(
+    STEPS.find(([name]) => name === 'copies'),
+    ['copies', 'node scripts/check-copies.mjs pnpm-lock.yaml'],
   )
 })
 

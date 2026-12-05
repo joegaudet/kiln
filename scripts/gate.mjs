@@ -12,6 +12,8 @@ import { fileURLToPath } from 'node:url'
 
 export const STEPS = [
   ['format', 'pnpm format:check'],
+  // One copy of Switchyard ember and of Harnessed core (rebuild plan FR-1).
+  ['copies', 'node scripts/check-copies.mjs pnpm-lock.yaml'],
   ['build', 'pnpm build'],
   // The production build of the PWA, before the ember step builds the tests into app/dist.
   ['pwa', 'node scripts/check-pwa.mjs app/dist'],

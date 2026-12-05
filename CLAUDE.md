@@ -18,7 +18,9 @@ pnpm install
 pnpm gate
 ```
 
-`pnpm gate` runs each check that CI runs, in the same order: format, build, the check of the PWA
+`pnpm gate` runs each check that CI runs, in the same order: format, the copies check
+(`scripts/check-copies.mjs`: one version of `@switchyard-ts/ember` and of `@harnessed-ts/core` in
+the lockfile), build, the check of the PWA
 build (`scripts/check-pwa.mjs`: the policy, the manifest, the shell list and no `FakeHost`), lint,
 typecheck, the unit tests (Vitest) and the Ember tests (`app`, in headless Chrome). CI runs
 `pnpm gate` and nothing else. `pnpm gate --from <step>` starts at one step. `pages.yml` deploys
