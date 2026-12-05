@@ -2923,8 +2923,8 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
       <script type="application/json" class="uml-details">{
  "MainApp": {
   "title": "MainApp",
-  "summary": "electron/main.ts.",
-  "body": "Makes the window with contextIsolation, sandbox and no nodeIntegration, and registers the kiln-doc scheme.",
+  "summary": "desktop/electron/main.ts.",
+  "body": "Makes the window with contextIsolation, sandbox and no nodeIntegration. Serves the app at kiln://app with the policy of the desktop. WI-5 adds the kiln-doc scheme.",
   "why": "One place sets the security options of each window.",
   "reqs": [
    "NFR-1"
@@ -2932,8 +2932,8 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
  },
  "IpcRouter": {
   "title": "IpcRouter",
-  "summary": "electron/ipc.ts.",
-  "body": "One handler for each allowlisted channel. It checks the sender frame and the shape of the payload.",
+  "summary": "desktop/src/router.ts.",
+  "body": "One handler for each allowlisted channel. It checks the sender frame and the shape of the payload. It gets a token only for an account that gh lists.",
   "why": "The renderer has no Node.js, so each outside call crosses this one door.",
   "reqs": [
    "NFR-1"
@@ -2941,7 +2941,7 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
  },
  "GhAccounts": {
   "title": "GhAccounts",
-  "summary": "electron/accounts.ts.",
+  "summary": "desktop/src/gh.ts.",
   "body": "gh auth status --json hosts for the list, and gh auth token --user for a token.",
   "why": "The tokens stay in gh and in the main process, and Kiln can use more than one account.",
   "reqs": [
@@ -3148,7 +3148,7 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
       <script type="application/json" class="uml-details">{
  "Host": {
   "title": "Host",
-  "summary": "app/services/host.ts.",
+  "summary": "packages/host/src/host.ts. HostService (app/services/host.ts) starts the host of the build.",
   "body": "The interface that each build gives. The app calls nothing outside the page except through it.",
   "why": "One app for two builds needs one boundary that each build fills.",
   "reqs": [
@@ -3157,7 +3157,7 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
  },
  "DesktopHost": {
   "title": "DesktopHost",
-  "summary": "app/hosts/desktop.ts.",
+  "summary": "packages/host/src/desktop-host.ts.",
   "body": "Calls window.kiln.invoke of the preload script.",
   "why": "The renderer has no Node.js and no token.",
   "reqs": [
@@ -3167,7 +3167,7 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
  },
  "WebHost": {
   "title": "WebHost",
-  "summary": "app/hosts/web.ts.",
+  "summary": "packages/web/src/web-host.ts.",
   "body": "Calls api.github.com and the server from the browser, and builds the srcdoc of a document.",
   "why": "The PWA has no main process.",
   "reqs": [
@@ -3323,7 +3323,8 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
   <ul>
     <li><b>Who can act.</b> On the desktop, Kiln acts as the selected gh account. In the PWA, it acts as the signed-in user, inside the permissions of the Kiln GitHub App. It acts only on the repos where the app is installed. GitHub decides what the account can read and change. Kiln adds no permission.</li>
     <li><b>The permissions of the Kiln GitHub App.</b> Pull requests: read and write. Contents: read and write, for the merges. Checks: read. Actions: read and write, for a re-run. Commit statuses: read. Metadata: read. Webhooks are off in the first release.</li>
-    <li><b>The Electron renderer.</b> <code>contextIsolation</code> on, <code>nodeIntegration</code> off, <code>sandbox</code> on. One preload function, an allowlist of IPC channels, and a check of the sender frame. The tokens of gh stay in the main process (<a href="#NFR-1">NFR-1</a>).</li>
+    <li><b>The Electron renderer.</b> <code>contextIsolation</code> on, <code>nodeIntegration</code> off, <code>sandbox</code> on. One preload function, an allowlist of IPC channels, and a check of the sender frame. The tokens of gh stay in the main process (<a href="#NFR-1">NFR-1</a>). The main process gets a token only for an account that <code>gh auth status</code> lists, so no other text reaches the arguments of gh.</li>
+    <li><b>The desktop page.</b> The app loads from <code>kiln://app</code>, a standard and secure custom scheme of the main process. Each file comes with a policy that has <code>connect-src 'none'</code>, so the page reaches the network only through the main process. The page cannot leave <code>kiln://app</code> or open a window. Only https links to github.com open in the browser of the system. The page gets one permission: the write to the clipboard, for Copy.</li>
     <li><b>Tokens in the PWA.</b> The user token is in memory. The refresh token is sealed in IndexedDB with a non-extractable key. No token goes into a URL, a log, the service worker cache or a document frame. A strict policy allows scripts from the Kiln origin only (<a href="#NFR-4">NFR-4</a>).</li>
     <li><b>The auth worker.</b> It holds the client secret and the private key in the environment of the function, and stores nothing. It answers CORS for the allowed origins only. An installation token is for one repo, with pull requests write, for one hour. The worker gives it only to a user who can push to the repo (<a href="#NFR-3">NFR-3</a>).</li>
     <li><b>Your own server.</b> A team that deploys its own worker keeps its client secret and private key in its own Vercel account. The owner of Kiln never sees them. The team's users trust the team's worker and app (<a href="#FR-29">FR-29</a>).</li>
@@ -3961,6 +3962,8 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
     <li>How long do a user token and a refresh token of a GitHub App live, and does GitHub accept PKCE for an app? This PRD assumes 8 hours and 6 months. FW-1 checks, before WI-1.</li>
     <li>The GraphQL points of one list and one PR frame are Unknown. FW-1 measures them with <code>rateLimit(dryRun: true)</code> and a real account, before WI-1.</li>
     <li>In a stack, does Enable auto-merge set <code>includeStack</code>, so that each eligible pull request below merges too? Joe Gaudet, before WI-6.</li>
+    <li>How does the desktop app sign in with the Kiln GitHub App when gh has no account (the second action of <a href="#FR-2">FR-2</a>)? The web flow of FR-3 returns to a URL of the PWA, and the desktop page cannot leave <code>kiln://app</code>. One option is the device flow of GitHub, with the user code in a dialog. The other option is the web flow in the browser of the system, with a loopback redirect to <code>127.0.0.1</code> in the main process. FW-1 checks which of the two a GitHub App allows. Until then, the desktop shows only <code>gh auth login</code> with Copy and Check again. Joe Gaudet, before the release of WI-1.</li>
+    <li>Does CI run the smoke test of the desktop (<code>pnpm smoke:desktop</code>)? It starts the real Electron build under <code>xvfb-run</code>, with a fake gh, and checks NFR-1. It downloads Electron, so the gate does not run it now. Joe Gaudet, before the release of WI-1.</li>
     <li>How does the PWA reach the server of a team (<a href="#FR-29">FR-29</a>, Your own)? GitHub Pages sends no header that a repo sets, so the policy of the PWA is a meta tag that the build writes. Its <code>connect-src</code> names only the hosted server, so the PWA on <code>kiln.ember-workbench.dev</code> cannot call <code>https://kiln-auth.acme.dev</code>. The options: a team builds and hosts its own PWA with <code>KILN_SERVER</code>; or <code>connect-src</code> allows each <code>https:</code> origin, and the server check of FR-3 stays the guard. The second option makes <a href="#NFR-4">NFR-4</a> weaker. Joe Gaudet, before WI-9.</li>
   </ul>
 </section>
@@ -4032,7 +4035,8 @@ Content-Security-Policy: sandbox allow-scripts; connect-src 'none'
   <h2>Changelog</h2>
   <div class="table-wrap"><table>
     <thead><tr><th>Date</th><th>Author</th><th>Change</th></tr></thead>
-    <tbody><tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>Built FR-4 of WI-1. The production build writes the manifest, the icons, the service worker, the list of the shell files and the policy of NFR-4. The policy is a meta tag, because GitHub Pages sends no header that a repo sets. Its <code>style-src</code> allows inline styles, because the components set sizes with them. The gate checks the build. <code>pages.yml</code> deploys the PWA, with the knowledge base under <code>/docs/</code>. The PWA is at the root of its domain, so the second scenario of NFR-8 no longer names <code>/kiln/app/</code>. Added the open question on the policy and the server of a team (FR-29).</td></tr>
+    <tbody><tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>Built the desktop part of FR-2 and NFR-1 in WI-1: DesktopHost, and the package <code>desktop</code> with the main process, the preload script and the IPC router. The page loads from <code>kiln://app</code>, and its header is a Joinery TitleBar with room for the window controls. With no gh account, the page shows <code>gh auth login</code> with Copy and Check again. Electron downloads its binary when it starts for the first time, so the install runs no script of Electron. A smoke test in real Electron checks NFR-1 (<code>pnpm smoke:desktop</code>). Recorded the security notes of the desktop page, and the paths of the built classes. Added the open questions on the GitHub App sign-in of the desktop and on the smoke test in CI.</td></tr>
+    <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>Built FR-4 of WI-1. The production build writes the manifest, the icons, the service worker, the list of the shell files and the policy of NFR-4. The policy is a meta tag, because GitHub Pages sends no header that a repo sets. Its <code>style-src</code> allows inline styles, because the components set sizes with them. The gate checks the build. <code>pages.yml</code> deploys the PWA, with the knowledge base under <code>/docs/</code>. The PWA is at the root of its domain, so the second scenario of NFR-8 no longer names <code>/kiln/app/</code>. Added the open question on the policy and the server of a team (FR-29).</td></tr>
     <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Built the PWA sign-in of WI-1 in the package <code>packages/web</code>: the sign-in machine, WebHost and the sealed token store. Changed the redirect URI from <code>#/auth/callback</code> to the root of the app, because RFC 6749 section 3.1.2 refuses a fragment in a redirect URI. The PWA reads <code>code</code> and <code>state</code> from the query, removes them from the URL, and goes back to the route of the sign-in. The machine has two more states, starting and opened. Recorded the sources of the authorize URL and the callback: the code of Octokit, because docs.github.com is blocked in this session.</td></tr>
     <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Started WI-1: the workspace, the gate, the GitHub client, the groups of the list, the Host interface and the auth worker. Added two facts to FW-1: the OAuth route from the code of Octokit, and the restack query.</td></tr>
     <tr><td class="num">2026-12-04</td><td>Joe Gaudet (agent)</td><td>Ran the part of FW-1 with no account, against the published GitHub schema and REST description. Recorded the result in FW-1 and FW-4. Changed the <code>rateLimit</code> example, the media type of the document route and the risk of a wrong name. Added the open question on <code>includeStack</code>.</td></tr>
