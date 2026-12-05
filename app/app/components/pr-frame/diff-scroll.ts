@@ -34,8 +34,19 @@ export class DiffScroll {
 
   #scrolling = 0
   #offset = 0
+  /** True after a scroll of the user, until the virtualizer says that the scroll ended. */
+  #moved = false
+  /**
+   * True after a wheel, a touch, a pointer or a scroll key on the diff. The virtualizer also
+   * scrolls by itself, when it measures the rows above the screen: that is not a scroll of the
+   * user, and it keeps the place.
+   */
+  #intent = false
+  readonly #onScrollEnd: ((top: number) => void) | undefined
 
-  constructor() {
+  /** `onScrollEnd` gets the first row on the screen after each scroll of the user. */
+  constructor(onScrollEnd?: (top: number) => void) {
+    this.#onScrollEnd = onScrollEnd
     this.state = new VirtualizerState(this.#options([]))
   }
 
@@ -56,10 +67,16 @@ export class DiffScroll {
     return this.selected ?? this.top
   }
 
+  /** The user starts a scroll: the next moves of the offset are a scroll of the user. */
+  userIntent = (): void => {
+    this.#intent = true
+  }
+
   /** Shows a row at the top of the diff, or in the middle. A test waits until it is there. */
   scrollTo(index: number, align: 'start' | 'center' = 'start'): void {
     this.selected = index
     this.#scrolling++
+    this.#intent = false
     this.state.virtualizer.scrollToIndex(index, { align })
     void waitForPromise(this.#settle().finally(() => this.#scrolling--))
   }
@@ -75,6 +92,7 @@ export class DiffScroll {
       last = offset
     }
     this.#offset = this.state.virtualizer.scrollOffset ?? 0
+    this.#moved = false
   }
 
   #options(rows: DiffRow[]): VirtualizerStateOptions<HTMLElement> {
@@ -86,12 +104,26 @@ export class DiffScroll {
       overscan: 12,
       onChange: instance => {
         const offset = instance.scrollOffset ?? 0
-        if (offset === this.#offset) return
-        this.#offset = offset
-        // A scroll of the user ends the row that a key went to.
-        if (this.#scrolling === 0 && this.selected !== null) queueMicrotask(this.#release)
+        if (offset !== this.#offset) {
+          this.#offset = offset
+          if (this.#scrolling === 0 && this.#intent) {
+            this.#moved = true
+            // A scroll of the user ends the row that a key went to.
+            if (this.selected !== null) queueMicrotask(this.#release)
+          }
+        }
+        if (!instance.isScrolling && this.#scrolling === 0) {
+          this.#intent = false
+          if (!this.#moved) return
+          this.#moved = false
+          queueMicrotask(this.#ended)
+        }
       },
     }
+  }
+
+  #ended = (): void => {
+    if (this.#scrolling === 0) this.#onScrollEnd?.(this.top)
   }
 
   /** Not in the onChange call: it can come during a render. */

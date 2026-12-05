@@ -55,7 +55,7 @@ export interface DiffOptions {
 type Mark = { kind: 'thread'; thread: Thread } | { kind: 'annotation'; annotation: Annotation }
 
 /** The side and the line of a mark: a thread has its side, an annotation is on the head. */
-function placeOf(mark: Mark): { side: 'LEFT' | 'RIGHT'; line: number } | null {
+function markPlace(mark: Mark): { side: 'LEFT' | 'RIGHT'; line: number } | null {
   if (mark.kind === 'annotation') return { side: 'RIGHT', line: mark.annotation.endLine }
   const { thread } = mark
   return thread.outdated || thread.line === null ? null : { side: thread.side, line: thread.line }
@@ -126,7 +126,7 @@ export function diffRows(files: DiffFile[], options: DiffOptions): DiffRow[] {
     const atLine = new Map<string, Mark[]>()
     const under: Mark[] = []
     for (const mark of marks) {
-      const place = placeOf(mark)
+      const place = markPlace(mark)
       const key = place === null ? null : sideKey(place.side, place.line)
       if (key === null || !shown.has(key)) under.push(mark)
       else atLine.set(key, [...(atLine.get(key) ?? []), mark])
@@ -189,6 +189,67 @@ export function inTreeOrder(files: DiffFile[]): DiffFile[] {
 /** The index of the row of each file: the keys j and k go to them. */
 export function fileStarts(rows: DiffRow[]): number[] {
   return rows.flatMap((row, index) => (row.kind === 'file' ? [index] : []))
+}
+
+/** A line of one side of the diff: the head (RIGHT) or the base (LEFT). */
+export interface PlaceLine {
+  side: 'LEFT' | 'RIGHT'
+  number: number
+}
+
+/** A place in the diff: a file, and a line of it or null for the top of the file (FR-25). */
+export interface Place {
+  path: string
+  line: PlaceLine | null
+}
+
+const sideLine = (side: 'LEFT' | 'RIGHT', number: number | null | undefined) =>
+  number === null || number === undefined ? null : { side, number }
+
+/**
+ * The line of a row: the head, or the base for a line that only the base has. A thread gives the
+ * line that it is on.
+ */
+function lineOf(row: DiffRow): PlaceLine | null {
+  if (row.kind === 'line') return sideLine('RIGHT', row.line.new) ?? sideLine('LEFT', row.line.old)
+  if (row.kind === 'pair')
+    return sideLine('RIGHT', row.right?.num) ?? sideLine('LEFT', row.left?.num)
+  if (row.kind === 'thread') return sideLine(row.thread.side, row.at)
+  return null
+}
+
+/** The place of a row, or null for an index out of the rows. */
+export function placeOf(rows: DiffRow[], index: number): Place | null {
+  const row = rows[index]
+  if (row === undefined) return null
+  const head = rows.find(entry => entry.kind === 'file' && entry.file === row.file)
+  if (head?.kind !== 'file') return null
+  return { path: head.path, line: lineOf(row) }
+}
+
+/** The row of a place: its line, else the row of its file. Null when the diff has no such file. */
+export function rowOfPlace(rows: DiffRow[], place: Place): number | null {
+  const start = rows.findIndex(row => row.kind === 'file' && row.path === place.path)
+  if (start < 0) return null
+  const { line } = place
+  if (line === null) return start
+  const file = rows[start]!.file
+  const keys = new Set([`${line.side}:${line.number}`])
+  for (let index = start + 1; index < rows.length && rows[index]!.file === file; index++)
+    if (keysOf(rows[index]!).some(key => keys.has(key))) return index
+  return start
+}
+
+/** A line in the route: `44` for the head, `L12` for the base. */
+export function lineParam(line: PlaceLine | null): string | null {
+  if (line === null) return null
+  return line.side === 'RIGHT' ? String(line.number) : `L${line.number}`
+}
+
+export function parseLine(param: string | null | undefined): PlaceLine | null {
+  const match = /^(L?)([1-9]\d*)$/.exec(param ?? '')
+  if (match === null) return null
+  return { side: match[1] === 'L' ? 'LEFT' : 'RIGHT', number: Number(match[2]) }
 }
 
 /** The annotations of all the jobs of the checks. */

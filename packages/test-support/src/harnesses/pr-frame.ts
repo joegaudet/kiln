@@ -126,6 +126,29 @@ export class PrFrameHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-link-chip')).texts()).map(flat)
   }
 
+  /** Opens the links dialog with the chip of this text, for example "WI-8". */
+  async openChip(text: string): Promise<void> {
+    const chips = await this.elementBy(testId('kiln-link-chip')).filter(
+      async chip => flat(await chip.text()) === text,
+    )
+    if (chips.length !== 1) throw new Error(`There are ${chips.length} chips "${text}"`)
+    await chips[0]!.click()
+  }
+
+  /**
+   * The button of the stack menu, for example "Stack #12, 2 of 4", or an empty text. The menu
+   * takes the place of the rail on a phone, and next to the file list (FR-24, FR-25).
+   */
+  async stackMenu(): Promise<string> {
+    const menu = this.elementBy(testId('kiln-stack-menu'))
+    return (await menu.count()) === 0 ? '' : flat(await menu.text())
+  }
+
+  /** Opens the stack menu: the rail shows under it. */
+  async openStackMenu(): Promise<void> {
+    await this.elementBy(testId('kiln-stack-menu')).click()
+  }
+
   /** The layout of the frame: `phone`, `panes` or `desktop` (FR-24, FR-25). */
   async layout(): Promise<string | null> {
     return this.self.attribute('data-layout')

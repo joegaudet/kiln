@@ -6,7 +6,11 @@ import {
   fileStarts,
   fromPrNode,
   inTreeOrder,
+  lineParam,
   marksText,
+  parseLine,
+  placeOf,
+  rowOfPlace,
   rangeOptions,
   rangeCommit,
   type Annotation,
@@ -230,5 +234,49 @@ describe('the range menu (FR-12)', () => {
     expect(rangeCommit(frame, null)).toBeNull()
     expect(rangeCommit(frame, 'all')).toBeNull()
     expect(rangeCommit(frame, 'fffffff')).toBeNull()
+  })
+})
+
+describe('the place in the diff (FR-25)', () => {
+  const rows = diffRows(files(), { view: 'unified', hideWhitespace: false })
+  const split = diffRows(files(), { view: 'split', hideWhitespace: false })
+
+  it('gives the file and the line of the head of a row, or of the base for a removed line', () => {
+    expect(placeOf(rows, 0)).toEqual({ path: 'src/a.ts', line: null })
+    expect(placeOf(rows, 1)).toEqual({ path: 'src/a.ts', line: null })
+    expect(placeOf(rows, 2)).toEqual({ path: 'src/a.ts', line: { side: 'RIGHT', number: 1 } })
+    expect(placeOf(rows, 3)).toEqual({ path: 'src/a.ts', line: { side: 'LEFT', number: 2 } })
+    expect(placeOf(rows, 5)).toEqual({ path: 'src/a.ts', line: { side: 'RIGHT', number: 3 } })
+    expect(placeOf(rows, 8)).toEqual({ path: 'big.json', line: null })
+    expect(placeOf(split, 3)).toEqual({ path: 'src/a.ts', line: { side: 'RIGHT', number: 2 } })
+    expect(placeOf(rows, 99)).toBeNull()
+    const marked = diffRows(files(), {
+      view: 'unified',
+      hideWhitespace: false,
+      threads: [thread({ id: 'T2', side: 'LEFT', line: 2 })],
+    })
+    expect(placeOf(marked, 4)).toEqual({ path: 'src/a.ts', line: { side: 'LEFT', number: 2 } })
+  })
+
+  it('finds the row of a place, in each view', () => {
+    const right = (number: number) => ({ side: 'RIGHT' as const, number })
+    expect(rowOfPlace(rows, { path: 'src/a.ts', line: right(3) })).toBe(5)
+    expect(rowOfPlace(rows, { path: 'src/a.ts', line: { side: 'LEFT', number: 2 } })).toBe(3)
+    expect(rowOfPlace(split, { path: 'src/a.ts', line: right(3) })).toBe(4)
+    expect(rowOfPlace(rows, { path: 'big.json', line: null })).toBe(7)
+    // A line that the diff does not show gives the row of the file.
+    expect(rowOfPlace(rows, { path: 'src/a.ts', line: right(40) })).toBe(0)
+    expect(rowOfPlace(rows, { path: 'gone.ts', line: null })).toBeNull()
+  })
+
+  it('writes a line of the head as its number, and a line of the base with L', () => {
+    expect(lineParam({ side: 'RIGHT', number: 44 })).toBe('44')
+    expect(lineParam({ side: 'LEFT', number: 12 })).toBe('L12')
+    expect(lineParam(null)).toBeNull()
+    expect(parseLine('44')).toEqual({ side: 'RIGHT', number: 44 })
+    expect(parseLine('L12')).toEqual({ side: 'LEFT', number: 12 })
+    expect(parseLine('x')).toBeNull()
+    expect(parseLine('0')).toBeNull()
+    expect(parseLine(null)).toBeNull()
   })
 })

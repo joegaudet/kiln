@@ -1,6 +1,7 @@
 import Component from '@glimmer/component'
 import { cached, tracked } from '@glimmer/tracking'
 import { service } from '@ember/service'
+import { isDestroying, isDestroyed } from '@ember/destroyable'
 import { on } from '@ember/modifier'
 import { fn } from '@ember/helper'
 import type { TOC } from '@ember/component/template-only'
@@ -21,12 +22,15 @@ import {
   fileTree,
   inTreeOrder,
   marksText,
+  placeOf,
   rangeCommit,
   rangeOptions,
+  rowOfPlace,
   type DiffFile,
   type DiffRow,
   type DiffView as View,
   type FrameCommit,
+  type Place,
   type PrFrame,
   type TreeNode,
 } from '@kiln/pr'
@@ -115,6 +119,10 @@ interface FilesSignature {
     range: string | null
     layout: FrameLayout
     onRange: (range: string) => void
+    /** The place of the route: a file and a line, or null for the top (FR-25). */
+    place: Place | null
+    /** The place after a key, a click in the tree or a scroll: the route holds it. */
+    onPlace: (place: Place) => void
   }
 }
 
@@ -123,7 +131,8 @@ interface FilesSignature {
  * the diff. Split shows only on a screen of 1,024 CSS px or more, and the choice stays for the
  * next pull request. The threads and the annotations of the checks show on their lines in the
  * diff of all the changes. The keys j and k go to the next and the last file, n and p to the next
- * and the last thread or annotation.
+ * and the last thread or annotation. The route holds the place: a load shows it, and a fold or an
+ * unfold keeps it, in view and with the focus (FR-25).
  */
 export default class Files extends Component<FilesSignature> {
   @service('pr-frame') declare prFrame: PrFrameService
@@ -132,6 +141,13 @@ export default class Files extends Component<FilesSignature> {
 
   /** The row of the thread or the annotation that n and p went to. */
   @tracked mark: number | null = null
+  /** The row of the place after a load or a fold: it gets the focus (FR-25). */
+  @tracked focusRow: number | null = null
+  /** Each load or fold that gives the focus to the row of the place. */
+  @tracked focusCount = 0
+  #focusPending = false
+  /** The place that a fold keeps: of the route, of the last key, or of the end of a scroll. */
+  #place: Place | null = null
 
   get commit(): FrameCommit | null {
     return rangeCommit(this.args.frame, this.args.range)
@@ -146,7 +162,42 @@ export default class Files extends Component<FilesSignature> {
   /** One virtual scroll for each list: a new pull request or range starts at the top. */
   @cached get scroll(): DiffScroll {
     void this.listKey
-    return new DiffScroll()
+    return new DiffScroll(this.#scrolled)
+  }
+
+  /** The end of a scroll of the user: the row at the top is the place. */
+  #scrolled = (top: number): void => {
+    if (isDestroying(this) || isDestroyed(this)) return
+    this.focusRow = null
+    this.#report(placeOf(this.rows, top))
+  }
+
+  #report(place: Place | null): void {
+    this.#place = place
+    if (place !== null) this.args.onPlace(place)
+  }
+
+  /** Shows a place at the top of the diff. After a load or a fold, its row gets the focus. */
+  #show(place: Place, focus: boolean): void {
+    const index = rowOfPlace(this.rows, place)
+    if (index === null) return
+    this.#place = place
+    this.scroll.scrollTo(index)
+    // A new view keeps the row of the place, but only a load or a fold gives it the focus.
+    if (!focus) {
+      if (this.focusRow !== null) this.focusRow = index
+      return
+    }
+    this.focusRow = index
+    this.#focusPending = true
+    this.focusCount++
+  }
+
+  /** The row of the place takes the focus once after each load or fold. */
+  claimFocus = (): boolean => {
+    const pending = this.#focusPending
+    this.#focusPending = false
+    return pending
   }
 
   get read() {
@@ -169,6 +220,11 @@ export default class Files extends Component<FilesSignature> {
 
   get canSplit(): boolean {
     return this.args.layout === 'desktop'
+  }
+
+  /** The file list is next to the diff in two panes and on the desktop, else a menu (FR-25). */
+  get treeBeside(): boolean {
+    return this.args.layout !== 'phone'
   }
 
   get view(): View {
@@ -245,23 +301,32 @@ export default class Files extends Component<FilesSignature> {
   }
 
   /**
-   * After a change of the view or of Hide whitespace, the file at the top stays at the top. The
-   * rows of the last render give the file; the new rows give its place.
+   * A new list (a pull request or a range) shows the place of the route, or the top. After a
+   * change of the view, of Hide whitespace or of the layout, the place stays at the top: the rows
+   * of the last render give it, and the new rows give its row. A fold or an unfold changes the
+   * layout, and the row of the place gets the focus (FR-25).
    */
-  #shown: { key: string; rows: DiffRow[] } | null = null
-  keepPlace = modifier((_element: HTMLElement, [rows, key]: [DiffRow[], string]) => {
-    const shown = this.#shown
-    this.#shown = { key, rows }
-    if (shown !== null && shown.key !== key && this.mark !== null)
-      queueMicrotask(() => (this.mark = null))
-    if (shown === null || shown.key !== key || shown.rows === rows) return
-    const file = shown.rows[this.scroll.current]?.file ?? 0
-    queueMicrotask(() => {
-      this.mark = null
-      if (file > 0) this.scroll.scrollTo(this.starts[file] ?? 0)
-      else this.scroll.selected = null
-    })
-  })
+  #shown: { key: string; rows: DiffRow[]; layout: FrameLayout } | null = null
+  keepPlace = modifier(
+    (_element: HTMLElement, [rows, key, layout]: [DiffRow[], string, FrameLayout]) => {
+      const shown = this.#shown
+      this.#shown = { key, rows, layout }
+      if (shown === null || shown.key !== key) {
+        if (shown !== null) queueMicrotask(() => (this.mark = this.focusRow = null))
+        const place = this.args.place
+        this.#place = place
+        if (place !== null) queueMicrotask(() => this.#show(place, true))
+        return
+      }
+      if (shown.rows === rows && shown.layout === layout) return
+      const place = this.#place ?? placeOf(shown.rows, this.scroll.current)
+      const fold = shown.layout !== layout
+      queueMicrotask(() => {
+        this.mark = null
+        if (place !== null) this.#show(place, fold)
+      })
+    },
+  )
 
   setView = (value: string | string[]): void => {
     if (value === 'unified' || value === 'split') this.preferences.setDiffView(value)
@@ -274,8 +339,14 @@ export default class Files extends Component<FilesSignature> {
   openFile = (path: string): void => {
     const index = this.paths.indexOf(path)
     if (index < 0) return
-    this.mark = null
-    this.scroll.scrollTo(this.starts[index] ?? 0)
+    this.#goTo(this.starts[index] ?? 0)
+  }
+
+  /** Shows a row at the top: the route holds its place. */
+  #goTo(row: number): void {
+    this.mark = this.focusRow = null
+    this.scroll.scrollTo(row)
+    this.#report(placeOf(this.rows, row))
   }
 
   /** j and k: the next and the last file. n and p: the next and the last thread or annotation. */
@@ -287,8 +358,7 @@ export default class Files extends Component<FilesSignature> {
       const file = this.currentFile + (event.key === 'j' ? 1 : -1)
       const start = this.starts[file]
       if (start === undefined) return
-      this.mark = null
-      this.scroll.scrollTo(start)
+      this.#goTo(start)
       return
     }
     const from = this.mark ?? (event.key === 'n' ? this.scroll.current - 1 : this.scroll.current)
@@ -298,7 +368,9 @@ export default class Files extends Component<FilesSignature> {
         : this.marks.findLast(index => index < from)
     if (next === undefined) return
     this.mark = next
+    this.focusRow = null
     this.scroll.scrollTo(next, 'center')
+    this.#report(placeOf(this.rows, next))
   }
 
   keys = modifier(() => {
@@ -368,7 +440,7 @@ export default class Files extends Component<FilesSignature> {
         </Empty>
       {{else if this.files}}
         <div class='kiln-files-body'>
-          {{#if this.canSplit}}
+          {{#if this.treeBeside}}
             <nav class='kiln-files-tree' aria-label='Files'>
               <FileTree
                 @nodes={{this.tree}}
@@ -379,7 +451,7 @@ export default class Files extends Component<FilesSignature> {
             </nav>
           {{else}}
             <Collapsible class='kiln-files-tree' as |c|>
-              <c.Trigger class='kiln-files-tree-toggle'>Files ({{this.paths.length}})</c.Trigger>
+              <c.Trigger class='kiln-files-tree-toggle' data-test-kiln-files-menu>Files ({{this.paths.length}})</c.Trigger>
               <c.Content>
                 <nav aria-label='Files'>
                   <FileTree
@@ -392,13 +464,16 @@ export default class Files extends Component<FilesSignature> {
               </c.Content>
             </Collapsible>
           {{/if}}
-          <div {{this.keepPlace this.rows this.listKey}} class='kiln-files-diff'>
+          <div {{this.keepPlace this.rows this.listKey @layout}} class='kiln-files-diff'>
             <DiffView
               @scroll={{this.scroll}}
               @rows={{this.rows}}
               @paths={{this.paths}}
               @label={{this.label}}
               @mark={{this.mark}}
+              @focus={{this.focusRow}}
+              @focusCount={{this.focusCount}}
+              @claimFocus={{this.claimFocus}}
               @opens={{this.opens}}
             />
           </div>

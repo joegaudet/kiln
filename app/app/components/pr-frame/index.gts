@@ -6,8 +6,8 @@ import { fn } from '@ember/helper'
 import { LinkTo } from '@ember/routing'
 import { Badge, Button, Empty, Icon, Skeleton, Tabs } from '@ember-joinery/ember'
 import { ArrowLeft } from 'lucide'
-import type { PrFrame } from '@kiln/pr'
-import { isGreen, signalsOf, type Member } from '@kiln/stacks'
+import { lineParam, parseLine, type Place, type PrFrame } from '@kiln/pr'
+import { isGreen, signalsOf, type Group, type Member } from '@kiln/stacks'
 import type RouterService from '@ember/routing/router-service'
 import type HostService from 'kiln/services/host'
 import type NavigationService from 'kiln/services/navigation'
@@ -15,6 +15,8 @@ import type PrFrameService from 'kiln/services/pr-frame'
 import type { Offer } from 'kiln/services/pr-frame'
 import type StackListService from 'kiln/services/stack-list'
 import type { PrModel } from 'kiln/routes/pr'
+import LinksChips from 'kiln/components/stack-list/links-chips'
+import LinksDialog from 'kiln/components/stack-list/links-dialog'
 import Signal from 'kiln/components/stack-list/signal'
 import { frameLayoutFor, watchWidth, type FrameLayout } from 'kiln/components/stack-list/layout'
 import { prModels } from 'kiln/components/stack-list/text'
@@ -44,10 +46,18 @@ const stateWord = (frame: PrFrame) => (frame.state === 'OPEN' ? null : STATE_WOR
  * The PR frame (FR-9): one pull request in place, in the same window. The header has the title,
  * the number, the head and base, the state, the place in the stack and the four signals. The
  * tabs of WI-3 are Conversation, Commits, Checks and Files changed: each tab is a link of the
- * route, so Back and a reload keep it. The stack rail and the plan panel are next to the page.
+ * route, so Back and a reload keep it. On the desktop, the stack rail and the plan panel are next
+ * to the page. In two panes (FR-25), the rail is next to the page, and link chips take the place
+ * of the plan panel; in Files changed, the file list takes the place of the rail, and the rail is
+ * a stack menu. On a phone (FR-24), the rail is a stack menu, with the chips.
  */
 export default class PrFrameView extends Component<{
-  Args: { model: PrModel; range?: string | null | undefined }
+  Args: {
+    model: PrModel
+    range?: string | null | undefined
+    file?: string | null | undefined
+    line?: string | null | undefined
+  }
 }> {
   @service('pr-frame') declare prFrame: PrFrameService
   @service('stack-list') declare stackList: StackListService
@@ -76,6 +86,42 @@ export default class PrFrameView extends Component<{
       depth: 0,
       parent: null,
     }
+  }
+
+  /** The group of the pull request in the list, or a group of one: the links dialog shows it. */
+  get group(): Group | null {
+    const member = this.member
+    if (member === null) return null
+    const found = this.stackList.memberOf(member.pr.repo, member.pr.number)
+    if (found !== null) return found.group
+    const { pr } = member
+    return {
+      kind: 'single',
+      key: pr.id,
+      repo: pr.repo,
+      label: '',
+      base: pr.base,
+      size: 1,
+      members: [member],
+      mergeLine: null,
+    }
+  }
+
+  /** The rail is next to the page on the desktop, and in two panes except in Files changed. */
+  get showRail(): boolean {
+    if (this.layout === 'desktop') return true
+    return this.layout === 'panes' && this.args.model.tab !== 'files'
+  }
+
+  /** Only the desktop has room for the plan panel. The other layouts show its chips. */
+  get showPlan(): boolean {
+    return this.layout === 'desktop'
+  }
+
+  /** The place of Files changed in the route: the file and the line (FR-25). */
+  get place(): Place | null {
+    const { file, line } = this.args
+    return file ? { path: file, line: parseLine(line) } : null
   }
 
   get tabs(): TabItem[] {
@@ -111,9 +157,18 @@ export default class PrFrameView extends Component<{
     return this.args.range ?? null
   }
 
-  /** The range menu of Files changed: the route holds the range (FR-25). */
+  /** The range menu of Files changed: the route holds the range (FR-25). A range starts at the top. */
   setRange = (range: string): void => {
-    void this.router.transitionTo({ queryParams: { range: range === 'all' ? null : range } })
+    void this.router.transitionTo({
+      queryParams: { range: range === 'all' ? null : range, file: null, line: null },
+    })
+  }
+
+  /** The place of Files changed goes into the route, with no new entry in the history (FR-25). */
+  setPlace = (place: Place): void => {
+    const line = lineParam(place.line)
+    if (place.path === (this.args.file ?? null) && line === (this.args.line ?? null)) return
+    void this.router.replaceWith({ queryParams: { file: place.path, line } })
   }
 
   /** Try again after a read that failed. */
@@ -139,6 +194,11 @@ export default class PrFrameView extends Component<{
           {{on 'click' this.navigation.back}}
         ><Icon @icon={{ArrowLeft}} />Back</Button>
       </div>
+      {{#if this.frame}}
+        {{#unless this.showRail}}
+          <StackRail @frame={{this.frame}} @tab={{@model.tab}} @menu={{true}} />
+        {{/unless}}
+      {{/if}}
       {{#if this.problemText}}
         <Empty class='kiln-pr-problem' as |e|>
           <e.Header>
@@ -171,8 +231,10 @@ export default class PrFrameView extends Component<{
           </e.Content>
         </Empty>
       {{else if this.frame}}
-        <div class='kiln-pr-layout'>
-          <StackRail @frame={{this.frame}} @tab={{@model.tab}} />
+        <div class='kiln-pr-layout' data-rail={{if this.showRail 'true' 'false'}}>
+          {{#if this.showRail}}
+            <StackRail @frame={{this.frame}} @tab={{@model.tab}} />
+          {{/if}}
           <div class='kiln-pr-main'>
             <header class='kiln-pr-head'>
               <p class='kiln-muted kiln-pr-crumb'>
@@ -210,6 +272,11 @@ export default class PrFrameView extends Component<{
                   <Signal @member={{this.member}} @kind='restack' />
                   <Signal @member={{this.member}} @kind='state' />
                 </span>
+                {{#if this.group}}
+                  {{#unless this.showPlan}}
+                    <LinksChips @member={{this.member}} @group={{this.group}} />
+                  {{/unless}}
+                {{/if}}
               {{/if}}
             </header>
             <Tabs @value={{@model.tab}} @activationMode='manual' @name='pr' as |t|>
@@ -235,14 +302,19 @@ export default class PrFrameView extends Component<{
                       @range={{this.range}}
                       @layout={{this.layout}}
                       @onRange={{this.setRange}}
+                      @place={{this.place}}
+                      @onPlace={{this.setPlace}}
                     />
                   {{/if}}
                 </t.Content>
               {{/each}}
             </Tabs>
           </div>
-          <PlanPanel @frame={{this.frame}} />
+          {{#if this.showPlan}}
+            <PlanPanel @frame={{this.frame}} />
+          {{/if}}
         </div>
+        <LinksDialog />
       {{else}}
         <div class='kiln-pr-loading'>
           <h1 id='kiln-pr-frame-heading' class='kiln-muted'>Kiln reads the pull request.</h1>

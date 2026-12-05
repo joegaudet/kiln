@@ -33,7 +33,7 @@ export const watchWidth = modifier((element: HTMLElement, [report]: [(width: num
   let frame = 0
   // The waiter of the frame: a teardown must end it, or a test waits for it for ever.
   let finish: (() => void) | undefined
-  const observer = new ResizeObserver(() => {
+  const schedule = () => {
     if (frame !== 0) return
     void waitForPromise(
       new Promise<void>(done => {
@@ -46,8 +46,11 @@ export const watchWidth = modifier((element: HTMLElement, [report]: [(width: num
         })
       }),
     )
-  })
+  }
+  const observer = new ResizeObserver(schedule)
   observer.observe(target)
+  // The first report at once: the observer reports later, and a test must wait for the layout.
+  schedule()
   return () => {
     observer.disconnect()
     cancelAnimationFrame(frame)

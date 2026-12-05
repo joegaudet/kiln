@@ -1,20 +1,11 @@
 import type { PlayContext } from '@jig-ts/ember'
 import PrFrameView from 'kiln/components/pr-frame/index'
 import { withPr } from 'kiln/stories/seed'
+import { until } from './until.ts'
 
 const model = {
   ref: { owner: 'joegaudet', repo: 'ember-lattice', number: 226 },
   tab: 'files' as const,
-}
-
-/** Waits until `find` gives an element, for at most 2 s. */
-async function until(find: () => Element | null | undefined): Promise<Element> {
-  for (let tries = 0; tries < 40; tries++) {
-    const found = find()
-    if (found) return found
-    await new Promise(resolve => setTimeout(resolve, 50))
-  }
-  throw new Error('The story did not show the element')
 }
 
 /**

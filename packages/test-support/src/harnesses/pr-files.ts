@@ -90,6 +90,35 @@ export class FilesHarness extends ComponentHarness {
     return file
   }
 
+  /** True when the file list is a menu over the diff (the phone), false when it is next to it. */
+  async treeIsMenu(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-files-menu')).count()) > 0
+  }
+
+  /**
+   * The path and the text of the row of the diff that has the focus, or null. The harnessed Query
+   * API has no focus read, so this reads the page: it works only with an in-page driver.
+   */
+  async focusedRow(): Promise<[string, string] | null> {
+    const row = globalThis.document?.activeElement?.closest<HTMLElement>(
+      '[data-test-kiln-diff-row]',
+    )
+    if (!row) return null
+    return [row.dataset['path'] ?? '', flat(row.textContent ?? '')]
+  }
+
+  /** True when the row that has the focus is in the box of the diff, all of it. */
+  async focusedInView(): Promise<boolean> {
+    const row = globalThis.document?.activeElement?.closest<HTMLElement>(
+      '[data-test-kiln-diff-row]',
+    )
+    const box = row?.closest<HTMLElement>('[data-test-kiln-diff]')
+    if (!row || !box) return false
+    const inner = row.getBoundingClientRect()
+    const outer = box.getBoundingClientRect()
+    return inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1
+  }
+
   /** The text of the option of the range menu that is selected. */
   async range(): Promise<string> {
     const value = await this.elementBy(role('combobox', { name: 'Changes' })).inputValue()

@@ -25,6 +25,7 @@ const statusWord = (status: string) => STATUS_WORDS[status] ?? null
 const LEVEL_WORDS = { failure: 'Failure', warning: 'Warning', notice: 'Notice' } as const
 const levelWord = (annotation: Annotation) => LEVEL_WORDS[annotation.level]
 const is = (row: DiffRow, kind: DiffRow['kind']) => row.kind === kind
+const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '])
 const counts = (row: DiffRow) => (row.kind === 'file' ? marksText(row) : '')
 // The fields of one kind of row: the template checks the kind first with `is`.
 const fileOf = (row: DiffRow) => row as Extract<DiffRow, { kind: 'file' }>
@@ -44,6 +45,12 @@ interface DiffViewSignature {
     label: string
     /** The row of the thread or the annotation that n and p went to. */
     mark: number | null
+    /** The row of the place after a load or a fold (FR-25). */
+    focus: number | null
+    /** The number of loads and folds that gave the focus to the row of the place. */
+    focusCount: number
+    /** True once after each load or fold: the row of the place then takes the focus. */
+    claimFocus: () => boolean
     opens: (url: string | null) => boolean
   }
 }
@@ -77,10 +84,27 @@ export default class DiffView extends Component<DiffViewSignature> {
 
   pathOf = (row: DiffRow): string => this.args.paths[row.file] ?? ''
   isMark = (index: number): boolean => this.args.mark === index
+  isFocus = (index: number): boolean => this.args.focus === index
+  takesFocus = (index: number): boolean => this.args.mark === index || this.args.focus === index
 
   /** Give the virtualizer the rows after the render, never during it. */
   sync = modifier((_element: HTMLElement, [rows]: [DiffRow[]]) => {
     this.args.scroll.setRows(rows)
+  })
+
+  /** A wheel, a touch, a pointer or a scroll key on the diff starts a scroll of the user. */
+  intent = modifier((element: HTMLElement) => {
+    const { userIntent } = this.args.scroll
+    const onKey = (event: KeyboardEvent) => {
+      if (SCROLL_KEYS.has(event.key)) userIntent()
+    }
+    const events = ['wheel', 'touchstart', 'pointerdown'] as const
+    for (const name of events) element.addEventListener(name, userIntent, { passive: true })
+    element.addEventListener('keydown', onKey)
+    return () => {
+      for (const name of events) element.removeEventListener(name, userIntent)
+      element.removeEventListener('keydown', onKey)
+    }
   })
 
   /** Measure a row (ResizeObserver, through the virtualizer), as LatticeList does. */
@@ -96,10 +120,23 @@ export default class DiffView extends Component<DiffViewSignature> {
     return () => virtualizer.measureElement(null)
   })
 
-  /** The thread or the annotation that n and p went to gets the focus, so a reader reads it. */
-  focus = modifier((element: HTMLElement, [current]: [boolean]) => {
-    if (current) element.focus({ preventScroll: true })
+  /**
+   * The thread or the annotation that n and p went to gets the focus, so a reader reads it. The
+   * row of the place gets it after each load or fold (`@focusCount` counts them). The virtual
+   * scroll can draw that row again; the new row takes the focus back only when no other element
+   * out of the diff has it.
+   */
+  focus = modifier((element: HTMLElement, [mark, place]: [boolean, boolean, number]) => {
+    if (!mark && !place) return
+    if (mark || this.args.claimFocus() || this.#focusIsFree(element))
+      element.focus({ preventScroll: true })
   })
+
+  #focusIsFree(element: HTMLElement): boolean {
+    const active = document.activeElement
+    if (active === null || active === document.body) return true
+    return element.closest('.kiln-diff')?.contains(active) ?? false
+  }
 
   <template>
     <div
@@ -111,6 +148,7 @@ export default class DiffView extends Component<DiffViewSignature> {
       data-test-kiln-diff
       {{VirtualScroll @scroll.state}}
       {{this.sync @rows}}
+      {{this.intent}}
     >
       <div class='kiln-diff-sizer' role='list' aria-label={{@label}} style={{this.sizerStyle}}>
         {{#each this.views key='id' as |view|}}
@@ -121,11 +159,11 @@ export default class DiffView extends Component<DiffViewSignature> {
             data-path={{this.pathOf view.row}}
             data-index={{view.index}}
             data-current={{if (this.isMark view.index) 'true'}}
-            tabindex={{if (this.isMark view.index) '-1'}}
+            tabindex={{if (this.takesFocus view.index) '-1'}}
             style={{view.style}}
             data-test-kiln-diff-row
             {{this.measure view.id view.index}}
-            {{this.focus (this.isMark view.index)}}
+            {{this.focus (this.isMark view.index) (this.isFocus view.index) @focusCount}}
           >
             {{#if (is view.row 'file')}}
               {{#let (fileOf view.row) as |file|}}

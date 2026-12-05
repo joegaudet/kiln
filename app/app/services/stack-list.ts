@@ -145,17 +145,26 @@ export default class StackListService extends Service {
   }
 
   /**
-   * The list of another account. The list of the old account goes at once. The PR frame reads
-   * its pull request again for the new account (FR-9).
+   * The list of another account. On the PR frame, the route holds the account (FR-25): the route
+   * switches, and reads its pull request again for the new account (FR-9).
    */
   async useAccount(login: string): Promise<void> {
+    if (login === this.host.account) return
+    if (this.router.currentRouteName === 'pr') {
+      await this.router.replaceWith({ queryParams: { account: login } })
+      return
+    }
+    await this.switchAccount(login)
+  }
+
+  /** Uses another account for the lists. The list of the old account goes at once. */
+  async switchAccount(login: string): Promise<void> {
     if (login === this.host.account) return
     this.host.account = login
     this.list = null
     this.error = null
     this.updatedAt = null
     this.#forgetLinks()
-    if (this.router.currentRouteName === 'pr') void this.router.refresh('pr')
     await this.load()
   }
 

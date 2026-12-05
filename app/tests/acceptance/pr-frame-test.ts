@@ -132,6 +132,21 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
       callsOf(host).filter(call => call.startsWith('KilnPr')),
       ['KilnPr joegaudet', 'KilnPr jg-review'],
     )
+    // The route holds the account (FR-25).
+    assert.strictEqual(currentURL(), `${URL_226}?account=jg-review`)
+  })
+
+  test('the route holds the account: a link with an account reads the pull request with it (FR-25)', async function (assert) {
+    const host = fakeHost(stack12Nodes(), ['joegaudet', 'jg-review'])
+    await startKiln(this.owner, host)
+
+    await visit(`${URL_226}?account=jg-review`)
+
+    await new PrFrameHarness(ember()).title.should.equal('Port the virtualizer test file')
+    assert.deepEqual(
+      callsOf(host).filter(call => call.startsWith('KilnPr')),
+      ['KilnPr jg-review'],
+    )
   })
 
   test('the PWA offers Install Kiln on this repo', async function () {

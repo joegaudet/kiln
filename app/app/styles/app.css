@@ -418,6 +418,15 @@ span.kiln-signal {
   padding: 1rem;
 }
 
+/* The widths of the stories of FR-24 and FR-25: a phone, and the inner screen of the iPhone Duo. */
+.kiln-story-phone {
+  width: 390px;
+}
+
+.kiln-story-panes {
+  width: 626px;
+}
+
 /*
  * The phone layout of the list (FR-24), under 600 CSS px: one column. A pull request takes three
  * lines: the title, the number and branch, and the signals under the position.
@@ -615,21 +624,60 @@ span.kiln-signal {
   grid-area: plan;
 }
 
-/* Two panes (FR-25): the rail next to the page. The plan panel goes under the header. */
+/* Two panes (FR-25): the rail next to the page, and chips in place of the plan panel. */
 .kiln-pr-frame[data-layout='panes'] .kiln-pr-layout {
-  grid-template-columns: 14rem minmax(0, 1fr);
-  grid-template-areas:
-    'rail main'
-    'rail plan';
+  grid-template-columns: 12rem minmax(0, 1fr);
+  grid-template-areas: 'rail main';
+  gap: 1rem;
 }
 
-/* The phone (FR-24): one column. WI-3e makes the rail a stack menu. */
-.kiln-pr-frame[data-layout='phone'] .kiln-pr-layout {
+/* The phone (FR-24), and Files changed in two panes: no rail next to the page. */
+.kiln-pr-layout[data-rail='false'],
+.kiln-pr-frame[data-layout='panes'] .kiln-pr-layout[data-rail='false'] {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    'main'
-    'plan'
-    'rail';
+  grid-template-areas: 'main';
+}
+
+/* The stack menu: the rail in a menu, under the Back button (FR-24, FR-25). */
+.kiln-stack-menu {
+  margin-block-end: 0.75rem;
+}
+
+.kiln-stack-menu .kiln-rail {
+  margin-block-start: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 0.5rem);
+}
+
+.kiln-stack-menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 0.5rem);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.kiln-stack-menu-toggle::after {
+  content: '▾';
+  font-size: 0.75rem;
+}
+
+.kiln-stack-menu-toggle[aria-expanded='true']::after {
+  content: '▴';
+}
+
+.kiln-pr-head .kiln-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-block-start: 0.5rem;
 }
 
 .kiln-rail-title,
@@ -1051,6 +1099,12 @@ span.kiln-signal {
   align-items: start;
 }
 
+/* Two panes (FR-25): a narrow file list next to the diff. */
+.kiln-files[data-layout='panes'] .kiln-files-body {
+  grid-template-columns: 10.5rem minmax(0, 1fr);
+  align-items: start;
+}
+
 .kiln-files-tree {
   font-size: 0.8125rem;
   max-height: 70dvh;
@@ -1120,6 +1174,16 @@ span.kiln-signal {
   grid-column: 1 / -1;
   font-size: 0.75rem;
   color: var(--muted-foreground);
+}
+
+/* Two panes (FR-25): the narrow list shows each name whole, with the counts under it. */
+.kiln-files[data-layout='panes'] .kiln-tree-file {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.kiln-files[data-layout='panes'] .kiln-tree-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .kiln-counts {
