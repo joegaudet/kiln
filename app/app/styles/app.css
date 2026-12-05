@@ -340,7 +340,8 @@ span.kiln-signal {
 
 /*
  * The description of a Joinery destructive alert is 90% of --destructive: 4.49:1 on white, under
- * the 4.5:1 of WCAG AA. Kiln uses the full token.
+ * the 4.5:1 of WCAG AA. Kiln uses the full token. Joinery commit f1c866b makes the same change
+ * (a patch changeset of @ember-joinery/ember). Remove this rule when Kiln uses that release.
  */
 .kiln-error [data-slot='alert-description'] {
   color: var(--destructive);
