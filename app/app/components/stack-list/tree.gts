@@ -1,5 +1,6 @@
 import Component from '@glimmer/component'
 import { isDestroying } from '@ember/destroyable'
+import { service } from '@ember/service'
 import { waitForPromise } from '@ember/test-waiters'
 import { modifier } from 'ember-modifier'
 import {
@@ -13,6 +14,7 @@ import {
 } from '@ember-lattice/core'
 import { LatticeGrid } from '@ember-lattice/ember'
 import type { Group } from '@kiln/stacks'
+import type StackListService from 'kiln/services/stack-list'
 import type { Layout } from './layout.ts'
 import { PrCell, PrSignalsCell, SignalCell } from './tree-cells.gts'
 import { childrenOf, treeRows, type TreeRow } from './tree-rows.ts'
@@ -70,8 +72,19 @@ const PHONE: Array<ColumnDef<typeof features, TreeRow>> = [
 export default class Tree extends Component<{
   Args: { groups: Group[]; label: string; layout: Layout }
 }> {
+  @service('stack-list') declare stackList: StackListService
+
   get phone(): boolean {
     return this.args.layout === 'phone'
+  }
+
+  /**
+   * Enter on a cell of a pull request opens its links (FR-7): in the grid, the chips are not tab
+   * stops. The PR frame of WI-3 takes Enter, and has the links in its plan panel.
+   */
+  activate = ({ row }: { row: { original: unknown } }): void => {
+    const tree = row.original as TreeRow
+    if (tree.kind === 'pr') this.stackList.openLinks(tree.member, tree.group)
   }
 
   /** The groups and the layout that the table has now. */
@@ -116,9 +129,19 @@ export default class Tree extends Component<{
       {{! A row of the phone layout has three lines, and a long title wraps: each row is measured.
         A new grid for each layout: the row height of a grid does not change. }}
       {{#if this.phone}}
-        <LatticeGrid @table={{this.table}} @label={{@label}} @rowHeight='auto' />
+        <LatticeGrid
+          @table={{this.table}}
+          @label={{@label}}
+          @rowHeight='auto'
+          @onCellActivate={{this.activate}}
+        />
       {{else}}
-        <LatticeGrid @table={{this.table}} @label={{@label}} @rowHeight={{52}} />
+        <LatticeGrid
+          @table={{this.table}}
+          @label={{@label}}
+          @rowHeight={{52}}
+          @onCellActivate={{this.activate}}
+        />
       {{/if}}
     </div>
   </template>

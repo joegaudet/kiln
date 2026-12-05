@@ -4,6 +4,7 @@ import {
   FakeClock,
   FakeHost,
   fakeMainProcess,
+  linksAnswer,
   listAnswer,
   restackAnswer,
   stack12Nodes,
@@ -19,12 +20,13 @@ export const START = Date.UTC(2026, 11, 4, 14, 2)
 
 /**
  * A desktop FakeHost with one gh account, and the recorded answers of the list: stack #12, with
- * #226 two commits behind its base.
+ * #226 two commits behind its base, and the knowledge base of ember-lattice (FR-7).
  */
 export function fakeHost(nodes: ListNode[] = stack12Nodes(), logins = ['joegaudet']): FakeHost {
   return new FakeHost({ accounts: logins.map(login => ({ login, source: 'gh' as const })) })
     .respond('KilnList', listAnswer(nodes))
     .respond('KilnRestack', restackAnswer({ 'virtual/port-tests': 2 }))
+    .respond('KilnLinks', linksAnswer())
 }
 
 /** Starts Kiln on this host and a fake clock, before `visit`. No real timer runs in a test. */

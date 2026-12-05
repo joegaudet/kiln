@@ -29,7 +29,11 @@ module('Acceptance | the account switch (FR-2)', function (hooks) {
     await accounts.selected.should.equal('jg-review')
     await list.cards.count.should.equal(1)
     await list.cards.label.should.equal('#88')
-    assert.deepEqual(callsOf(host).slice(-2), ['KilnList jg-review', 'KilnRestack jg-review'])
+    assert.deepEqual(callsOf(host).slice(-3), [
+      'KilnList jg-review',
+      'KilnRestack jg-review',
+      'KilnLinks jg-review',
+    ])
     await a11yAuditChecked()
   })
 })

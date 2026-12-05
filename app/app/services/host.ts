@@ -5,6 +5,7 @@ import type RouterService from '@ember/routing/router-service'
 import type { GraphQLAnswer } from '@kiln/github'
 import {
   DesktopHost,
+  opensUrl,
   type Account,
   type DeviceSignInPort,
   type Host,
@@ -180,6 +181,10 @@ export default class HostService extends Service {
   }
 
   /** One GraphQL call for the account of the lists. */
+  /** True when a link opens in a browser in this build (NFR-1): see `opensUrl` of @kiln/host. */
+  opensUrl = (url: string | null): boolean =>
+    url !== null && this.host !== null && opensUrl(this.host.capabilities(), url)
+
   graphql = (
     query: string,
     variables: Record<string, unknown>,

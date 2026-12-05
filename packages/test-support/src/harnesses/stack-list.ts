@@ -16,6 +16,16 @@ export class PrItemHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-signal')).texts()).map(t => t.trim())
   }
 
+  /** The texts of the link chips, for example `['LAT-42', 'WI-8', 'ADR-0003']` (FR-7). */
+  async chips(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-link-chip')).texts()).map(t => t.trim())
+  }
+
+  /** Opens the links dialog with the first chip. */
+  async openLinks(): Promise<void> {
+    await this.elementBy(testId('kiln-link-chip')).first().click()
+  }
+
   /** The words of the signals that show. The phone layout hides a signal with nothing to do. */
   async shownSignals(): Promise<string[]> {
     const shown = await this.elementBy(testId('kiln-signal')).filter(signal => signal.isVisible())
@@ -62,11 +72,31 @@ abstract class GroupHarness extends ComponentHarness {
 
   /** The words of the signals of one pull request: review, checks, restack and state. */
   async signals(number: number): Promise<string[]> {
-    const found = await this.prs.filter(async pr => (await pr.number()) === `#${number}`)
-    if (found.length !== 1)
-      throw new Error(`The group has ${found.length} pull requests #${number}`)
-    return found[0]!.signals()
+    return (await prOf(this.prs, number)).signals()
   }
+
+  /** The texts of the link chips of one pull request (FR-7). */
+  async chips(number: number): Promise<string[]> {
+    return (await prOf(this.prs, number)).chips()
+  }
+
+  /** Opens the links dialog of one pull request. */
+  async openLinks(number: number): Promise<void> {
+    await (await prOf(this.prs, number)).openLinks()
+  }
+
+  /** The plan line of the group, for example "Plan: Lattice plan WI-7, WI-8 · Project". */
+  async planLine(): Promise<string> {
+    const lines = await this.elementBy(testId('kiln-plan-line')).texts()
+    return lines.map(line => line.replace(/\s+/g, ' ').trim()).join(' | ')
+  }
+}
+
+/** The one pull request with this number. */
+async function prOf(prs: PrItemHarness, number: number): Promise<PrItemHarness> {
+  const found = await prs.filter(async pr => (await pr.number()) === `#${number}`)
+  if (found.length !== 1) throw new Error(`There are ${found.length} pull requests #${number}`)
+  return found[0]!
 }
 
 /** One group in the Cards view. */
@@ -133,6 +163,16 @@ export class StackListHarness extends ComponentHarness {
     return active.textContent?.trim() ?? null
   }
 
+  /** The texts of the link chips of one pull request, in the Cards or the Graph view (FR-7). */
+  async chipsOf(number: number): Promise<string[]> {
+    return (await prOf(this.prs, number)).chips()
+  }
+
+  /** Opens the links dialog of one pull request, in the Cards or the Graph view. */
+  async openLinksOf(number: number): Promise<void> {
+    await (await prOf(this.prs, number)).openLinks()
+  }
+
   /** Reads the list again, with the Refresh button. */
   async refresh(): Promise<void> {
     await this.elementBy(role('button', { name: 'Refresh' })).click()
@@ -158,3 +198,63 @@ export class StackListHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-list-empty')).text()).replace(/\s+/g, ' ').trim()
   }
 }
+
+/**
+ * The links dialog of a pull request (FR-7): its issue, its work items, the ADRs and the project,
+ * or the reason of a gap mark. The dialog is in the portal of the app, so it is a root harness.
+ */
+@Harness({ host: testId('kiln-links-dialog') })
+export class LinksDialogHarness extends ComponentHarness {
+  /** For example "#226 Port the virtualizer test file". */
+  async title(): Promise<string> {
+    return flat(await this.elementBy(role('heading')).first().text())
+  }
+
+  /** The repo and the place in the stack, for example "joegaudet/ember-lattice · Stack #12, 2/4". */
+  async hint(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-links-hint')).text())
+  }
+
+  /** Each row of the list: the term and its value, as the reader hears them. */
+  async rows(): Promise<[string, string][]> {
+    const terms = await this.elementBy(testId('kiln-links-term')).texts()
+    const values = await this.elementBy(testId('kiln-links-value')).texts()
+    return terms.map((term, i) => [flat(term), flat(values[i] ?? '')])
+  }
+
+  /** Why the pull request has a gap mark, or an empty text. */
+  async gap(): Promise<string> {
+    const gap = this.elementBy(testId('kiln-links-gap'))
+    return (await gap.count()) === 0 ? '' : flat(await gap.text())
+  }
+
+  /** What the last action did, for example "Copied the links as Markdown.". */
+  async status(): Promise<string> {
+    return flat(await this.elementBy(role('status')).text())
+  }
+
+  /** The address of the link with this name, or null when there is no such link. */
+  async linkOf(name: string): Promise<string | null> {
+    const link = this.elementBy(role('link', { name }))
+    return (await link.count()) === 0 ? null : link.first().attribute('href')
+  }
+
+  /** Clicks the button with this name. */
+  async press(name: string): Promise<void> {
+    await this.elementBy(role('button', { name })).first().click()
+  }
+
+  /** Closes the dialog with its Close button. */
+  async close(): Promise<void> {
+    await this.elementBy(role('button', { name: 'Close' }))
+      .first()
+      .click()
+  }
+
+  /** True while the dialog shows. */
+  async isOpen(): Promise<boolean> {
+    return (await this.self.count()) > 0
+  }
+}
+
+const flat = (text: string) => text.replace(/\s+/g, ' ').trim()

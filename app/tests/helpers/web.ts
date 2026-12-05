@@ -1,5 +1,5 @@
 import type Owner from '@ember/owner'
-import { FakeClock, listAnswer, restackAnswer, stack12Nodes } from '@kiln/host'
+import { FakeClock, linksAnswer, listAnswer, restackAnswer, stack12Nodes } from '@kiln/host'
 import type { GraphQLAnswer } from '@kiln/github'
 import {
   HOSTED_SERVER,
@@ -81,6 +81,7 @@ export function webPage(options: PageOptions = {}) {
         if (body.query.includes('KilnList')) return graphql(listAnswer(stack12Nodes()))
         if (body.query.includes('KilnRestack'))
           return graphql(restackAnswer({ 'virtual/port-tests': 2 })(body.variables))
+        if (body.query.includes('KilnLinks')) return graphql(linksAnswer()(body.variables))
       }
       throw new Error(`No answer for ${url}`)
     }) as typeof globalThis.fetch,

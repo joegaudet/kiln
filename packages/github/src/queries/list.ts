@@ -37,6 +37,7 @@ export const LIST_QUERY = /* GraphQL */ `
           id
           number
           title
+          body
           url
           isDraft
           state
@@ -76,6 +77,8 @@ export interface ListNode {
   id: string
   number: number
   title: string
+  /** The description, in Markdown (PullRequest.body). */
+  body: string
   url: string
   isDraft: boolean
   state: 'OPEN' | 'CLOSED' | 'MERGED'

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { listAnswer, restackAnswer, stack12Nodes } from '../packages/host/src/index.ts'
+import { linksAnswer, listAnswer, restackAnswer, stack12Nodes } from '../packages/host/src/index.ts'
 import { readArgs, REVOKE_URL, runFw1 } from './fw1.mjs'
 
 const json = (body, status = 200) =>
@@ -91,6 +91,7 @@ function fakeGitHub(options = {}) {
           return json(wire(listAnswer(stack12Nodes(), { remaining: 4990 })))
         }
         if (name === 'KilnRestack') return json(wire(restackAnswer({})(body.variables)))
+        if (name === 'KilnLinks') return json(wire(linksAnswer()(body.variables)))
         if (name === 'KilnOutside')
           return json({
             data: { repository: null },
@@ -215,6 +216,15 @@ test('runs the two lists of Kiln with its own loader, and records the points of 
     ],
   )
   assert.deepEqual(report.lists[0].queries[0], { name: 'KilnList', cost: 1, remaining: 4990 })
+})
+
+test('reads the links of the repos of the lists from the default branch (FR-7), with the cost', async () => {
+  const { report } = await run(fakeGitHub())
+
+  assert.deepEqual(report.links, {
+    queries: [{ name: 'KilnLinks', cost: 1, remaining: 4988 }],
+    repos: [{ repo: 'joegaudet/ember-lattice', state: 'ok', folder: 'docs', issues: 2, items: 2 }],
+  })
 })
 
 test('records the error of a list and goes on with the other checks', async () => {

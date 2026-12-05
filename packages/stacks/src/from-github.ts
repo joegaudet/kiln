@@ -16,6 +16,7 @@ export function fromListNodes(
       repo: node.repository.nameWithOwner,
       number: node.number,
       title: node.title,
+      body: node.body,
       url: node.url,
       author: node.author?.login ?? null,
       isDraft: node.isDraft,

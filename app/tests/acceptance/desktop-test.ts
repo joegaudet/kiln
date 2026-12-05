@@ -22,8 +22,17 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
     await visit('/?view=cards')
 
     await new StackListHarness(ember()).cards.label.should.equal('Stack #12')
-    assert.deepEqual(channels, ['accounts:list', 'github:graphql', 'github:graphql'])
-    assert.deepEqual(callsOf(host), ['KilnList joegaudet', 'KilnRestack joegaudet'])
+    assert.deepEqual(channels, [
+      'accounts:list',
+      'github:graphql',
+      'github:graphql',
+      'github:graphql',
+    ])
+    assert.deepEqual(callsOf(host), [
+      'KilnList joegaudet',
+      'KilnRestack joegaudet',
+      'KilnLinks joegaudet',
+    ])
     await a11yAuditChecked()
   })
 
@@ -91,7 +100,11 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
 
     assert.strictEqual(await screen.count(), 0)
     await new StackListHarness(ember()).shownView.should.equal('tree')
-    assert.deepEqual(callsOf(host), ['KilnList joegaudet', 'KilnRestack joegaudet'])
+    assert.deepEqual(callsOf(host), [
+      'KilnList joegaudet',
+      'KilnRestack joegaudet',
+      'KilnLinks joegaudet',
+    ])
   })
 
   test('the sign-in with the Kiln GitHub App shows the code, links GitHub, then loads the list (DEC-25)', async function (assert) {
@@ -120,7 +133,11 @@ module('Acceptance | the desktop app (FR-2, NFR-1)', function (hooks) {
 
     assert.strictEqual(await screen.count(), 0)
     await new StackListHarness(ember()).shownView.should.equal('tree')
-    assert.deepEqual(callsOf(host), ['KilnList octo-app', 'KilnRestack octo-app'])
+    assert.deepEqual(callsOf(host), [
+      'KilnList octo-app',
+      'KilnRestack octo-app',
+      'KilnLinks octo-app',
+    ])
     assert.deepEqual(channels.slice(0, 3), [
       'accounts:list',
       'auth:device-start',

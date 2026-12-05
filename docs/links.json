@@ -1,0 +1,253 @@
+{
+  "issues": {},
+  "items": {
+    "prd/2026-12-04-kiln-plan#WI-1": {
+      "adrs": [
+        "adr/0001-electron-desktop-shell",
+        "adr/0002-host-interface",
+        "adr/0003-pwa-sign-in",
+        "adr/0004-auth-worker-on-vercel",
+        "adr/0005-desktop-device-flow"
+      ],
+      "decisions": [
+        "DEC-1",
+        "DEC-2",
+        "DEC-3",
+        "DEC-6",
+        "DEC-10",
+        "DEC-12",
+        "DEC-13",
+        "DEC-14",
+        "DEC-15",
+        "DEC-18",
+        "DEC-19",
+        "DEC-25"
+      ],
+      "depends": [],
+      "issue": null,
+      "reqs": [
+        "FR-1",
+        "FR-2",
+        "FR-3",
+        "FR-4",
+        "FR-5",
+        "FR-6",
+        "FR-24",
+        "NFR-1",
+        "NFR-3",
+        "NFR-4",
+        "NFR-7",
+        "NFR-8"
+      ],
+      "title": "The Kiln shell and the stack list, read only"
+    },
+    "prd/2026-12-04-kiln-plan#WI-2": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [
+        "WI-1"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-7"
+      ],
+      "title": "Links to the issues and the plan"
+    },
+    "prd/2026-12-04-kiln-plan#WI-3": {
+      "adrs": [],
+      "decisions": [
+        "DEC-3",
+        "DEC-8",
+        "DEC-19",
+        "DEC-22"
+      ],
+      "depends": [
+        "WI-2"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-9",
+        "FR-10",
+        "FR-11",
+        "FR-12",
+        "FR-25",
+        "NFR-5",
+        "NFR-6"
+      ],
+      "title": "The pull request pages, read only"
+    },
+    "prd/2026-12-04-kiln-plan#WI-4": {
+      "adrs": [],
+      "decisions": [
+        "DEC-8",
+        "DEC-21"
+      ],
+      "depends": [
+        "WI-3"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-8",
+        "FR-13",
+        "FR-14",
+        "FR-15",
+        "FR-16"
+      ],
+      "title": "Review"
+    },
+    "prd/2026-12-04-kiln-plan#WI-5": {
+      "adrs": [],
+      "decisions": [
+        "DEC-5",
+        "DEC-7",
+        "DEC-9",
+        "DEC-16",
+        "DEC-20"
+      ],
+      "depends": [
+        "WI-4"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-17",
+        "FR-18",
+        "FR-19",
+        "NFR-2"
+      ],
+      "title": "Documents in situ and the polish reports"
+    },
+    "prd/2026-12-04-kiln-plan#WI-6": {
+      "adrs": [
+        "adr/0001-electron-desktop-shell",
+        "adr/0002-host-interface"
+      ],
+      "decisions": [
+        "DEC-8",
+        "DEC-11",
+        "DEC-12",
+        "DEC-13",
+        "DEC-23",
+        "DEC-24"
+      ],
+      "depends": [
+        "WI-4"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-20",
+        "FR-21",
+        "FR-22",
+        "FR-23"
+      ],
+      "title": "The writes: merge, collapse and restack"
+    },
+    "prd/2026-12-04-kiln-plan#WI-7": {
+      "adrs": [
+        "adr/0001-electron-desktop-shell"
+      ],
+      "decisions": [
+        "DEC-4",
+        "DEC-12",
+        "DEC-17"
+      ],
+      "depends": [
+        "WI-4"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-26",
+        "FR-27",
+        "NFR-9"
+      ],
+      "title": "Claude and agents, on the desktop"
+    },
+    "prd/2026-12-04-kiln-plan#WI-8": {
+      "adrs": [
+        "adr/0004-auth-worker-on-vercel"
+      ],
+      "decisions": [
+        "DEC-5",
+        "DEC-15",
+        "DEC-18"
+      ],
+      "depends": [
+        "WI-5"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-28"
+      ],
+      "title": "Kiln as the review app of skillsaw"
+    },
+    "prd/2026-12-04-kiln-plan#WI-9": {
+      "adrs": [
+        "adr/0004-auth-worker-on-vercel"
+      ],
+      "decisions": [
+        "DEC-6",
+        "DEC-15"
+      ],
+      "depends": [
+        "WI-8"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-29"
+      ],
+      "title": "Deploy your own server on Vercel"
+    }
+  },
+  "pages": {
+    "adr/0001-electron-desktop-shell": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0001-electron-desktop-shell/index.html",
+      "title": "The Desktop App Runs in Electron",
+      "tracker": null
+    },
+    "adr/0002-host-interface": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0002-host-interface/index.html",
+      "title": "One Ember App Runs on Two Hosts through a Host Interface",
+      "tracker": null
+    },
+    "adr/0003-pwa-sign-in": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0003-pwa-sign-in/index.html",
+      "title": "The PWA Signs In with the Kiln GitHub App and an Auth Worker",
+      "tracker": null
+    },
+    "adr/0004-auth-worker-on-vercel": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0004-auth-worker-on-vercel/index.html",
+      "title": "The Auth Worker Runs on Vercel Functions",
+      "tracker": null
+    },
+    "adr/0005-desktop-device-flow": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0005-desktop-device-flow/index.html",
+      "title": "The Desktop App Signs In with the GitHub App by the Device Flow",
+      "tracker": null
+    },
+    "one-pager/2026-12-04-kiln": {
+      "kind": "one-pager",
+      "onePager": null,
+      "path": "docs/one-pagers/2026-12-04-kiln/index.html",
+      "title": "Kiln: your pull requests as stacks, on the desktop and the phone",
+      "tracker": null
+    },
+    "prd/2026-12-04-kiln-plan": {
+      "kind": "prd",
+      "onePager": "one-pager/2026-12-04-kiln",
+      "path": "docs/prd/2026-12-04-kiln-plan/index.html",
+      "title": "Kiln",
+      "tracker": null
+    }
+  },
+  "tracker": null,
+  "version": 1
+}

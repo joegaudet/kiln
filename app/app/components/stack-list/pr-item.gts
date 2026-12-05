@@ -1,6 +1,7 @@
 import type { TOC } from '@ember/component/template-only'
 import { Badge } from '@ember-joinery/ember'
 import type { Group, Member } from '@kiln/stacks'
+import LinksChips from './links-chips.gts'
 import Signal from './signal.gts'
 import { positionOf } from './text.ts'
 
@@ -9,7 +10,7 @@ const inStack = (group: Group) => group.kind !== 'single'
 
 /**
  * One pull request of a group in the Cards and the Graph views: its position, its title, its
- * number and head branch, and the four signals. The title opens the pull request on GitHub until
+ * number and head branch, the link chips (FR-7), and the four signals. The title opens the pull request on GitHub until
  * the PR frame comes (WI-3).
  */
 const PrItem: TOC<{ Args: { member: Member; group: Group }; Element: HTMLLIElement }> = <template>
@@ -37,6 +38,7 @@ const PrItem: TOC<{ Args: { member: Member; group: Group }; Element: HTMLLIEleme
         ·
         {{@member.pr.head}}
       </span>
+      <LinksChips @member={{@member}} @group={{@group}} />
     </span>
     <span class='kiln-signals'>
       <Signal @member={{@member}} @kind='review' />

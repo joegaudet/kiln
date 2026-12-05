@@ -36,7 +36,7 @@ xvfb-run -a pnpm smoke:desktop
 ```
 
 Two scripts run spikes of the plan against the real services: `scripts/fw1.mjs` (FW-1: the
-device flow, the lists and their cost in points, with a real account) and `scripts/fw8.mjs`
+device flow, the lists and their cost in points, and the links, with a real account) and `scripts/fw8.mjs`
 (FW-8: the deployed auth worker). The gate runs only their tests. A cloud session cannot run
 them: its proxy refuses the device flow routes of github.com, GraphQL and vercel.com. The owner
 runs them, and their reports have no token.
@@ -48,7 +48,10 @@ The Electron binary downloads when it starts for the first time.
 
 - `packages/github`: the GitHub client (GraphQL and REST with `fetch`) and the queries. A test
   checks each query against the GitHub schema of `@octokit/graphql-schema`.
-- `packages/stacks`: the groups of the list, the signals and the merge line.
+- `packages/stacks`: the groups of the list, the signals and the merge line. Also the links of
+  FR-7: the read of `links.json` of a knowledge base (`load-links.ts`, one query of 1 point, read
+  again after 15 minutes), and the issue ID by the rules of Linear (`links.ts`). Only the keys of
+  a links file count.
 - `packages/host`: the `Host` interface, the capabilities of each build, `DesktopHost` (it calls
   `window.kiln.invoke` of the preload script), `FakeHost` and `fakeMainProcess`.
 - `packages/web`: the PWA: WebHost, the sign-in machine (Switchyard), the sealed token store on

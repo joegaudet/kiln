@@ -8,6 +8,7 @@ export function pr(fields: Partial<PullRequest> & { number: number }): PullReque
     id: `PR_${next++}`,
     repo: 'joegaudet/ember-lattice',
     title: `Change ${fields.number}`,
+    body: '',
     url: `https://github.com/joegaudet/ember-lattice/pull/${fields.number}`,
     author: 'joegaudet',
     isDraft: false,

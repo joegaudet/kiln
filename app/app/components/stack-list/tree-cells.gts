@@ -1,6 +1,8 @@
 import Component from '@glimmer/component'
 import { Badge } from '@ember-joinery/ember'
 import type { LatticeCellSignature } from '@ember-lattice/ember'
+import LinksChips from './links-chips.gts'
+import PlanLine from './plan-line.gts'
 import Signal, { type SignalKind } from './signal.gts'
 import { groupSummary, mergeLineText, positionOf } from './text.ts'
 import type { TreeRow } from './tree-rows.ts'
@@ -32,8 +34,11 @@ export class PrCell extends Component<LatticeCellSignature> {
               <b class='kiln-group-label'>{{group.label}}</b>
               <span class='kiln-muted'>{{groupSummary group}}</span>
             </span>
-            <span class='kiln-merge-line' data-ready={{if group.mergeLine 'true'}}>
-              {{mergeLineText group}}
+            <span class='kiln-line'>
+              <span class='kiln-merge-line' data-ready={{if group.mergeLine 'true'}}>
+                {{mergeLineText group}}
+              </span>
+              <PlanLine @group={{group}} @inGrid={{true}} />
             </span>
           </span>
         {{/let}}
@@ -59,6 +64,7 @@ export class PrCell extends Component<LatticeCellSignature> {
                 <span data-test-kiln-pr-number>#{{member.pr.number}}</span>
                 ·
                 {{member.pr.head}}
+                <LinksChips @member={{member}} @group={{group}} @inGrid={{true}} />
               </span>
             </span>
             {{#if this.withSignals}}

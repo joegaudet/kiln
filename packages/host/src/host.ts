@@ -102,6 +102,22 @@ export const PWA: Capabilities = Object.freeze({
   whereItWorks: 'the Kiln desktop app',
 })
 
+/**
+ * True when a link of the page opens in a browser. The desktop app opens only https links to
+ * github.com, in the browser of the system (NFR-1, item 15 of the Electron security checklist:
+ * https://github.com/electron/electron/blob/v45.6.1/docs/tutorial/security.md). The PWA opens each
+ * https link in a new tab. desktop/src/window.ts uses this rule for the main process.
+ */
+export function opensUrl(capabilities: Capabilities, url: string): boolean {
+  try {
+    const parsed = new URL(url)
+    if (parsed.protocol !== 'https:') return false
+    return capabilities.build === 'pwa' || parsed.hostname === 'github.com'
+  } catch {
+    return false
+  }
+}
+
 const FEATURE_NAMES = {
   claude: 'The Claude panel',
   restack: 'Restack',

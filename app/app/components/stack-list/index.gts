@@ -5,6 +5,7 @@ import { Alert, Button, Empty, Spinner } from '@ember-joinery/ember'
 import type StackListService from 'kiln/services/stack-list'
 import Cards from './cards.gts'
 import Graph from './graph.gts'
+import LinksDialog from './links-dialog.gts'
 import { layoutFor, watchWidth, type Layout } from './layout.ts'
 import Tree from './tree.gts'
 import ViewSwitch from './view-switch.gts'
@@ -99,6 +100,7 @@ export default class StackList extends Component<StackListSignature> {
             <span aria-hidden='true'>Kiln reads the list.</span>
           </p>
         {{/unless}}{{/if}}
+      <LinksDialog />
     </section>
   </template>
 }

@@ -2,6 +2,7 @@
 // context isolation, the sandbox, no Node.js in the page (items 2 to 4), no navigation out of
 // the app (item 13), no new window (item 14), and shell.openExternal only for github.com (item 15).
 // https://github.com/electron/electron/blob/v45.6.1/docs/tutorial/security.md
+import { DESKTOP, opensUrl } from '@kiln/host'
 import { isAppUrl } from './app.ts'
 
 /** The height of the Joinery TitleBar (the `unified` variant, 3.25rem). */
@@ -47,12 +48,7 @@ export function allowNavigation(url: string): boolean {
  * pull requests, the install page of the app and the settings page where a user revokes it.
  */
 export function externalUrl(url: string): string | null {
-  try {
-    const parsed = new URL(url)
-    return parsed.protocol === 'https:' && parsed.hostname === 'github.com' ? parsed.href : null
-  } catch {
-    return null
-  }
+  return opensUrl(DESKTOP, url) ? new URL(url).href : null
 }
 
 /**

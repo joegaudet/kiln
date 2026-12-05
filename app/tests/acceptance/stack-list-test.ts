@@ -42,8 +42,12 @@ module('Acceptance | the stack list', function (hooks) {
     await tree().cell(2, 'state').text.should.contain('Draft')
     await tree().cell(5, 'state').text.should.contain('Ready')
     await a11yAuditChecked()
-    // One account, two queries: the list and the restack need. This reads the fake, not the page.
-    assert.deepEqual(callsOf(fake), ['KilnList joegaudet', 'KilnRestack joegaudet'])
+    // One account, three queries: the list, the restack need and the links. This reads the fake.
+    assert.deepEqual(callsOf(fake), [
+      'KilnList joegaudet',
+      'KilnRestack joegaudet',
+      'KilnLinks joegaudet',
+    ])
   })
 
   test('Cards shows the same groups, puts the view in the URL, and keeps the focus on the switch (FR-6)', async function (assert) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DESKTOP, PWA, unavailableNote } from '@kiln/host'
+import { DESKTOP, opensUrl, PWA, unavailableNote } from '@kiln/host'
 
 describe('the capabilities of each build (FR-1)', () => {
   it('the PWA has no restack, no Claude panel and no MCP endpoint, and shows documents in srcdoc', () => {
@@ -29,5 +29,21 @@ describe('the capabilities of each build (FR-1)', () => {
     expect(unavailableNote('claude', PWA)).toBe('The Claude panel works in the Kiln desktop app')
     expect(unavailableNote('restack', PWA)).toBe('Restack works in the Kiln desktop app')
     expect(unavailableNote('claude', DESKTOP)).toBeNull()
+  })
+})
+
+describe('opensUrl: the links that a build opens in a browser', () => {
+  it('opens only https links to github.com on the desktop (NFR-1, item 15)', () => {
+    expect(opensUrl(DESKTOP, 'https://github.com/joegaudet/kiln/pull/3')).toBe(true)
+    expect(opensUrl(DESKTOP, 'https://linear.app/workbench/issue/LAT-42')).toBe(false)
+    expect(opensUrl(DESKTOP, 'https://claude.ai/artifact/LatticePlan#WI-8')).toBe(false)
+    expect(opensUrl(DESKTOP, 'http://github.com/x')).toBe(false)
+    expect(opensUrl(DESKTOP, 'not a url')).toBe(false)
+  })
+
+  it('opens each https link in the PWA, in a new tab', () => {
+    expect(opensUrl(PWA, 'https://linear.app/workbench/issue/LAT-42')).toBe(true)
+    expect(opensUrl(PWA, 'http://example.com')).toBe(false)
+    expect(opensUrl(PWA, 'javascript:alert(1)')).toBe(false)
   })
 })

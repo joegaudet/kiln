@@ -8,7 +8,8 @@
 // 2. What a user token of the app can reach: GET /user/installations and the repos of each
 //    installation. With --outside owner/name, a repo where the app is not installed.
 // 3. The two lists of WI-1 with loadList of packages/stacks, and the cost in points of each
-//    query (rateLimit.cost of the answer).
+//    query (rateLimit.cost of the answer). Then the links of the repos of the lists with
+//    loadLinks (FR-7): the expression HEAD:<path> must read the default branch.
 // 4. The revoke page of the sign-in screen (REVOKE_URL).
 // 5. With --server URL, a refresh through the worker, with AppAccounts of the desktop.
 //
@@ -27,6 +28,7 @@ import { parseArgs } from 'node:util'
 import { AppAccounts } from '../desktop/src/app-accounts.ts'
 import { pollForToken, requestDeviceCode, sleep } from '../desktop/src/device-flow.ts'
 import { createGitHubClient, GitHubError } from '../packages/github/src/index.ts'
+import { loadLinks } from '../packages/stacks/src/load-links.ts'
 import { loadList } from '../packages/stacks/src/load.ts'
 
 /** The same URL as REVOKE_URL of packages/web/src/sign-in.ts. A test compares them. */
@@ -82,6 +84,7 @@ export async function runFw1({ fetch, sleep, now, log, clientId, outside, server
     installations: [],
     installationsError: null,
     lists: [],
+    links: null,
     outside: null,
     revokePage: null,
     refresh: null,
@@ -115,19 +118,24 @@ export async function runFw1({ fetch, sleep, now, log, clientId, outside, server
     report.installationsError = messageOf(error)
   }
 
+  /** The GraphQL call of the client, which records the name and the points of each query. */
+  const recorded = queries => async (query, variables) => {
+    const answer = await github.graphql(query, variables)
+    queries.push({
+      name: /query (\w+)/.exec(query)?.[1] ?? 'anonymous',
+      cost: answer.rateLimit?.cost ?? null,
+      remaining: answer.rateLimit?.remaining ?? null,
+    })
+    return answer
+  }
+
+  const repos = new Set()
   for (const kind of ['created', 'review-requests']) {
     const queries = []
-    const graphql = async (query, variables) => {
-      const answer = await github.graphql(query, variables)
-      queries.push({
-        name: /query (\w+)/.exec(query)?.[1] ?? 'anonymous',
-        cost: answer.rateLimit?.cost ?? null,
-        remaining: answer.rateLimit?.remaining ?? null,
-      })
-      return answer
-    }
+    const graphql = recorded(queries)
     try {
       const list = await loadList(graphql, kind)
+      for (const group of list.groups) repos.add(group.repo)
       report.lists.push({
         kind,
         queries,
@@ -142,6 +150,30 @@ export async function runFw1({ fetch, sleep, now, log, clientId, outside, server
     }
     log(`The list ${kind}: ${queries.map(q => `${q.name} ${q.cost} points`).join(', ')}`)
   }
+
+  const linkQueries = []
+  try {
+    const links = await loadLinks(recorded(linkQueries), [...repos])
+    report.links = {
+      queries: linkQueries,
+      repos: [...links].map(([repo, value]) =>
+        value.state === 'ok'
+          ? {
+              repo,
+              state: 'ok',
+              folder: value.docs.folder,
+              issues: Object.keys(value.docs.links.issues).length,
+              items: Object.keys(value.docs.links.items).length,
+            }
+          : value.state === 'error'
+            ? { repo, state: 'error', message: value.message }
+            : { repo, state: 'none' },
+      ),
+    }
+  } catch (error) {
+    report.links = { queries: linkQueries, error: messageOf(error) }
+  }
+  log(`The links of ${repos.size} repos: ${linkQueries.map(q => `${q.cost} points`).join(', ')}`)
 
   if (outside !== null) {
     const [owner, name] = outside.split('/')

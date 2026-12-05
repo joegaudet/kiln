@@ -7,6 +7,7 @@ import {
   FakeClock,
   FakeHost,
   fakeMainProcess,
+  linksAnswer,
   listAnswer,
   restackAnswer,
   stack12Nodes,
@@ -29,6 +30,7 @@ export function storyHost(nodes: ListNode[] = stack12Nodes(), accounts = gh('joe
   return new FakeHost({ accounts })
     .respond('KilnList', listAnswer(nodes))
     .respond('KilnRestack', restackAnswer({ 'virtual/port-tests': 2 }))
+    .respond('KilnLinks', linksAnswer())
 }
 
 interface StorySetupContext {

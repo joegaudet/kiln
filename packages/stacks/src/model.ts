@@ -14,6 +14,8 @@ export interface PullRequest {
   repo: string
   number: number
   title: string
+  /** The description, in Markdown. FR-7 reads the magic words in it. */
+  body: string
   url: string
   author: string | null
   isDraft: boolean
