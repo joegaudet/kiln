@@ -1039,6 +1039,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <p>Two grids that share <code>@state</code>, <code>g.Column</code> with cell blocks, and the tests of the collapsed rows and the phone column. Runs <code>scripts/perf.mjs</code>.</p>
     <p>Done on 2026-12-05. The Tree gives <code>@data</code>, <code>@getRowId</code>, the expanding feature and <code>getSubRows</code> to LatticeGrid, and declares its columns with <code>g.Column</code> and a <code>&lt;:cell&gt;</code> block. The wide layout and the phone layout each have a grid. The expanded rows are a tracked field of the Tree, and the two grids get them through <code>@state</code> and <code>@onStateChange</code>. Kiln no longer has <code>constructTable</code>, the sync modifier or the column arrays. The cells take the data row, so they no longer read <code>row.original</code>.</p>
     <p>Two render tests cover FR-3. A stack that the user collapses in the wide grid stays collapsed in the phone grid. A refresh keeps it collapsed. The grid runs its flex pass in a frame after a ResizeObserver callback, and no test waiter covers that frame. So the test helper turns on <code>retryAssertions</code> of Harnessed: a <code>should</code> retries for up to 5 seconds.</p>
+    <p>The run of <code>scripts/perf.mjs --case list</code> in headless Chromium passes: p90 348 ms and p50 260 ms, with a limit of 3,000 ms. Other jobs used the machine at the same time, so these times only show the size. The owner runs the full test on a real phone (NFR-5).</p>
   </article>
   <article class="work" id="WI-4" data-depends="WI-1" data-reqs="FR-6 NFR-2" data-estimate="5" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-4</span>Harness-only tests and stories</h3>
@@ -1353,7 +1354,8 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-7 is done: the machines <code>DeviceSignIn</code> and <code>PrLoad</code>. A new open stops the last read, also through the IPC of the desktop (<code>github:abort</code>).</td></tr>
     <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-15 is ready for the release of skillsaw 0.6.0, with three open questions. WI-16 is done: Kiln is in the project list of the Workbench knowledge base.</td></tr>
     <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-3 is done: the Tree uses the template form of LatticeGrid 1.1, with two grids that share the expanded rows.</td></tr>
-    <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-2: Jig, Formwright, Marquetry, Scribe and Dovetail accept Harnessed 0.11 and Switchyard 0.8, with four open questions.</td></tr></tbody>
+    <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-2: Jig, Formwright, Marquetry, Scribe and Dovetail accept Harnessed 0.11 and Switchyard 0.8, with four open questions.</td></tr>
+    <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-3: the perf case of the list passes, with p90 348 ms.</td></tr></tbody>
   </table></div>
 </section>
 
