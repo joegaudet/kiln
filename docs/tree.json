@@ -25,27 +25,27 @@
   "published": {
     "prd/2026-12-04-kiln-plan": {
       "url": "https://claude.ai/artifact/GLoxrR1wGxAJteDLAJqXC1",
-      "hash": "a83cfde3b4821722c01aa9d3f37e786e204f07411db7dfa88e2e360b85a6b83e"
+      "hash": "6e3941ec242ff471a82142c12a9d7495be0d110705de559713cd2bb885790ee2"
     },
     "one-pager/2026-12-04-kiln": {
       "url": "https://claude.ai/artifact/5pkGbzzGBseC2ksr6XH6pU",
-      "hash": "8060e72763eb79e1d632992266b22a747afa7c8be121cf5c35857b0beba7a511"
+      "hash": "a2ac9eb8a8c512fa5a1b960a479e08fd7b8277ee73fe94b215e7230ca467ae51"
     },
     "adr/0001-electron-desktop-shell": {
       "url": "https://claude.ai/artifact/8LYL9eCLtUX2FRwHcQbig3",
-      "hash": "f0a7c661a2dd4fd9d059ded64d364b783a46558ef36f34a2213fd2e5969a5f9d"
+      "hash": "2c885ef2efe10d0f573aa9d6ccaf321c04937a77e9626bf1be8850af032aa471"
     },
     "adr/0002-host-interface": {
       "url": "https://claude.ai/artifact/YRmWd1U1UZGYwWqFbH7ysM",
-      "hash": "e7b5e4d3ee7fe32f4b07b27c9ddc4bc6bb17164af71244f28b6623b9d42215f1"
+      "hash": "7155b9720161a716efc90b4f852d41a8f73b92cb28e67bb4931e9da31af39c77"
     },
     "adr/0003-pwa-sign-in": {
       "url": "https://claude.ai/artifact/H381Lv7e8fZhKVCNtJ7Qvq",
-      "hash": "471060cac2c25cdbefaf52f89268c74553304f169e905b5d1f5ed5afee415b8a"
+      "hash": "866b07c9f90df552ef365c2006d50f15ee0d4eb3cbcc82c9264744dad9660dab"
     },
     "adr/0004-auth-worker-on-vercel": {
       "url": "https://claude.ai/artifact/XYKwHS6FqhduZCRBNfCsV3",
-      "hash": "99e42a78cccc621c7cf03dcc3215f879b779ccccefa0fb3a863e68f026ec59aa"
+      "hash": "1717fae3cccac721d7366cb167803584cac3cc25c88b5bd70c5d7faf6697af4c"
     },
     "tree": {
       "url": "https://claude.ai/artifact/MrX23DGr8TUYzK9MXrSrMf",
@@ -53,15 +53,15 @@
     },
     "adr/0005-desktop-device-flow": {
       "url": "https://claude.ai/artifact/V18CPGkZrPPQkFcqhS33tU",
-      "hash": "96971210f1a11417488dd3c62d77add78a3d2d454dcab71e23eda1ce4e08df3e"
+      "hash": "0145d671719909524c986a2e138879c6dd493d6fb006c3d319b6cd7c89cc7baa"
     },
     "prd/2026-12-05-kiln-workbench-rebuild": {
       "url": "https://claude.ai/artifact/8nfgDQrMRA7BdF68zdLDua",
-      "hash": "505aef341a24b14966e76f19095029837d9928d1f61a56983382564511fd1bab"
+      "hash": "3d05335d1a4e64ed0a9217bb06d2500b2cbefacebf027222a70a914ca6d90e91"
     },
     "adr/0006-workbench-tools-for-the-rebuild": {
       "url": "https://claude.ai/artifact/KW4Pd6dqZZUoJ18RGX2iSi",
-      "hash": "7beb6753ac4b237c0c0c73c7bb0b3dbc6879e0a4ff3b611101d4a6caefc713e3"
+      "hash": "adae8fd5e9913331c8756c58ffb777d2cf13a8438c42a7a8a04efe5a769ab760"
     }
   },
   "up": {
