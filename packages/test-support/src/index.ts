@@ -21,3 +21,4 @@ export {
   TimelineItemHarness,
 } from './harnesses/pr-tabs'
 export { DiffRowHarness, FilesHarness, TreeFileHarness } from './harnesses/pr-files'
+export { Fw7Harness } from './harnesses/fw7'

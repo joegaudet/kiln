@@ -10,4 +10,6 @@ interface RouterDsl {
 export function kilnRoutes(this: RouterDsl): void {
   // The PR frame (FR-9, DEC-22): #/pr/joegaudet/ember-lattice/226/conversation.
   this.route('pr', { path: '/pr/:owner/:repo/:number/:tab' })
+  // The probe of FW-7: the screens of the iPhone Duo and what iOS keeps (#/fw7).
+  this.route('fw7')
 }

@@ -41,6 +41,19 @@ device flow, the lists and their cost in points, and the links, with a real acco
 them: its proxy refuses the device flow routes of github.com, GraphQL and vercel.com. The owner
 runs them, and their reports have no token.
 
+`scripts/perf.mjs` is the performance test of NFR-5. It serves the Jig build (`pnpm --filter kiln
+build:jig`) on 127.0.0.1 and opens each story of `app/app/stories/perf/` 20 times in Chromium:
+the desktop, and a phone with the 4G profile and a CPU 4 times slower. It is not in the gate,
+because the times depend on the computer. Give it a browser:
+
+```bash
+node scripts/perf.mjs --channel chrome --out perf-report.json
+```
+
+The route `#/fw7` is the probe of FW-7: the CSS viewport of each screen, the events of a fold,
+and markers in IndexedDB and in the cache that a later visit reads again. No page links to it.
+Remove it when FW-7 closes.
+
 `pnpm install` runs no install script of Electron (`allowBuilds` in `pnpm-workspace.yaml`).
 The Electron binary downloads when it starts for the first time.
 
