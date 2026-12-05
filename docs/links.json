@@ -198,16 +198,189 @@
     },
     "prd/2026-12-05-kiln-workbench-rebuild#WI-1": {
       "adrs": [],
-      "decisions": [],
+      "decisions": [
+        "DEC-1",
+        "DEC-5"
+      ],
       "depends": [],
       "issue": null,
       "reqs": [
         "FR-1",
-        "NFR-1"
+        "NFR-2"
       ],
-      "title": "{{Issue title, as the tracker will show it}}"
+      "title": "Move Kiln to the newest Workbench releases"
+    },
+    "prd/2026-12-05-kiln-workbench-rebuild#WI-10": {
+      "adrs": [],
+      "decisions": [
+        "DEC-8"
+      ],
+      "depends": [],
+      "issue": null,
+      "reqs": [
+        "FR-5",
+        "NFR-3"
+      ],
+      "title": "SplitView and Inspector with two breakpoints and a compact mode"
+    },
+    "prd/2026-12-05-kiln-workbench-rebuild#WI-11": {
+      "adrs": [],
+      "decisions": [
+        "DEC-8"
+      ],
+      "depends": [
+        "WI-10",
+        "WI-4"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-5",
+        "NFR-3"
+      ],
+      "title": "The PR frame on Joinery parts"
+    },
+    "prd/2026-12-05-kiln-workbench-rebuild#WI-12": {
+      "adrs": [
+        "adr/0006-workbench-tools-for-the-rebuild"
+      ],
+      "decisions": [
+        "DEC-2",
+        "DEC-12"
+      ],
+      "depends": [
+        "WI-2",
+        "WI-4"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-12",
+        "NFR-3"
+      ],
+      "title": "The command palette and the search"
+    },
+    "prd/2026-12-05-kiln-workbench-rebuild#WI-13": {
+      "adrs": [
+        "adr/0006-workbench-tools-for-the-rebuild"
+      ],
+      "decisions": [
+        "DEC-2",
+        "DEC-10"
+      ],
+      "depends": [
+        "WI-2",
+        "WI-4"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-10"
+      ],
+      "title": "The Formwright base for the review forms"
+    },
+    "prd/2026-12-05-kiln-workbench-rebuild#WI-14": {
+      "adrs": [
+        "adr/0006-workbench-tools-for-the-rebuild"
+      ],
+      "decisions": [
+        "DEC-2",
+        "DEC-11"
+      ],
+      "depends": [
+        "WI-2"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-11"
+      ],
+      "title": "The Marquetry transport for the Claude panel"
+    },
+    "prd/2026-12-05-kiln-workbench-rebuild#WI-15": {
+      "adrs": [],
+      "decisions": [
+        "DEC-4"
+      ],
+      "depends": [],
+      "issue": null,
+      "reqs": [
+        "FR-13"
+      ],
+      "title": "A skillsaw release for Kiln"
+    },
+    "prd/2026-12-05-kiln-workbench-rebuild#WI-16": {
+      "adrs": [],
+      "decisions": [
+        "DEC-3"
+      ],
+      "depends": [],
+      "issue": null,
+      "reqs": [
+        "FR-14"
+      ],
+      "title": "Kiln in the Workbench knowledge base"
+    },
+    "prd/2026-12-05-kiln-workbench-rebuild#WI-17": {
+      "adrs": [],
+      "decisions": [
+        "DEC-1",
+        "DEC-4",
+        "DEC-5"
+      ],
+      "depends": [
+        "WI-2",
+        "WI-9",
+        "WI-11",
+        "WI-15"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-1",
+        "FR-2",
+        "FR-13"
+      ],
+      "title": "Remove the overrides and the workarounds"
     },
     "prd/2026-12-05-kiln-workbench-rebuild#WI-2": {
+      "adrs": [],
+      "decisions": [
+        "DEC-5"
+      ],
+      "depends": [],
+      "issue": null,
+      "reqs": [
+        "FR-2"
+      ],
+      "title": "Widen the Harnessed and Switchyard ranges in each tool"
+    },
+    "prd/2026-12-05-kiln-workbench-rebuild#WI-3": {
+      "adrs": [],
+      "decisions": [
+        "DEC-6"
+      ],
+      "depends": [
+        "WI-1"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-3",
+        "NFR-1"
+      ],
+      "title": "The Tree in the template form of Lattice"
+    },
+    "prd/2026-12-05-kiln-workbench-rebuild#WI-4": {
+      "adrs": [],
+      "decisions": [
+        "DEC-1"
+      ],
+      "depends": [
+        "WI-1"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-6",
+        "NFR-2"
+      ],
+      "title": "Harness-only tests and stories"
+    },
+    "prd/2026-12-05-kiln-workbench-rebuild#WI-5": {
       "adrs": [],
       "decisions": [],
       "depends": [
@@ -215,9 +388,67 @@
       ],
       "issue": null,
       "reqs": [
-        "FR-1"
+        "FR-7"
       ],
-      "title": "{{Issue title}}"
+      "title": "Real enums for the closed sets"
+    },
+    "prd/2026-12-05-kiln-workbench-rebuild#WI-6": {
+      "adrs": [
+        "adr/0006-workbench-tools-for-the-rebuild"
+      ],
+      "decisions": [
+        "DEC-2",
+        "DEC-9"
+      ],
+      "depends": [
+        "WI-5"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-8",
+        "NFR-1"
+      ],
+      "title": "Millwork values for the GitHub answers"
+    },
+    "prd/2026-12-05-kiln-workbench-rebuild#WI-7": {
+      "adrs": [],
+      "decisions": [],
+      "depends": [
+        "WI-1"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-9"
+      ],
+      "title": "Machines for the app sign-in and the PR frame load"
+    },
+    "prd/2026-12-05-kiln-workbench-rebuild#WI-8": {
+      "adrs": [],
+      "decisions": [
+        "DEC-7"
+      ],
+      "depends": [],
+      "issue": null,
+      "reqs": [
+        "FR-4"
+      ],
+      "title": "LatticeList for a diff, and the flex pass upstream"
+    },
+    "prd/2026-12-05-kiln-workbench-rebuild#WI-9": {
+      "adrs": [],
+      "decisions": [
+        "DEC-7"
+      ],
+      "depends": [
+        "WI-8",
+        "WI-4"
+      ],
+      "issue": null,
+      "reqs": [
+        "FR-4",
+        "NFR-1"
+      ],
+      "title": "Files changed on LatticeList"
     }
   },
   "pages": {
@@ -254,6 +485,13 @@
       "onePager": null,
       "path": "docs/adr/0005-desktop-device-flow/index.html",
       "title": "The Desktop App Signs In with the GitHub App by the Device Flow",
+      "tracker": null
+    },
+    "adr/0006-workbench-tools-for-the-rebuild": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0006-workbench-tools-for-the-rebuild/index.html",
+      "title": "Use Formwright, Marquetry, Scribe and Millwork in Kiln",
       "tracker": null
     },
     "one-pager/2026-12-04-kiln": {
