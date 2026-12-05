@@ -21,31 +21,35 @@
   "published": {
     "prd/2026-12-04-kiln-plan": {
       "url": "https://claude.ai/artifact/GLoxrR1wGxAJteDLAJqXC1",
-      "hash": "6f1faa72f96e1de5dad0e2544dc814175e11a40981274e3112a6f72455ea4644"
+      "hash": "c9157253aac700ee8fed43c92b31218244d2730db486824fd4caff411659efd7"
     },
     "one-pager/2026-12-04-kiln": {
       "url": "https://claude.ai/artifact/5pkGbzzGBseC2ksr6XH6pU",
-      "hash": "002d11a81ee5a8f399816605e8749eec5fadbe3962dd597b5085bca35aeb06fb"
+      "hash": "8060e72763eb79e1d632992266b22a747afa7c8be121cf5c35857b0beba7a511"
     },
     "adr/0001-electron-desktop-shell": {
       "url": "https://claude.ai/artifact/8LYL9eCLtUX2FRwHcQbig3",
-      "hash": "77f3bc4a8e310b41b7a187c60a5c282bf9f5ef2db75dfc94913b0312549ae243"
+      "hash": "f0a7c661a2dd4fd9d059ded64d364b783a46558ef36f34a2213fd2e5969a5f9d"
     },
     "adr/0002-host-interface": {
       "url": "https://claude.ai/artifact/YRmWd1U1UZGYwWqFbH7ysM",
-      "hash": "6da96b74be326d7f7443200685173856887547babc607f9026b8b57a49f75102"
+      "hash": "e7b5e4d3ee7fe32f4b07b27c9ddc4bc6bb17164af71244f28b6623b9d42215f1"
     },
     "adr/0003-pwa-sign-in": {
       "url": "https://claude.ai/artifact/H381Lv7e8fZhKVCNtJ7Qvq",
-      "hash": "a4fb9d6e8e4513677247b7c580eb61fa858845383e66500c0bd987a97b6b18b4"
+      "hash": "471060cac2c25cdbefaf52f89268c74553304f169e905b5d1f5ed5afee415b8a"
     },
     "adr/0004-auth-worker-on-vercel": {
       "url": "https://claude.ai/artifact/XYKwHS6FqhduZCRBNfCsV3",
-      "hash": "65c73f9d4df60a99de0118562d60d4e62dab5b192230a759ce0c6d874f86f121"
+      "hash": "99e42a78cccc621c7cf03dcc3215f879b779ccccefa0fb3a863e68f026ec59aa"
     },
     "tree": {
       "url": "https://claude.ai/artifact/MrX23DGr8TUYzK9MXrSrMf",
-      "hash": "2a96c657d8eaa43d6788bbfa9bc11df81c4d51f29e0dd1b5291a806c4972b031"
+      "hash": "22feb0a160e37c8b6dcaf6b0f54d333e0259963f01e438ed051c3c129efeabda"
+    },
+    "adr/0005-desktop-device-flow": {
+      "url": "https://claude.ai/artifact/V18CPGkZrPPQkFcqhS33tU",
+      "hash": "abf365b74ce3764d1ce6de3e57ec7414a2281706d44629501f51883c6812dd20"
     }
   },
   "up": {
