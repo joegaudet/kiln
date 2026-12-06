@@ -49,7 +49,7 @@ export const GROUPS: { name: string; pages: Page[] }[] = [
 export const PAGES: Page[] = GROUPS.flatMap(group => group.pages)
 
 /** The parts of the Kiln site. The guide is at /kiln/guide/ (pages.yml). */
-export const SITE = 'https://joegaudet.com/kiln/'
+export const SITE = 'https://ember-workbench.dev/kiln/'
 export const APP = `${SITE}app/`
 export const DEMO = `${SITE}demo/`
 export const DOCS = `${SITE}docs/`

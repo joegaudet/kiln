@@ -2,7 +2,7 @@
   "name": "docs-app",
   "version": "0.0.0",
   "private": true,
-  "description": "The Kiln guide at joegaudet.com/kiln/guide/: what Kiln is, and how to use it.",
+  "description": "The Kiln guide at ember-workbench.dev/kiln/guide/: what Kiln is, and how to use it.",
   "license": "MIT",
   "exports": {
     "./tests/*": "./tests/*",

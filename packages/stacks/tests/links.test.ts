@@ -27,7 +27,7 @@ function lattice(file: object = latticeLinks()): RepoLinks {
       folder: 'docs',
       links: parseLinks(JSON.stringify(file)),
       tree: JSON.stringify(latticeTree()),
-      config: '{"tracker":{"pagesUrl":"https://joegaudet.com/ember-lattice/"}}',
+      config: '{"tracker":{"pagesUrl":"https://ember-workbench.dev/ember-lattice/"}}',
     }),
   }
 }
@@ -224,7 +224,7 @@ describe('prLinks: the chips and the gap mark of a pull request', () => {
         key: 'adr/0003-port-tests-first',
         label: 'ADR-0003',
         title: 'Port the tests first',
-        url: 'https://joegaudet.com/ember-lattice/docs/adr/0003-port-tests-first/index.html',
+        url: 'https://ember-workbench.dev/ember-lattice/docs/adr/0003-port-tests-first/index.html',
       },
     ])
     expect(links.project).toEqual({
@@ -275,12 +275,12 @@ describe('pageUrl', () => {
       folder: 'docs',
       links: parseLinks(JSON.stringify(latticeLinks())),
       tree: JSON.stringify(latticeTree()),
-      config: '{"tracker":{"pagesUrl":"https://joegaudet.com/ember-lattice/"}}',
+      config: '{"tracker":{"pagesUrl":"https://ember-workbench.dev/ember-lattice/"}}',
     })
 
     expect(pageUrl(docs, PRD, 'WI-8')).toBe(`${PRD_URL}#WI-8`)
     expect(pageUrl(docs, 'adr/0003-port-tests-first')).toBe(
-      'https://joegaudet.com/ember-lattice/docs/adr/0003-port-tests-first/index.html',
+      'https://ember-workbench.dev/ember-lattice/docs/adr/0003-port-tests-first/index.html',
     )
     expect(pageUrl({ ...docs, pagesUrl: null }, 'adr/0003-port-tests-first')).toBeNull()
     expect(pageUrl(docs, 'prd/unknown')).toBeNull()
@@ -329,7 +329,7 @@ describe('linksMarkdown', () => {
         `- Work item: [WI-8 Port the virtualizer tests](${PRD_URL}#WI-8) in the PRD [Lattice plan](${PRD_URL})`,
         '- Covers: FR-3, NFR-1',
         '- Decisions: DEC-2',
-        '- ADRs: [ADR-0003 Port the tests first](https://joegaudet.com/ember-lattice/docs/adr/0003-port-tests-first/index.html)',
+        '- ADRs: [ADR-0003 Port the tests first](https://ember-workbench.dev/ember-lattice/docs/adr/0003-port-tests-first/index.html)',
         '- Project: https://linear.app/workbench/project/lattice',
         '',
       ].join('\n'),

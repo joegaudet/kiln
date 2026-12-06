@@ -193,7 +193,7 @@ export function latticeTree() {
 export function latticeDocs(): Record<string, string> {
   return {
     '.skillsaw/config.json': JSON.stringify({
-      tracker: { pagesUrl: 'https://joegaudet.com/ember-lattice/' },
+      tracker: { pagesUrl: 'https://ember-workbench.dev/ember-lattice/' },
     }),
     'docs/links.json': JSON.stringify(latticeLinks()),
     'docs/tree.json': JSON.stringify(latticeTree()),

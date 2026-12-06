@@ -2,7 +2,7 @@ name: pages
 
 # Publishes the site of Kiln to GitHub Pages: `pnpm site` builds it to dist-site
 # (scripts/site.mjs). The user site of the owner has the domain joegaudet.com, so Pages serves
-# this project site at joegaudet.com/kiln/, as it serves the other project sites of the owner.
+# this project site at ember-workbench.dev/kiln/, as it serves the other project sites of the owner.
 #
 #   /kiln/          the page of the site (docs/site, hand-written HTML)
 #   /kiln/app/      the PWA (FR-4): the production build of app, with its manifest, its service
