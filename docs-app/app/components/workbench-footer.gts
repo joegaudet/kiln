@@ -3,11 +3,13 @@ const WorkbenchFooter = <template>
 <footer class="wb-footer">
 <div class="wb-inner">
 <div class="wb-row">
-<p class="wb-brand"><a class="wb-name" href="https://joegaudet.com/kiln/"><img src="https://joegaudet.com/kiln/guide/logo.svg" alt="" width="24" height="24">Kiln</a> <span>MIT © <a class="wb-holder" href="https://joegaudet.com/"><img src="https://joegaudet.com/ember-workbench/images/joe.webp" alt="" width="22" height="22">Joe Gaudet</a></span></p>
+<p class="wb-brand"><a class="wb-name" href="https://joegaudet.com/kiln/"><img src="https://joegaudet.com/kiln/logo.svg" alt="" width="24" height="24">Kiln</a> <span>MIT © <a class="wb-holder" href="https://joegaudet.com/"><img src="https://joegaudet.com/ember-workbench/images/joe.webp" alt="" width="22" height="22">Joe Gaudet</a></span></p>
 <ul class="wb-links">
 <li><a href="https://joegaudet.com/kiln/">Home</a></li>
 <li><a href="https://joegaudet.com/kiln/guide/">Guide</a></li>
-<li><a href="https://joegaudet.com/kiln/docs/">Docs</a></li>
+<li><a href="https://joegaudet.com/kiln/docs/index.html">Docs</a></li>
+<li><a href="https://joegaudet.com/kiln/stories/">Stories</a></li>
+<li><a href="https://joegaudet.com/kiln/demo/">Demo</a></li>
 <li><a href="https://github.com/joegaudet/kiln">GitHub</a></li>
 </ul>
 </div>

@@ -1,13 +1,16 @@
 {
   "slug": null,
   "name": "Kiln",
-  "logo": "guide/logo.svg",
+  "logo": "logo.svg",
   "links": [
     ["Guide", "guide/"],
-    ["Docs", "docs/"],
+    ["Docs", "docs/index.html"],
+    ["Stories", "stories/"],
+    ["Demo", "demo/"],
     ["GitHub", "https://github.com/joegaudet/kiln"]
   ],
   "targets": [
+    { "type": "html", "root": "docs/site", "pages": ["index.html"] },
     {
       "type": "gts",
       "file": "docs-app/app/components/workbench-footer.gts",

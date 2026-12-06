@@ -5,6 +5,7 @@
 //   /kiln/          the page of the site (docs/site, hand-written HTML)
 //   /kiln/app/      the PWA (app/dist, built with KILN_BASE=/kiln/app/)
 //   /kiln/demo/     the demo on the recorded answers (app/dist-demo)
+//   /kiln/guide/    the guide (docs-app/dist), with its own check (scripts/check-guide.mjs)
 //   /kiln/stories/  the Jig stories (app/dist-jig)
 //   /kiln/docs/     the skillsaw knowledge base: the plan, the ADRs and the one-pager
 //
@@ -19,6 +20,7 @@ export const PARTS = [
   ['', 'docs/site', 'The page of the site is hand-written HTML.'],
   ['app', 'app/dist', 'Run KILN_BASE=/kiln/app/ pnpm build.'],
   ['demo', 'app/dist-demo', 'Run pnpm --filter kiln build:demo.'],
+  ['guide', 'docs-app/dist', 'Run pnpm --filter docs-app build.'],
   ['stories', 'app/dist-jig', 'Run pnpm --filter kiln build:jig.'],
   ['docs/index.html', 'docs/index.html', 'Run npx @skillsaw/cli tree build.'],
   ['docs/prd', 'docs/prd', 'The plans are skillsaw pages.'],

@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Kiln: review stacks of pull requests with their plan</title>
+    <meta
+      name="description"
+      content="Kiln is a desktop app and a PWA for stacked pull requests on GitHub. It shows each stack with the review, the checks, the restack need and the state of each pull request, and links each pull request to its issue and its plan. A tracker for the plan is in progress."
+    />
+    <link rel="canonical" href="https://joegaudet.com/kiln/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Kiln" />
+    <meta property="og:title" content="Kiln: review stacks of pull requests with their plan" />
+    <meta
+      property="og:description"
+      content="Your open pull requests as stacks, with the review, the checks and the restack need of each one, and the links to its issue and its plan. Next: a tracker for that plan."
+    />
+    <meta property="og:url" content="https://joegaudet.com/kiln/" />
+    <meta property="og:image" content="https://joegaudet.com/kiln/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kiln: review stacks of pull requests with their plan." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0b0b14" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap"
+    />
+    <link rel="stylesheet" href="site.css" />
+    <script>
+      // The PWA was at /kiln/ until the move to /kiln/app/. A browser with its old service worker
+      // gets sw.js of this folder at the next update check: it removes the old worker and its
+      // cache. Each visit asks for that check now.
+      if ('serviceWorker' in navigator)
+        navigator.serviceWorker.getRegistration('./').then(old => old && old.update())
+    </script>
+  <link rel="stylesheet" href="workbench-footer.css">
+</head>
+  <body>
+    <a class="skip" href="#main">Skip to the content</a>
+
+    <nav class="site-nav" aria-label="Site">
+      <div class="container">
+        <a class="brand" href="./"><img src="logo.svg" alt="" width="28" height="28" />Kiln</a>
+        <ul>
+          <li><a href="guide/">Guide</a></li>
+          <li><a href="demo/">Demo</a></li>
+          <li class="wide-only"><a href="docs/index.html">Docs</a></li>
+          <li class="wide-only"><a href="https://github.com/joegaudet/kiln">GitHub</a></li>
+          <li><a class="bar-action" href="app/">Open Kiln</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <header class="hero-band">
+      <div class="wood" aria-hidden="true"></div>
+      <script>
+        // A new wood grain on each load: a random seed and grain size.
+        (() => {
+          const wood = document.currentScript.previousElementSibling;
+          const s = Math.floor(Math.random() * 10000);
+          const f = `${(0.0004 + Math.random() * 0.0004).toFixed(5)} ${(0.007 + Math.random() * 0.005).toFixed(4)}`;
+          const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' preserveAspectRatio='none'><filter id='g' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='${f}' numOctaves='2' seed='${s}'/><feColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 0.83  0 0 0 0 0.64  1 0 0 0 0'/><feComponentTransfer><feFuncA type='table' tableValues='0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0 0 0.35 1 0.35 0 0'/></feComponentTransfer></filter><rect width='1600' height='900' filter='url(#g)'/></svg>`;
+          wood.style.backgroundImage = `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`;
+        })();
+      </script>
+      <div class="container hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Stacked pull requests on GitHub</p>
+          <h1>Review stacks of pull requests <span class="gradient-text">with their plan</span>.</h1>
+          <p class="hero-sub">
+            Kiln shows your open pull requests as stacks. Each pull request shows its review, its
+            checks, its restack need and its state. It also links to its issue, its work item and
+            its ADRs, from the knowledge base of the repo. A tracker for that plan is next: issues,
+            three estimates for each item, and forecasts in weeks.
+          </p>
+          <div class="hero-actions">
+            <a class="button" href="demo/">Try the demo</a>
+            <a class="button ghost" href="guide/">Read the guide</a>
+          </div>
+          <p class="hero-note">
+            A desktop app and a PWA. <a href="app/">Open Kiln</a>, then sign in with GitHub.
+          </p>
+        </div>
+
+        <figure class="hero-art">
+          <div class="window" aria-hidden="true">
+            <div class="window-bar">
+              <span class="dots"><span></span><span></span><span></span></span>
+              <strong>Stacks</strong>
+              <span class="views"><span>Tree</span><span class="on">Cards</span><span>Graph</span></span>
+            </div>
+            <div class="window-body">
+              <div class="stack-card">
+                <div class="stack-head">
+                  <span>joegaudet/ember-lattice · <b>Stack #12</b></span>
+                  <span>4 pull requests</span>
+                </div>
+                <div class="plan-line">Plan: <b>Lattice plan</b> WI-7, WI-8 · Project</div>
+                <div class="pr">
+                  <span class="num">#231</span>
+                  <span class="title">Add row pinning to the virtualizer</span>
+                  <span class="signals">
+                    <span class="sig wait">Review required</span><span class="sig wait">Checks run</span
+                    ><span class="sig ok">Up to date</span><span class="sig">Draft</span>
+                  </span>
+                  <span class="chips"><span class="chip gap">No issue</span></span>
+                </div>
+                <div class="pr">
+                  <span class="num">#229</span>
+                  <span class="title">Measure rows with ResizeObserver</span>
+                  <span class="signals">
+                    <span class="sig wait">Review required</span><span class="sig bad">Checks fail</span
+                    ><span class="sig ok">Up to date</span><span class="sig ok">Ready</span>
+                  </span>
+                  <span class="chips"
+                    ><span class="chip">LAT-42</span><span class="chip">WI-8</span
+                    ><span class="chip">ADR-0003</span></span
+                  >
+                </div>
+                <div class="pr">
+                  <span class="num">#226</span>
+                  <span class="title">Port the virtualizer test file</span>
+                  <span class="signals">
+                    <span class="sig ok">Approved</span><span class="sig ok">Checks pass</span
+                    ><span class="sig wait">Needs restack</span><span class="sig ok">Ready</span>
+                  </span>
+                  <span class="chips"
+                    ><span class="chip">LAT-42</span><span class="chip">WI-8</span
+                    ><span class="chip">ADR-0003</span></span
+                  >
+                </div>
+                <div class="pr">
+                  <span class="num">#224</span>
+                  <span class="title">Add the virtual package</span>
+                  <span class="signals">
+                    <span class="sig ok">Approved</span><span class="sig ok">Checks pass</span
+                    ><span class="sig ok">Up to date</span><span class="sig ok">Ready</span>
+                  </span>
+                  <span class="chips"><span class="chip">LAT-41</span><span class="chip">WI-7</span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <figcaption>
+            A drawing of the stack list of Kiln in the Cards view: stack #12 of
+            joegaudet/ember-lattice, with the links of each pull request to the Lattice plan. The
+            <a href="#demo">live demo</a> shows the same stack.
+          </figcaption>
+        </figure>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="section" id="review" aria-labelledby="review-title">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow">Review</p>
+            <h2 id="review-title">Review stacks of pull requests</h2>
+            <p>These parts of Kiln work now, in the desktop app and in the PWA.</p>
+          </div>
+          <ul class="cards">
+            <li class="card">
+              <h3>Stacks, chains and trees</h3>
+              <p>
+                Kiln puts your open pull requests in groups: a GitHub stack, a chain of branches, a
+                tree of branches, or one pull request.
+              </p>
+              <a class="more" href="guide/#/stack-list">The stack list</a>
+            </li>
+            <li class="card">
+              <h3>Tree, Cards and Graph</h3>
+              <p>
+                Three views of the same groups. The Graph view shows each group as a lane on the
+                trunk of its base branch. On a phone, the list has a layout of its own.
+              </p>
+              <a class="more" href="guide/#/stack-list">The views</a>
+            </li>
+            <li class="card">
+              <h3>Four signals for each pull request</h3>
+              <p>
+                The review, the checks, the restack need and the state, each with an icon and a
+                word. Approved, Checks fail, Needs restack, Draft.
+              </p>
+              <a class="more" href="guide/#/stack-list">The signals</a>
+            </li>
+            <li class="card">
+              <h3>The pull request page</h3>
+              <p>
+                The conversation, the commits, the checks with the log of a failed job, and the
+                changed files. The stack rail opens the other pull requests of the stack.
+              </p>
+              <a class="more" href="guide/#/pr-page">The pull request page</a>
+            </li>
+            <li class="card">
+              <h3>Links to the issue and the plan</h3>
+              <p>
+                Kiln finds the issue of each pull request by the rules of Linear. Then it reads
+                <code>links.json</code> of the knowledge base, and shows the work item and the
+                ADRs. A gap mark shows a missing link.
+              </p>
+              <a class="more" href="guide/#/plan-links">Links to the plan</a>
+            </li>
+            <li class="card">
+              <h3>Your GitHub accounts</h3>
+              <p>
+                The desktop app uses the accounts of the GitHub CLI on your computer, or the Kiln
+                GitHub App. The PWA signs in with the Kiln GitHub App.
+              </p>
+              <a class="more" href="guide/#/sign-in">Sign in</a>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section" id="plan" aria-labelledby="plan-title">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow">Plan</p>
+            <h2 id="plan-title">A tracker for the plan</h2>
+            <p>
+              The plans of the Workbench end with work items, but no tracker holds them. The
+              tracker of Kiln will hold them as issues. Its engine is built and tested in
+              <code>@kiln/tracker</code>. Its screens are not built yet. Each card says what is
+              built now.
+            </p>
+          </div>
+          <ul class="cards">
+            <li class="card">
+              <span class="tag">Key ledger built</span>
+              <h3>Issues and keys</h3>
+              <p>
+                Make issues with no network. Each team is a local document that syncs, so two
+                persons can edit one issue at the same time. The server gives each issue its key,
+                for example KLN-23, at the first sync.
+              </p>
+              <a class="more" href="guide/#/issues">Issues and keys</a>
+            </li>
+            <li class="card">
+              <span class="tag">Engine built</span>
+              <h3>Three estimates and the story stick</h3>
+              <p>
+                Each item has a minimum, a median and a maximum. The engine runs the plan 2,000
+                times, and gives the range of the plan in points. The story stick draws each item
+                with its range.
+              </p>
+              <a class="more" href="guide/#/story-stick">Estimates and the story stick</a>
+            </li>
+            <li class="card">
+              <span class="tag">Engine built</span>
+              <h3>Forecasts in weeks</h3>
+              <p>
+                The forecast turns what is left into days or weeks, from the history of the team:
+                "lands in 1.5 to 4.5 weeks, most likely 2.5". The range check shows how often the
+                estimates were right.
+              </p>
+              <a class="more" href="guide/#/forecasts">Forecasts and the range check</a>
+            </li>
+            <li class="card">
+              <span class="tag later">Planned</span>
+              <h3>Rollouts and the Live state</h3>
+              <p>
+                A merge moves an issue to Done. The Benchdog flag of the feature moves it to In
+                release at the first rollout step, and to Live after 24 hours at 100%.
+              </p>
+              <a class="more" href="guide/#/rollouts">Rollouts and the Live state</a>
+            </li>
+            <li class="card">
+              <span class="tag">Engine built</span>
+              <h3>Feature cycles and predictions</h3>
+              <p>
+                The build, wait, rollout and bake of each feature, from the Benchdog audit log. A
+                new feature gets a prediction from the 10 most similar Live features, and each halt
+                changes it.
+              </p>
+              <a class="more" href="guide/#/feature-cycles">Feature cycles and predictions</a>
+            </li>
+            <li class="card">
+              <span class="tag">Database package built</span>
+              <h3>Neon, Supabase or Postgres</h3>
+              <p>
+                The Kiln server keeps its data in Postgres: Neon, Supabase, or a server of your
+                own. For Neon and Supabase, Kiln finds the direct URL of the migrations.
+              </p>
+              <a class="more" href="guide/#/database">The database</a>
+            </li>
+          </ul>
+          <p class="note">
+            The screens of the plan are mock-ups with sample data:
+            <a href="docs/one-pagers/2026-12-05-kiln-tracker/ui/issues.html">the issue list</a>,
+            <a href="docs/one-pagers/2026-12-05-kiln-tracker/ui/story-stick.html">the story stick</a>,
+            <a href="docs/one-pagers/2026-12-05-kiln-tracker/ui/cycles.html">feature cycles</a> and
+            <a href="docs/one-pagers/2026-12-05-kiln-tracker/ui/operate.html">Operate</a>. The plan
+            is the <a href="docs/prd/2026-12-06-kiln-tracker/index.html">Kiln Tracker PRD</a>.
+          </p>
+        </div>
+      </section>
+
+      <section class="section" id="lumberyard" aria-labelledby="lumberyard-title">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow">Connect</p>
+            <h2 id="lumberyard-title">Kiln and Lumberyard</h2>
+            <p>
+              Lumberyard is the knowledge base app of Ember Workbench: the one-pagers, the PRDs and
+              the ADRs of a team, with comment threads and shared notes. Kiln and Lumberyard stay
+              two apps, and link to each other. This is the path of a feature through the
+              Workbench tools.
+            </p>
+          </div>
+          <ol class="flow">
+            <li>
+              <b>skillsaw writes the plan</b>
+              <p>The one-pager, the PRD and its work items go into the knowledge base of the repo.</p>
+              <span class="tag">Today</span>
+            </li>
+            <li>
+              <b>The team comments in Lumberyard</b>
+              <p>Each section of the PRD has its comment threads.</p>
+              <span class="tag later">Planned</span>
+            </li>
+            <li>
+              <b>Kiln imports the work items</b>
+              <p>Each work item becomes an issue, with its estimates, its team and its blockers.</p>
+              <span class="tag later">Planned</span>
+            </li>
+            <li>
+              <b>Each pull request links to its plan</b>
+              <p>Kiln shows the issue, the work item and the ADRs of each pull request.</p>
+              <span class="tag">Today</span>
+            </li>
+            <li>
+              <b>The plan link opens Lumberyard</b>
+              <p>
+                The section of the PRD opens with its comments. The Linked panel of the page shows
+                the pull request.
+              </p>
+              <span class="tag later">Planned</span>
+            </li>
+            <li>
+              <b>Benchdog ships the feature</b>
+              <p>The flag moves the issue to In release, then to Live.</p>
+              <span class="tag later">Planned</span>
+            </li>
+          </ol>
+          <div class="two">
+            <div class="card">
+              <span class="tag">Today</span>
+              <h3>Links from links.json</h3>
+              <ul>
+                <li>Kiln reads <code>links.json</code>, <code>tree.json</code> and the skillsaw config of each repo.</li>
+                <li>A plan link opens the claude.ai artifact of the page, or the page on GitHub Pages.</li>
+                <li>The comments of Lumberyard are not on those pages.</li>
+              </ul>
+            </div>
+            <div class="card">
+              <span class="tag later">Planned</span>
+              <h3>Links to the comments</h3>
+              <ul>
+                <li>
+                  Each app has addresses with the GitHub organization in them, for example
+                  <code>kiln.ember-workbench.dev/acme-labs/…</code>.
+                </li>
+                <li>
+                  A plan link in Kiln opens the section of the PRD in Lumberyard, in its desktop app
+                  when it is installed.
+                </li>
+                <li>
+                  The Linked panel of a page shows the Kiln pull requests that change it. Each
+                  project links to its stacks in Kiln.
+                </li>
+                <li>Each app keeps its own GitHub App. A team can install Lumberyard with no Kiln.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="note"><a href="guide/#/lumberyard">Read Kiln and Lumberyard in the guide</a></p>
+        </div>
+      </section>
+
+      <section class="section" id="demo" aria-labelledby="demo-title">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow">Try it</p>
+            <h2 id="demo-title">The live demo</h2>
+            <p>
+              The demo is the Kiln PWA on recorded GitHub data: stack #12 of
+              joegaudet/ember-lattice. It needs no account, and it does not call GitHub. Open a
+              pull request, change the view, or click a chip to see the links.
+            </p>
+          </div>
+          <div class="demo-frame">
+            <iframe src="demo/" title="The Kiln demo" loading="lazy"></iframe>
+          </div>
+          <div class="demo-actions">
+            <a class="button" href="demo/">Open the demo</a>
+            <a class="button ghost" href="guide/#/demo">What the demo shows</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="start" aria-labelledby="start-title">
+        <div class="container">
+          <div class="section-head">
+            <p class="eyebrow">Start</p>
+            <h2 id="start-title">The desktop app and the PWA</h2>
+            <p>One Ember app with two builds. Each build reads your pull requests from GitHub.</p>
+          </div>
+          <ul class="cards">
+            <li class="card">
+              <h3>The PWA</h3>
+              <p>
+                Open joegaudet.com/kiln/app/ in a browser, and sign in with the Kiln GitHub App. On
+                a phone, install it on the home screen.
+              </p>
+              <a class="more" href="app/">Open Kiln</a>
+            </li>
+            <li class="card">
+              <h3>The desktop app</h3>
+              <p>
+                An Electron app. It uses the accounts of the GitHub CLI (<code>gh</code>) on your
+                computer, or the Kiln GitHub App. It has no release yet.
+              </p>
+              <a class="more" href="guide/#/install">Install the desktop app</a>
+            </li>
+            <li class="card">
+              <h3>The guide and the plan</h3>
+              <p>
+                The guide tells how to use each part of Kiln. The knowledge base has the plans and
+                each decision.
+              </p>
+              <a class="more" href="guide/">Read the guide</a>
+              <a class="more" href="docs/index.html">Open the knowledge base</a>
+            </li>
+          </ul>
+          <p class="note">
+            The PWA was at joegaudet.com/kiln/ until December 2026. If you installed it from there,
+            install it again from <a href="app/">joegaudet.com/kiln/app/</a>.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- workbench-footer: written by scripts/workbench-footer/footer.mjs; do not edit -->
+<!-- prettier-ignore -->
+<footer class="wb-footer">
+<div class="wb-inner">
+<div class="wb-row">
+<p class="wb-brand"><a class="wb-name" href="./"><img src="logo.svg" alt="" width="24" height="24">Kiln</a> <span>MIT © <a class="wb-holder" href="https://joegaudet.com/"><img src="https://joegaudet.com/ember-workbench/images/joe.webp" alt="" width="22" height="22">Joe Gaudet</a></span></p>
+<ul class="wb-links">
+<li><a href="guide/">Guide</a></li>
+<li><a href="docs/index.html">Docs</a></li>
+<li><a href="stories/">Stories</a></li>
+<li><a href="demo/">Demo</a></li>
+<li><a href="https://github.com/joegaudet/kiln">GitHub</a></li>
+</ul>
+</div>
+<div class="wb-family">
+<a href="https://joegaudet.com/ember-workbench/"><img src="https://joegaudet.com/ember-workbench/images/logo.svg" alt="" width="16" height="16"> More from Ember Workbench</a>
+<ul class="wb-tools">
+<li><a href="https://joegaudet.com/ember-joinery/"><img src="https://joegaudet.com/ember-workbench/images/logos/ember-joinery.svg" alt="" width="16" height="16">Joinery</a></li>
+<li><a href="https://joegaudet.com/ember-formwright/"><img src="https://joegaudet.com/ember-workbench/images/logos/ember-formwright.svg" alt="" width="16" height="16">Formwright</a></li>
+<li><a href="https://joegaudet.com/ember-lattice/"><img src="https://joegaudet.com/ember-workbench/images/logos/ember-lattice.svg" alt="" width="16" height="16">Lattice</a></li>
+<li><a href="https://joegaudet.com/switchyard/"><img src="https://joegaudet.com/ember-workbench/images/logos/switchyard.svg" alt="" width="16" height="16">Switchyard</a></li>
+<li><a href="https://joegaudet.com/real-enums/"><img src="https://joegaudet.com/ember-workbench/images/logos/real-enums.svg" alt="" width="16" height="16">Real Enums</a></li>
+<li><a href="https://joegaudet.com/millwork/"><img src="https://joegaudet.com/ember-workbench/images/logos/millwork.svg" alt="" width="16" height="16">Millwork</a></li>
+<li><a href="https://joegaudet.com/dovetail/"><img src="https://joegaudet.com/ember-workbench/images/logos/dovetail.svg" alt="" width="16" height="16">Dovetail</a></li>
+<li><a href="https://joegaudet.com/ember-marquetry/"><img src="https://joegaudet.com/ember-workbench/images/logos/ember-marquetry.svg" alt="" width="16" height="16">Marquetry</a></li>
+<li><a href="https://joegaudet.com/meridian/"><img src="https://joegaudet.com/ember-workbench/images/logos/meridian.svg" alt="" width="16" height="16">Meridian</a></li>
+<li><a href="https://joegaudet.com/scribe/"><img src="https://joegaudet.com/ember-workbench/images/logos/scribe.svg" alt="" width="16" height="16">Scribe</a></li>
+<li><a href="https://joegaudet.com/harnessed/"><img src="https://joegaudet.com/ember-workbench/images/logos/harnessed.svg" alt="" width="16" height="16">Harnessed</a></li>
+<li><a href="https://joegaudet.com/jig/"><img src="https://joegaudet.com/ember-workbench/images/logos/jig.svg" alt="" width="16" height="16">Jig</a></li>
+<li><a href="https://joegaudet.com/benchdog/"><img src="https://joegaudet.com/ember-workbench/images/logos/benchdog.svg" alt="" width="16" height="16">Benchdog</a></li>
+<li><a href="https://joegaudet.com/skillsaw/"><img src="https://joegaudet.com/ember-workbench/images/logos/skillsaw.svg" alt="" width="16" height="16">Skillsaw</a></li>
+</ul>
+</div>
+</div>
+</footer>
+<!-- /workbench-footer -->
+  </body>
+</html>

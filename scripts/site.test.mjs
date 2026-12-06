@@ -26,7 +26,7 @@ const PAGE = `<!doctype html><html><head><link rel="stylesheet" href="site.css">
 <nav class="site-nav"><a href="./">Kiln</a><a href="demo/">Demo</a></nav>
 <header class="hero-band"><div class="wood"></div>
 <h1>See it <span class="gradient-text">here</span>.</h1><figure class="hero-art"></figure>
-<a href="app/">Open Kiln</a><a href="stories/">Stories</a><a href="docs/index.html">Docs</a>
+<a href="app/">Open Kiln</a><a href="guide/">Guide</a><a href="stories/">Stories</a><a href="docs/index.html">Docs</a>
 <a href="https://github.com/joegaudet/kiln">GitHub</a><a href="#demo">Demo</a></header>
 <!-- workbench-footer: written by scripts/workbench-footer/footer.mjs; do not edit -->
 <!-- /workbench-footer --></body></html>`
@@ -39,6 +39,7 @@ function repo(page = PAGE) {
     'docs/site/sw.js': '// retire',
     'app/dist/index.html': 'app',
     'app/dist-demo/index.html': 'demo',
+    'docs-app/dist/index.html': 'guide',
     'app/dist-jig/index.html': 'stories',
     'docs/index.html': 'knowledge base',
     'docs/prd/index.html': 'plans',
@@ -47,10 +48,20 @@ function repo(page = PAGE) {
   })
 }
 
-test('the site puts the page at the root, and the app, the demo, the stories and the docs in their folders', () => {
+test('the site puts the page at the root, and the app, the demo, the guide, the stories and the docs in their folders', () => {
   assert.deepEqual(
     PARTS.map(([to]) => to),
-    ['', 'app', 'demo', 'stories', 'docs/index.html', 'docs/prd', 'docs/adr', 'docs/one-pagers'],
+    [
+      '',
+      'app',
+      'demo',
+      'guide',
+      'stories',
+      'docs/index.html',
+      'docs/prd',
+      'docs/adr',
+      'docs/one-pagers',
+    ],
   )
   const root = repo()
   const out = join(root, 'dist-site')
@@ -61,6 +72,7 @@ test('the site puts the page at the root, and the app, the demo, the stories and
     ['sw.js', '// retire'],
     ['app/index.html', 'app'],
     ['demo/index.html', 'demo'],
+    ['guide/index.html', 'guide'],
     ['stories/index.html', 'stories'],
     ['docs/index.html', 'knowledge base'],
     ['docs/prd/index.html', 'plans'],

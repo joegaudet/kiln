@@ -260,3 +260,8 @@ body .site-nav :focus-visible {
     max-height: none;
   }
 }
+
+/* The links of the Workbench footer are amber, as the rest of Kiln. */
+:root {
+  --wb-accent: light-dark(#b45309, #f59e0b);
+}
