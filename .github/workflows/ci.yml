@@ -2,7 +2,8 @@ name: ci
 
 # The job gate runs `pnpm gate` and nothing else, so the local gate and CI are the same. The steps
 # before it only install Node, pnpm and the packages. The job smoke-desktop runs the smoke test
-# of the desktop in real Electron.
+# of the desktop in real Electron. The job package-desktop packages the macOS app and runs the
+# smoke test against it.
 on:
   pull_request:
   push:
@@ -54,3 +55,27 @@ jobs:
       - run: command -v xvfb-run || (sudo apt-get update && sudo apt-get install -y xvfb)
       - run: pnpm build
       - run: xvfb-run -a pnpm smoke:desktop
+
+  # The packaged macOS app (ADR-0007): `pnpm package:desktop` makes the dmg and the zip for Apple
+  # silicon, signed ad hoc. The job opens the zip as a user does, checks the signature, and runs
+  # the smoke test against that app, so a fault of the package shows here. `pnpm gate` does not
+  # run it.
+  package-desktop:
+    name: package (desktop)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.11.1
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm package:desktop
+      - name: Open the zip and check the signature
+        run: |
+          ditto -x -k desktop/out/Kiln-*-arm64.zip "$RUNNER_TEMP/packed"
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/packed/Kiln.app"
+      - run: pnpm smoke:desktop
+        env:
+          KILN_SMOKE_APP: ${{ runner.temp }}/packed/Kiln.app
