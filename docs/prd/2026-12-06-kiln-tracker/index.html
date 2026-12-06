@@ -418,7 +418,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
 <header>
   <div class="overline">Product requirements</div>
   <h1>Kiln Tracker</h1>
-  <p class="lead">Kiln gets an issue tracker with the features of Linear and Jira. It is a local-first CRDT application: each field and each text co-edits through Dovetail. Its timeline is in points, with a range for each estimate and forecasts from the time to ship. Benchdog flags operate Kiln, and the Workbench tracks its own build in Kiln.</p>
+  <p class="lead">Kiln gets an issue tracker with the features of Linear and Jira. It is a local-first CRDT application: each field and each text co-edits through Dovetail. Its timeline is in points, with a range for each estimate and forecasts from the time to ship. Benchdog flags operate Kiln, and the Workbench tracks its own build in Kiln. Benchdog also measures the cycle of each feature, and these cycles predict the next features.</p>
   <dl class="meta">
     <div><dt>Status</dt><dd data-meta="status" data-status="in-review"><span class="tag">In review</span></dd></div>
     <div><dt>Owner</dt><dd data-meta="owner">Joe Gaudet</dd></div>
@@ -431,7 +431,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
 
 <section id="summary">
   <h2>Summary</h2>
-  <p>The plans of the Workbench end with proposed issues, but no tracker holds them, and their Gantt chart turns points into days. This PRD adds a tracker to Kiln as a local-first CRDT application. Each team is a Dovetail document of shared maps, and each issue text is a Tiptap document. A new Kiln server relays, checks, stores and projects them. Its story stick places work by difficulty, with a minimum, a median and a maximum for each item and a seeded simulation for the plan. Benchdog runs each step behind a flag and moves a shipped issue to Live. The build and ship times give forecasts in weeks. It has 31 functional and 8 non-functional requirements in 28 work items over 10 release steps. The most risk is in the first server with data in Kiln, and in a write to Linear in step 8, which has no rollback.</p>
+  <p>The plans of the Workbench end with proposed issues, but no tracker holds them, and their Gantt chart turns points into days. This PRD adds a tracker to Kiln as a local-first CRDT application. Each team is a Dovetail document of shared maps, and each issue text is a Tiptap document. A new Kiln server relays, checks, stores and projects them. Its story stick places work by difficulty, with a minimum, a median and a maximum for each item and a seeded simulation for the plan. Benchdog runs each step behind a flag and moves a shipped issue to Live. The build and ship times give forecasts in weeks. The Benchdog audit log also gives the cycle of each feature: its build, wait, rollout and bake. The 10 most similar past features predict each new feature, and each halt changes the prediction. It has 36 functional and 9 non-functional requirements in 32 work items over 10 release steps. The most risk is in the first server with data in Kiln, and in a write to Linear in step 8, which has no rollback.</p>
 </section>
 
 <section id="glossary">
@@ -454,12 +454,17 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <div><dt>Ship time</dt><dd>The calendar time from the merge to Live.</dd></div>
     <div><dt>Forecast</dt><dd>What is left of a plan, as a length of time with a minimum, a median and a maximum.</dd></div>
     <div><dt>Backing</dt><dd>The source of the issues of a team: Kiln or Linear.</dd></div>
+    <div><dt>Feature</dt><dd>One Benchdog flag and the issues that carry its key.</dd></div>
+    <div><dt>Cycle</dt><dd>The stages of a feature: build, wait, rollout, bake and cleanup, each in calendar days.</dd></div>
+    <div><dt>Exposure</dt><dd>The share of the actors in production that get a feature, from 0% to 100%.</dd></div>
+    <div><dt>Signal</dt><dd>A fact of a feature that a prediction uses: its points, spread, issues, teams, guards, approval and halts.</dd></div>
+    <div><dt>Prediction</dt><dd>The days to Live of one feature, from the past features with the most similar signals.</dd></div>
   </dl>
 </section>
 
 <section id="problem">
   <h2>Problem and context</h2>
-  <p>The plans of the Workbench end with "Proposed issues for the tracker", but no tracker holds the issues. The links file of Kiln has 26 work items and no issue. The Gantt chart of a PRD makes one point into one day, so the plan looks like a calendar. One number for each item hides the risk, and the span of the medians is too low. Nothing records when work merges or goes live, so no estimate gets better. Each part of Kiln must also support collaborative editing through Dovetail and Scribe. The <a href="../../one-pagers/2026-12-05-kiln-tracker/index.html">feature one-pager</a> has the full context and the mock-ups.</p>
+  <p>The plans of the Workbench end with "Proposed issues for the tracker", but no tracker holds the issues. The links file of Kiln has 26 work items and no issue. The Gantt chart of a PRD makes one point into one day, so the plan looks like a calendar. One number for each item hides the risk, and the span of the medians is too low. Nothing records when work merges or goes live, so no estimate gets better. Nothing measures a feature from its first start to Live, so the next feature cannot learn from it. Each part of Kiln must also support collaborative editing through Dovetail and Scribe. The <a href="../../one-pagers/2026-12-05-kiln-tracker/index.html">feature one-pager</a> has the full context and the mock-ups.</p>
 </section>
 
 <section id="goals">
@@ -469,6 +474,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <li>By step 4, the rebuild plan and this PRD are issues in Kiln, and the Workbench builds itself from them.</li>
     <li>Each step ships behind a Benchdog flag. A halted rollout files an issue in less than 1 minute.</li>
     <li>After 20 Live issues in a team, 70% to 90% of its issues land inside their ranges.</li>
+    <li>After 10 Live features in a team, 70% to 90% of its features go Live inside the range of their first prediction.</li>
     <li>Each field, list and text co-edits live with presence. Kiln opens from a cold start with no network.</li>
     <li>By step 10, each row of the parity matrix has a test.</li>
   </ul>
@@ -498,13 +504,13 @@ ul.assumptions li::marker{color:var(--accent-strong)}
 
 <section id="users">
   <h2>Users and scenarios</h2>
-  <p>The owner imports a PRD and reads the stick: the span, its range and what is left in weeks. An agent takes a ready issue, opens a stack, and the owner lands it in Kiln. The release of the flag goes to 100% and holds for 24 hours. Then the issue is Live, so the next forecast knows its build time and ship time. Two persons and an agent edit one issue at the same time, and each sees the others.</p>
+  <p>The owner imports a PRD and reads the stick: the span, its range and what is left in weeks. An agent takes a ready issue, opens a stack, and the owner lands it in Kiln. The release of the flag goes to 100% and holds for 24 hours. Then the issue is Live, so the next forecast knows its build time and ship time. Two persons and an agent edit one issue at the same time, and each sees the others. When a guard halts a rollout, the prediction of the feature changes at once, and it names the past features that it draws from.</p>
 </section>
 
 <section id="current-state">
   <h2 data-state="current">Current state</h2>
   <p>Kiln stores no data. It reads the pull requests and the stacks from GitHub, and it reads the links of a knowledge base. A work item in links.json has a title, an issue, reqs, decisions, ADRs and blockers, and no estimate: <code class="path">packages/stacks/src/links.ts:12</code>. In the links file of Kiln, each tracker is null: <code class="path">docs/links.json</code>. The auth worker keeps no state: <code class="path">worker/src/routes.ts:35</code>. The app has no route for issues: <code class="path">app/app/route-map.ts:12</code>.</p>
-  <p>skillsaw draws the work items of a PRD as a Mermaid Gantt chart with one day for each point. Benchdog has flags, usage counts and audit sinks, and no metrics or guards. Foreman tracks its build in <code>docs/progress.md</code>.</p>
+  <p>skillsaw draws the work items of a PRD as a Mermaid Gantt chart with one day for each point. Benchdog has flags, usage counts and audit sinks, and no metrics or guards. Its audit log keeps each change of a flag with the flag before and after the change: <code>packages/core/src/audit.ts:22</code> of benchdog. So the steps of each rollout are in the log today, and no tool reads them. Foreman tracks its build in <code>docs/progress.md</code>.</p>
   <figure class="uml" id="fig-current-flow" data-title="How work is planned today">
     <script type="text/x-mermaid">
       flowchart LR
@@ -543,13 +549,13 @@ ul.assumptions li::marker{color:var(--accent-strong)}
         K --> E[Tracker engine]:::added
         S --> E
     </script>
-    <script type="application/json" class="uml-details">{"O": {"title": "Owner", "summary": "No change", "body": "The owner writes the plans and reviews the stacks."}, "P": {"title": "PRD work items", "summary": "Three estimates", "body": "Each work item gets data-estimate-min and data-estimate-max.", "reqs": ["FR-7"]}, "L": {"title": "links.json", "summary": "Version 2", "body": "The links file carries the three estimates, the team and the state.", "reqs": ["FR-7"]}, "K": {"title": "Kiln app", "summary": "Issues, stick, Operate", "body": "The app gets the issue screens, the story stick and the Operate area.", "reqs": ["FR-3", "FR-9", "FR-16"]}, "C": {"title": "Local copies (new)", "summary": "IndexedDB", "body": "The last snapshot of each document, and the updates that the server does not have yet. Kiln opens from them with no network.", "reqs": ["FR-12", "NFR-8"]}, "S": {"title": "Kiln server (new)", "summary": "Dovetail rooms, checks, projection", "body": "One Node process with the Dovetail rooms, the check of each update, the projection, the Benchdog admin API, the hooks and MCP.", "reqs": ["FR-1", "FR-12"]}, "DB": {"title": "Postgres (new)", "summary": "Updates and projection", "body": "The updates of each document, the projection tables and the Benchdog store.", "reqs": ["FR-11", "FR-13"]}, "A": {"title": "Agent", "summary": "Takes ready issues", "body": "Agents take ready issues through MCP and open stacks.", "reqs": ["FR-28"]}, "G": {"title": "GitHub", "summary": "Moves states", "body": "An open pull request, a merge or a collapse moves its issues.", "reqs": ["FR-15"]}, "B": {"title": "Benchdog", "summary": "Flags, guards, Live", "body": "Benchdog halts bad rollouts, files issues and moves shipped issues to Live.", "reqs": ["FR-18", "FR-19", "FR-20"]}, "E": {"title": "Tracker engine (new)", "summary": "Schedule, simulate, forecast", "body": "Pure functions with a seed and shared vectors.", "reqs": ["FR-4", "FR-6", "FR-24"]}, "M": {"title": "progress.md", "summary": "Goes away", "body": "Today Foreman tracks its build in a Markdown file. After step 9, agents take issues from Kiln."}}</script>
+    <script type="application/json" class="uml-details">{"O": {"title": "Owner", "summary": "No change", "body": "The owner writes the plans and reviews the stacks."}, "P": {"title": "PRD work items", "summary": "Three estimates", "body": "Each work item gets data-estimate-min and data-estimate-max.", "reqs": ["FR-7"]}, "L": {"title": "links.json", "summary": "Version 2", "body": "The links file carries the three estimates, the team and the state.", "reqs": ["FR-7"]}, "K": {"title": "Kiln app", "summary": "Issues, stick, Operate", "body": "The app gets the issue screens, the story stick and the Operate area.", "reqs": ["FR-3", "FR-9", "FR-16"]}, "C": {"title": "Local copies (new)", "summary": "IndexedDB", "body": "The last snapshot of each document, and the updates that the server does not have yet. Kiln opens from them with no network.", "reqs": ["FR-12", "NFR-8"]}, "S": {"title": "Kiln server (new)", "summary": "Dovetail rooms, checks, projection", "body": "One Node process with the Dovetail rooms, the check of each update, the projection, the Benchdog admin API, the hooks and MCP.", "reqs": ["FR-1", "FR-12"]}, "DB": {"title": "Postgres (new)", "summary": "Updates and projection", "body": "The updates of each document, the projection tables and the Benchdog store.", "reqs": ["FR-11", "FR-13"]}, "A": {"title": "Agent", "summary": "Takes ready issues", "body": "Agents take ready issues through MCP and open stacks.", "reqs": ["FR-28"]}, "G": {"title": "GitHub", "summary": "Moves states", "body": "An open pull request, a merge or a collapse moves its issues.", "reqs": ["FR-15"]}, "B": {"title": "Benchdog", "summary": "Flags, guards, Live, cycles", "body": "Benchdog halts bad rollouts, files issues and moves shipped issues to Live. Its audit log gives each step and each halt to the cycle of the feature.", "reqs": ["FR-18", "FR-19", "FR-20", "FR-32", "FR-33"]}, "E": {"title": "Tracker engine (new)", "summary": "Schedule, simulate, forecast, predict", "body": "Pure functions with a seed and shared vectors. They place the stick, give the range and the forecast, make the cycle of a feature and predict the next one.", "reqs": ["FR-4", "FR-6", "FR-24", "FR-32", "FR-34"]}, "M": {"title": "progress.md", "summary": "Goes away", "body": "Today Foreman tracks its build in a Markdown file. After step 9, agents take issues from Kiln."}}</script>
   </figure>
 </section>
 
 <section id="ui">
   <h2>User interface and prior art</h2>
-  <p>Three areas are new: Operate, the story stick and the issues. Each one has a mock-up of the one-pager. The stack list gets an issue chip that opens the issue panel.</p>
+  <p>Four areas are new: Operate, the story stick, the issues and the feature cycles. Each one has a mock-up of the one-pager. The stack list gets an issue chip that opens the issue panel.</p>
   <a class="walkthrough" href="">Walkthrough <span>Open the stick of a plan, select a bar, and read the forecast.</span></a>
   <figure class="screen" id="ui-stick" data-title="Story stick" data-reqs="FR-4 FR-5 FR-6 FR-24" data-new data-where="The Story stick item in the bar of Kiln, for the owners in step 2 and each user in step 4.">
     <span class="screen-title">Story stick</span>
@@ -571,6 +577,13 @@ ul.assumptions li::marker{color:var(--accent-strong)}
       <div class="screen-state" data-state="proposed"><iframe src="../../one-pagers/2026-12-05-kiln-tracker/ui/operate.html" title="The flags of Kiln, the health of a rollout and the audit log" loading="lazy"></iframe></div>
     </div>
     <ol class="pins"><li>The flags of Kiln by environment.</li><li>The steps of a rollout end with the hold of 24 hours before Live.</li><li>A halt files an issue in OPS.</li></ol>
+  </figure>
+  <figure class="screen" id="ui-cycles" data-title="Feature cycles" data-reqs="FR-32 FR-33 FR-34 FR-35 FR-36" data-new data-where="The Insights item in the bar of Kiln. Each member of a team, in step 7.">
+    <span class="screen-title">Feature cycles</span>
+    <div class="screen-states">
+      <div class="screen-state" data-state="proposed"><iframe src="../../one-pagers/2026-12-05-kiln-tracker/ui/cycles.html" title="The delivery metrics of the team KLN, the prediction of a feature in its rollout, and the cycles of the last 12 features" loading="lazy"></iframe></div>
+    </div>
+    <ol class="pins"><li>The four delivery metrics of the team come from the Benchdog events of its features.</li><li>The prediction of the feature names the 10 features that it draws from. A halt changes it at once.</li><li>Each bar shows the build, the wait, the rollout and the bake of one feature, with the steps and the halts of Benchdog.</li><li>The check of the predictions shows the share of features that went Live inside their range.</li></ol>
   </figure>
   <h3 id="ui-prior">Prior art</h3>
   <p>Trackers estimate with one number, and planning tools give ranges from three numbers.</p>
@@ -763,6 +776,31 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <p>Each row, card, bar and field shows who else is on it. Undo and redo act on the changes of one person only. An issue keeps named versions of its text, and an owner can restore one. Release step 3.</p>
     <ul class="ac"><li><b>Given</b> two persons on the board<br><b>When</b> one person opens KLN-14<br><b>Then</b> the card of KLN-14 shows the avatar of that person to the other<br></li><li><b>Given</b> two persons who edit KLN-14<br><b>When</b> one person presses Mod+Z<br><b>Then</b> only the last change of that person goes back<br></li></ul>
   </article>
+  <article class="req" id="FR-32">
+    <h3><span class="req-id">FR-32</span>The cycle of a feature</h3>
+    <p>A feature is one Benchdog flag and the issues that carry its key. Kiln makes its cycle from the changes of state, the merges and the Benchdog audit log. The stages are build, wait, rollout, bake and cleanup, each in calendar days. A halt sends the feature back to the rollout, so the bake counts from the last time the flag reached 100%. Release step 5.</p>
+    <ul class="ac"><li><b>Given</b> the flag <code>tracker.story-stick</code> with three issues that all merge by day 3<br><b>When</b> the first step comes on day 4, the flag reaches 100% on day 6, and Live comes on day 7<br><b>Then</b> the cycle shows a build of 3 days, a wait of 1 day, a rollout of 2 days and a bake of 1 day<br></li><li><b>Given</b> a flag at 100% that a guard halts<br><b>When</b> the flag reaches 100% again two days later<br><b>Then</b> the bake counts from the second time, and the rollout has the halt in it<br></li><li><b>Given</b> a feature with two issues<br><b>When</b> one issue merges and the other is in progress<br><b>Then</b> the feature stays in Build<br></li></ul>
+  </article>
+  <article class="req" id="FR-33">
+    <h3><span class="req-id">FR-33</span>Rollout signals from Benchdog</h3>
+    <p>Kiln reads the exposure of the flag from the before and the after of each audit entry in production. Each rise of the exposure is a step. Kiln counts the halts, the kills, the fixes that merge after the first step, and the time from a halt to the next step. The signals of a feature are its points, the spread of its estimates, its issues, its teams, its guards, its approval and its halts. Release step 5.</p>
+    <ul class="ac"><li><b>Given</b> an audit entry that changes the flag from 5% to 25% in production<br><b>When</b> it comes to the hook<br><b>Then</b> the cycle of the feature gets a step to 25%<br></li><li><b>Given</b> a change of the flag in staging<br><b>When</b> it comes to the hook<br><b>Then</b> the cycle does not change<br></li><li><b>Given</b> a halt on day 5 and the next step on day 7<br><b>When</b> Kiln makes the cycle<br><b>Then</b> the signals show 1 halt and a time to restore of 2 days<br></li></ul>
+  </article>
+  <article class="req" id="FR-34">
+    <h3><span class="req-id">FR-34</span>Predict a feature from similar features</h3>
+    <p>Kiln finds the 10 Live features of the team with the signals most like the feature. Each of 2,000 runs takes one of them. It draws the build that is left from its build time for each point, and each later stage from its days. The prediction shows the days to Live, the days of each stage, and the 10 features. A team needs 10 Live features. Release step 7.</p>
+    <ul class="ac"><li><b>Given</b> the history of 40 Live features in the vectors<br><b>When</b> a person opens a new feature of 15 points before it starts<br><b>Then</b> Kiln says "Live in 1.5 to 3 weeks, most likely 2", and lists <code>tracker.milestones</code> first<br></li><li><b>Given</b> a team with 9 Live features<br><b>When</b> a person opens a feature<br><b>Then</b> Kiln says that a prediction needs 10 Live features, and shows the forecast of FR-24<br></li></ul>
+  </article>
+  <article class="req" id="FR-35">
+    <h3><span class="req-id">FR-35</span>The prediction changes with each signal</h3>
+    <p>Each new event changes the prediction. A stage in progress draws only from the features that took longer than the time so far. The halts count from the first step. Kiln checks its predictions: it predicts each past feature at its start from the features before it, and shows the share inside the range. Release step 7.</p>
+    <ul class="ac"><li><b>Given</b> the new feature of the vectors, one day into its rollout<br><b>When</b> a guard halts it<br><b>Then</b> the prediction goes from "2 to 7 days, most likely 5" to "5 to 8 days, most likely 6"<br></li><li><b>Given</b> a wait that is longer than each past wait<br><b>When</b> Kiln predicts the feature<br><b>Then</b> it says that no similar feature waited as long, and adds no days for the wait<br></li><li><b>Given</b> the history of the vectors<br><b>When</b> Kiln checks the predictions<br><b>Then</b> 24 of 27 features went Live inside their range: 89%, against the target of 80%<br></li></ul>
+  </article>
+  <article class="req" id="FR-36">
+    <h3><span class="req-id">FR-36</span>The delivery metrics of a team</h3>
+    <p>The insights show four delivery metrics of a team: the Live features each week and the days from the merge to Live. They also show the share of rollouts with a halt or a kill, and the time to restore. A chart shows the stages of each feature. Release step 7.</p>
+    <ul class="ac"><li><b>Given</b> two Live features in two weeks, one with a halt, and a third feature in its rollout<br><b>When</b> a person opens the insights<br><b>Then</b> Kiln shows 1 feature each week and a ship time of 4 to 6 days. It also shows a halt rate of 33% and a time to restore of 2 days<br></li></ul>
+  </article>
   <article class="req" id="NFR-1">
     <h3><span class="req-id">NFR-1</span>The stick is fast</h3>
     <p>The stick draws 1,000 bars with their medians in 100 ms on the desktop. The simulation of 1,000 items by blockers, 2,000 runs, takes less than 1 s in a Web Worker, and the stick shows the medians first.</p>
@@ -803,6 +841,11 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <p>Kiln opens a team of 5,000 issues from its local copy in 1 s at the p90 on the desktop, with no network.</p>
     <ul class="ac"><li><b>Given</b> a local copy of a team document with 5,000 issues<br><b>When</b> Kiln starts 20 times with no network<br><b>Then</b> the p90 of the time to the first list is under 1 s<br></li></ul>
   </article>
+  <article class="req" id="NFR-9">
+    <h3><span class="req-id">NFR-9</span>A prediction is the same everywhere, and says why</h3>
+    <p>The cycle and the prediction are pure functions with a seed. The vectors in <code>packages/tracker/spec/vectors/feature-cycles.json</code> run in Kiln and on the server. Each prediction names the features that it draws from.</p>
+    <ul class="ac"><li><b>Given</b> the vector file of the feature cycles<br><b>When</b> the tests of each project run it<br><b>Then</b> each gives the same stages, the same 10 features and the same days<br></li></ul>
+  </article>
 </section>
 
 <section id="data-api">
@@ -828,10 +871,16 @@ ul.assumptions li::marker{color:var(--accent-strong)}
           ISSUE_MAP { string key int min int median int max string state string rank string flag }
           STATE_CHANGE_KEY { string from string to datetime at string by }
           ISSUE_TEXT { tiptap content map comments map versions }
+          TEAM_DOC ||--o{ FEATURE_MAP : has
+          FEATURE_MAP ||--o{ ISSUE_MAP : groups
+          FEATURE_MAP ||--o{ CYCLE_EVENT_KEY : has
+          FEATURE_MAP { string flag string project int guards bool approval }
+          CYCLE_EVENT_KEY { string kind datetime at float exposure string source }
       </script>
-      <script type="application/json" class="uml-details">{"LINKS_FILE": {"title": "links.json", "summary": "Version 2", "body": "The links file of a knowledge base. Kiln reads version 1 and version 2.", "why": "The plans carry their estimates to Kiln with no server.", "reqs": ["FR-7"]}, "WORK_ITEM": {"title": "Work item", "summary": "Gets the three estimates, the team and the state", "body": "skillsaw writes them from data-estimate-min, data-estimate and data-estimate-max.", "why": "The stick of a plan needs the ranges.", "reqs": ["FR-7"]}, "TEAM_DOC": {"title": "Team document (new)", "summary": "Room team:KEY, document issues", "body": "A Dovetail document with shared maps: one for each issue, and maps for relations, labels, cycles, projects, views and the changes of state.", "why": "A list and the stick need each issue of the team at once, offline too.", "reqs": ["FR-8", "FR-12"]}, "ISSUE_MAP": {"title": "Issue map (new)", "summary": "One key for each field", "body": "The shared map issue:ID. Each field merges on its own. The rank is a string between the ranks of two neighbours.", "why": "Two persons can change two fields of one issue at the same time.", "reqs": ["FR-9", "FR-31"]}, "RELATION_KEY": {"title": "Relation key (new)", "summary": "blocks, related, duplicate", "body": "One key for each relation, as FROM>TO. A new blocker is a new key.", "why": "Two persons can add blockers at the same time with no conflict.", "reqs": ["FR-10"]}, "STATE_CHANGE_KEY": {"title": "Change of state (new)", "summary": "From, to, at, by", "body": "A new key for each change of state. The server refuses an update that changes or deletes one.", "why": "The build time, the ship time and the forecast come from it.", "reqs": ["FR-11", "FR-24"]}, "ISSUE_TEXT": {"title": "Issue text (new)", "summary": "Room team:KEY, document issue:ID", "body": "The Tiptap content of the description, the comment threads with anchors, and the named versions.", "why": "A text co-edits with cursors, and loads only when a person opens it.", "reqs": ["FR-10", "FR-31"]}, "PROJECTION_ROW": {"title": "Projection (new)", "summary": "Postgres tables", "body": "The server writes rows after each stored update. Search across teams, the export, the history and MCP read them.", "why": "A query across documents needs tables.", "reqs": ["FR-13", "FR-22"]}}</script>
+      <script type="application/json" class="uml-details">{"LINKS_FILE": {"title": "links.json", "summary": "Version 2", "body": "The links file of a knowledge base. Kiln reads version 1 and version 2.", "why": "The plans carry their estimates to Kiln with no server.", "reqs": ["FR-7"]}, "WORK_ITEM": {"title": "Work item", "summary": "Gets the three estimates, the team and the state", "body": "skillsaw writes them from data-estimate-min, data-estimate and data-estimate-max.", "why": "The stick of a plan needs the ranges.", "reqs": ["FR-7"]}, "TEAM_DOC": {"title": "Team document (new)", "summary": "Room team:KEY, document issues", "body": "A Dovetail document with shared maps: one for each issue, and maps for relations, labels, cycles, projects, views and the changes of state.", "why": "A list and the stick need each issue of the team at once, offline too.", "reqs": ["FR-8", "FR-12"]}, "ISSUE_MAP": {"title": "Issue map (new)", "summary": "One key for each field", "body": "The shared map issue:ID. Each field merges on its own. The rank is a string between the ranks of two neighbours.", "why": "Two persons can change two fields of one issue at the same time.", "reqs": ["FR-9", "FR-31"]}, "RELATION_KEY": {"title": "Relation key (new)", "summary": "blocks, related, duplicate", "body": "One key for each relation, as FROM>TO. A new blocker is a new key.", "why": "Two persons can add blockers at the same time with no conflict.", "reqs": ["FR-10"]}, "STATE_CHANGE_KEY": {"title": "Change of state (new)", "summary": "From, to, at, by", "body": "A new key for each change of state. The server refuses an update that changes or deletes one.", "why": "The build time, the ship time and the forecast come from it.", "reqs": ["FR-11", "FR-24"]}, "ISSUE_TEXT": {"title": "Issue text (new)", "summary": "Room team:KEY, document issue:ID", "body": "The Tiptap content of the description, the comment threads with anchors, and the named versions.", "why": "A text co-edits with cursors, and loads only when a person opens it.", "reqs": ["FR-10", "FR-31"]}, "PROJECTION_ROW": {"title": "Projection (new)", "summary": "Postgres tables", "body": "The server writes rows after each stored update. Search across teams, the export, the history, the feature cycles and MCP read them.", "why": "A query across documents needs tables.", "reqs": ["FR-13", "FR-22"]}, "FEATURE_MAP": {"title": "Feature map (new)", "summary": "One key for each field, keyed by the flag", "body": "The shared map feature:FLAG: the flag, the project, the guards and the approval. An issue joins a feature by its flag key.", "why": "A cycle needs one start and one end, and the flag sets the end (DEC-14).", "reqs": ["FR-32"]}, "CYCLE_EVENT_KEY": {"title": "Cycle event (new)", "summary": "Kind, at, exposure, source", "body": "A new key for each step, halt, kill, Live and removal that Benchdog gives. Only the server writes these keys, and it refuses a change or a delete.", "why": "The cycle, the delivery metrics and the prediction come from them.", "reqs": ["FR-32", "FR-33"]}}</script>
     </figure>
     <p>The server stores the updates of each document in Postgres through DocPersistence, and merges them into one snapshot each day. Kysely migrations make the projection tables. Only the projector writes them.</p>
+    <p>The start, the review and the merge of a feature come from the changes of state of its issues. The steps, the halts, the kills, Live and the removal come from the cycle event keys. The table <code>feature_cycles</code> of the projection keeps the stages and the signals of each feature, for the prediction on the server.</p>
   </div>
   <div class="api">
     <h3 id="api">API</h3>
@@ -862,7 +911,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     </details>
     <details class="endpoint" id="api-4" data-change="added" data-reqs="FR-19 FR-20">
       <summary><span class="method">POST</span><code class="route">/hooks/benchdog</code><span class="purpose">Audit entries of Benchdog</span></summary>
-      <div class="semantics"><p>The audit sink of Benchdog calls it. The server checks x-benchdog-signature, and answers 401 when it is wrong. A halted rollout and a stale flag file an OPS issue. The event rollout.completed moves the issues of the flag to Live. The server writes each move into the team document, with Benchdog as the actor.</p></div>
+      <div class="semantics"><p>The audit sink of Benchdog calls it. The server checks x-benchdog-signature, and answers 401 when it is wrong. A halted rollout and a stale flag file an OPS issue. The event rollout.completed moves the issues of the flag to Live. Each entry of a feature flag in production that changes the exposure adds a cycle event. The server writes each move and each event into the team document, with Benchdog as the actor.</p></div>
       <div class="exchange">
         <div><div class="overline">Request</div><pre class="request"><code>{ &quot;kind&quot;: &quot;rollout.completed&quot;, &quot;flag&quot;: &quot;tracker.story-stick&quot;, &quot;environment&quot;: &quot;production&quot;, &quot;at&quot;: &quot;…&quot; }</code></pre></div>
         <div><div class="overline">Response</div><pre class="response"><code>{ &quot;moved&quot;: [&quot;KLN-7&quot;], &quot;state&quot;: &quot;live&quot; }</code></pre></div>
@@ -874,6 +923,14 @@ ul.assumptions li::marker{color:var(--accent-strong)}
       <div class="exchange">
         <div><div class="overline">Request</div><pre class="request"><code>{ &quot;method&quot;: &quot;tools/call&quot;, &quot;params&quot;: { &quot;name&quot;: &quot;kiln_ready_issues&quot;, &quot;arguments&quot;: { &quot;team&quot;: &quot;KLN&quot; } } }</code></pre></div>
         <div><div class="overline">Response</div><pre class="response"><code>{ &quot;content&quot;: [ { &quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;KLN-15 Metrics and guarded rollouts (5, 8, 13)&quot; } ] }</code></pre></div>
+      </div>
+    </details>
+    <details class="endpoint" id="api-6" data-change="added" data-reqs="FR-32 FR-34 FR-35">
+      <summary><span class="method">GET</span><code class="route">/api/features/{flag}/prediction</code><span class="purpose">The cycle and the prediction of a feature</span></summary>
+      <div class="semantics"><p>Runs featureCycle() and predictFeature() with a seed on the projection. Read only. The answer has no prediction when the team has fewer than 10 Live features. The field beyond is true when no similar feature took as long in the current stage.</p></div>
+      <div class="exchange">
+        <div><div class="overline">Request</div><pre class="request"><code>GET /api/features/tracker.cycles-panel/prediction?seed=7</code></pre></div>
+        <div><div class="overline">Response</div><pre class="response"><code>{ &quot;stage&quot;: &quot;rollout&quot;, &quot;days&quot;: { &quot;p10&quot;: 4.97, &quot;p50&quot;: 5.79, &quot;p90&quot;: 7.67 }, &quot;stages&quot;: { &quot;rollout&quot;: { &quot;p10&quot;: 3.8, &quot;p50&quot;: 4.49, &quot;p90&quot;: 6.6 }, &quot;bake&quot;: { &quot;p10&quot;: 1.07, &quot;p50&quot;: 1.17, &quot;p90&quot;: 1.3 } }, &quot;neighbours&quot;: [ { &quot;flag&quot;: &quot;tracker.milestones&quot;, &quot;distance&quot;: 1.36 } ], &quot;beyond&quot;: false, &quot;check&quot;: { &quot;count&quot;: 27, &quot;inside&quot;: 24 } }</code></pre></div>
       </div>
     </details>
     <p>The server has one handler for each route group. The engine is the same package in the app and on the server.</p>
@@ -904,6 +961,8 @@ ul.assumptions li::marker{color:var(--accent-strong)}
             +schedule(items, options) Plan
             +simulate(items, options) Range
             +forecast(items, history) Forecast
+            +featureCycle(events) Cycle
+            +predictFeature(feature, history) Prediction
           }
           class BenchdogHook {
             +receive(entry)
@@ -913,7 +972,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
           KilnServer --> UpdateCheck
           KilnServer --> Projector
       </script>
-      <script type="application/json" class="uml-details">{"AuthWorker": {"title": "Auth worker", "summary": "No change", "body": "The Vercel functions of the sign-in. It stores nothing.", "why": "Plan NFR-3 of the Kiln plan."}, "KilnServer": {"title": "Kiln server (new)", "summary": "Hono on Node 24", "body": "The session, the Dovetail rooms, the Benchdog admin API, the hooks and MCP.", "why": "The documents need a relay, a check and a store."}, "UpdateCheck": {"title": "Update check (new)", "summary": "validateUpdate", "body": "Applies an update to the copy of the server, then checks the estimates, the keys that a role can write and the history of states.", "why": "A CRDT merges each update, so the rules of the tracker need a check before the relay."}, "Projector": {"title": "Projector (new)", "summary": "Documents to Postgres", "body": "Writes the rows of the projection after each stored update.", "why": "Search across teams, the export and agents need tables."}, "TrackerEngine": {"title": "Tracker engine (new)", "summary": "packages/tracker", "body": "Pure functions with a seed: the bars, the range of the span and the forecast.", "why": "The app, the server and skillsaw must give the same numbers."}, "BenchdogHook": {"title": "Benchdog hook (new)", "summary": "Files issues, moves to Live", "body": "Checks the signature, dedupes, files OPS issues and moves issues to Live with a server write.", "why": "Benchdog must close the loop into the tracker."}}</script>
+      <script type="application/json" class="uml-details">{"AuthWorker": {"title": "Auth worker", "summary": "No change", "body": "The Vercel functions of the sign-in. It stores nothing.", "why": "Plan NFR-3 of the Kiln plan."}, "KilnServer": {"title": "Kiln server (new)", "summary": "Hono on Node 24", "body": "The session, the Dovetail rooms, the Benchdog admin API, the hooks and MCP.", "why": "The documents need a relay, a check and a store."}, "UpdateCheck": {"title": "Update check (new)", "summary": "validateUpdate", "body": "Applies an update to the copy of the server, then checks the estimates, the keys that a role can write and the history of states.", "why": "A CRDT merges each update, so the rules of the tracker need a check before the relay."}, "Projector": {"title": "Projector (new)", "summary": "Documents to Postgres", "body": "Writes the rows of the projection after each stored update.", "why": "Search across teams, the export and agents need tables."}, "TrackerEngine": {"title": "Tracker engine (new)", "summary": "packages/tracker", "body": "Pure functions with a seed: the bars, the range of the span, the forecast, the cycle of a feature and its prediction.", "why": "The app, the server and skillsaw must give the same numbers."}, "BenchdogHook": {"title": "Benchdog hook (new)", "summary": "Files issues, moves to Live, records cycles", "body": "Checks the signature, dedupes, files OPS issues, moves issues to Live and writes the cycle events of each feature with a server write.", "why": "Benchdog must close the loop into the tracker."}}</script>
     </figure>
   </div>
   <div class="frontend">
@@ -959,17 +1018,17 @@ ul.assumptions li::marker{color:var(--accent-strong)}
 
 <section id="security">
   <h2>Security and permissions</h2>
-  <p>A session comes from a GitHub token that the server checks and does not keep. <code>authorize</code> lets a user join the room of a team only when the user is a member. <code>validateUpdate</code> applies each update to the copy of the server, and refuses it when a rule breaks. It checks the order of the estimates, the keys that a role can write, and the history of states. Owners see Operate. An agent token can read ready issues, take an issue, comment and move an issue to In progress or In review, and nothing more. The Benchdog hook checks <code>x-benchdog-signature</code>. Linear tokens are encrypted in Postgres. The issue text is Tiptap content, and the export is JSON.</p>
+  <p>A session comes from a GitHub token that the server checks and does not keep. <code>authorize</code> lets a user join the room of a team only when the user is a member. <code>validateUpdate</code> applies each update to the copy of the server, and refuses it when a rule breaks. It checks the order of the estimates, the keys that a role can write, and the history of states. Owners see Operate. An agent token can read ready issues, take an issue, comment and move an issue to In progress or In review, and nothing more. The Benchdog hook checks <code>x-benchdog-signature</code>. A cycle event has a kind, a time, an exposure and a source, and no content. Linear tokens are encrypted in Postgres. The issue text is Tiptap content, and the export is JSON.</p>
 </section>
 
 <section id="observability">
   <h2>Observability and success metrics</h2>
-  <p>Benchdog guards watch the client errors, the sync lag, the cold start and the render time of the stick for each flag. The server logs the size of each document and each refused update. The server logs each hook with its result. The product metrics are the share of issues inside their range, and the build time and the ship time by team and size. The time from a halt to its OPS issue is a metric too.</p>
+  <p>Benchdog guards watch the client errors, the sync lag, the cold start and the render time of the stick for each flag. The server logs the size of each document and each refused update. The server logs each hook with its result. The product metrics are the share of issues inside their range, and the build time and the ship time by team and size. The time from a halt to its OPS issue is a metric too. The delivery metrics of FR-36 and the check of the predictions of FR-35 show in the insights.</p>
 </section>
 
 <section id="rollout">
   <h2>Rollout and migration</h2>
-  <p>Ten release steps, one flag or more for each, for the group owners first. Step 1: the server and the flags. Step 2: the stick of a plan. Step 3: issues. Step 4: Kiln tracks its own build. Step 5: Benchdog monitors Kiln, and the Live state. Step 6: views and keys. Step 7: planning and forecasts. Step 8: Linear and imports. Step 9: agents. Step 10: parity and your own server. Each step goes back with its flag, and the data stays in Postgres for an export. The first edit of a Linear-backed issue in step 8 has no rollback. Step 3 starts the documents. Until the first user data, a change of the document schema can reset the test documents. After it, the schema only adds keys.</p>
+  <p>Ten release steps, one flag or more for each, for the group owners first. Step 1: the server and the flags. Step 2: the stick of a plan. Step 3: issues. Step 4: Kiln tracks its own build. Step 5: Benchdog monitors Kiln, the Live state, and the cycles of features. Step 6: views and keys. Step 7: planning, forecasts and the prediction of features. Step 8: Linear and imports. Step 9: agents. Step 10: parity and your own server. Each step goes back with its flag, and the data stays in Postgres for an export. The first edit of a Linear-backed issue in step 8 has no rollback. Step 3 starts the documents. Until the first user data, a change of the document schema can reset the test documents. After it, the schema only adds keys.</p>
 </section>
 
 <section id="work-items">
@@ -1088,11 +1147,27 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <h3><span class="work-id">WI-28</span>A Lattice data source on a shared map</h3>
     <p>In <code>@dovetail-ts/integrations/lattice</code>: a data source that gives the entries of a shared map to a Lattice grid, list, board or timeline. It writes each edit back as an update. Estimate: 3, 5 and 8 points.</p>
   </article>
+  <article class="work" id="WI-29" data-depends="WI-17" data-reqs="FR-33" data-estimate="3" data-estimate-min="2" data-estimate-max="5" data-team="Benchdog" data-issue="">
+    <h3><span class="work-id">WI-29</span>Rollout events in the Benchdog audit log</h3>
+    <p>In benchdog: the audit actions <code>rollout.step</code>, <code>rollout.halted</code> and <code>rollout.completed</code>, each with the exposure before and after. An <code>exposure()</code> function in core. Kiln then reads each step from Benchdog and stops its own read of the gates. Estimate: 2, 3 and 5 points.</p>
+  </article>
+  <article class="work" id="WI-30" data-depends="" data-reqs="FR-32 FR-33 FR-36 NFR-9" data-estimate="3" data-estimate-min="2" data-estimate-max="5" data-team="Kiln" data-issue="">
+    <h3><span class="work-id">WI-30</span>The cycle of a feature</h3>
+    <p>In <code>packages/tracker</code>: <code>featureCycle()</code> makes the stages and the signals of a feature from its events. <code>cycleEventOfAudit()</code> reads a Benchdog audit entry, and <code>exposureOf()</code> reads a flag. <code>deliveryMetrics()</code> gives the four metrics of a team. Estimate: 2, 3 and 5 points.</p>
+  </article>
+  <article class="work" id="WI-31" data-depends="WI-3 WI-30" data-reqs="FR-34 FR-35 NFR-9" data-estimate="5" data-estimate-min="3" data-estimate-max="8" data-team="Kiln" data-issue="">
+    <h3><span class="work-id">WI-31</span>The prediction of a feature</h3>
+    <p>In <code>packages/tracker</code>: <code>signalsOf()</code>, <code>nearest()</code>, <code>predictFeature()</code> and <code>backtest()</code>. The vectors in <code>spec/vectors/feature-cycles.json</code> fix the numbers. Estimate: 3, 5 and 8 points.</p>
+  </article>
+  <article class="work" id="WI-32" data-depends="WI-18 WI-23 WI-29 WI-31" data-reqs="FR-32 FR-33 FR-34 FR-35 FR-36" data-estimate="8" data-estimate-min="5" data-estimate-max="13" data-team="Kiln" data-issue="">
+    <h3><span class="work-id">WI-32</span>Feature cycles in the app and on the server</h3>
+    <p>The hook writes the Benchdog events of each feature into the team document. The feature panel shows the stages, the signals and the prediction with its 10 features. The insights show the delivery metrics, the chart of the cycles and the check of the predictions. All behind <code>tracker.cycles</code>. Estimate: 5, 8 and 13 points.</p>
+  </article>
 </section>
 
 <section id="future-work">
   <h2>Future work and research</h2>
-  <p>Four spikes decide the host and the CRDT engine, and check the numbers of the engine.</p>
+  <p>Five spikes decide the host and the CRDT engine, and check the numbers of the engine.</p>
   <article class="future" id="FW-1" data-kind="spike" data-timebox="2d">
     <h3><span class="future-id">FW-1</span>Which host and which monthly budget for the Kiln server?</h3>
     <p>Run the server of WI-4 on Railway and on Fly.io with managed Postgres, for one week each. Measure the cost, the cold start and the WebSocket uptime.</p>
@@ -1113,11 +1188,16 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <p>Make a team document with 5,000 issues, 20,000 changes of state and 10,000 relations, in Yjs and in Loro. Measure its size, its load from IndexedDB and the time of <code>validateUpdate</code>.</p>
     <p class="decides"><b>Decides:</b> the engine (DEC-12) and the limit of a team document (DEC-10), before step 3. Joe Gaudet decides.</p>
   </article>
+  <article class="future" id="FW-5" data-kind="spike" data-timebox="3d">
+    <h3><span class="future-id">FW-5</span>Which signals predict a feature?</h3>
+    <p>After 30 Live features, compare the nearest features with the team averages and with a regression. Measure the share inside the range and the width. Take each signal out of the set, one at a time.</p>
+    <p class="decides"><b>Decides:</b> the signals, their weights and the number of features to draw from (DEC-13). Joe Gaudet decides.</p>
+  </article>
 </section>
 
 <section id="alternatives">
   <h2>Alternatives considered</h2>
-  <p>Six product decisions and six technical decisions had real alternatives. The owner chose DEC-1 to DEC-4, DEC-6 and DEC-9.</p>
+  <p>Seven product decisions and seven technical decisions had real alternatives. The owner chose DEC-1 to DEC-4, DEC-6 and DEC-9.</p>
   <h3>Product decisions</h3>
   <article class="decision" id="DEC-1" data-kind="product" data-reqs="FR-5">
     <h3><span class="decision-id">DEC-1</span>What do the minimum and the maximum mean?</h3>
@@ -1173,6 +1253,20 @@ ul.assumptions li::marker{color:var(--accent-strong)}
       </tbody>
     </table></div>
     <p class="revisit"><b>Revisit if:</b> Most halts come after the first day at 100%.</p>
+  </article>
+  <article class="decision" id="DEC-14" data-kind="product" data-reqs="FR-32">
+    <h3><span class="decision-id">DEC-14</span>What is one feature?</h3>
+    <p>A cycle needs one start and one end. Live is a state of a flag (DEC-4), so the flag sets the end.</p>
+    <div class="table-wrap"><table class="options">
+      <thead><tr><th>Option</th><th>Cost</th><th>Verdict</th></tr></thead>
+      <tbody>
+        <tr class="chosen"><td>One Benchdog flag and the issues that carry its key</td><td>Work with no flag has no cycle, and one flag for two features mixes them</td><td>Benchdog gives each step, each halt and the Live event, with no new field. <a href="#FR-32">FR-32</a></td></tr>
+        <tr class="do-nothing"><td>Do nothing: issues only</td><td>No rollout signal, and no time for a whole feature</td><td>Not chosen: the owner asked for feature cycles</td></tr>
+        <tr><td>A project</td><td>A project often ships behind many flags</td><td>Not chosen: a project has no one end</td></tr>
+        <tr><td>A parent issue</td><td>A person must keep the tree of issues correct</td><td>Not chosen</td></tr>
+      </tbody>
+    </table></div>
+    <p class="revisit"><b>Revisit if:</b> More than 20% of the Live issues of a team have no flag.</p>
   </article>
   <article class="decision" id="DEC-5" data-kind="product" data-reqs="FR-27">
     <h3><span class="decision-id">DEC-5</span>How does Kiln work with Linear?</h3>
@@ -1280,6 +1374,20 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     </table></div>
     <p class="revisit"><b>Revisit if:</b> FW-4 shows that Loro loads a team document 2 times faster, or more.</p>
   </article>
+  <article class="decision" id="DEC-13" data-kind="technical" data-reqs="FR-34 FR-35">
+    <h3><span class="decision-id">DEC-13</span>How does Kiln predict a feature?</h3>
+    <p>A team has tens of features, and not thousands. A prediction must say why, and must change with each event.</p>
+    <div class="table-wrap"><table class="options">
+      <thead><tr><th>Option</th><th>Cost</th><th>Verdict</th></tr></thead>
+      <tbody>
+        <tr class="chosen"><td>The 10 nearest Live features by their signals, in a seeded simulation</td><td>A new team waits for 10 Live features, and a far neighbour adds noise</td><td>Each prediction names its features, and a halt or a long wait changes it at once. <a href="#FR-34">FR-34</a></td></tr>
+        <tr><td>The averages of the team for each stage</td><td>Cheap</td><td>Not chosen: a large feature with three teams gets the times of a small one</td></tr>
+        <tr><td>A regression of each stage on the signals</td><td>It needs more features than a team has, and a coefficient is hard to read</td><td>Not chosen now: FW-5 compares it</td></tr>
+        <tr><td>A model on a hosted service</td><td>It costs money, sends the data out, and gives no reasons</td><td>Not chosen</td></tr>
+      </tbody>
+    </table></div>
+    <p class="revisit"><b>Revisit if:</b> FW-5 shows that the team averages hit the range as often, or the check of FR-35 stays under 70% for three months.</p>
+  </article>
 </section>
 
 <section id="risks">
@@ -1300,6 +1408,10 @@ ul.assumptions li::marker{color:var(--accent-strong)}
       <tr><td>The projection is behind the documents.</td><td>Low</td><td>Low</td><td>Lists read the local documents. Only search across teams, the export and agents read the projection.</td></tr>
       <tr><td>Dovetail has no server writes, no local cache and no Lattice source.</td><td>High</td><td>Medium</td><td>WI-27 and WI-28 add them upstream. Until each release, Kiln has a named workaround.</td></tr>
       <tr><td>A write to Linear cannot be undone.</td><td>Medium</td><td>High</td><td>Step 8 starts with a test team in Linear. The no-return point of the one-pager.</td></tr>
+      <tr><td>Too few features for a prediction.</td><td>High</td><td>Medium</td><td>No prediction under 10 Live features. Until then, the forecast of FR-24 shows (FR-34).</td></tr>
+      <tr><td>Cycle times become targets for persons.</td><td>Medium</td><td>Medium</td><td>Kiln shows cycles for each team and each feature, and never for each person.</td></tr>
+      <tr><td>Work with no flag has no cycle.</td><td>Medium</td><td>Medium</td><td>The issue form asks for a flag key in a project with flags. DEC-14 says when to change the unit.</td></tr>
+      <tr><td>Kiln reads the exposure wrong from the gates of a flag.</td><td>Medium</td><td>Low</td><td>WI-29 moves the exposure into Benchdog. Until then, the tests of <code>exposureOf()</code> follow the evaluator of Benchdog.</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -1344,6 +1456,12 @@ ul.assumptions li::marker{color:var(--accent-strong)}
       <tr><td>Does the client keep a copy of each document?</td><td>Only the updates that the server does not have. The host makes the document.</td><td>Code (dovetail packages/core/src/doc-session.ts:19)</td></tr>
       <tr><td>Which engines have each feature?</td><td>Yjs and Loro. Automerge has no Tiptap binding, cursors or undo.</td><td>Code (dovetail packages/crdt-automerge/src/index.ts:31)</td></tr>
       <tr><td>Is Yjs the engine of the tracker?</td><td>Yes, as the reference engine of Dovetail. FW-4 measures Loro.</td><td>Assumption: the recommendation of DEC-12</td></tr>
+      <tr><td>How does Kiln use Benchdog to learn?</td><td>It measures feature cycles through Benchdog, and uses them as signals to predict future features.</td><td>User</td></tr>
+      <tr><td>Which audit actions does Benchdog write today?</td><td>flag.create, flag.update, flag.delete, flag.promote, flag.kill, the segment and approval actions, and schedule.apply. No rollout or guard action.</td><td>Code (benchdog packages/core/src/audit.ts:4)</td></tr>
+      <tr><td>Does an audit entry hold the flag before and after a change?</td><td>Yes. So Kiln can read the exposure of each change from the gates and the fallthrough.</td><td>Code (benchdog packages/core/src/audit.ts:22)</td></tr>
+      <tr><td>Which variation is off when a flag names none?</td><td>The variation off.</td><td>Code (benchdog packages/core/src/evaluate.ts:88)</td></tr>
+      <tr><td>What is one feature?</td><td>One Benchdog flag and the issues that carry its key.</td><td>Assumption: the recommendation of DEC-14</td></tr>
+      <tr><td>How many features does a prediction need?</td><td>10 Live features in a team.</td><td>Assumption: with fewer, the nearest features are not similar</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -1353,7 +1471,8 @@ ul.assumptions li::marker{color:var(--accent-strong)}
   <div class="table-wrap"><table>
     <thead><tr><th>Date</th><th>Author</th><th>Change</th></tr></thead>
     <tbody><tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>First draft, from the approved one-pager. The owner asked to start the work at once.</td></tr>
-    <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner asked for a modern CRDT application: everything in Kiln co-edits through Dovetail and Scribe. The issues are now Dovetail documents. DEC-6 changed. DEC-9 to DEC-12, FR-31, NFR-8, WI-27, WI-28 and FW-4 are new.</td></tr></tbody>
+    <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner asked for a modern CRDT application: everything in Kiln co-edits through Dovetail and Scribe. The issues are now Dovetail documents. DEC-6 changed. DEC-9 to DEC-12, FR-31, NFR-8, WI-27, WI-28 and FW-4 are new.</td></tr>
+    <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner asked Kiln to measure feature cycles through Benchdog, and to use them as signals to predict future features. FR-32 to FR-36, NFR-9, DEC-13, DEC-14, WI-29 to WI-32, FW-5 and the mock-up of the feature cycles are new. The engine of WI-30 and WI-31 is in <code>packages/tracker</code>, with its vectors.</td></tr></tbody>
   </table></div>
 </section>
 <p class="foot">The <code>prd</code> skill of skillsaw wrote this page. The HTML in this file is the source of truth. The diagrams are the Mermaid sources in it.</p>

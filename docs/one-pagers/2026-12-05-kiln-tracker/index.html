@@ -373,11 +373,12 @@ img{max-width:100%;height:auto}
 
 <section id="examples">
   <h2>UI examples, in delivery order</h2>
-  <p>Each page is interactive. The tabs follow the order of the release steps. The story stick uses the real work items of the rebuild plan, with their points, their blockers and their progress on 2026-12-05.</p>
+  <p>Each page is interactive. The tabs follow the order of the release steps. The story stick uses the real work items of the rebuild plan, with their points, their blockers and their progress on 2026-12-05. The feature cycles come from the engine of <code>packages/tracker</code> on its shared vectors.</p>
   <div class="tabs" data-group="ui">
     <button data-tab="operate"><span class="id">1</span>Operate<span class="pr">Steps 1 and 5</span></button>
     <button data-tab="story-stick"><span class="id">2</span>The story stick<span class="pr">Steps 2, 4 and 7</span></button>
     <button data-tab="issues"><span class="id">3</span>Issues<span class="pr">Steps 3 and 6</span></button>
+    <button data-tab="cycles"><span class="id">4</span>Feature cycles<span class="pr">Steps 5 and 7</span></button>
   </div>
 
   <div class="tab-panel" data-group="ui" data-tab="operate">
@@ -478,6 +479,33 @@ img{max-width:100%;height:auto}
       </ol>
     </div>
   </div>
+  <div class="tab-panel" data-group="ui" data-tab="cycles">
+    <div class="viewer">
+      <div class="viewer-bar">
+        <p class="viewer-say">The feature cycles of the team KLN. Read the delivery metrics and the last cycles, then let a guard halt the rollout of a feature and see its prediction change.</p>
+        <a href="ui/cycles.html" target="_blank" rel="noopener">Open full page</a>
+      </div>
+      <iframe src="ui/cycles.html" title="Feature cycles" loading="lazy"></iframe>
+    </div>
+    <div class="hood">
+      <span class="overline">Under the hood of steps 5 and 7</span>
+      <h3>The models and how Benchdog measures a feature</h3>
+      <div class="models">
+        <div class="entity new"><h4>Feature <span class="tag">new</span></h4><ul><li class="new">one Benchdog flag and the issues with its key</li><li class="new">guards, approval</li></ul></div>
+        <div class="entity new"><h4>CycleEvent <span class="tag">new</span></h4><ul><li class="new">step, halted, killed, completed, removed</li><li class="new">at, exposure</li></ul></div>
+        <div class="entity new"><h4>FeatureCycle <span class="tag">computed</span></h4><ul><li class="new">build, wait, rollout, bake, cleanup in days</li><li class="new">steps, halts, kills, fixes, time to restore</li></ul></div>
+        <div class="entity new"><h4>Prediction <span class="tag">computed</span></h4><ul><li class="new">days to Live: min, median, max</li><li class="new">the 10 features most like it</li></ul></div>
+        <div class="entity"><h4>AuditEntry (Benchdog)</h4><ul><li>action, at, environment, flag</li><li>before and after <small>the exposure of each change</small></li></ul></div>
+      </div>
+      <ol class="flow">
+        <li><span class="where">AuditSink</span><div><b>Each change of a flag comes to Kiln</b>The entry has the flag before and after the change. Kiln reads the exposure from the gates and the fallthrough.</div></li>
+        <li><span class="where">featureCycle()</span><div><b>The events make the cycle</b>The changes of state, the merges and the steps give the build, the wait, the rollout and the bake. A halt sends the feature back to the rollout.</div></li>
+        <li><span class="where">signalsOf()</span><div><b>Each feature has signals</b>Its points, the spread of its estimates, its issues, its teams, its guards, its approval and its halts.</div></li>
+        <li><span class="where">predictFeature()</span><div><b>Similar features predict the next one</b>Each of 2,000 runs takes one of the 10 most similar Live features. A stage in progress draws only from the features that took longer.</div></li>
+        <li><span class="where">backtest()</span><div><b>Kiln checks its predictions</b>It predicts each past feature at its start, from the features before it, and shows the share inside the range.</div></li>
+      </ol>
+    </div>
+  </div>
 </section>
 
 <section id="codebase">
@@ -488,7 +516,7 @@ img{max-width:100%;height:auto}
     <tbody>
       <tr><td>Routes and screens</td><td><code>app/app/route-map.ts</code>, <code>app/app/routes/</code>, <code>app/app/components/tracker/</code> (new)</td><td>The routes <code>#/issues</code>, <code>#/stick</code>, <code>#/projects</code>, <code>#/inbox</code> and <code>#/operate</code>, and their components.</td></tr>
       <tr><td>Services</td><td><code>app/app/services/</code></td><td>New services for the tracker session, Dovetail and Benchdog.</td></tr>
-      <tr><td>The tracker domain</td><td><code>packages/tracker/</code> (new)</td><td>The schedule engine of the story stick, the simulation, the forecast, the enums and the values. The app and the server share it.</td></tr>
+      <tr><td>The tracker domain</td><td><code>packages/tracker/</code> (new)</td><td>The schedule engine of the story stick, the simulation, the forecast, the cycles of features and their prediction, the enums and the values. The app and the server share it.</td></tr>
       <tr><td>The document schema</td><td><code>packages/tracker-docs/</code> (new)</td><td>Typed readers and writers on the shared maps of the team documents and the issue texts. The forms and the server share its checks.</td></tr>
       <tr><td>The Kiln server</td><td><code>server/</code> (new), <code>pnpm-workspace.yaml</code></td><td>Hono with the Dovetail server, the tracker API, the Lattice rows handler, the Benchdog admin API, the hooks and the MCP endpoint. Kysely migrations on Postgres.</td></tr>
       <tr><td>The auth worker</td><td><code>worker/src/routes.ts</code></td><td>No change. It stores nothing (plan NFR-3).</td></tr>
@@ -499,7 +527,7 @@ img{max-width:100%;height:auto}
       <tr><td>The gate and CI</td><td><code>scripts/gate.mjs</code>, <code>.github/workflows/ci.yml</code></td><td>A Postgres service, the server tests and a migration check.</td></tr>
       <tr><td>Lattice</td><td>ember-lattice: <code>packages/virtual/src/core/index.ts</code>, <code>packages/ember/src/board/lattice-board.gts</code></td><td>LatticeTimeline on the horizontal virtualizer and its lanes. Swimlanes on the board.</td></tr>
       <tr><td>Dovetail</td><td>dovetail: <code>packages/server/src/stores.ts</code></td><td>Postgres stores for documents and notifications.</td></tr>
-      <tr><td>Benchdog</td><td>benchdog: <code>packages/core/src/usage.ts</code>, <code>packages/core/src/sinks.ts</code>, <code>packages/admin-api/src/index.ts</code>, <code>packages/dashboard/</code></td><td>The metric store, the guards, <code>POST /metrics</code>, the Health page, a Kysely store and the audit event <code>rollout.completed</code>.</td></tr>
+      <tr><td>Benchdog</td><td>benchdog: <code>packages/core/src/usage.ts</code>, <code>packages/core/src/sinks.ts</code>, <code>packages/admin-api/src/index.ts</code>, <code>packages/dashboard/</code></td><td>The metric store, the guards, <code>POST /metrics</code>, the Health page, a Kysely store, and the audit events <code>rollout.step</code>, <code>rollout.halted</code> and <code>rollout.completed</code>.</td></tr>
       <tr><td>skillsaw</td><td>skillsaw: <code>packages/cli/src/core/tracker.ts</code>, <code>packages/cli/src/tree/links.ts</code>, <code>packages/cli/assets/prd/prd.js</code>, <code>skills/ticket/reference/trackers.md</code></td><td>The tracker kind <code>kiln</code>. links.json version 2. A work item of a PRD gets <code>data-estimate-min</code> and <code>data-estimate-max</code>, and links to the story stick.</td></tr>
       <tr><td>Foreman</td><td>foreman: <code>docs/remote.md</code></td><td>The remote run takes ready issues from Kiln in place of the lines of <code>docs/progress.md</code>.</td></tr>
     </tbody>
@@ -762,6 +790,7 @@ img{max-width:100%;height:auto}
       <tr><td>2026-12-06</td><td>Joe Gaudet (agent)</td><td>Ranges and forecasts. Each estimate has a minimum, a median and a maximum, and the span has a range. The Live state comes from Benchdog, and delivery forecasts in weeks come from the history. Five answers from the owner.</td></tr>
       <tr><td>2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner approved the one-pager and asked for the PRD. The PRD uses the recommended answers of the open rows. The host and the budget stay open until the first deploy.</td></tr>
       <tr><td>2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner asked for a modern CRDT application: everything in Kiln co-edits through Dovetail and Scribe. The issues are Dovetail documents, with a shared map for each field and Tiptap for each text. The server checks, stores and projects them. The PRD has the details (DEC-6, DEC-9 to DEC-12).</td></tr>
+      <tr><td>2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner asked Kiln to measure feature cycles through Benchdog, and to use them to predict the next features. A fourth mock-up shows the cycles, the delivery metrics and a prediction that changes with a halt. The PRD has the details (FR-32 to FR-36, DEC-13, DEC-14).</td></tr>
     </tbody>
   </table></div>
 </section>
