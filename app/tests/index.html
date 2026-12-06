@@ -11,6 +11,16 @@
     <link rel="stylesheet" href="/@embroider/virtual/vendor.css" />
     <link rel="stylesheet" href="/@embroider/virtual/app.css" />
     <link rel="stylesheet" href="/@embroider/virtual/test-support.css" />
+    <!--
+      The layout tests of the phone (FR-24) count lines of text. system-ui is a different font on
+      each computer, so the tests use the metrics of Arial: Arial on macOS, Liberation Sans on
+      Linux. tests/unit/test-font-test.ts checks this.
+    -->
+    <style>
+      :root {
+        --font-sans: Arial, 'Liberation Sans', sans-serif;
+      }
+    </style>
 
     {{content-for "head-footer"}} {{content-for "test-head-footer"}}
   </head>

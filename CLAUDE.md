@@ -134,6 +134,11 @@ height of a grid does not change. The two grids share the expanded rows through 
 `@onStateChange`, so a stack that the user collapsed stays collapsed after a refresh or a change
 of the layout.
 
+The tests of the phone layout count lines of text, and `system-ui` is a different font on each
+computer. So `app/tests/index.html` sets `--font-sans` to the metrics of Arial: Arial on macOS,
+Liberation Sans on Linux (`fonts-liberation`). `app/tests/unit/test-font-test.ts` fails when the
+computer has neither font.
+
 A plain package exports its source (`src/index.ts`). A test imports a package by its name.
 
 ## Rules
