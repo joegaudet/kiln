@@ -49,7 +49,7 @@
     },
     "tree": {
       "url": "https://claude.ai/artifact/MrX23DGr8TUYzK9MXrSrMf",
-      "hash": "a7adfb4c791c47052f8a4ba85606bb4f3ab755aa145ad501f9382f04a84e60f9",
+      "hash": "f87571abdc6dce93864190c88aeb8cf4c20a6c443a74d030a25d8ebdf8c9f53f",
       "pages": {
         "adr/0001-electron-desktop-shell": "ad7c40885c5944c153f1efa1e17a1280d6c37f040587b2951f8f898ec2e6fa86",
         "adr/0002-host-interface": "3a0c98a85a1e5fb1055dfd92b0be3c804927e41f022a714511097abc98fb122c",
@@ -61,9 +61,9 @@
         "one-pager/2026-12-04-kiln": "894758f50a04d87f1097b51d07bbdcd13e8876c628fdb72b2b28c03803e5ef9d",
         "one-pager/index": "896f588020455339d3fe92a805cdd64f4c74b67ecb7b63c88499b6341752b513",
         "prd/2026-12-04-kiln-plan": "ba466f472afeb4f5e6c035a49968e90dd558387a04836c9b792cbf65ffa88df3",
-        "prd/2026-12-05-kiln-workbench-rebuild": "6822e9e1b118cb9a94984d846862dffc1a7633b8f9f6fd55f72eda7d5c0fa2f0",
-        "prd/index": "96a030d17d110d2b53b1d049b128fc25be8b350c8ceaaec9d47286b7406b2f62",
-        "tree": "dc274ceed3d8f2a536e0e25897d93c98817031bd2e6aee795e99e6fae1a07b0a"
+        "prd/2026-12-05-kiln-workbench-rebuild": "5496adbfc654279c2e64edd0e256dcdcbc7a6b74d1affd384e1550d08e7bb71b",
+        "prd/index": "89dda6a94c3e6050218227e4b8005a2c01bb3711205ead47cbbe8e79f37e62db",
+        "tree": "662ab7b9c69377db3f952f3b8dd8bb690ca4c867d9ae8f199812f36b8e95bbe9"
       },
       "assets": [
         "077982ba9d15.js",
@@ -87,7 +87,7 @@
         "c283cf60b06a-mermaid.LICENSE.txt",
         "cf0857cb4a15.css"
       ],
-      "root": "71da7f13d4812f052f8931d36340051195e3d7343cc98c580a8d471223e064ff",
+      "root": "e9b293bcf07c777f86b69df84e61b3b3d3966ae4e2cde719d4758559e721e064",
       "cli": "0.5.0",
       "mode": "files"
     },
@@ -97,7 +97,7 @@
     },
     "prd/2026-12-05-kiln-workbench-rebuild": {
       "url": "https://claude.ai/artifact/8nfgDQrMRA7BdF68zdLDua",
-      "hash": "ee76f49f830cb0d0f7d1f423afd224a93d050088680362713365911a5045f585"
+      "hash": "ec841af0bda29a5dbc1564cc2750ddd71fefc2d41c0926894b68c3ab15c657df"
     },
     "adr/0006-workbench-tools-for-the-rebuild": {
       "url": "https://claude.ai/artifact/KW4Pd6dqZZUoJ18RGX2iSi",
