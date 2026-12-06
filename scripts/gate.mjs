@@ -17,10 +17,13 @@ export const STEPS = [
   ['build', 'pnpm build'],
   // The production build of the PWA, before the ember step builds the tests into app/dist.
   ['pwa', 'node scripts/check-pwa.mjs app/dist'],
+  // The guide for /kiln/guide/: its rootURL, and each file that its page loads.
+  ['guide', 'node scripts/check-guide.mjs docs-app/dist'],
   ['lint', 'pnpm lint'],
   ['typecheck', 'pnpm typecheck'],
   ['unit', 'pnpm test'],
   ['ember', 'pnpm test:ember'],
+  ['guide-ember', 'pnpm test:guide'],
 ]
 
 /** The steps from the step `from` to the end. All the steps when `from` is undefined. */

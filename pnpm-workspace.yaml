@@ -3,6 +3,7 @@ packages:
   - 'worker'
   - 'desktop'
   - 'app'
+  - 'docs-app'
 
 allowBuilds:
   core-js: false

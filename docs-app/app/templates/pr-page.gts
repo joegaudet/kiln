@@ -1,0 +1,53 @@
+import { LinkTo } from '@ember/routing'
+
+/** One pull request in Kiln: the tabs, the stack rail and the plan panel. */
+<template>
+  <article class='guide-prose'>
+    <h1>The pull request page</h1>
+    <p>
+      Click the title of a pull request in
+      <LinkTo @route='stack-list'>the stack list</LinkTo>. Kiln opens the pull request in place.
+      Click
+      <strong>Back</strong>
+      to go back to the list.
+    </p>
+    <p>
+      The head of the page shows the repo, the title, the number and the state. It also shows the
+      author, the number of commits, the base branch and the head branch.
+    </p>
+
+    <h2>The tabs</h2>
+    <p>Each tab shows a count, as on GitHub.</p>
+    <ul>
+      <li><strong>Conversation</strong>: the description and the timeline of the pull request.</li>
+      <li><strong>Commits</strong>: the commits of the pull request.</li>
+      <li><strong>Checks</strong>: the checks of the head commit, in groups.</li>
+      <li><strong>Files changed</strong>: the changed files and their diff.</li>
+    </ul>
+    <p>
+      The URL has the tab, for example
+      <code>#/pr/joegaudet/kiln/12/files</code>. Share it to open the same tab.
+    </p>
+
+    <h2>The stack rail</h2>
+    <p>
+      When the pull request is in a stack or in a chain of branches, the stack rail shows each pull
+      request of it, top first. Click a pull request to open it. Kiln keeps the tab. On a phone, the
+      rail is in a menu.
+    </p>
+
+    <h2>The plan panel</h2>
+    <p>
+      The plan panel shows the links of the pull request to its issue and to its plan, as the links
+      of the stack list do.
+    </p>
+
+    <h2>When Kiln cannot read the pull request</h2>
+    <p>
+      Kiln shows why. It can offer another account (<strong>Use</strong>
+      and the login) or
+      <strong>Install Kiln on this repo</strong>. Else, click
+      <strong>Try again</strong>.
+    </p>
+  </article>
+</template>
