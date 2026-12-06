@@ -431,7 +431,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
 
 <section id="summary">
   <h2>Summary</h2>
-  <p>The plans of the Workbench end with proposed issues, but no tracker holds them, and their Gantt chart turns points into days. This PRD adds a tracker to Kiln as a local-first CRDT application. Each team is a Dovetail document of shared maps, and each issue text is a Tiptap document. A new Kiln server relays, checks, stores and projects them. Its story stick places work by difficulty, with a minimum, a median and a maximum for each item and a seeded simulation for the plan. Benchdog runs each step behind a flag and moves a shipped issue to Live. The build and ship times give forecasts in weeks. The Benchdog audit log also gives the cycle of each feature: its build, wait, rollout and bake. The 10 most similar past features predict each new feature, and each halt changes the prediction. It has 37 functional and 9 non-functional requirements in 33 work items over 10 release steps. The most risk is in the first server with data in Kiln, and in a write to Linear in step 8, which has no rollback.</p>
+  <p>The plans of the Workbench end with proposed issues, but no tracker holds them, and their Gantt chart turns points into days. This PRD adds a tracker to Kiln as a local-first CRDT application. Each team is a Dovetail document of shared maps, and each issue text is a Tiptap document. A new Kiln server relays, checks, stores and projects them. Its story stick places work by difficulty, with a minimum, a median and a maximum for each item and a seeded simulation for the plan. Benchdog runs each step behind a flag and moves a shipped issue to Live. The build and ship times give forecasts in weeks. The Benchdog audit log also gives the cycle of each feature: its build, wait, rollout and bake. The 10 most similar past features predict each new feature, and each halt changes the prediction. It has 37 functional and 10 non-functional requirements in 34 work items over 10 release steps. The most risk is in the first server with data in Kiln, and in a write to Linear in step 8, which has no rollback.</p>
 </section>
 
 <section id="glossary">
@@ -448,6 +448,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <div><dt>Document</dt><dd>A Dovetail CRDT document. Each peer has a copy, and the copies merge with no conflict.</dd></div>
     <div><dt>Team document</dt><dd>The document of a team: one shared map for each issue, and maps for relations, labels, cycles, projects and views.</dd></div>
     <div><dt>Issue text</dt><dd>The Tiptap document of an issue: its description and its comment threads.</dd></div>
+    <div><dt>Pooler</dt><dd>A proxy that shares a few Postgres connections among many clients. In transaction mode, a session lasts for one transaction.</dd></div>
     <div><dt>Projection</dt><dd>Postgres tables that the server writes from the documents, for search, the export, the history and agents. Nothing else writes them.</dd></div>
     <div><dt>Live</dt><dd>The state of an issue when its flag is at 100% in production for 24 hours with no halt.</dd></div>
     <div><dt>Build time</dt><dd>The calendar time from In progress to the merge.</dd></div>
@@ -552,7 +553,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
         K --> E[Tracker engine]:::added
         S --> E
     </script>
-    <script type="application/json" class="uml-details">{"O": {"title": "Owner", "summary": "No change", "body": "The owner writes the plans and reviews the stacks."}, "P": {"title": "PRD work items", "summary": "Three estimates", "body": "Each work item gets data-estimate-min and data-estimate-max.", "reqs": ["FR-7"]}, "L": {"title": "links.json", "summary": "Version 2", "body": "The links file carries the three estimates, the team and the state.", "reqs": ["FR-7"]}, "K": {"title": "Kiln app", "summary": "Issues, stick, Operate", "body": "The app gets the issue screens, the story stick and the Operate area.", "reqs": ["FR-3", "FR-9", "FR-16"]}, "C": {"title": "Local copies (new)", "summary": "IndexedDB", "body": "The last snapshot of each document, and the updates that the server does not have yet. Kiln opens from them with no network.", "reqs": ["FR-12", "NFR-8"]}, "S": {"title": "Kiln server (new)", "summary": "Dovetail rooms, checks, projection", "body": "One Node process with the Dovetail rooms, the check of each update, the projection, the Benchdog admin API, the hooks and MCP.", "reqs": ["FR-1", "FR-12"]}, "DB": {"title": "Postgres (new)", "summary": "Updates and projection", "body": "The updates of each document, the projection tables and the Benchdog store.", "reqs": ["FR-11", "FR-13"]}, "A": {"title": "Agent", "summary": "Takes ready issues", "body": "Agents take ready issues through MCP and open stacks.", "reqs": ["FR-28"]}, "G": {"title": "GitHub", "summary": "Moves states", "body": "An open pull request, a merge or a collapse moves its issues.", "reqs": ["FR-15"]}, "B": {"title": "Benchdog", "summary": "Flags, guards, Live, cycles", "body": "Benchdog halts bad rollouts, files issues and moves shipped issues to Live. Its audit log gives each step and each halt to the cycle of the feature.", "reqs": ["FR-18", "FR-19", "FR-20", "FR-32", "FR-33"]}, "E": {"title": "Tracker engine (new)", "summary": "Schedule, simulate, forecast, predict", "body": "Pure functions with a seed and shared vectors. They place the stick, give the range and the forecast, make the cycle of a feature and predict the next one.", "reqs": ["FR-4", "FR-6", "FR-24", "FR-32", "FR-34"]}, "M": {"title": "progress.md", "summary": "Goes away", "body": "Today Foreman tracks its build in a Markdown file. After step 9, agents take issues from Kiln."}}</script>
+    <script type="application/json" class="uml-details">{"O": {"title": "Owner", "summary": "No change", "body": "The owner writes the plans and reviews the stacks."}, "P": {"title": "PRD work items", "summary": "Three estimates", "body": "Each work item gets data-estimate-min and data-estimate-max.", "reqs": ["FR-7"]}, "L": {"title": "links.json", "summary": "Version 2", "body": "The links file carries the three estimates, the team and the state.", "reqs": ["FR-7"]}, "K": {"title": "Kiln app", "summary": "Issues, stick, Operate", "body": "The app gets the issue screens, the story stick and the Operate area.", "reqs": ["FR-3", "FR-9", "FR-16"]}, "C": {"title": "Local copies (new)", "summary": "IndexedDB", "body": "The last snapshot of each document, and the updates that the server does not have yet. Kiln opens from them with no network.", "reqs": ["FR-12", "NFR-8"]}, "S": {"title": "Kiln server (new)", "summary": "Dovetail rooms, checks, projection", "body": "One Node process with the Dovetail rooms, the check of each update, the projection, the Benchdog admin API, the hooks and MCP.", "reqs": ["FR-1", "FR-12"]}, "DB": {"title": "Postgres (new)", "summary": "Neon, Supabase or your own", "body": "The updates of each document, the projection tables, the key ledger and the Benchdog store. Neon, Supabase or any Postgres (DEC-16).", "reqs": ["FR-11", "FR-13", "NFR-10"]}, "A": {"title": "Agent", "summary": "Takes ready issues", "body": "Agents take ready issues through MCP and open stacks.", "reqs": ["FR-28"]}, "G": {"title": "GitHub", "summary": "Moves states", "body": "An open pull request, a merge or a collapse moves its issues.", "reqs": ["FR-15"]}, "B": {"title": "Benchdog", "summary": "Flags, guards, Live, cycles", "body": "Benchdog halts bad rollouts, files issues and moves shipped issues to Live. Its audit log gives each step and each halt to the cycle of the feature.", "reqs": ["FR-18", "FR-19", "FR-20", "FR-32", "FR-33"]}, "E": {"title": "Tracker engine (new)", "summary": "Schedule, simulate, forecast, predict", "body": "Pure functions with a seed and shared vectors. They place the stick, give the range and the forecast, make the cycle of a feature and predict the next one.", "reqs": ["FR-4", "FR-6", "FR-24", "FR-32", "FR-34"]}, "M": {"title": "progress.md", "summary": "Goes away", "body": "Today Foreman tracks its build in a Markdown file. After step 9, agents take issues from Kiln."}}</script>
   </figure>
 </section>
 
@@ -771,7 +772,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
   </article>
   <article class="req" id="FR-30">
     <h3><span class="req-id">FR-30</span>A Kiln server of your own</h3>
-    <p>A Docker image and a Compose file run the Kiln server with Postgres. <code>till.yml</code> lists each secret. Release step 10.</p>
+    <p>A Docker image and a Compose file run the Kiln server with Postgres. The server can also use Neon or Supabase (NFR-10). <code>till.yml</code> lists each secret. Release step 10.</p>
     <ul class="ac"><li><b>Given</b> the Compose file<br><b>When</b> a team runs <code>docker compose up</code><br><b>Then</b> Kiln can use the server, and the migrations run<br></li></ul>
   </article>
   <article class="req" id="FR-31">
@@ -841,7 +842,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
   </article>
   <article class="req" id="NFR-7">
     <h3><span class="req-id">NFR-7</span>The data is safe</h3>
-    <p>Postgres has daily backups. CI restores a backup in a test each week.</p>
+    <p>The provider of Postgres keeps daily backups: Neon, Supabase, or the operator of a server of your own. CI restores a backup in a test each week.</p>
     <ul class="ac"><li><b>Given</b> the weekly job<br><b>When</b> it restores the last backup into a new database<br><b>Then</b> the migration check and the export pass on it<br></li></ul>
   </article>
   <article class="req" id="NFR-8">
@@ -853,6 +854,11 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <h3><span class="req-id">NFR-9</span>A prediction is the same everywhere, and says why</h3>
     <p>The cycle and the prediction are pure functions with a seed. The vectors in <code>packages/tracker/spec/vectors/feature-cycles.json</code> run in Kiln and on the server. Each prediction names the features that it draws from.</p>
     <ul class="ac"><li><b>Given</b> the vector file of the feature cycles<br><b>When</b> the tests of each project run it<br><b>Then</b> each gives the same stages, the same 10 features and the same days<br></li></ul>
+  </article>
+  <article class="req" id="NFR-10">
+    <h3><span class="req-id">NFR-10</span>The server runs on Neon, Supabase or any Postgres</h3>
+    <p>The server reads one URL, <code>KILN_DATABASE_URL</code>. Kiln knows Neon and Supabase by the host, and uses their poolers in transaction mode. TLS checks the certificate by default. The migrations use a session of their own.</p>
+    <ul class="ac"><li><b>Given</b> a pooled URL of Neon<br><b>When</b> the server starts<br><b>Then</b> it uses the pooler, runs the migrations on the direct host, and checks the certificate with the public roots<br></li><li><b>Given</b> a URL of the Supabase pooler on port 6543, and the CA of the project<br><b>When</b> the server starts<br><b>Then</b> it uses transaction mode, runs the migrations in session mode on port 5432, and checks the certificate with the CA<br></li><li><b>Given</b> a URL of Supabase with no CA<br><b>When</b> the server starts<br><b>Then</b> it stops, and says where to get the CA<br></li><li><b>Given</b> the Postgres service of CI<br><b>When</b> the unit step runs<br><b>Then</b> the key ledger passes the tests of <code>MemoryKeyLedger</code> with a pool of 10 connections<br></li></ul>
   </article>
 </section>
 
@@ -893,8 +899,8 @@ ul.assumptions li::marker{color:var(--accent-strong)}
       </script>
       <script type="application/json" class="uml-details">{"LINKS_FILE": {"title": "links.json", "summary": "Version 2", "body": "The links file of a knowledge base. Kiln reads version 1 and version 2.", "why": "The plans carry their estimates to Kiln with no server.", "reqs": ["FR-7"]}, "WORK_ITEM": {"title": "Work item", "summary": "Gets the three estimates, the team and the state", "body": "skillsaw writes them from data-estimate-min, data-estimate and data-estimate-max.", "why": "The stick of a plan needs the ranges.", "reqs": ["FR-7"]}, "TEAM_DOC": {"title": "Team document (new)", "summary": "Room team:KEY, document issues", "body": "A Dovetail document with shared maps: one for each issue, and maps for relations, labels, cycles, projects, views and the changes of state.", "why": "A list and the stick need each issue of the team at once, offline too.", "reqs": ["FR-8", "FR-12"]}, "ISSUE_MAP": {"title": "Issue map (new)", "summary": "One key for each field", "body": "The shared map issue:ID, with the permanent ID of the issue. Each field merges on its own. Only the server writes the key and the aliases. The rank is a string between the ranks of two neighbours.", "why": "Two persons can change two fields of one issue at the same time.", "reqs": ["FR-9", "FR-31"]}, "RELATION_KEY": {"title": "Relation key (new)", "summary": "blocks, related, duplicate", "body": "One key for each relation, as FROM>TO, with the IDs of the two issues. A new blocker is a new key, also before the issues have their keys.", "why": "Two persons can add blockers at the same time with no conflict.", "reqs": ["FR-10"]}, "STATE_CHANGE_KEY": {"title": "Change of state (new)", "summary": "From, to, at, by", "body": "A new key for each change of state. The server refuses an update that changes or deletes one.", "why": "The build time, the ship time and the forecast come from it.", "reqs": ["FR-11", "FR-24"]}, "ISSUE_TEXT": {"title": "Issue text (new)", "summary": "Room team:KEY, document issue:ID", "body": "The Tiptap content of the description, the comment threads with anchors, and the named versions.", "why": "A text co-edits with cursors, and loads only when a person opens it.", "reqs": ["FR-10", "FR-31"]}, "PROJECTION_ROW": {"title": "Projection (new)", "summary": "Postgres tables", "body": "The server writes rows after each stored update. Search across teams, the export, the history, the feature cycles and MCP read them.", "why": "A query across documents needs tables.", "reqs": ["FR-13", "FR-22"]}, "FEATURE_MAP": {"title": "Feature map (new)", "summary": "One key for each field, keyed by the flag", "body": "The shared map feature:FLAG: the flag, the project, the guards and the approval. An issue joins a feature by its flag key.", "why": "A cycle needs one start and one end, and the flag sets the end (DEC-14).", "reqs": ["FR-32"]}, "CYCLE_EVENT_KEY": {"title": "Cycle event (new)", "summary": "Kind, at, exposure, source", "body": "A new key for each step, halt, kill, Live and removal that Benchdog gives. Only the server writes these keys, and it refuses a change or a delete.", "why": "The cycle, the delivery metrics and the prediction come from them.", "reqs": ["FR-32", "FR-33"]}, "TEAM_KEYS": {"title": "Team keys (new)", "summary": "Postgres: the key ledger", "body": "The key of each team now, its old keys, and its next number. The server takes the next numbers in one transaction.", "why": "Two offline clients must never take the same number (DEC-11).", "reqs": ["FR-37"]}, "ISSUE_NUMBER": {"title": "Issue number (new)", "summary": "Postgres: each number ever given", "body": "Each number that a team gave, and its issue. No row is ever deleted, so a number never names a second issue.", "why": "An old key must still open its issue after a move or a rename.", "reqs": ["FR-37"]}, "KEY_ALIAS": {"title": "Key alias (new)", "summary": "Postgres: old keys of imports", "body": "The keys of Linear, Jira and GitHub Issues of each imported issue.", "why": "A search for an old key opens the imported issue.", "reqs": ["FR-27", "FR-37"]}}</script>
     </figure>
-    <p>The server stores the updates of each document in Postgres through DocPersistence, and merges them into one snapshot each day. Kysely migrations make the projection tables. Only the projector writes them.</p>
-    <p>The key ledger is in Postgres, and the documents only show its keys. Each team has its key, its old keys and its next number. Each number that a team gave stays with its issue. The server writes the key and the aliases of each issue into the issue map, so offline search finds old keys too.</p>
+    <p>The server stores the updates of each document in Postgres through DocPersistence, and merges them into one snapshot each day. The migrations of <code>packages/db</code> make the tables. Only the projector writes them.</p>
+    <p>The key ledger is in Postgres, and the documents only show its keys. Each team has its key, its old keys and its next number. Each number that a team gave stays with its issue. The tables are <code>key_teams</code>, <code>key_prefixes</code>, <code>key_numbers</code>, <code>key_issues</code> and <code>key_aliases</code>, for each workspace. The server writes the key and the aliases of each issue into the issue map, so offline search finds old keys too.</p>
     <p>The start, the review and the merge of a feature come from the changes of state of its issues. The steps, the halts, the kills, Live and the removal come from the cycle event keys. The table <code>feature_cycles</code> of the projection keeps the stages and the signals of each feature, for the prediction on the server.</p>
   </div>
   <div class="api">
@@ -1070,9 +1076,9 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <h3><span class="work-id">WI-3</span>The forecast from the history</h3>
     <p><code>forecast()</code>: what is left, in calendar days, from the build time of a point, the review time and the ship time of a team. No forecast under 20 Live issues. <code>rangeCheck()</code> gives the hit rate and the width. Estimate: 2, 3 and 5 points.</p>
   </article>
-  <article class="work" id="WI-4" data-depends="" data-reqs="FR-1 FR-12 NFR-7" data-estimate="8" data-estimate-min="5" data-estimate-max="13" data-team="Kiln" data-issue="">
+  <article class="work" id="WI-4" data-depends="WI-34" data-reqs="FR-1 FR-12 NFR-7 NFR-10" data-estimate="8" data-estimate-min="5" data-estimate-max="13" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-4</span>The Kiln server: Hono, Postgres, sessions and Dovetail rooms</h3>
-    <p>A new <code>server/</code> package: Hono on Node 24, Kysely migrations on Postgres, <code>POST /session</code> and a health route. It runs the Dovetail server with a room for each team. CI gets a Postgres service, and the gate gets a migration check. The host waits for FW-1. Estimate: 5, 8 and 13 points.</p>
+    <p>A new <code>server/</code> package: Hono on Node 24, the database of WI-34, <code>POST /session</code> and a health route. It runs the migrations at the start, and runs the Dovetail server with a room for each team. The gate gets a migration check. The host waits for FW-1. Estimate: 5, 8 and 13 points.</p>
   </article>
   <article class="work" id="WI-5" data-depends="" data-reqs="FR-2" data-estimate="5" data-estimate-min="3" data-estimate-max="8" data-team="Benchdog" data-issue="">
     <h3><span class="work-id">WI-5</span>A Kysely store for Benchdog</h3>
@@ -1102,9 +1108,9 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <h3><span class="work-id">WI-11</span>The document schema of the tracker</h3>
     <p>A new package <code>packages/tracker-docs</code>: typed readers and writers on the shared maps of a team document and an issue text. It has the keys, the ranks between two items, the Real Enums and the checks. Relations and events point at the IDs of issues, and only the server writes the key and the aliases. The forms and <code>validateUpdate</code> use the same checks. Tests run on the Yjs engine of Dovetail. Estimate: 3, 5 and 8 points.</p>
   </article>
-  <article class="work" id="WI-12" data-depends="WI-4 WI-10 WI-11 WI-27 WI-33" data-reqs="FR-8 FR-9 FR-10 FR-11 FR-13 FR-37" data-estimate="8" data-estimate-min="5" data-estimate-max="13" data-team="Kiln" data-issue="">
+  <article class="work" id="WI-12" data-depends="WI-4 WI-10 WI-11 WI-27 WI-33 WI-34" data-reqs="FR-8 FR-9 FR-10 FR-11 FR-13 FR-37" data-estimate="8" data-estimate-min="5" data-estimate-max="13" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-12</span>The tracker rooms on the server: checks, keys and the projection</h3>
-    <p>The rooms of each team, with permissions, and <code>validateUpdate</code> with the checks of WI-11. The key ledger on Postgres runs the tests of WI-33. The server gives an issue its key at the first sync, and writes the key and the aliases into the team document. It projects each document into Postgres tables, and the export reads them. Estimate: 5, 8 and 13 points.</p>
+    <p>The rooms of each team, with permissions, and <code>validateUpdate</code> with the checks of WI-11. The rooms use the key ledger on Postgres of WI-34. The server gives an issue its key at the first sync, and writes the key and the aliases into the team document. It projects each document into Postgres tables, and the export reads them. Estimate: 5, 8 and 13 points.</p>
   </article>
   <article class="work" id="WI-13" data-depends="WI-12 WI-28" data-reqs="FR-9 FR-10 FR-12 FR-31 NFR-4 NFR-5 NFR-6 NFR-8" data-estimate="8" data-estimate-min="5" data-estimate-max="13" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-13</span>The issue list and panel, on the local documents</h3>
@@ -1186,6 +1192,10 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <h3><span class="work-id">WI-33</span>Issue keys: the ledger and its rules</h3>
     <p>In <code>packages/tracker</code>: <code>parseKey()</code>, <code>displayKey()</code>, <code>branchName()</code>, the <code>KeyLedger</code> interface and <code>MemoryKeyLedger</code>, the reference of the rules. Each ledger runs the same tests. A test reads each branch name back with the parser of the stacks. Estimate: 2, 3 and 5 points.</p>
   </article>
+  <article class="work" id="WI-34" data-depends="WI-33" data-reqs="FR-37 NFR-7 NFR-10" data-estimate="5" data-estimate-min="3" data-estimate-max="8" data-team="Kiln" data-issue="">
+    <h3><span class="work-id">WI-34</span>The database: Neon, Supabase or any Postgres, and the key ledger</h3>
+    <p>A new package <code>packages/db</code>: the config from <code>KILN_DATABASE_URL</code>, Kysely on node-postgres, the migrations and <code>PostgresKeyLedger</code>. The ledger passes the tests of WI-33 on PGlite in the gate, and on the Postgres service of CI. Two syncs of one issue to two teams give one key, and lose no number. Estimate: 3, 5 and 8 points.</p>
+  </article>
   <article class="work" id="WI-32" data-depends="WI-18 WI-23 WI-29 WI-31" data-reqs="FR-32 FR-33 FR-34 FR-35 FR-36" data-estimate="8" data-estimate-min="5" data-estimate-max="13" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-32</span>Feature cycles in the app and on the server</h3>
     <p>The hook writes the Benchdog events of each feature into the team document. The feature panel shows the stages, the signals and the prediction with its 10 features. The insights show the delivery metrics, the chart of the cycles and the check of the predictions. All behind <code>tracker.cycles</code>. Estimate: 5, 8 and 13 points.</p>
@@ -1196,9 +1206,9 @@ ul.assumptions li::marker{color:var(--accent-strong)}
   <h2>Future work and research</h2>
   <p>Five spikes decide the host and the CRDT engine, and check the numbers of the engine.</p>
   <article class="future" id="FW-1" data-kind="spike" data-timebox="2d">
-    <h3><span class="future-id">FW-1</span>Which host and which monthly budget for the Kiln server?</h3>
-    <p>Run the server of WI-4 on Railway and on Fly.io with managed Postgres, for one week each. Measure the cost, the cold start and the WebSocket uptime.</p>
-    <p class="decides"><b>Decides:</b> the host and the monthly limit, before the first deploy. Joe Gaudet decides.</p>
+    <h3><span class="future-id">FW-1</span>Which host, which Postgres and which monthly budget for the Kiln server?</h3>
+    <p>Run the server of WI-4 on Railway and on Fly.io, with Neon and with Supabase, for one week each. Measure the cost, the cold start, the first query after a pause, and the WebSocket uptime.</p>
+    <p class="decides"><b>Decides:</b> the host, the provider of Postgres and the monthly limit, before the first deploy. Joe Gaudet decides.</p>
   </article>
   <article class="future" id="FW-2" data-kind="spike" data-timebox="3d">
     <h3><span class="future-id">FW-2</span>Does the draw from three points fit the history?</h3>
@@ -1224,7 +1234,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
 
 <section id="alternatives">
   <h2>Alternatives considered</h2>
-  <p>Eight product decisions and seven technical decisions had real alternatives. The owner chose DEC-1 to DEC-4, DEC-6, DEC-9 and DEC-15.</p>
+  <p>Eight product decisions and eight technical decisions had real alternatives. The owner chose DEC-1 to DEC-4, DEC-6, DEC-9, DEC-15 and DEC-16.</p>
   <h3>Product decisions</h3>
   <article class="decision" id="DEC-1" data-kind="product" data-reqs="FR-5">
     <h3><span class="decision-id">DEC-1</span>What do the minimum and the maximum mean?</h3>
@@ -1428,6 +1438,20 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     </table></div>
     <p class="revisit"><b>Revisit if:</b> FW-5 shows that the team averages hit the range as often, or the check of FR-35 stays under 70% for three months.</p>
   </article>
+  <article class="decision" id="DEC-16" data-kind="technical" data-reqs="NFR-10 FR-30">
+    <h3><span class="decision-id">DEC-16</span>Which Postgres does the server use?</h3>
+    <p>The owner wants Neon or Supabase. Each one has a pooler in transaction mode, and Supabase signs its certificates with its own CA. A server of your own needs plain Postgres (FR-30).</p>
+    <div class="table-wrap"><table class="options">
+      <thead><tr><th>Option</th><th>Cost</th><th>Verdict</th></tr></thead>
+      <tbody>
+        <tr class="chosen"><td>Any Postgres through node-postgres and Kysely. Kiln knows Neon and Supabase by the host of the URL</td><td>Kiln keeps the rules of two providers, and keeps no session state outside a transaction</td><td>One URL selects the provider, and the same code runs on each. The owner asked for Neon or Supabase. <a href="#NFR-10">NFR-10</a></td></tr>
+        <tr><td>Supabase as the platform: its Auth, Realtime and REST API</td><td>Kiln has its own sessions and Dovetail rooms (DEC-6), so two systems do one job</td><td>Not chosen</td></tr>
+        <tr><td>The serverless driver of Neon only</td><td>It is for serverless and edge hosts. For a long-running Node server, Neon names node-postgres</td><td>Not chosen: the Kiln server is a long-running process with WebSockets (DEC-6)</td></tr>
+        <tr><td>One provider only</td><td>A move to another provider changes the code</td><td>Not chosen</td></tr>
+      </tbody>
+    </table></div>
+    <p class="revisit"><b>Revisit if:</b> A provider needs a feature of a session through its pooler, or the server moves to serverless functions.</p>
+  </article>
 </section>
 
 <section id="risks">
@@ -1448,6 +1472,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
       <tr><td>The projection is behind the documents.</td><td>Low</td><td>Low</td><td>Lists read the local documents. Only search across teams, the export and agents read the projection.</td></tr>
       <tr><td>Dovetail has no server writes, no local cache and no Lattice source.</td><td>High</td><td>Medium</td><td>WI-27 and WI-28 add them upstream. Until each release, Kiln has a named workaround.</td></tr>
       <tr><td>A write to Linear cannot be undone.</td><td>Medium</td><td>High</td><td>Step 8 starts with a test team in Linear. The no-return point of the one-pager.</td></tr>
+      <tr><td>A pooler in transaction mode loses the state of a session.</td><td>Medium</td><td>Medium</td><td>The code keeps no session state outside a transaction. The migrations use a session of their own. The tests run on a real pool in CI.</td></tr>
       <tr><td>An old key opens the wrong issue.</td><td>Low</td><td>High</td><td>A number stays with its issue for ever, and a team key stays with its team. The same tests run on each key ledger (WI-33).</td></tr>
       <tr><td>Too few features for a prediction.</td><td>High</td><td>Medium</td><td>No prediction under 10 Live features. Until then, the forecast of FR-24 shows (FR-34).</td></tr>
       <tr><td>Cycle times become targets for persons.</td><td>Medium</td><td>Medium</td><td>Kiln shows cycles for each team and each feature, and never for each person.</td></tr>
@@ -1460,7 +1485,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
 <section id="open-questions">
   <h2>Open questions</h2>
   <ul>
-    <li>Which host and which monthly budget? Joe Gaudet answers with FW-1, before the first deploy.</li>
+    <li>Which host, Neon or Supabase, and which monthly budget? Joe Gaudet answers with FW-1, before the first deploy.</li>
     <li>Is a Linear workspace in use now? Joe Gaudet answers before step 6. If yes, step 8 can come before step 6.</li>
     <li>Yjs or Loro? FW-4 answers before step 3.</li>
   </ul>
@@ -1483,6 +1508,10 @@ ul.assumptions li::marker{color:var(--accent-strong)}
       <tr><td>When is a feature fully shipped?</td><td>At 100% in production for 24 hours with no halt.</td><td>User</td></tr>
       <tr><td>Who operates Kiln?</td><td>Benchdog monitors Kiln to operate it.</td><td>User</td></tr>
       <tr><td>Can the work start before the host is known?</td><td>Yes. The owner asked for the PRD and the work at once. Only a deploy waits for FW-1.</td><td>User</td></tr>
+      <tr><td>Which Postgres does the server use?</td><td>Neon or Supabase: "we should support neon or supabase obviously". The server also runs on any Postgres, for FR-30.</td><td>User</td></tr>
+      <tr><td>How does a pooled connection work on Neon and on Supabase?</td><td>Neon: PgBouncer in transaction mode, on the host with -pooler. Supabase: Supavisor, with transaction mode on port 6543 and session mode on port 5432.</td><td>Docs (neon.com/docs/connect/connection-pooling, supabase.com/docs/guides/database/connecting-to-postgres)</td></tr>
+      <tr><td>Which CA signs the certificates?</td><td>Neon: ISRG Root X1, a public root. Supabase: its own CA, from the database settings of the project.</td><td>Docs (neon.com/docs/connect/connect-securely, supabase.com/docs/guides/platform/ssl-enforcement)</td></tr>
+      <tr><td>Can the Kysely migrator run through a pooler in transaction mode?</td><td>No. It takes an advisory lock of the session with pg_advisory_lock.</td><td>Code (kysely 0.29.9 dist/dialect/postgres/postgres-adapter.js)</td></tr>
       <tr><td>Does links.json carry an estimate?</td><td>No. A work item has title, issue, reqs, decisions, ADRs and blockers.</td><td>Code (packages/stacks/src/links.ts:12)</td></tr>
       <tr><td>Does Kiln store data today?</td><td>No. The auth worker keeps no state.</td><td>Code (worker/src/routes.ts:35)</td></tr>
       <tr><td>Who uses the tracker first?</td><td>The owner and the agents, then teams in step 10.</td><td>Assumption: the recommendation of the one-pager</td></tr>
@@ -1516,7 +1545,8 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <tbody><tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>First draft, from the approved one-pager. The owner asked to start the work at once.</td></tr>
     <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner asked for a modern CRDT application: everything in Kiln co-edits through Dovetail and Scribe. The issues are now Dovetail documents. DEC-6 changed. DEC-9 to DEC-12, FR-31, NFR-8, WI-27, WI-28 and FW-4 are new.</td></tr>
     <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner asked Kiln to measure feature cycles through Benchdog, and to use them as signals to predict future features. FR-32 to FR-36, NFR-9, DEC-13, DEC-14, WI-29 to WI-32, FW-5 and the mock-up of the feature cycles are new. The engine of WI-30 and WI-31 is in <code>packages/tracker</code>, with its vectors.</td></tr>
-    <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner approved six rules for issue keys. FR-37, DEC-15, WI-33, api-7 and the key ledger in the data model are new. DEC-11 names the ledger. The code of WI-33 is in <code>packages/tracker/src/keys.ts</code>.</td></tr></tbody>
+    <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner approved six rules for issue keys. FR-37, DEC-15, WI-33, api-7 and the key ledger in the data model are new. DEC-11 names the ledger. The code of WI-33 is in <code>packages/tracker/src/keys.ts</code>.</td></tr>
+    <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner asked for Neon or Supabase. NFR-10, DEC-16 and WI-34 are new. FW-1, NFR-7, FR-30, WI-4 and WI-12 changed. The code of WI-34 is in <code>packages/db</code>.</td></tr></tbody>
   </table></div>
 </section>
 <p class="foot">The <code>prd</code> skill of skillsaw wrote this page. The HTML in this file is the source of truth. The diagrams are the Mermaid sources in it.</p>
