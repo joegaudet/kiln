@@ -181,6 +181,175 @@ export function latticeLinks() {
   }
 }
 
+const TEMPLATE = 'prd/2026-12-04-template-configuration'
+const ADR_TEMPLATE = 'adr/0028-template-is-the-configuration'
+const ADR_ANCHORS = 'adr/0029-cell-blocks-render-into-anchors'
+
+/** One work item of the version 2: the item of version 1 with its estimates, team and state. */
+function itemV2(
+  title: string,
+  [min, median, max]: [number | null, number, number | null],
+  team: string,
+  state: string | null,
+  links: { depends?: string[]; reqs?: string[]; decisions?: string[]; adrs?: string[] } = {},
+  issue: string | null = null,
+) {
+  return {
+    title,
+    issue,
+    reqs: links.reqs ?? [],
+    decisions: links.decisions ?? [],
+    adrs: links.adrs ?? [],
+    depends: links.depends ?? [],
+    min,
+    median,
+    max,
+    team,
+    state,
+  }
+}
+
+/**
+ * links.json of joegaudet/ember-lattice in version 2 (Kiln Tracker FR-7): the items of
+ * `latticeLinks()`, and the work items of the Lattice plan "The template is the configuration".
+ * Their titles, medians, teams, requirements and blockers are the cards of
+ * docs/prd/2026-12-04-template-configuration as skillsaw tree build writes them. The cards have
+ * no range and no state, so the minimum, the maximum and the state of each item are samples for
+ * the stories and the demo.
+ */
+export function latticeLinksV2() {
+  const v1 = latticeLinks()
+  const plan = `${PRD}#`
+  const template = `${TEMPLATE}#`
+  return {
+    ...v1,
+    version: 2,
+    items: {
+      [`${plan}WI-7`]: itemV2(
+        'Add the virtual package',
+        [null, 5, null],
+        'Lattice',
+        'done',
+        { reqs: ['FR-1'] },
+        'https://linear.app/workbench/issue/LAT-41/add-the-virtual-package',
+      ),
+      [`${plan}WI-8`]: itemV2(
+        'Port the virtualizer tests',
+        [null, 8, null],
+        'Lattice',
+        'review',
+        { depends: ['WI-7'], reqs: ['FR-3', 'NFR-1'], decisions: ['DEC-2'], adrs: [ADR] },
+        'https://linear.app/workbench/issue/LAT-42/port-the-tests',
+      ),
+      [`${template}WI-1`]: itemV2('Column registry and g.Column', [3, 5, 8], 'Render', 'done', {
+        reqs: ['FR-1', 'FR-3', 'NFR-1'],
+        decisions: ['DEC-1', 'DEC-6', 'DEC-2'],
+        adrs: [ADR_TEMPLATE],
+      }),
+      [`${template}WI-2`]: itemV2(
+        'Column args, the equivalence suite and Glint types',
+        [3, 5, 8],
+        'Render',
+        'done',
+        { depends: ['WI-1'], reqs: ['FR-6', 'NFR-4'], decisions: ['DEC-1'], adrs: [ADR_TEMPLATE] },
+      ),
+      [`${template}WI-3`]: itemV2('Cell and header blocks', [5, 8, 13], 'Render', 'done', {
+        depends: ['WI-1'],
+        reqs: ['FR-2', 'NFR-2', 'NFR-5'],
+        decisions: ['DEC-6', 'DEC-3'],
+        adrs: [ADR_ANCHORS],
+      }),
+      [`${template}WI-4`]: itemV2(
+        'Engine options and features as grid args',
+        [2, 3, 5],
+        'Render',
+        'review',
+        { depends: ['WI-1'], reqs: ['FR-5', 'NFR-3'], decisions: ['DEC-4'] },
+      ),
+      [`${template}WI-5`]: itemV2(
+        'Column groups and built-in columns',
+        [2, 3, 8],
+        'Render',
+        'started',
+        { depends: ['WI-2'], reqs: ['FR-4', 'FR-7'] },
+      ),
+      [`${template}WI-6`]: itemV2(
+        'Column args of editing, ui, column types and charts',
+        [3, 5, 13],
+        'Editing and UI',
+        'started',
+        { depends: ['WI-2', 'WI-3'], reqs: ['FR-8'] },
+      ),
+      [`${template}WI-7`]: itemV2(
+        'Grid API for the chrome, the state host and the server row model',
+        [3, 5, 8],
+        'Data and UI',
+        'todo',
+        {
+          depends: ['WI-4'],
+          reqs: ['FR-9', 'FR-6'],
+          decisions: ['DEC-1', 'DEC-5'],
+          adrs: [ADR_TEMPLATE],
+        },
+      ),
+      [`${template}WI-8`]: itemV2('Board lanes in the template', [2, 3, 5], 'Render', 'review', {
+        reqs: ['FR-10'],
+      }),
+      [`${template}WI-9`]: itemV2('Chart series in the template', [1, 2, 5], 'UI', 'todo', {
+        depends: ['WI-7'],
+        reqs: ['FR-11'],
+      }),
+      [`${template}WI-10`]: itemV2(
+        'Test fixtures in the template form',
+        [5, 8, 13],
+        'Render',
+        'todo',
+        {
+          depends: ['WI-5', 'WI-6', 'WI-7'],
+          reqs: ['NFR-1', 'NFR-5', 'FR-6'],
+          decisions: ['DEC-1', 'DEC-2', 'DEC-3'],
+          adrs: [ADR_TEMPLATE, ADR_ANCHORS],
+        },
+      ),
+      [`${template}WI-11`]: itemV2(
+        'Guide, site, llms.txt, READMEs and stories',
+        [5, 8, 21],
+        'Docs',
+        'todo',
+        { depends: ['WI-8', 'WI-9', 'WI-10'], reqs: ['FR-13'] },
+      ),
+    },
+    pages: {
+      ...v1.pages,
+      [TEMPLATE]: {
+        title: 'The template is the configuration',
+        kind: 'prd',
+        path: 'docs/prd/2026-12-04-template-configuration/index.html',
+        onePager: null,
+        tracker: null,
+      },
+    },
+  }
+}
+
+/** A work item of links.json version 2. */
+export type LinksItemV2 = ReturnType<typeof itemV2>
+
+/**
+ * `latticeLinksV2()` with changes to work items of the template plan, by ID. For example
+ * `{ 'WI-9': { min: null, median: 0, max: null } }` takes the estimate of WI-9 away.
+ */
+export function latticeLinksV2With(changes: Readonly<Record<string, Partial<LinksItemV2>>>) {
+  const links = latticeLinksV2()
+  const items: Record<string, LinksItemV2> = links.items
+  for (const [id, change] of Object.entries(changes)) {
+    const item = items[`${TEMPLATE}#${id}`]
+    if (item === undefined) throw new Error(`The template plan has no ${id}`)
+    items[`${TEMPLATE}#${id}`] = { ...item, ...change }
+  }
+  return links
+}
+
 /** tree.json of the same knowledge base: only the plan has a claude.ai link. */
 export function latticeTree() {
   return {
@@ -190,12 +359,12 @@ export function latticeTree() {
 }
 
 /** The files of the knowledge base of joegaudet/ember-lattice, by path. */
-export function latticeDocs(): Record<string, string> {
+export function latticeDocs(links: object = latticeLinks()): Record<string, string> {
   return {
     '.skillsaw/config.json': JSON.stringify({
       tracker: { pagesUrl: 'https://joegaudet.com/ember-lattice/' },
     }),
-    'docs/links.json': JSON.stringify(latticeLinks()),
+    'docs/links.json': JSON.stringify(links),
     'docs/tree.json': JSON.stringify(latticeTree()),
   }
 }

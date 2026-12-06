@@ -3,7 +3,15 @@ import { setupRenderingTest } from 'ember-qunit'
 import { render } from '@ember/test-helpers'
 import { configure, getConfig } from '@harnessed-ts/core'
 import { ember } from '@harnessed-ts/ember'
-import { DemoNoticeHarness, FilesHarness, PrFrameHarness, TreeHarness } from '@kiln/test-support'
+import {
+  DemoNoticeHarness,
+  FilesHarness,
+  PrFrameHarness,
+  ShellHarness,
+  StickPlansHarness,
+  StoryStickHarness,
+  TreeHarness,
+} from '@kiln/test-support'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
@@ -91,6 +99,65 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await notice.description.should.equal('It shows recorded data.')
     await notice.appUrl.should.equal('../app/')
     await notice.siteUrl.should.equal('../')
+    await a11yAuditChecked()
+  })
+
+  test('ShellHarness reads no current link when no link of the nav marks the page', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-shell style='color: #111; background: #fff'>
+          <nav aria-label='Kiln'>
+            <a href='#/' data-test-kiln-nav-link>Stacks</a>
+            <a href='#/stick' data-test-kiln-nav-link>Story stick</a>
+          </nav>
+        </div>
+      </template>,
+    )
+    const shell = new ShellHarness(ember())
+
+    await shell.nav.should.eql(['Stacks', 'Story stick'])
+    await shell.navCurrent.should.equal('')
+    await a11yAuditChecked()
+  })
+
+  test('StickPlansHarness reads an empty text when the page has plans', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-stick-plans style='color: #111; background: #fff'>
+          <a href='#/stick/a/b/c' data-test-kiln-stick-plan>
+            Lattice plan joegaudet/ember-lattice · 2 work items
+          </a>
+        </div>
+      </template>,
+    )
+    const plans = new StickPlansHarness(ember())
+
+    await plans.plans.should.eql(['Lattice plan joegaudet/ember-lattice · 2 work items'])
+    await plans.empty.should.equal('')
+    await a11yAuditChecked()
+  })
+
+  test('StoryStickHarness reads only the checked radios as the choices', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-stick style='color: #111; background: #fff'>
+          <div role='radiogroup' aria-label='Place the bars'>
+            <button type='button' role='radio' aria-checked='false'>By blockers only</button>
+            <button type='button' role='radio' aria-checked='true'>
+              One bar at a time in each lane
+            </button>
+          </div>
+          <div role='radiogroup' aria-label='Show'>
+            <button type='button' role='radio' aria-checked='true'>What is left</button>
+          </div>
+        </div>
+      </template>,
+    )
+
+    await new StoryStickHarness(ember()).choices.should.eql([
+      'One bar at a time in each lane',
+      'What is left',
+    ])
     await a11yAuditChecked()
   })
 
