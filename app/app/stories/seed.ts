@@ -1,0 +1,134 @@
+// The data of the stories: FakeHost with recorded answers, and a fake clock. No story calls the
+// network or starts a timer. `staticAppPaths` in ember-cli-build.mjs keeps this folder out of the
+// modules of the app: only the Jig page and the story tests (jig/stories.ts) load it. The check of
+// the PWA build refuses a build with the code of FakeHost.
+import type Owner from '@ember/owner'
+import {
+  FakeClock,
+  FakeHost,
+  fakeMainProcess,
+  FOUR_G,
+  linksAnswer,
+  listAnswer,
+  perfFiles,
+  perfListNodes,
+  prAnswer,
+  prRest,
+  restackAnswer,
+  stack12Nodes,
+  type Account,
+  type NetworkProfile,
+} from '@kiln/host'
+import { REST, type ListNode } from '@kiln/github'
+import type ClipboardService from 'kiln/services/clipboard'
+import type ClockService from 'kiln/services/clock'
+import type HostService from 'kiln/services/host'
+import { memoryStorage, type default as PreferencesService } from 'kiln/services/preferences'
+import type PrFrameService from 'kiln/services/pr-frame'
+import type { PrRef } from 'kiln/services/pr-frame'
+import type StackListService from 'kiln/services/stack-list'
+
+/** 14:02 UTC on the day of the plan. */
+export const START = Date.UTC(2026, 11, 4, 14, 2)
+
+export const gh = (...logins: string[]): Account[] =>
+  logins.map(login => ({ login, source: 'gh' as const }))
+
+/** A desktop FakeHost with the list of stack #12, or of the nodes, and the PR frame (WI-3). */
+export function storyHost(nodes: ListNode[] = stack12Nodes(), accounts = gh('joegaudet')) {
+  const host = new FakeHost({ accounts })
+    .respond('KilnList', listAnswer(nodes))
+    .respond('KilnRestack', restackAnswer({ 'virtual/port-tests': 2 }))
+    .respond('KilnLinks', linksAnswer())
+    .respond('KilnPr', prAnswer())
+  for (const [operation, answer] of prRest()) host.respond(operation, answer)
+  return host
+}
+
+/**
+ * The network of the perf stories: `?kiln-network=4g` in the address of the Jig page gives the
+ * 4G profile of NFR-5 to the answers of FakeHost. `scripts/perf.mjs` sets it for the phone runs.
+ */
+export function networkOf(search: string): NetworkProfile | null {
+  return new URLSearchParams(search).get('kiln-network') === '4g' ? FOUR_G : null
+}
+
+/**
+ * The host of the perf stories of NFR-5: 100 open pull requests in 12 repos, and #226 with a diff
+ * of 3,000 changed lines in 40 files.
+ */
+export function perfHost(network: NetworkProfile | null = networkOf(window.location.search)) {
+  const host = new FakeHost({
+    accounts: gh('joegaudet'),
+    ...(network === null ? {} : { network: { profile: network } }),
+  })
+    .respond('KilnList', listAnswer(perfListNodes()))
+    .respond('KilnRestack', restackAnswer({}))
+    .respond('KilnLinks', linksAnswer())
+    .respond('KilnPr', prAnswer({ 226: { changedFiles: 40 } }))
+  for (const [operation, answer] of prRest()) host.respond(operation, answer)
+  host.respond(`GET ${REST.pullFiles.path('joegaudet', 'ember-lattice', 226, 1)}`, {
+    data: perfFiles(),
+  })
+  return host
+}
+
+interface StorySetupContext {
+  owner: object
+}
+
+const lookup = <T>(owner: object, name: `${string}:${string}`) => (owner as Owner).lookup(name) as T
+
+/** A story setup: the list of the host, read one time, with no refresh timer. */
+export function withList(host: () => FakeHost = () => storyHost()) {
+  return async ({ owner }: StorySetupContext): Promise<void> => {
+    lookup<ClockService>(owner, 'service:clock').use(new FakeClock(START))
+    lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
+    await lookup<HostService>(owner, 'service:host').use(host())
+    await lookup<StackListService>(owner, 'service:stack-list').load()
+  }
+}
+
+/** A story setup: the list, then one pull request of it in the PR frame (FR-9). */
+export function withPr(ref: PrRef, host: () => FakeHost = () => storyHost()) {
+  return async (context: StorySetupContext): Promise<void> => {
+    await withList(host)(context)
+    await lookup<PrFrameService>(context.owner, 'service:pr-frame').open(ref)
+  }
+}
+
+/** The performance mark that `scripts/perf.mjs` measures from (NFR-5). */
+export const PERF_START = 'kiln-perf-start'
+
+/** The setup of a perf story of the list: the measure starts before the request of the list. */
+export function perfList() {
+  return async (context: StorySetupContext): Promise<void> => {
+    performance.mark(PERF_START)
+    await withList(() => perfHost())(context)
+  }
+}
+
+/**
+ * The setup of a perf story of a pull request: the list is there, and the measure starts when the
+ * user opens the pull request.
+ */
+export function perfPr(ref: PrRef) {
+  return async (context: StorySetupContext): Promise<void> => {
+    await withList(() => perfHost())(context)
+    performance.mark(PERF_START)
+    await lookup<PrFrameService>(context.owner, 'service:pr-frame').open(ref)
+  }
+}
+
+/** A story setup: the desktop build on the bridge of a fake main process. */
+export function withDesktop(host: () => FakeHost, platform = 'darwin') {
+  return async ({ owner }: StorySetupContext): Promise<void> => {
+    lookup<ClockService>(owner, 'service:clock').use(new FakeClock(START))
+    lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
+    lookup<ClipboardService>(owner, 'service:clipboard').use(async () => {})
+    await lookup<HostService>(owner, 'service:host').startDesktop({
+      invoke: fakeMainProcess(host()).invoke,
+      platform,
+    })
+  }
+}

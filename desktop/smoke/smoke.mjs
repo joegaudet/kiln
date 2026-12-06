@@ -1,0 +1,263 @@
+// The smoke test of the desktop app (FR-2, NFR-1): it starts the real Electron build with a fake
+// gh on PATH and checks the guards of the main process. No call goes to GitHub: the fake gh has no
+// account at the start, and a fake GitHub on 127.0.0.1 answers the device flow of the Kiln GitHub
+// App (DEC-25). A build that is not packaged takes the URL of the fake GitHub from
+// KILN_DEV_GITHUB_URL and KILN_DEV_API_URL (desktop/src/config.ts).
+//
+//   pnpm build && pnpm smoke:desktop
+//
+// On Linux it needs a display: run it under xvfb-run. As root (a container), Chromium needs
+// --no-sandbox: set KILN_SMOKE_NO_SANDBOX=1. Playwright drives the browser of Electron.
+// https://playwright.dev/docs/api/class-electron
+import { createServer } from 'node:http'
+import { access, mkdtemp, readFile, writeFile, chmod, rm } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { delimiter, dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const require = createRequire(import.meta.url)
+const { _electron: electron } = require('playwright-core')
+const executablePath = require('electron') // the path of the binary; it downloads on first use
+
+const here = dirname(fileURLToPath(import.meta.url))
+const main = join(here, '..', 'dist', 'main.cjs')
+
+const results = []
+function check(name, pass, detail = '') {
+  results.push({ name, pass })
+  console.log(`${pass ? 'ok' : 'not ok'} - ${name}${pass || detail === '' ? '' : `: ${detail}`}`)
+}
+
+// A fake gh: `gh auth status` prints the file $KILN_FAKE_GH_STATUS, `gh auth token` a fake token.
+const fake = await mkdtemp(join(tmpdir(), 'kiln-smoke-'))
+const status = join(fake, 'status.json')
+await writeFile(status, JSON.stringify({ hosts: { 'github.com': [] } }))
+await writeFile(
+  join(fake, 'gh'),
+  `#!/bin/sh\ncase "$1 $2" in\n  "auth status") cat "$KILN_FAKE_GH_STATUS" ;;\n  "auth token") echo gho_smoke ;;\n  *) exit 1 ;;\nesac\n`,
+)
+await chmod(join(fake, 'gh'), 0o755)
+
+// A fake GitHub for the device flow. It records each request: the route, the body and the token.
+const github = []
+const fakeGitHub = createServer((req, res) => {
+  let body = ''
+  req.on('data', chunk => (body += chunk))
+  req.on('end', () => {
+    github.push({
+      route: `${req.method} ${req.url}`,
+      body,
+      authorization: req.headers.authorization,
+    })
+    const send = (status, data) => {
+      res.writeHead(status, { 'content-type': 'application/json' })
+      res.end(JSON.stringify(data))
+    }
+    if (req.url === '/login/device/code')
+      return send(200, {
+        device_code: 'dc_smoke',
+        user_code: 'SMOK-E123',
+        verification_uri: 'https://github.com/login/device',
+        expires_in: 900,
+        interval: 1,
+      })
+    if (req.url === '/login/oauth/access_token')
+      return send(200, { access_token: 'ghu_smoke', token_type: 'bearer', scope: '' })
+    if (req.url === '/api/user') return send(200, { login: 'smoke-app', id: 1 })
+    send(404, { message: 'Not Found' })
+  })
+})
+await new Promise(resolve => fakeGitHub.listen(0, '127.0.0.1', resolve))
+const githubUrl = `http://127.0.0.1:${fakeGitHub.address().port}`
+
+const app = await electron.launch({
+  executablePath,
+  args: [...(process.env.KILN_SMOKE_NO_SANDBOX === '1' ? ['--no-sandbox'] : []), main],
+  env: {
+    ...process.env,
+    PATH: [fake, process.env.PATH].join(delimiter),
+    KILN_FAKE_GH_STATUS: status,
+    KILN_CLIENT_ID: 'Iv23liSmoke',
+    KILN_DEV_GITHUB_URL: githubUrl,
+    KILN_DEV_API_URL: `${githubUrl}/api`,
+  },
+})
+const logs = []
+app.process().stdout?.on('data', data => logs.push(String(data)))
+app.process().stderr?.on('data', data => logs.push(String(data)))
+
+try {
+  const page = await app.firstWindow()
+  await page.waitForSelector('[data-test-kiln-gh-sign-in]', { timeout: 20_000 })
+
+  const prefs = await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0].webContents.getLastWebPreferences(),
+  )
+  check(
+    'the window has context isolation, the sandbox and web security, and no Node.js',
+    prefs.contextIsolation === true &&
+      prefs.sandbox === true &&
+      prefs.nodeIntegration === false &&
+      prefs.webSecurity === true,
+    JSON.stringify(prefs),
+  )
+  check(
+    'the page is the app at kiln://app',
+    page.url().startsWith('kiln://app/index.html'),
+    page.url(),
+  )
+
+  const globals = await page.evaluate(() => ({
+    require: typeof globalThis.require,
+    process: typeof globalThis.process,
+    module: typeof globalThis.module,
+    kiln: Object.keys(globalThis.kiln ?? {}).sort(),
+  }))
+  check(
+    'the page has no require, process or module, and kiln has only invoke and platform',
+    globals.require === 'undefined' &&
+      globals.process === 'undefined' &&
+      globals.module === 'undefined' &&
+      globals.kiln.join() === 'invoke,platform',
+    JSON.stringify(globals),
+  )
+
+  const policy = await app.evaluate(async ({ net }) => {
+    const answer = await net.fetch('kiln://app/index.html')
+    return answer.headers.get('content-security-policy')
+  })
+  check(
+    'the app files come with the policy of the desktop (connect-src none)',
+    typeof policy === 'string' && policy.includes("connect-src 'none'"),
+    String(policy),
+  )
+
+  check(
+    'with no gh account, the page shows the gh sign-in',
+    (await page.textContent('[data-test-kiln-gh-sign-in-title]'))?.trim() === 'Sign in to GitHub',
+  )
+
+  await page.getByRole('button', { name: 'Copy the command' }).click()
+  await page.getByText('Kiln copied the command.').waitFor()
+  const copied = await app.evaluate(({ clipboard }) => clipboard.readText())
+  check('Copy puts gh auth login on the clipboard', copied === 'gh auth login', copied)
+
+  const refused = await page.evaluate(() => globalThis.kiln.invoke('shell:open', { url: 'x' }))
+  check('the main process refuses a channel that is not in the allowlist', refused === null)
+
+  const stranger = await page.evaluate(() =>
+    globalThis.kiln.invoke('github:graphql', {
+      query: 'query KilnList { viewer { login } }',
+      variables: {},
+      account: 'nobody',
+    }),
+  )
+  check(
+    'the main process gets no token for an account that Kiln does not list',
+    stranger?.ok === false && stranger.error.message === 'Kiln has no account nobody',
+    JSON.stringify(stranger),
+  )
+
+  // The sign-in with the Kiln GitHub App, by the device flow (FR-2, DEC-25).
+  await page.getByRole('button', { name: 'Sign in with the Kiln GitHub App' }).click()
+  const code = (
+    await page.locator('[data-test-kiln-device-code]').textContent({ timeout: 10_000 })
+  )?.trim()
+  check('the page shows the user code of GitHub', code === 'SMOK-E123', String(code))
+  const link = await page
+    .getByRole('link', { name: 'Open GitHub to enter the code' })
+    .getAttribute('href')
+  check(
+    'the page links the page of GitHub for the code',
+    link === 'https://github.com/login/device',
+    String(link),
+  )
+  await page.waitForSelector('[data-test-kiln-gh-sign-in]', { state: 'detached', timeout: 15_000 })
+  const html = await page.content()
+  check(
+    'after the approval, the page leaves the sign-in, and has no device code and no token',
+    !html.includes('dc_smoke') && !html.includes('ghu_smoke'),
+  )
+  const routes = github.map(request => request.route)
+  check(
+    'the main process asks for a code, polls, then reads the login with the new token',
+    routes.slice(0, 3).join() ===
+      'POST /login/device/code,POST /login/oauth/access_token,GET /api/user' &&
+      github[2].authorization === 'Bearer ghu_smoke',
+    routes.join(),
+  )
+  check(
+    'the device flow sends the client ID and no client secret',
+    JSON.parse(github[0].body).client_id === 'Iv23liSmoke' &&
+      github.slice(0, 2).every(request => !request.body.includes('client_secret')),
+    github
+      .slice(0, 2)
+      .map(request => request.body)
+      .join(' '),
+  )
+  const backend = await app.evaluate(({ safeStorage }) => safeStorage.getSelectedStorageBackend())
+  const sealed = join(
+    await app.evaluate(({ app }) => app.getPath('userData')),
+    'kiln-app-accounts.bin',
+  )
+  const onDisk = await access(sealed).then(
+    () => readFile(sealed, 'utf8'),
+    () => null,
+  )
+  if (backend === 'basic_text')
+    check(
+      'with no secret store, the main process writes no token to the disk',
+      onDisk === null && logs.join('').includes('in memory only'),
+      String(onDisk),
+    )
+  else {
+    check(
+      'the token on the disk is sealed by the system',
+      onDisk !== null && !onDisk.includes('ghu_smoke'),
+    )
+    await rm(sealed, { force: true })
+  }
+
+  await writeFile(
+    status,
+    JSON.stringify({ hosts: { 'github.com': [{ login: 'smoke-user', active: true }] } }),
+  )
+  const listed = await page.evaluate(() => globalThis.kiln.invoke('accounts:list', {}))
+  check(
+    'the main process lists the accounts of gh first, then the account of the app',
+    listed?.ok === true &&
+      listed.value.map(account => `${account.login}:${account.source}`).join() ===
+        'smoke-user:gh,smoke-app:app',
+    JSON.stringify(listed),
+  )
+
+  await page.evaluate(() => {
+    globalThis.open('kiln://other/index.html')
+    globalThis.location.href = 'kiln://other/index.html'
+  })
+  await page.waitForTimeout(500)
+  const windows = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)
+  check(
+    'the page opens no window, and does not leave the app',
+    windows === 1 && page.url().startsWith('kiln://app/'),
+    `${windows} windows, ${page.url()}`,
+  )
+
+  if (process.env.KILN_SMOKE_SHOT) await page.screenshot({ path: process.env.KILN_SMOKE_SHOT })
+} catch (error) {
+  check('the smoke test ran to the end', false, error instanceof Error ? error.message : error)
+} finally {
+  await app.close()
+  fakeGitHub.close()
+  await rm(fake, { recursive: true, force: true })
+}
+
+check(
+  'the main process logged the refused channel',
+  logs.join('').includes('Kiln refused the IPC channel shell:open'),
+)
+
+const failed = results.filter(result => !result.pass).length
+console.log(`# ${results.length - failed} of ${results.length} checks pass`)
+process.exit(failed === 0 ? 0 : 1)

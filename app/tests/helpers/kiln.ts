@@ -1,0 +1,108 @@
+import type Owner from '@ember/owner'
+import { settled } from '@ember/test-helpers'
+import {
+  FakeClock,
+  FakeHost,
+  fakeMainProcess,
+  linksAnswer,
+  listAnswer,
+  prAnswer,
+  prRest,
+  restackAnswer,
+  stack12Nodes,
+  type Channel,
+} from '@kiln/host'
+import type { ListNode } from '@kiln/github'
+import type ClipboardService from 'kiln/services/clipboard'
+import type ClockService from 'kiln/services/clock'
+import type HostService from 'kiln/services/host'
+import { memoryStorage, type default as PreferencesService } from 'kiln/services/preferences'
+
+/** 14:02 UTC on the day of the plan. */
+export const START = Date.UTC(2026, 11, 4, 14, 2)
+
+/**
+ * A desktop FakeHost with one gh account, and the recorded answers of the list: stack #12, with
+ * #226 two commits behind its base, and the knowledge base of ember-lattice (FR-7).
+ */
+export function fakeHost(nodes: ListNode[] = stack12Nodes(), logins = ['joegaudet']): FakeHost {
+  return withPrAnswers(
+    new FakeHost({ accounts: logins.map(login => ({ login, source: 'gh' as const })) })
+      .respond('KilnList', listAnswer(nodes))
+      .respond('KilnRestack', restackAnswer({ 'virtual/port-tests': 2 }))
+      .respond('KilnLinks', linksAnswer()),
+  )
+}
+
+/** The answers of the PR frame of Stack #12 (WI-3): the PR query, the files and the log. */
+export function withPrAnswers(host: FakeHost): FakeHost {
+  host.respond('KilnPr', prAnswer())
+  for (const [operation, answer] of prRest()) host.respond(operation, answer)
+  return host
+}
+
+/** Starts Kiln on this host and a fake clock, before `visit`. No real timer runs in a test. */
+export async function startKiln(
+  owner: Owner,
+  host: FakeHost = fakeHost(),
+  clock: FakeClock = new FakeClock(START),
+): Promise<{ host: FakeHost; clock: FakeClock }> {
+  ;(owner.lookup('service:clock') as ClockService).use(clock)
+  ;(owner.lookup('service:preferences') as PreferencesService).use(memoryStorage())
+  await (owner.lookup('service:host') as HostService).use(host)
+  return { host, clock }
+}
+
+/** The operations and accounts of the GraphQL calls, for example `KilnList joegaudet`. */
+export function callsOf(host: FakeHost): string[] {
+  return host.calls.map(call => `${call.operation} ${call.account}`)
+}
+
+/**
+ * Starts the desktop build on this host, as the main process of Electron would serve it: the
+ * page has only the bridge of the preload script (`window.kiln`). Returns the channels that the
+ * page used.
+ */
+export async function startDesktop(
+  owner: Owner,
+  host: FakeHost = fakeHost(),
+  platform = 'darwin',
+  clock: FakeClock = new FakeClock(START),
+): Promise<{ host: FakeHost; channels: Channel[]; clock: FakeClock }> {
+  ;(owner.lookup('service:clock') as ClockService).use(clock)
+  ;(owner.lookup('service:preferences') as PreferencesService).use(memoryStorage())
+  const main = fakeMainProcess(host)
+  await (owner.lookup('service:host') as HostService).startDesktop({
+    invoke: main.invoke,
+    platform,
+  })
+  return { host, channels: main.channels, clock }
+}
+
+/** The texts that the page wrote to the clipboard. */
+export function fakeClipboard(owner: Owner): string[] {
+  const writes: string[] = []
+  ;(owner.lookup('service:clipboard') as ClipboardService).use(async text => {
+    writes.push(text)
+  })
+  return writes
+}
+
+const frame = () => new Promise(resolve => requestAnimationFrame(resolve))
+
+/**
+ * Lays the page out at this width in CSS px, as a window of that width. The test container
+ * keeps its scale; only its width changes. The list reads the width with a ResizeObserver, and
+ * reports it in the next frame with a test waiter, so `settled` waits for it.
+ */
+export async function atWidth(width: number): Promise<void> {
+  document.getElementById('ember-testing')!.style.width = `${width}px`
+  await frame()
+  await frame()
+  await settled()
+}
+
+/** The width of the test container as ember-qunit sets it. */
+export function resetWidth(): void {
+  document.getElementById('ember-testing')!.style.width = ''
+}

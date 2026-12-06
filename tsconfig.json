@@ -1,0 +1,17 @@
+{
+  // One program for the plain TypeScript code: the packages, the worker, their tests and the
+  // config files. The Ember app and the Electron main process get their own projects.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "paths": { "@kiln/*": ["./packages/*/src/index.ts"] }
+  },
+  "include": [
+    "*.config.ts",
+    "packages/*/src/**/*.ts",
+    "packages/*/tests/**/*.ts",
+    "worker/src/**/*.ts",
+    "worker/api/**/*.ts",
+    "worker/tests/**/*.ts"
+  ]
+}

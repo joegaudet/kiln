@@ -1,0 +1,9 @@
+{
+  // The Electron main process, its preload script, the code that they use, and its tests.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "paths": { "@kiln/*": ["../packages/*/src/index.ts"] }
+  },
+  "include": ["electron/**/*.ts", "src/**/*.ts", "tests/**/*.ts"]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "@kiln/host",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The Host interface of Kiln, the capabilities of each build, and FakeHost for tests.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kiln/github": "workspace:*",
+    "@real-enums/core": "2.3.1",
+    "@switchyard-ts/core": "0.8.0"
+  }
+}

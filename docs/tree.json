@@ -8,8 +8,102 @@
       "summary": "The plan of Kiln: the one-pager, the PRD and the decisions."
     }
   ],
-  "place": {},
-  "published": {},
+  "place": {
+    "one-pager/2026-12-04-kiln": {
+      "group": "plan",
+      "order": 1
+    },
+    "prd/2026-12-04-kiln-plan": {
+      "group": "plan",
+      "order": 2
+    },
+    "prd/2026-12-05-kiln-workbench-rebuild": {
+      "group": "plan",
+      "order": 3
+    }
+  },
+  "published": {
+    "prd/2026-12-04-kiln-plan": {
+      "url": "https://claude.ai/artifact/GLoxrR1wGxAJteDLAJqXC1",
+      "hash": "6e3941ec242ff471a82142c12a9d7495be0d110705de559713cd2bb885790ee2"
+    },
+    "one-pager/2026-12-04-kiln": {
+      "url": "https://claude.ai/artifact/5pkGbzzGBseC2ksr6XH6pU",
+      "hash": "a2ac9eb8a8c512fa5a1b960a479e08fd7b8277ee73fe94b215e7230ca467ae51"
+    },
+    "adr/0001-electron-desktop-shell": {
+      "url": "https://claude.ai/artifact/8LYL9eCLtUX2FRwHcQbig3",
+      "hash": "2c885ef2efe10d0f573aa9d6ccaf321c04937a77e9626bf1be8850af032aa471"
+    },
+    "adr/0002-host-interface": {
+      "url": "https://claude.ai/artifact/YRmWd1U1UZGYwWqFbH7ysM",
+      "hash": "7155b9720161a716efc90b4f852d41a8f73b92cb28e67bb4931e9da31af39c77"
+    },
+    "adr/0003-pwa-sign-in": {
+      "url": "https://claude.ai/artifact/H381Lv7e8fZhKVCNtJ7Qvq",
+      "hash": "866b07c9f90df552ef365c2006d50f15ee0d4eb3cbcc82c9264744dad9660dab"
+    },
+    "adr/0004-auth-worker-on-vercel": {
+      "url": "https://claude.ai/artifact/XYKwHS6FqhduZCRBNfCsV3",
+      "hash": "1717fae3cccac721d7366cb167803584cac3cc25c88b5bd70c5d7faf6697af4c"
+    },
+    "tree": {
+      "url": "https://claude.ai/artifact/MrX23DGr8TUYzK9MXrSrMf",
+      "hash": "a4c88a75423abe8fed8119282dc1bcca060c536fe96f85334e300caaa494a894",
+      "pages": {
+        "adr/0001-electron-desktop-shell": "ad7c40885c5944c153f1efa1e17a1280d6c37f040587b2951f8f898ec2e6fa86",
+        "adr/0002-host-interface": "3a0c98a85a1e5fb1055dfd92b0be3c804927e41f022a714511097abc98fb122c",
+        "adr/0003-pwa-sign-in": "cc28b02ffc9b28ab6ac0bfa0c5a2abd3ae0a7cd91d20077a18e58214ae82cd00",
+        "adr/0004-auth-worker-on-vercel": "eda516d97cc9d4c6815513192b13d9e44128f454225796d063dfa83087eedad8",
+        "adr/0005-desktop-device-flow": "62dbb7962823e26c942123cfd0483b4c1b968e1618efadc742b9a8ee0f1488a2",
+        "adr/0006-workbench-tools-for-the-rebuild": "71283966986146178455e671afd89175175d06ded10e0fcd31dcc6dc47134e23",
+        "adr/index": "30567fefbe5dc5905a1a757bee084cadcda364ec5b9cd03d4307ff0efa023204",
+        "one-pager/2026-12-04-kiln": "894758f50a04d87f1097b51d07bbdcd13e8876c628fdb72b2b28c03803e5ef9d",
+        "one-pager/index": "896f588020455339d3fe92a805cdd64f4c74b67ecb7b63c88499b6341752b513",
+        "prd/2026-12-04-kiln-plan": "ba466f472afeb4f5e6c035a49968e90dd558387a04836c9b792cbf65ffa88df3",
+        "prd/2026-12-05-kiln-workbench-rebuild": "de3287ced406771339799cc49855040f4ac4b706426ef32a122fceb2c1716a9c",
+        "prd/index": "3711ba1a104dc3a9ceb2799e4c6a957de5ba94fbf954cdb0598d5bd5c0a62450",
+        "tree": "63e9aa2c5f714f573608d5f55327c24eaee991072adf73323ff61596c36fe59f"
+      },
+      "assets": [
+        "077982ba9d15.js",
+        "095d88ab397c.css",
+        "16c7c97a0a04.css",
+        "1b9d5723857f.js",
+        "21cac5e5c670.js",
+        "275337674677.js",
+        "2b7f5973927f.js",
+        "30d6d64e029c.js",
+        "4ec4fdba0fbc.css",
+        "552366bb19fa.css",
+        "581ed7d74bd9-mermaid.min.js",
+        "6fb2b9e72d2d.css",
+        "8af7ac019caa.js",
+        "a23734841963.css",
+        "b157a33b2146.css",
+        "bc979852e5af.js",
+        "bd679c3f2c98.js",
+        "c283cf60b06a-mermaid.LICENSE.txt",
+        "cf0857cb4a15.css",
+        "d4d1b7f0623e.js"
+      ],
+      "root": "c8ea478140817b0e52dda1015b2e0b4fb03b68c5e0b2cb114a684be81e4fa008",
+      "cli": "0.5.0",
+      "mode": "files"
+    },
+    "adr/0005-desktop-device-flow": {
+      "url": "https://claude.ai/artifact/V18CPGkZrPPQkFcqhS33tU",
+      "hash": "0145d671719909524c986a2e138879c6dd493d6fb006c3d319b6cd7c89cc7baa"
+    },
+    "prd/2026-12-05-kiln-workbench-rebuild": {
+      "url": "https://claude.ai/artifact/8nfgDQrMRA7BdF68zdLDua",
+      "hash": "33810e6e379a98c4d57e71140d649ad5f2fbf219c915fbcfd2cb8cb9c31fabce"
+    },
+    "adr/0006-workbench-tools-for-the-rebuild": {
+      "url": "https://claude.ai/artifact/KW4Pd6dqZZUoJ18RGX2iSi",
+      "hash": "adae8fd5e9913331c8756c58ffb777d2cf13a8438c42a7a8a04efe5a769ab760"
+    }
+  },
   "up": {
     "title": "Ember Workbench",
     "url": "https://ember-workbench.dev/knowledge-base/"

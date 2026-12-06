@@ -1,0 +1,10 @@
+{
+  "name": "@kiln/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The auth worker of Kiln: the token routes of the Kiln GitHub App, as Vercel functions.",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

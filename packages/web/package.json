@@ -1,0 +1,17 @@
+{
+  "name": "@kiln/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WebHost of the Kiln PWA: the sign-in machine, the token store and the server check.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./build": "./src/build.ts"
+  },
+  "dependencies": {
+    "@kiln/github": "workspace:*",
+    "@kiln/host": "workspace:*",
+    "@real-enums/core": "2.3.1",
+    "@switchyard-ts/core": "0.8.0"
+  }
+}

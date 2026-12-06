@@ -1,0 +1,227 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { MAX_SCRIPTS_GZIP, checkPwa } from './check-pwa.mjs'
+
+const SERVER = 'https://kiln-auth.ember-workbench.dev'
+const POLICY = `default-src 'self'; script-src 'self'; connect-src https://api.github.com ${SERVER}`
+
+const MANIFEST = {
+  name: 'Kiln',
+  start_url: '/',
+  scope: '/',
+  display: 'standalone',
+  icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+}
+
+const page = (head, body = '<script type="module" src="/assets/app-1.js"></script>') =>
+  `<!doctype html><html><head><meta charset="utf-8">${head}</head><body>${body}</body></html>`
+
+const HEAD = `<meta http-equiv="Content-Security-Policy" content="${POLICY}"><link rel="manifest" href="/manifest.webmanifest">`
+
+/** A built PWA in a new folder. Each key of `files` is a path, and each value its text. */
+function built(overrides = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'kiln-pwa-'))
+  const files = {
+    'index.html': page(HEAD),
+    'assets/app-1.js': 'console.log(1)',
+    'manifest.webmanifest': JSON.stringify(MANIFEST),
+    'icons/icon-192.png': 'png',
+    'sw.js': 'self.addEventListener("fetch", () => {})',
+    'kiln-shell.json': JSON.stringify({
+      version: 'v1',
+      shell: ['/', '/assets/app-1.js', '/icons/icon-192.png', '/manifest.webmanifest'],
+    }),
+    ...overrides,
+  }
+  for (const [path, text] of Object.entries(files)) {
+    if (text === null) continue
+    mkdirSync(dirname(join(dir, path)), { recursive: true })
+    writeFileSync(join(dir, path), text)
+  }
+  return { dir, done: () => rmSync(dir, { recursive: true, force: true }) }
+}
+
+function problemsOf(overrides) {
+  const { dir, done } = built(overrides)
+  try {
+    return checkPwa(dir, SERVER)
+  } finally {
+    done()
+  }
+}
+
+test('a good build has no problem (FR-4, NFR-4, NFR-8)', () => {
+  assert.deepEqual(problemsOf({}), [])
+})
+
+test("the policy must allow scripts of 'self' only (NFR-4)", () => {
+  const head = HEAD.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'")
+  assert.deepEqual(problemsOf({ 'index.html': page(head) }), [
+    "index.html: script-src is 'self' 'unsafe-inline', not 'self'",
+  ])
+})
+
+test('connect-src must have only GitHub and the server (NFR-4)', () => {
+  const head = HEAD.replace(SERVER, `${SERVER} https://evil.example`)
+  assert.deepEqual(problemsOf({ 'index.html': page(head) }), [
+    `index.html: connect-src is https://api.github.com ${SERVER} https://evil.example, not https://api.github.com ${SERVER}`,
+  ])
+})
+
+test('a page with no policy is refused', () => {
+  assert.deepEqual(
+    problemsOf({ 'index.html': page('<link rel="manifest" href="/manifest.webmanifest">') }),
+    ['index.html: no Content-Security-Policy meta tag'],
+  )
+})
+
+test('an inline script would not run under the policy', () => {
+  const body = '<script>window.x = 1</script><script type="module" src="/assets/app-1.js"></script>'
+  assert.deepEqual(problemsOf({ 'index.html': page(HEAD, body) }), [
+    'index.html: an inline script, which the policy blocks',
+  ])
+})
+
+test('the manifest, its icons and the service worker must be there (FR-4)', () => {
+  assert.deepEqual(problemsOf({ 'sw.js': null, 'icons/icon-192.png': null }), [
+    'manifest.webmanifest: no file icons/icon-192.png',
+    'no sw.js',
+    'kiln-shell.json: /icons/icon-192.png is not in the build',
+  ])
+})
+
+test('the shell has no file of /docs/ and no other origin (NFR-8)', () => {
+  const shell = JSON.stringify({
+    version: 'v1',
+    shell: ['/', '/docs/index.html', 'https://api.github.com/graphql'],
+  })
+  assert.deepEqual(problemsOf({ 'kiln-shell.json': shell, 'docs/index.html': 'kb' }), [
+    'kiln-shell.json: /docs/index.html is under /docs/',
+    'kiln-shell.json: https://api.github.com/graphql is not a path of the site',
+  ])
+})
+
+test('no script of the build has the code of FakeHost, the host of the tests and stories', () => {
+  const script = 'throw new Error(`FakeHost: no answer for ${r} (account ${n})`)'
+  assert.deepEqual(problemsOf({ 'assets/app-1.js': script }), [
+    'assets/app-1.js: the code of FakeHost, which only the tests and the stories use',
+  ])
+})
+
+/** The same build under the base /kiln/, as pages.yml builds it for GitHub Pages. */
+const KILN = {
+  'index.html': page(
+    `<meta name="kiln/config/environment" content="${encodeURIComponent(JSON.stringify({ rootURL: '/kiln/' }))}">${HEAD.replace('/manifest', '/kiln/manifest')}`,
+    '<script type="module" src="/kiln/assets/app-1.js"></script>',
+  ),
+  'manifest.webmanifest': JSON.stringify({
+    ...MANIFEST,
+    start_url: '/kiln/',
+    scope: '/kiln/',
+    icons: [{ src: '/kiln/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+  }),
+  'kiln-shell.json': JSON.stringify({
+    version: 'v1',
+    shell: ['/kiln/', '/kiln/assets/app-1.js', '/kiln/icons/icon-192.png'],
+  }),
+}
+
+function problemsUnder(base, overrides) {
+  const { dir, done } = built({ ...KILN, ...overrides })
+  try {
+    return checkPwa(dir, SERVER, base)
+  } finally {
+    done()
+  }
+}
+
+test('a good build under a base has no problem (FR-4)', () => {
+  assert.deepEqual(problemsUnder('/kiln/', {}), [])
+})
+
+test('under a base, the page, the manifest and the shell use the base (FR-4)', () => {
+  // The build of the root, checked as the build of /kiln/: each path misses the base.
+  const { dir, done } = built({
+    'index.html': page(
+      `<meta name="kiln/config/environment" content="${encodeURIComponent(JSON.stringify({ rootURL: '/' }))}">${HEAD}`,
+    ),
+  })
+  try {
+    assert.deepEqual(checkPwa(dir, SERVER, '/kiln/'), [
+      'index.html: rootURL is /, not /kiln/',
+      'index.html: /manifest.webmanifest is not under /kiln/',
+      'index.html: /assets/app-1.js is not under /kiln/',
+      'manifest.webmanifest: start_url is /, not /kiln/',
+      'manifest.webmanifest: scope is /, not /kiln/',
+      'manifest.webmanifest: /icons/icon-192.png is not under /kiln/',
+      'kiln-shell.json: / is not under /kiln/',
+      'kiln-shell.json: /assets/app-1.js is not under /kiln/',
+      'kiln-shell.json: /icons/icon-192.png is not under /kiln/',
+      'kiln-shell.json: /manifest.webmanifest is not under /kiln/',
+    ])
+  } finally {
+    done()
+  }
+})
+
+test('under a base, the shell has no file of its /docs/ (NFR-8)', () => {
+  const shell = JSON.stringify({ version: 'v1', shell: ['/kiln/', '/kiln/docs/index.html'] })
+  assert.deepEqual(problemsUnder('/kiln/', { 'kiln-shell.json': shell, 'docs/index.html': 'kb' }), [
+    'kiln-shell.json: /kiln/docs/index.html is under /kiln/docs/',
+  ])
+})
+
+test('under a base, a file of the shell must be in the build', () => {
+  assert.deepEqual(problemsUnder('/kiln/', { 'icons/icon-192.png': null }), [
+    'manifest.webmanifest: no file icons/icon-192.png',
+    'kiln-shell.json: /kiln/icons/icon-192.png is not in the build',
+  ])
+})
+
+/** A script of `bytes` random characters: gzip cannot make it much smaller. */
+const randomScript = bytes => {
+  let text = ''
+  for (let i = 0; i < bytes; i++) text += String.fromCharCode(33 + Math.floor(Math.random() * 90))
+  return `console.log(${JSON.stringify(text)})`
+}
+
+test('the scripts of the page are 435,639 bytes with gzip or less (rebuild NFR-1)', () => {
+  assert.equal(MAX_SCRIPTS_GZIP, 435_639)
+  const big = randomScript(560_000)
+  const problems = problemsOf({ 'assets/app-1.js': big })
+
+  assert.equal(problems.length, 1)
+  assert.match(
+    problems[0],
+    /^the scripts of the page are [\d,]+ bytes with gzip, more than 435,639 \(NFR-1\)$/,
+  )
+})
+
+test('the size counts each script of the page, and not the service worker', () => {
+  const half = randomScript(300_000)
+  const body = [
+    '<script type="module" src="/assets/app-1.js"></script>',
+    '<link rel="modulepreload" href="/assets/vendor-1.js">',
+  ].join('')
+  const shell = [
+    '/',
+    '/assets/app-1.js',
+    '/assets/vendor-1.js',
+    '/icons/icon-192.png',
+    '/manifest.webmanifest',
+  ]
+
+  assert.equal(
+    problemsOf({
+      'index.html': page(HEAD, body),
+      'assets/app-1.js': half,
+      'assets/vendor-1.js': half,
+      'kiln-shell.json': JSON.stringify({ version: 'v1', shell }),
+    }).length,
+    1,
+  )
+  assert.deepEqual(problemsOf({ 'sw.js': randomScript(560_000) }), [])
+})

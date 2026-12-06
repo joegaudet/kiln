@@ -1,0 +1,125 @@
+import Component from '@glimmer/component'
+import { service } from '@ember/service'
+import { tracked } from '@glimmer/tracking'
+import { createExpandedRowModel, rowExpandingFeature } from '@ember-lattice/core'
+import { LatticeGrid, type GridState } from '@ember-lattice/ember'
+import type { Group } from '@kiln/stacks'
+import type RouterService from '@ember/routing/router-service'
+import { Layout } from 'kiln/enums'
+import { prModels } from './text.ts'
+import { PrCell, SignalCell } from './tree-cells.gts'
+import { childrenOf, treeRows, type TreeRow } from './tree-rows.ts'
+
+// The expanding feature and its row model make the grid a treegrid (ADR 0018 of Lattice). The
+// grid of the template form adds them to its own features.
+const FEATURES = { rowExpandingFeature, expandedRowModel: createExpandedRowModel() }
+
+const OPTIONS = {
+  getSubRows: childrenOf,
+  // A refresh gives new rows with the same IDs: a group that the user collapsed stays so.
+  autoResetExpanded: false,
+}
+
+const rowId = (row: TreeRow) => row.id
+const prValue = (row: TreeRow) => row.id
+const word = (kind: 'review' | 'checks' | 'restack' | 'state') => (row: TreeRow) =>
+  row.kind === 'pr' ? row.member.signals[kind].word : ''
+
+/** The expanded rows of the engine: true for all rows, or one entry for each row ID. */
+type Expanded = true | Record<string, boolean>
+
+/**
+ * The Tree view (FR-6): the Lattice treegrid of repos, groups and pull requests, in the template
+ * form of LatticeGrid 1.1 (rebuild FR-3). Each layout has its own grid, because the row height
+ * of a grid does not change: a row of the phone layout has three lines, and a long title wraps.
+ * The two grids share the expanded rows through `@state`, so a stack that the user collapsed
+ * stays collapsed when the layout changes. A new `@data` array keeps the table of the grid.
+ */
+export default class Tree extends Component<{
+  Args: { groups: Group[]; label: string; layout: Layout }
+}> {
+  @service declare router: RouterService
+
+  /** The rows that the user opened or closed. All rows are open at first. */
+  @tracked expanded: Expanded = true
+
+  get phone(): boolean {
+    return this.args.layout === Layout.Phone
+  }
+
+  get rows(): TreeRow[] {
+    return treeRows(this.args.groups)
+  }
+
+  get state(): GridState {
+    return { expanded: this.expanded }
+  }
+
+  onStateChange = (state: GridState): void => {
+    const expanded = state['expanded'] as Expanded | undefined
+    if (expanded !== undefined && expanded !== this.expanded) this.expanded = expanded
+  }
+
+  /**
+   * Enter on a cell of a pull request opens it in the PR frame (FR-9). In the grid, the title and
+   * the chips are not tab stops: the plan panel of the frame has the links (FR-7).
+   */
+  activate = ({ row }: { row: { original: unknown } }): void => {
+    const tree = row.original as TreeRow
+    if (tree.kind === 'pr') void this.router.transitionTo('pr', ...prModels(tree.member.pr))
+  }
+
+  <template>
+    <div class='kiln-tree' data-test-kiln-tree>
+      {{#if this.phone}}
+        {{! The phone layout (FR-24): one column that takes the width, with the signals of a pull
+          request on a third line. Each row is measured. }}
+        <LatticeGrid
+          @data={{this.rows}}
+          @getRowId={{rowId}}
+          @features={{FEATURES}}
+          @tableOptions={{OPTIONS}}
+          @state={{this.state}}
+          @onStateChange={{this.onStateChange}}
+          @label={{@label}}
+          @rowHeight='auto'
+          @onCellActivate={{this.activate}}
+          as |g|
+        >
+          <g.Column @id='pr' @label='Pull request' @size={{240}} @flex={{1}} @value={{prValue}}>
+            <:cell as |c|><PrCell @row={{c.data}} @withSignals={{true}} /></:cell>
+          </g.Column>
+        </LatticeGrid>
+      {{else}}
+        <LatticeGrid
+          @data={{this.rows}}
+          @getRowId={{rowId}}
+          @features={{FEATURES}}
+          @tableOptions={{OPTIONS}}
+          @state={{this.state}}
+          @onStateChange={{this.onStateChange}}
+          @label={{@label}}
+          @rowHeight={{52}}
+          @onCellActivate={{this.activate}}
+          as |g|
+        >
+          <g.Column @id='pr' @label='Pull request' @size={{520}} @value={{prValue}}>
+            <:cell as |c|><PrCell @row={{c.data}} /></:cell>
+          </g.Column>
+          <g.Column @id='review' @label='Review' @size={{150}} @value={{word 'review'}}>
+            <:cell as |c|><SignalCell @row={{c.data}} @kind='review' /></:cell>
+          </g.Column>
+          <g.Column @id='checks' @label='Checks' @size={{150}} @value={{word 'checks'}}>
+            <:cell as |c|><SignalCell @row={{c.data}} @kind='checks' /></:cell>
+          </g.Column>
+          <g.Column @id='restack' @label='Restack' @size={{150}} @value={{word 'restack'}}>
+            <:cell as |c|><SignalCell @row={{c.data}} @kind='restack' /></:cell>
+          </g.Column>
+          <g.Column @id='state' @label='State' @size={{150}} @value={{word 'state'}}>
+            <:cell as |c|><SignalCell @row={{c.data}} @kind='state' /></:cell>
+          </g.Column>
+        </LatticeGrid>
+      {{/if}}
+    </div>
+  </template>
+}

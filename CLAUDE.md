@@ -10,15 +10,145 @@ that a decision is wrong, say so, and record the change in the plan (see "Plans 
 
 ## The gate
 
-The repo has no code yet. Work item WI-1 adds the packages, the gate commands and CI. Then this
-section lists them. Run the gate; do not assume it.
+Run the gate; do not assume it. Use Node 24 (`volta run --node 24.11.1`, or Node 24 first in
+`PATH`).
+
+```bash
+pnpm install
+pnpm gate
+```
+
+`pnpm gate` runs each check that CI runs, in the same order: format, the copies check
+(`scripts/check-copies.mjs`: one version of `@switchyard-ts/ember` and of `@harnessed-ts/core` in
+the lockfile), build, the check of the PWA
+build (`scripts/check-pwa.mjs`: the policy, the manifest, the shell list, no `FakeHost`, and the
+scripts of the page at 435,639 bytes with gzip or less, rebuild NFR-1), lint,
+typecheck, the unit tests (Vitest) and the Ember tests (`app`, in headless Chrome). CI runs
+`pnpm gate` and nothing else. `pnpm gate --from <step>` starts at one step. `pages.yml` deploys
+the PWA to GitHub Pages under `/kiln/` (`https://joegaudet.com/kiln/`), with the knowledge base
+under `/kiln/docs/`. `KILN_BASE` sets the path of the site for the build and for the check. With
+no `KILN_BASE`, the path is `/`, as the desktop build needs.
+
+The gate does not start Electron. The CI job `smoke-desktop` runs the smoke test of the desktop
+build in real Electron (NFR-1). To run it on your computer, run it after `pnpm build`. It uses a
+fake gh and a fake GitHub on 127.0.0.1 for the device flow, so it calls no network. On Linux it needs a display, and as root it needs
+`KILN_SMOKE_NO_SANDBOX=1`:
+
+```bash
+xvfb-run -a pnpm smoke:desktop
+```
+
+Two scripts run spikes of the plan against the real services: `scripts/fw1.mjs` (FW-1: the
+device flow, the lists and their cost in points, and the links, with a real account) and `scripts/fw8.mjs`
+(FW-8: the deployed auth worker). The gate runs only their tests. A cloud session cannot run
+them: its proxy refuses the device flow routes of github.com, GraphQL and vercel.com. The owner
+runs them, and their reports have no token.
+
+`scripts/perf.mjs` is the performance test of NFR-5. It serves the Jig build (`pnpm --filter kiln
+build:jig`) on 127.0.0.1 and opens each story of `app/app/stories/perf/` 20 times in Chromium:
+the desktop, and a phone with the 4G profile and a CPU 4 times slower. It is not in the gate,
+because the times depend on the computer. Give it a browser:
+
+```bash
+node scripts/perf.mjs --channel chrome --out perf-report.json
+```
+
+The route `#/fw7` is the probe of FW-7: the CSS viewport of each screen, the events of a fold,
+and markers in IndexedDB and in the cache that a later visit reads again. No page links to it.
+Remove it when FW-7 closes.
+
+`pnpm install` runs no install script of Electron (`allowBuilds` in `pnpm-workspace.yaml`).
+The Electron binary downloads when it starts for the first time.
+
+## The packages
+
+- `packages/github`: the GitHub client (GraphQL and REST with `fetch`) and the queries. A test
+  checks each query against the GitHub schema of `@octokit/graphql-schema`.
+  - The answers are Millwork values (rebuild WI-6): `values.ts` has the field helpers and
+    `readValue`, and `answers.ts` has a value class for the list answer and the PR answer.
+  - `defineValue<W>` needs a field for each key of the wire type `W`, of the same type. Use
+    `orNull` for a field that GitHub sends as null.
+  - The lists of nodes (`nodes`, `searchNodes`, `entries`) are forgiving. Kiln drops a bad node,
+    and `readValue` counts it in `dropped`. The list and the PR frame show the count.
+  - Each other field is strict: a bad field refuses the answer with `UnreadableAnswer`.
+  - The loaders of the page read the answers, not the client: on the desktop the client runs in
+    the main process, and IPC sends only JSON. The enums stay wire strings, and the mappers read
+    them with `valueFor`.
+  - Each recorded answer must read with no drop (`packages/pr/tests/recorded-answers.test.ts`).
+- `packages/stacks`: the groups of the list, the signals and the merge line. Also the links of
+  FR-7: the read of `links.json` of a knowledge base (`load-links.ts`, one query of 1 point, read
+  again after 15 minutes), and the issue ID by the rules of Linear (`links.ts`). Only the keys of
+  a links file count. `LinksFileValue` reads `links.json`: each link is https, and Kiln drops an
+  item or a page with another link.
+- `packages/host`: the `Host` interface, the capabilities of each build, `DesktopHost` (it calls
+  `window.kiln.invoke` of the preload script), `FakeHost` and `fakeMainProcess`.
+- `packages/web`: the PWA: WebHost, the sign-in machine (Switchyard), the sealed token store on
+  IndexedDB, the server check, and the page side of the service worker. Its `./build` entry has
+  the build parts: the policy, the manifest, the shell list and the service worker itself
+  (`app/vite-pwa.mjs` uses them).
+- `packages/test-support`: the Harnessed harnesses of the Kiln components. It is built (tsup and
+  tsc), because the harnesses use the TC39 decorators and the app compiles legacy ones.
+- `worker`: the auth worker, as Vercel functions.
+- `desktop`: the Electron main process (esbuild, CommonJS): the window, the preload script, the
+  IPC router, the gh accounts, the scheme `kiln://app`, and the sign-in with the Kiln GitHub App
+  by the device flow (DEC-25, ADR-0005). The logic is in `desktop/src` with Vitest tests.
+  `desktop/electron` has only the Electron glue. It has its own `tsconfig.json`, which
+  `pnpm typecheck` checks.
+  - The tokens of the app stay in the main process, sealed with the async API of `safeStorage`
+    in `kiln-app-accounts.bin` of the user data folder. With no secret store, they stay in memory.
+  - A refresh needs the client secret, so it goes through `POST /auth/refresh` of the worker, with
+    the origin `kiln://app`.
+  - `KILN_CLIENT_ID` and `KILN_SERVER` set the app and the worker. A build that is not packaged
+    also reads `KILN_DEV_GITHUB_URL` and `KILN_DEV_API_URL`: the smoke test sets them to its fake
+    GitHub.
+- `app`: the Ember app (Vite and Embroider). Its render and acceptance tests use the harnesses,
+  and each one ends with `a11yAuditChecked()`. They check with `should`, never with `assert`, and
+  they read no element with `querySelector`: the lint step refuses both. A value that is not on
+  the page (a call of a fake, the URL) goes through `value()` of `app/tests/helpers/value.ts`:
+  `await value(() => callsOf(host)).should.eql([...])`. A new harness read gets a test in
+  `app/tests/integration/harnesses-test.gts`.
+
+## Jig stories
+
+Each component of the page has Jig stories in `app/app/stories/`, as `<name>.story.gts`. A story
+gets its data from `app/app/stories/seed.ts`: a `FakeHost` with recorded answers and a fake
+clock, so no story calls the network or starts a timer. The app does not load the stories: only
+the Jig page (`app/jig/`) and the story tests do. `staticAppPaths` in `app/ember-cli-build.mjs`
+keeps the folder out of the modules of the app, and the check of the PWA build refuses the code
+of `FakeHost`.
+
+- A play function reads the page with the Kiln harnesses. The plugin `harnessed()` of
+  `@jig-ts/harnessed` gives it `env`: build each harness with it, and check with `should`. The
+  `harness` of the context has no `should` in 0.2.0, so do not check with it.
+- See the stories: `pnpm --filter kiln exec vite`, then open `/jig/`.
+- Build the Jig page: `pnpm --filter kiln build:jig` (to `app/dist-jig/`).
+- `app/tests/stories-test.ts` runs each story as an Ember test: the story renders, its play
+  function passes, and it passes the axe audit in the light and in the dark theme.
+
+## The phone layout
+
+Under 600 CSS px of the shell, the list has the phone layout (FR-24): `data-layout='phone'` on
+the list. `app/app/components/stack-list/layout.ts` has the limit and the width observer. The
+Tree has one `LatticeGrid` for each layout, in the template form of Lattice 1.1, because the row
+height of a grid does not change. The two grids share the expanded rows through `@state` and
+`@onStateChange`, so a stack that the user collapsed stays collapsed after a refresh or a change
+of the layout.
+
+The tests of the phone layout count lines of text, and `system-ui` is a different font on each
+computer. So `app/tests/index.html` sets `--font-sans` to the metrics of Arial: Arial on macOS,
+Liberation Sans on Linux (`fonts-liberation`). `app/tests/unit/test-font-test.ts` fails when the
+computer has neither font.
+
+A plain package exports its source (`src/index.ts`). A test imports a package by its name.
 
 ## Rules
 
 - Write the test first, and see it fail. Then write the code.
 - Use the Ember Workbench libraries: Joinery components and tokens, Lattice for the lists and
   the diff, Switchyard for the flows, Harnessed harnesses and `should` matchers for the tests,
-  and Jig stories.
+  and Jig stories. Before you write a part of the page by hand, look for a Joinery or Lattice
+  component that does it (the shell, a badge, a spinner, a dialog, a menu). Write it by hand
+  only when no Workbench component fits, and say why in a comment.
 - No test calls the network. A GitHub test uses a recorded answer and the `fetch` option.
 - Do not write a GitHub request or response from memory. Read the GitHub documentation or the
   schema, and put its URL next to the code. Spike FW-1 of the plan checks each name.

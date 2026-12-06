@@ -1,0 +1,139 @@
+#!/usr/bin/env node
+// `node scripts/check-pwa.mjs app/dist`: checks the PWA that `pnpm build` made (FR-4, NFR-4,
+// NFR-8). The page has the policy: scripts of 'self' only, and connect-src with GitHub and the
+// server only. The page has no inline script, which the policy would block. The manifest, its
+// icons and the service worker are there, and the shell lists only files of the build, never
+// /docs/ and never another origin. No script has the code of FakeHost: the stories and their data
+// stay out of the app.
+//
+// `KILN_BASE` is the path of the site that the build is for (`/kiln/` on GitHub Pages). Each path
+// of the page, of the manifest and of the shell must be under it, and the rootURL of the config
+// must be it.
+//
+// The scripts that the page loads are 435,639 bytes with gzip or less (rebuild NFR-1): 385,639
+// bytes at the start of the rebuild, and 50 KB more at most.
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { gzipSync } from 'node:zlib'
+
+/** The size limit of the scripts of the page, in bytes with gzip (rebuild NFR-1). */
+export const MAX_SCRIPTS_GZIP = 435_639
+
+export const HOSTED_SERVER = 'https://kiln-auth.ember-workbench.dev'
+const GITHUB_API = 'https://api.github.com'
+
+const policyOf = html =>
+  /<meta http-equiv="Content-Security-Policy" content="([^"]*)"/i
+    .exec(html)?.[1]
+    .replace(/&#39;|&apos;/g, "'")
+
+/** The rootURL in the config meta tag of the page, or undefined with no tag. */
+const rootUrlOf = html => {
+  const content = /<meta name="kiln\/config\/environment" content="([^"]*)"/i.exec(html)?.[1]
+  return content === undefined ? undefined : JSON.parse(decodeURIComponent(content)).rootURL
+}
+
+/** The paths of the site that the script and link tags of the page load, in order. */
+const pathsOf = html =>
+  [...html.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)="([^"]*)"/gi)]
+    .map(([, url]) => url)
+    .filter(url => url.startsWith('/') && !url.startsWith('//'))
+
+const directives = policy =>
+  new Map(
+    policy
+      .split(';')
+      .map(part => part.trim().split(/\s+/))
+      .filter(([name]) => name)
+      .map(([name, ...values]) => [name, values.join(' ')]),
+  )
+
+/** The problems of the PWA in `dir`, one line each. No problem: an empty list. */
+export function checkPwa(dir, server = HOSTED_SERVER, base = '/') {
+  const problems = []
+  const read = path => readFileSync(join(dir, path), 'utf8')
+  const html = read('index.html')
+
+  const policy = policyOf(html)
+  if (policy === undefined) problems.push('index.html: no Content-Security-Policy meta tag')
+  else {
+    const rules = directives(policy)
+    const want = {
+      'script-src': "'self'",
+      'connect-src': `${GITHUB_API} ${new URL(server).origin}`,
+    }
+    for (const [name, value] of Object.entries(want)) {
+      const got = rules.get(name) ?? '(none)'
+      if (got !== value) problems.push(`index.html: ${name} is ${got}, not ${value}`)
+    }
+  }
+  for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))
+    if (!/\bsrc=/.test(attrs) && body.trim() !== '')
+      problems.push('index.html: an inline script, which the policy blocks')
+
+  const rootURL = rootUrlOf(html)
+  if (rootURL !== undefined && rootURL !== base)
+    problems.push(`index.html: rootURL is ${rootURL}, not ${base}`)
+  for (const url of pathsOf(html))
+    if (!url.startsWith(base)) problems.push(`index.html: ${url} is not under ${base}`)
+
+  if (!existsSync(join(dir, 'manifest.webmanifest'))) problems.push('no manifest.webmanifest')
+  else {
+    const manifest = JSON.parse(read('manifest.webmanifest'))
+    for (const key of ['start_url', 'scope'])
+      if (manifest[key] !== base)
+        problems.push(`manifest.webmanifest: ${key} is ${manifest[key] ?? '(none)'}, not ${base}`)
+    for (const { src } of manifest.icons ?? [])
+      if (!src.startsWith(base)) problems.push(`manifest.webmanifest: ${src} is not under ${base}`)
+      else if (!existsSync(join(dir, src.slice(base.length))))
+        problems.push(`manifest.webmanifest: no file ${src.slice(base.length)}`)
+  }
+  if (!existsSync(join(dir, 'sw.js'))) problems.push('no sw.js')
+
+  const { shell = [] } = JSON.parse(read('kiln-shell.json'))
+  for (const url of shell) {
+    if (!url.startsWith('/') || url.startsWith('//'))
+      problems.push(`kiln-shell.json: ${url} is not a path of the site`)
+    else if (!url.startsWith(base)) problems.push(`kiln-shell.json: ${url} is not under ${base}`)
+    else if (url.startsWith(`${base}docs/`))
+      problems.push(`kiln-shell.json: ${url} is under ${base}docs/`)
+    else if (!existsSync(join(dir, url === base ? 'index.html' : url.slice(base.length))))
+      problems.push(`kiln-shell.json: ${url} is not in the build`)
+  }
+
+  const pageScripts = pathsOf(html)
+    .filter(url => url.endsWith('.js') && url.startsWith(base))
+    .map(url => url.slice(base.length))
+    .filter(path => existsSync(join(dir, path)))
+  const size = pageScripts.reduce(
+    (sum, path) => sum + gzipSync(readFileSync(join(dir, path))).length,
+    0,
+  )
+  if (size > MAX_SCRIPTS_GZIP)
+    problems.push(
+      `the scripts of the page are ${size.toLocaleString('en')} bytes with gzip, more than ${MAX_SCRIPTS_GZIP.toLocaleString('en')} (NFR-1)`,
+    )
+
+  const scripts = readdirSync(dir, { recursive: true }).filter(path => String(path).endsWith('.js'))
+  for (const path of scripts.map(String).sort())
+    if (read(path).includes('FakeHost: no answer for'))
+      problems.push(`${path}: the code of FakeHost, which only the tests and the stories use`)
+  return problems
+}
+
+function main() {
+  const dir = resolve(process.argv[2] ?? 'app/dist')
+  // The same rule as basePath of @kiln/web/build: no base is the root, and a base ends with /.
+  const base = (process.env.KILN_BASE || '/').replace(/\/?$/, '/')
+  const problems = checkPwa(dir, process.env.KILN_SERVER ?? HOSTED_SERVER, base)
+  if (problems.length === 0) {
+    console.log(`${dir}: ok`)
+    return
+  }
+  console.error(`${dir}: ${problems.length} problems`)
+  for (const problem of problems) console.error(`  ${problem}`)
+  process.exit(1)
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()

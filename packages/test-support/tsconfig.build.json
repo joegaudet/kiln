@@ -1,0 +1,13 @@
+{
+  // The declarations of the harnesses. The harnesses use the TC39 decorators of Harnessed, so
+  // the app reads these declarations, not the source: its tsconfig has the legacy decorators.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "declaration": true,
+    "outDir": "dist",
+    "rootDir": "src"
+  },
+  "include": ["src"]
+}

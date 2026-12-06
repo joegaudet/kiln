@@ -1,0 +1,15 @@
+/** What a route map gets as `this`: the DSL of the Ember router. */
+interface RouterDsl {
+  route(name: string, options?: { path?: string }): void
+}
+
+/**
+ * The routes of Kiln. The router of the app uses them, and so does the Jig page, so that a link
+ * in a story renders (jig/main.ts).
+ */
+export function kilnRoutes(this: RouterDsl): void {
+  // The PR frame (FR-9, DEC-22): #/pr/joegaudet/ember-lattice/226/conversation.
+  this.route('pr', { path: '/pr/:owner/:repo/:number/:tab' })
+  // The probe of FW-7: the screens of the iPhone Duo and what iOS keeps (#/fw7).
+  this.route('fw7')
+}

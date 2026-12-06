@@ -1,0 +1,162 @@
+import { ComponentHarness, Harness, role, testId } from '@harnessed-ts/core'
+
+const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
+
+/**
+ * The PR frame (FR-9): the header of one pull request, its tabs, the stack rail and the plan
+ * panel. The tabs of WI-3 are Conversation, Commits, Checks and Files changed.
+ */
+@Harness({ host: testId('kiln-pr-frame') })
+export class PrFrameHarness extends ComponentHarness {
+  /** The title of the pull request. */
+  async title(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-pr-frame-title')).text())
+  }
+
+  /** The number, for example "#226". */
+  async number(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-pr-frame-number')).text())
+  }
+
+  /** The place in the stack, for example "2 of 4 in stack #12", or an empty text. */
+  async position(): Promise<string> {
+    const position = this.elementBy(testId('kiln-pr-frame-position'))
+    return (await position.count()) === 0 ? '' : flat(await position.text())
+  }
+
+  /** The notice of the parts that Kiln cannot read (rebuild WI-6), or an empty text. */
+  async notice(): Promise<string> {
+    const notice = this.elementBy(testId('kiln-pr-frame-notice'))
+    return (await notice.count()) === 0 ? '' : flat(await notice.text())
+  }
+
+  /** The author and the branches, as GitHub says them: "… wants to merge 4 commits into … from …". */
+  async branches(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-pr-frame-branches')).text())
+  }
+
+  /** The words of the four signals: review, checks, restack and state. */
+  async signals(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-signal')).texts()).map(flat)
+  }
+
+  /** Each tab with its count, for example "Commits 4". */
+  async tabs(): Promise<string[]> {
+    return (await this.elementBy(role('tab')).texts()).map(flat)
+  }
+
+  /** The tab that is selected, with its count. */
+  async selectedTab(): Promise<string> {
+    const selected = await this.elementBy(role('tab')).filter(
+      async tab => (await tab.attribute('aria-selected')) === 'true',
+    )
+    return selected.length === 1 ? flat(await selected[0]!.text()) : ''
+  }
+
+  /** Opens a tab by its name, for example "Commits". */
+  async openTab(name: string): Promise<void> {
+    const tabs = await this.elementBy(role('tab')).filter(async tab =>
+      flat(await tab.text()).startsWith(name),
+    )
+    if (tabs.length !== 1) throw new Error(`There are ${tabs.length} tabs "${name}"`)
+    await tabs[0]!.click()
+  }
+
+  /** The pull requests of the stack rail, top first, for example "4/4 #231 Add row pinning". */
+  async rail(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-rail-pr')).texts()).map(flat)
+  }
+
+  /** The number of the pull request that the rail marks as the current page, or an empty text. */
+  async railCurrent(): Promise<string> {
+    const current = await this.elementBy(testId('kiln-rail-pr')).filter(
+      async link => (await link.attribute('aria-current')) === 'page',
+    )
+    if (current.length !== 1) return ''
+    return /#\d+/.exec(await current[0]!.text())?.[0] ?? ''
+  }
+
+  /** Opens another pull request of the stack rail. */
+  async selectInRail(number: number): Promise<void> {
+    const links = await this.elementBy(testId('kiln-rail-pr')).filter(async link =>
+      (await link.text()).includes(`#${number} `),
+    )
+    if (links.length !== 1) throw new Error(`The rail has ${links.length} links to #${number}`)
+    await links[0]!.click()
+  }
+
+  /** Shows the last view again, with the Back link of the frame. */
+  async back(): Promise<void> {
+    await this.elementBy(testId('kiln-pr-frame-back')).click()
+  }
+
+  /** True while the frame reads another pull request, and still shows the last one. */
+  async isBusy(): Promise<boolean> {
+    return (await this.self.attribute('aria-busy')) === 'true'
+  }
+
+  /** The text of a pull request that the account cannot read, or of a read that failed. */
+  async problem(): Promise<string> {
+    const problem = this.elementBy(testId('kiln-pr-frame-problem'))
+    return (await problem.count()) === 0 ? '' : flat(await problem.text())
+  }
+
+  /** The names of the buttons and links that the problem offers. */
+  async offers(): Promise<string[]> {
+    const offers = this.elementBy(testId('kiln-pr-frame-offer'))
+    return (await offers.texts()).map(flat)
+  }
+
+  /** The address of the link with this name, or null. */
+  async linkOf(name: string): Promise<string | null> {
+    const link = this.elementBy(role('link', { name }))
+    return (await link.count()) === 0 ? null : link.first().attribute('href')
+  }
+
+  /** Clicks the button with this name. */
+  async press(name: string): Promise<void> {
+    await this.elementBy(role('button', { name })).first().click()
+  }
+
+  /** The rows of the plan panel: the term and its value (FR-7 in the PR frame). */
+  async plan(): Promise<[string, string][]> {
+    const panel = this.elementBy(testId('kiln-plan-panel'))
+    if ((await panel.count()) === 0) return []
+    const terms = await this.elementBy(testId('kiln-links-term')).texts()
+    const values = await this.elementBy(testId('kiln-links-value')).texts()
+    return terms.map((term, i) => [flat(term), flat(values[i] ?? '')])
+  }
+
+  /** The link chips of the header, in the two panes and on the phone. */
+  async chips(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-link-chip')).texts()).map(flat)
+  }
+
+  /** Opens the links dialog with the chip of this text, for example "WI-8". */
+  async openChip(text: string): Promise<void> {
+    const chips = await this.elementBy(testId('kiln-link-chip')).filter(
+      async chip => flat(await chip.text()) === text,
+    )
+    if (chips.length !== 1) throw new Error(`There are ${chips.length} chips "${text}"`)
+    await chips[0]!.click()
+  }
+
+  /**
+   * The button of the stack menu, for example "Stack #12, 2 of 4", or an empty text. The menu
+   * takes the place of the rail on a phone, and next to the file list (FR-24, FR-25).
+   */
+  async stackMenu(): Promise<string> {
+    const menu = this.elementBy(testId('kiln-stack-menu'))
+    return (await menu.count()) === 0 ? '' : flat(await menu.text())
+  }
+
+  /** Opens the stack menu: the rail shows under it. */
+  async openStackMenu(): Promise<void> {
+    await this.elementBy(testId('kiln-stack-menu')).click()
+  }
+
+  /** The layout of the frame: `phone`, `panes` or `desktop` (FR-24, FR-25). */
+  async layout(): Promise<string | null> {
+    return this.self.attribute('data-layout')
+  }
+}

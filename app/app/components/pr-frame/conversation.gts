@@ -1,0 +1,99 @@
+import Component from '@glimmer/component'
+import { service } from '@ember/service'
+import { Badge } from '@ember-joinery/ember'
+import { TimelineKind, ago, type PrFrame, type TimelineItem } from '@kiln/pr'
+import type ClockService from 'kiln/services/clock'
+import { safeHtmlOf } from 'kiln/modifiers/safe-html'
+
+/** The text after the name of the person, as one sentence: "joegaudet restacked onto #224". */
+function lineOf(item: TimelineItem): string {
+  if (item.kind === TimelineKind.Commit) return `pushed ${item.short ?? ''} ${item.text}`
+  return item.text.charAt(0).toLowerCase() + item.text.slice(1)
+}
+
+const actorOf = (item: TimelineItem) => item.actor ?? 'ghost'
+
+/**
+ * The Conversation tab (FR-10): the description, the timeline, and the labels and assignees.
+ * The description and the bodies are GitHub HTML, so they go through the filter of `safeHtml`.
+ */
+export default class Conversation extends Component<{ Args: { frame: PrFrame } }> {
+  @service declare clock: ClockService
+
+  /** The time of the page when the tab renders. A refresh of the frame renders it again. */
+  get now(): number {
+    return this.clock.clock.now()
+  }
+
+  agoOf = (iso: string): string => ago(iso, this.now)
+
+  <template>
+    <div class='kiln-conversation' data-test-kiln-conversation>
+      <div class='kiln-conversation-main'>
+        <section class='kiln-box' aria-labelledby='kiln-description-title'>
+          <header class='kiln-box-head'>
+            <h2 id='kiln-description-title' class='kiln-box-title'>Description</h2>
+            <span class='kiln-muted'>{{@frame.pr.author}}
+              opened
+              <time datetime={{@frame.createdAt}}>{{this.agoOf @frame.createdAt}}</time></span>
+          </header>
+          {{#if @frame.bodyHtml}}
+            <div
+              class='kiln-prose'
+              data-test-kiln-pr-description
+              data-test-kiln-html
+              {{safeHtmlOf @frame.bodyHtml}}
+            ></div>
+          {{else}}
+            <p class='kiln-muted' data-test-kiln-pr-description>No description.</p>
+          {{/if}}
+        </section>
+        <dl class='kiln-pr-facts'>
+          <dt>Labels</dt>
+          <dd>
+            {{#each @frame.labels as |label|}}
+              <Badge @variant='outline' data-test-kiln-pr-label>{{label.name}}</Badge>
+            {{else}}
+              <span class='kiln-muted'>None</span>
+            {{/each}}
+          </dd>
+          <dt>Assignees</dt>
+          <dd>
+            {{#each @frame.assignees as |login|}}
+              <span class='kiln-assignee' data-test-kiln-pr-assignee>{{login}}</span>
+            {{else}}
+              <span class='kiln-muted'>None</span>
+            {{/each}}
+          </dd>
+        </dl>
+        <h2 class='kiln-section-title'>Timeline</h2>
+        <ol class='kiln-timeline'>
+          {{#each @frame.timeline as |item|}}
+            <li
+              class='kiln-timeline-item'
+              data-kind={{item.kind.value}}
+              data-test-kiln-timeline-item
+            >
+              <p class='kiln-timeline-line'>
+                <span data-test-kiln-timeline-line><b>{{actorOf item}}</b> {{lineOf item}}</span>
+                <time
+                  class='kiln-muted'
+                  datetime={{item.at}}
+                  data-test-kiln-timeline-time
+                >{{this.agoOf item.at}}</time>
+              </p>
+              {{#if item.html}}
+                <div
+                  class='kiln-prose kiln-timeline-body'
+                  data-test-kiln-timeline-body
+                  data-test-kiln-html
+                  {{safeHtmlOf item.html}}
+                ></div>
+              {{/if}}
+            </li>
+          {{/each}}
+        </ol>
+      </div>
+    </div>
+  </template>
+}
