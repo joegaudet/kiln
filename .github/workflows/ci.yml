@@ -88,6 +88,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm package:desktop
+        env:
+          # electron-builder skips the signature in a pull request build. The zip then has the
+          # signature of Electron, which is not valid for Kiln.app. The ad-hoc identity uses no
+          # secret, so sign here too, as a tag build does.
+          CSC_FOR_PULL_REQUEST: 'true'
       - name: Open the zip and check the signature
         run: |
           ditto -x -k desktop/out/Kiln-*-arm64.zip "$RUNNER_TEMP/packed"
