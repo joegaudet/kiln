@@ -49,7 +49,7 @@
     },
     "tree": {
       "url": "https://claude.ai/artifact/MrX23DGr8TUYzK9MXrSrMf",
-      "hash": "f87571abdc6dce93864190c88aeb8cf4c20a6c443a74d030a25d8ebdf8c9f53f",
+      "hash": "585de05cb4623215081d6d05d186269572b3ef34a65f3042987a2a6f5a711489",
       "pages": {
         "adr/0001-electron-desktop-shell": "ad7c40885c5944c153f1efa1e17a1280d6c37f040587b2951f8f898ec2e6fa86",
         "adr/0002-host-interface": "3a0c98a85a1e5fb1055dfd92b0be3c804927e41f022a714511097abc98fb122c",
@@ -61,16 +61,15 @@
         "one-pager/2026-12-04-kiln": "894758f50a04d87f1097b51d07bbdcd13e8876c628fdb72b2b28c03803e5ef9d",
         "one-pager/index": "896f588020455339d3fe92a805cdd64f4c74b67ecb7b63c88499b6341752b513",
         "prd/2026-12-04-kiln-plan": "ba466f472afeb4f5e6c035a49968e90dd558387a04836c9b792cbf65ffa88df3",
-        "prd/2026-12-05-kiln-workbench-rebuild": "5496adbfc654279c2e64edd0e256dcdcbc7a6b74d1affd384e1550d08e7bb71b",
-        "prd/index": "89dda6a94c3e6050218227e4b8005a2c01bb3711205ead47cbbe8e79f37e62db",
-        "tree": "662ab7b9c69377db3f952f3b8dd8bb690ca4c867d9ae8f199812f36b8e95bbe9"
+        "prd/2026-12-05-kiln-workbench-rebuild": "1856cbe88a79427f305c2d50f7c4040ecf5d7a52eef1e4cbe97881aebe19a735",
+        "prd/index": "ab5bda52d9f34a301bd19f59f6bcc68f8075a55800ca65a1b3fc9a4f3a934d6e",
+        "tree": "3fedc94e3bde454607d0b4b9a6e6f004c4e4296c6196b1e2df068d1756244b4e"
       },
       "assets": [
         "077982ba9d15.js",
         "095d88ab397c.css",
         "16c7c97a0a04.css",
         "1b9d5723857f.js",
-        "1f2e6d320a5f.js",
         "21cac5e5c670.js",
         "275337674677.js",
         "2b7f5973927f.js",
@@ -85,9 +84,10 @@
         "bc979852e5af.js",
         "bd679c3f2c98.js",
         "c283cf60b06a-mermaid.LICENSE.txt",
-        "cf0857cb4a15.css"
+        "cf0857cb4a15.css",
+        "d4d1b7f0623e.js"
       ],
-      "root": "e9b293bcf07c777f86b69df84e61b3b3d3966ae4e2cde719d4758559e721e064",
+      "root": "c8ea478140817b0e52dda1015b2e0b4fb03b68c5e0b2cb114a684be81e4fa008",
       "cli": "0.5.0",
       "mode": "files"
     },
@@ -97,7 +97,7 @@
     },
     "prd/2026-12-05-kiln-workbench-rebuild": {
       "url": "https://claude.ai/artifact/8nfgDQrMRA7BdF68zdLDua",
-      "hash": "ec841af0bda29a5dbc1564cc2750ddd71fefc2d41c0926894b68c3ab15c657df"
+      "hash": "b7c4dbcd63ed379744dbdfc1b18948d15087725a2186f16d9a45bf25778a8e84"
     },
     "adr/0006-workbench-tools-for-the-rebuild": {
       "url": "https://claude.ai/artifact/KW4Pd6dqZZUoJ18RGX2iSi",
