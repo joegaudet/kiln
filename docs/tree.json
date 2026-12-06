@@ -113,6 +113,14 @@
     "adr/0006-workbench-tools-for-the-rebuild": {
       "url": "https://claude.ai/artifact/KW4Pd6dqZZUoJ18RGX2iSi",
       "hash": "adae8fd5e9913331c8756c58ffb777d2cf13a8438c42a7a8a04efe5a769ab760"
+    },
+    "one-pager/2026-12-05-kiln-tracker": {
+      "url": "https://claude.ai/artifact/DbdqaVsL4ZpRXx39nFNrnb",
+      "hash": "8e6d37cfdf100f3b9499f37005dceaa5066a23cdb8b425e1d7dc06d4ae59b5ea"
+    },
+    "prd/2026-12-06-kiln-tracker": {
+      "url": "https://claude.ai/artifact/1YVDkKuPsWNNcB9QQPoeeR",
+      "hash": "9851b2eaad3b42b3dd28ac53d3c073dda6404a6eef208586c8ab4a88397f3008"
     }
   },
   "up": {
