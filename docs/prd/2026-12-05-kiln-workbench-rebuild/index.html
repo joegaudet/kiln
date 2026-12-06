@@ -1034,8 +1034,9 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <p>Five of the seven repos are ready on 2026-12-05, each on the branch <code>claude/epic-ptolemy-sorpcd</code> with a changeset. Each one accepts the old and the new versions: Harnessed <code>^0.10.0 || ^0.11.0</code>, and Switchyard from its old version up to 0.8. The core of Switchyard has no change from 0.5 to 0.8. Jig, Formwright and Marquetry are pushed, and each gate passes. Jig installs Switchyard 0.8.0 and Harnessed 0.11.0, one copy of each. Marquetry has three overrides that give <code>@jig-ts/harnessed</code> Harnessed 0.11 until the next release of Jig.</p>
     <p>Scribe and Dovetail are committed and not pushed, as their rules say. In these two repos, only the published ranges change: their own install is in shared files, which only Joe Gaudet changes. The gate of Dovetail passes. The gate of Scribe passes up to its PHP step, which needs PHP 8.4. Lattice is ready too: its test-support accepts Harnessed <code>^0.10.0 || ^0.11.0</code>, and its gate passes on 0.11.</p>
     <p>Joinery is ready on 2026-12-06, so all seven repos are ready. Its test-support accepts Harnessed <code>&gt;=0.10.0 &lt;0.12.0</code>. Four of its packages accept Switchyard <code>&gt;=0.3.0 &lt;0.9.0</code>. The Joinery skin of Formwright accepts Formwright 4 and declares its control names for Glint. It does not accept Formwright 1, because Formwright 2 changed the types of a control. The gate passes on Harnessed 0.11, Switchyard 0.8 and Formwright 4.0.1. Formwright test-support 4.0.1 accepts only Harnessed <code>^0.10.0</code>, so an app with Harnessed 0.11 installs two copies until the next release of Formwright. Kiln does not use Formwright, so this does not change Kiln.</p>
-    <p>Open questions for Joe Gaudet: keep the ranges for the old and the new versions, or accept only the new ones? Move the shared files of Scribe and Dovetail to the new versions? Move Jig ember from Formwright <code>^2.0.1</code> to Formwright 4? Remove the overrides of Marquetry after the release of Jig? The apps of Lattice use Harnessed 0.11 only, so its gate no longer tests 0.10: is that correct? Which skillsaw builds the pages of Lattice? The npm release 0.4.0 drops the crumb of the Workbench. The branch build writes all the crumbs again.</p>
-    <p>Open questions of Joinery for Joe Gaudet: the changeset of the Formwright skin is major, and the Joinery packages have one version. So each Joinery package goes to 2.0.0. Keep that, or make it minor? <code>isOptionDisabled</code> of the choice field harnesses is now async, as in Formwright 4. Is that correct?</p>
+    <p>Joe Gaudet answered on 2026-12-06. The published ranges keep the old and the new versions. Claude moves the shared files of Scribe and Dovetail to the new versions on their branches, with no push. Jig accepts Formwright <code>^2.0.1 || ^4.0.0</code>. Marquetry removes its three overrides after the release of Jig. The gate of Lattice tests only Harnessed 0.11. After its release, skillsaw 0.6.0 builds the pages of Lattice. Until then, the pages stay as they are.</p>
+    <p>Joe Gaudet answered on 2026-12-06 for Joinery: the release is major, so each Joinery package goes to 2.0.0. <code>isOptionDisabled</code> stays async.</p>
+    <p>Released Formwright 4.0.0 and 4.0.1 accept only Switchyard <code>^0.1.0</code>, and released Jig 0.2.0 accepts only Switchyard 0.5. So the lockfile of Joinery has Switchyard 0.1.0, 0.5.0 and 0.8.0. The WI-2 branches of Formwright and Jig accept Switchyard 0.8. After their releases, an update of the lockfile leaves one copy.</p>
   </article>
   <article class="work" id="WI-3" data-depends="WI-1" data-reqs="FR-3 NFR-1" data-estimate="3" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-3</span>The Tree in the template form of Lattice</h3>
@@ -1083,7 +1084,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <p>Ready on 2026-12-05, on the branch <code>claude/epic-ptolemy-sorpcd</code> of Lattice, with three changesets. Not on npm yet. <code>LatticeList</code> takes <code>@estimateSize</code> (a function of the item and its index), <code>@handle</code> and <code>@onUserScroll</code>. <code>LatticeList.handle()</code> gives <code>scrollToItem(id, &#123; align })</code>, which returns false for an ID that is not there, and <code>isUserScrolling</code>.</p>
     <p>The virtual core has <code>isUserScrolling</code>, <code>onUserScrollChange</code> and <code>hasScrollCommand</code>. <code>ListHarness</code> has <code>firstVisibleItemId()</code>. ADR 0030 of Lattice records the design, with the status Proposed, and the M3 contract has a new section 8. The merge of the main branch also fixes <code>flexState()</code> for the template form.</p>
     <p>The gate passes on Harnessed 0.11: 2,558 Vitest tests, 210 Node tests, 623 Ember tests with 5 skips, and 127 guide tests. <code>scrollToItem</code> does not move the focus. An item out of range does not keep its DOM, because that conflicts with ADR 0002 of Lattice.</p>
-    <p>Open questions for Joe Gaudet: can ADR 0030 go to Accepted? <code>scrollToItem</code> also runs while the user scrolls, for a scroll from a key, and the app reads <code>isUserScrolling</code> first. Is that correct?</p>
+    <p>Joe Gaudet answered on 2026-12-06. ADR 0030 is Accepted, in commit <code>dae3597</code> of Lattice. <code>scrollToItem</code> runs during a scroll of the user, and the app reads <code>isUserScrolling</code> first. The page build of the ADR waits for skillsaw 0.6.0.</p>
   </article>
   <article class="work" id="WI-9" data-depends="WI-8 WI-4" data-reqs="FR-4 NFR-1" data-estimate="3" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-9</span>Files changed on LatticeList</h3>
@@ -1117,7 +1118,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <h3><span class="work-id">WI-15</span>A skillsaw release for Kiln</h3>
     <p>Merge the work for Kiln onto skillsaw 0.5.0: <code>links.json</code> in <code>tree build</code>. Add the option that commits the report of a polish round, and the polish marker. These are WI-3 and WI-4 of the skillsaw PRD of the Kiln links. Joe Gaudet releases.</p>
     <p>Ready on 2026-12-05, on the branch <code>claude/epic-ptolemy-sorpcd</code> of skillsaw, as 0.6.0 from two changesets. Not on npm yet. The option is <code>report=repo</code> of polish-once and polish-loop, with the config key <code>polish.report</code>. The default stays <code>artifact</code>. With it, a round commits its report into <code>docs/quality/</code>, and the review links the page. The first line of the review body is the polish marker. The tests of the CLI pass: 1134, and 1 skip that was there before.</p>
-    <p>Open questions for Joe Gaudet: the review has no separate line for the report, because the link is in the Report cell. A round with <code>report=repo</code> adds no rung to the ladder. A committed report goes into the group "Not placed".</p>
+    <p>Joe Gaudet decided on 2026-12-06 to change three things before the release. The review body gets a separate line with the report link. A round with <code>report=repo</code> adds a rung to the ladder of its branch. A committed report goes under its plan in the knowledge base, and no longer into the group <code>Not placed</code>.</p>
   </article>
   <article class="work" id="WI-16" data-depends="" data-reqs="FR-14" data-estimate="1" data-team="Site" data-issue="">
     <h3><span class="work-id">WI-16</span>Kiln in the Workbench knowledge base</h3>
@@ -1340,7 +1341,6 @@ ul.assumptions li::marker{color:var(--accent-strong)}
   <h2>Open questions</h2>
   <ul>
     <li>Who records the stream-json of real <code>claude</code> runs for the tests of WI-14? The runs need the claude login of the owner. Joe Gaudet, before WI-14.</li>
-    <li>Which range does each tool accept for Harnessed and Switchyard: the newest only, or the old and the new? Joe Gaudet, in WI-2.</li>
     <li>In which order do the tools release? Joe Gaudet, before phase 3.</li>
     <li>Write the ADRs for DEC-7 and DEC-8 before WI-9 and WI-11. Joe Gaudet.</li>
   </ul>
@@ -1370,6 +1370,18 @@ ul.assumptions li::marker{color:var(--accent-strong)}
       <tr><td>Is skillsaw 0.5.0 on npm, and does it write <code>links.json</code>?</td><td>No to both on 2026-12-05. npm has 0.4.0, and <code>links.json</code> is only on the branch of the session.</td><td>Code</td></tr>
       <tr><td>How much can the PWA script grow?</td><td>50 KB with gzip, about 13%.</td><td>Assumption</td></tr>
       <tr><td>How much slower can a step make Kiln?</td><td>10% of each p90 of the first runs.</td><td>Assumption</td></tr>
+      <tr><td>Which version does the Joinery release get, with the major change of the Formwright skin?</td><td>"Major: 2.0.0".</td><td>User</td></tr>
+      <tr><td>Can <code>isOptionDisabled</code> of the choice field harnesses of Joinery be async?</td><td>"Accept async".</td><td>User</td></tr>
+      <tr><td>Do the published ranges of the tools keep the old versions of Harnessed and Switchyard?</td><td>"Old and new".</td><td>User</td></tr>
+      <tr><td>Which Formwright does Jig accept?</td><td>"Accept 2 and 4".</td><td>User</td></tr>
+      <tr><td>Who moves the shared files of Scribe and Dovetail to the new versions?</td><td>"Claude, on the branch".</td><td>User</td></tr>
+      <tr><td>What happens to the overrides of Marquetry after the release of Jig?</td><td>"Remove after Jig".</td><td>User</td></tr>
+      <tr><td>Can the gate of Lattice test only Harnessed 0.11?</td><td>"0.11 only is fine".</td><td>User</td></tr>
+      <tr><td>Which skillsaw builds the pages of Lattice?</td><td>"skillsaw 0.6.0".</td><td>User</td></tr>
+      <tr><td>Can ADR 0030 of Lattice go to Accepted?</td><td>"Accept it".</td><td>User</td></tr>
+      <tr><td>Does <code>scrollToItem</code> run during a scroll of the user?</td><td>"Keep as built".</td><td>User</td></tr>
+      <tr><td>Which behaviours of <code>report=repo</code> change before skillsaw 0.6.0?</td><td>"Make all three changes".</td><td>User</td></tr>
+      <tr><td>What does Claude do before the releases of the tools?</td><td>"Wait for releases".</td><td>User</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -1390,7 +1402,8 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-8 is ready in Lattice, and Lattice accepts Harnessed 0.11 (WI-2).</td></tr>
     <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>FW-2 is done: Millwork values add 13.7 KB with gzip to the PWA. The codegen writes all 273 GitHub enums, so the hand-written enums stay.</td></tr>
     <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-6 is done: the list, the PR frame and <code>links.json</code> read Millwork values, and a notice counts the bad nodes. The loaders of the page read the answers (api-1).</td></tr>
-    <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>WI-10 is ready in Joinery: SplitView and Inspector have two breakpoints, and SplitView has an overlay mode. WI-2: Joinery accepts Harnessed 0.11, Switchyard 0.8 and Formwright 4, with two open questions.</td></tr></tbody>
+    <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>WI-10 is ready in Joinery: SplitView and Inspector have two breakpoints, and SplitView has an overlay mode. WI-2: Joinery accepts Harnessed 0.11, Switchyard 0.8 and Formwright 4, with two open questions.</td></tr>
+    <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>Joe Gaudet answered the twelve open questions of WI-2, WI-8, WI-10 and WI-15. ADR 0030 of Lattice is Accepted.</td></tr></tbody>
   </table></div>
 </section>
 
