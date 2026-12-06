@@ -1016,6 +1016,20 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <li>Phase 3, in Kiln, after each release: WI-9, WI-11, WI-12, WI-13 and WI-14, then WI-17.</li>
     <li>Plan WI-4 starts after WI-3 to WI-7 and WI-13. Plan WI-7 uses WI-14.</li>
   </ol>
+  <p>On 2026-12-06, the pull requests of phase 2 are open. Each repo has one pull request for all of its work items:</p>
+  <ul>
+    <li>Lattice, WI-2 and WI-8: <a href="https://github.com/joegaudet/ember-lattice/pull/20">ember-lattice#20</a>.</li>
+    <li>Joinery 2.0.0, WI-2 and WI-10: <a href="https://github.com/joegaudet/ember-joinery/pull/41">ember-joinery#41</a>.</li>
+    <li>Jig, WI-2: <a href="https://github.com/joegaudet/jig/pull/21">jig#21</a>.</li>
+    <li>Formwright, WI-2: <a href="https://github.com/joegaudet/ember-formwright/pull/71">ember-formwright#71</a>.</li>
+    <li>Marquetry, WI-2: <a href="https://github.com/joegaudet/ember-marquetry/pull/14">ember-marquetry#14</a>.</li>
+    <li>Scribe, WI-2: <a href="https://github.com/joegaudet/scribe/pull/6">scribe#6</a>.</li>
+    <li>Dovetail, WI-2: <a href="https://github.com/joegaudet/dovetail/pull/9">dovetail#9</a>.</li>
+    <li>Skillsaw 0.6.0, WI-15: <a href="https://github.com/joegaudet/skillsaw/pull/31">skillsaw#31</a>.</li>
+    <li>The knowledge base, WI-16: <a href="https://github.com/joegaudet/joegaudet.github.io/pull/47">joegaudet.github.io#47</a>.</li>
+    <li>Kiln, phase 1: <a href="https://github.com/joegaudet/kiln/pull/1">kiln#1</a>.</li>
+  </ul>
+  <p>Joe Gaudet merges and releases the tool pull requests with the release kit of the Workbench, in his own terminal: <code>bash ~/.claude/skills/release-workbench/release-workbench.sh --merge claude/epic-ptolemy-sorpcd</code>. Merge the knowledge base pull request first. The release kit does not merge the Kiln pull request, because Kiln is not in <code>repos.txt</code>. Claude does not merge, tag or publish.</p>
   <p>A desktop release and a PWA release ship after each step, as the plan says. There is no feature flag, because the behaviour does not change. To go back, revert the pull request of the step. An override stays until its release, so a revert of a tool does not break Kiln.</p>
 </section>
 
@@ -1128,6 +1142,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <h3><span class="work-id">WI-16</span>Kiln in the Workbench knowledge base</h3>
     <p>Add Kiln to the project list of the Workbench knowledge base in <code>joegaudet.github.io</code>.</p>
     <p>Done on 2026-12-05, on the branch <code>claude/epic-ptolemy-sorpcd</code> of <code>joegaudet.github.io</code>. <code>projects.txt</code> has Kiln, and <code>family.json</code> does not, so Kiln comes after the tools, with no card. A test checks it. The public page needs a build from the checkouts of Joe Gaudet: <code>node workbench-tree.mjs build --public</code>.</p>
+    <p>The pull request is <a href="https://github.com/joegaudet/joegaudet.github.io/pull/47">joegaudet.github.io#47</a>. Its branch merges <code>master</code>, and Kiln stays after Till and Foreman in <code>projects.txt</code>.</p>
   </article>
   <article class="work" id="WI-17" data-depends="WI-2 WI-9 WI-11 WI-15" data-reqs="FR-1 FR-2 FR-13" data-estimate="2" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-17</span>Remove the overrides and the workarounds</h3>
@@ -1389,6 +1404,9 @@ ul.assumptions li::marker{color:var(--accent-strong)}
       <tr><td>Where do the committed reports of a ladder with no parent go?</td><td>"Maintenance pane".</td><td>User</td></tr>
       <tr><td>Does the report line also show for a report on claude.ai?</td><td>"Both modes".</td><td>User</td></tr>
       <tr><td>Do Scribe and Dovetail remove the hook that calls <code>assert.expect(0)</code>?</td><td>"Remove it".</td><td>User</td></tr>
+      <tr><td>Does Claude open the pull requests of the tool branches now?</td><td>"Open them now".</td><td>User</td></tr>
+      <tr><td>Does Claude push the branches of Scribe and Dovetail and open their pull requests?</td><td>"Push and open PRs".</td><td>User</td></tr>
+      <tr><td>Which other pull requests does Claude open?</td><td>"Kiln PR, Site PR (WI-16)".</td><td>User</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -1411,7 +1429,8 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>WI-6 is done: the list, the PR frame and <code>links.json</code> read Millwork values, and a notice counts the bad nodes. The loaders of the page read the answers (api-1).</td></tr>
     <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>WI-10 is ready in Joinery: SplitView and Inspector have two breakpoints, and SplitView has an overlay mode. WI-2: Joinery accepts Harnessed 0.11, Switchyard 0.8 and Formwright 4, with two open questions.</td></tr>
     <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>Joe Gaudet answered the twelve open questions of WI-2, WI-8, WI-10 and WI-15. ADR 0030 of Lattice is Accepted.</td></tr>
-    <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>The answers are done. Jig accepts Formwright 4, and Scribe and Dovetail test with Harnessed 0.11 and Switchyard 0.8. The branch of skillsaw 0.6.0 has the report line, the rung and the place of a committed report.</td></tr></tbody>
+    <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>The answers are done. Jig accepts Formwright 4, and Scribe and Dovetail test with Harnessed 0.11 and Switchyard 0.8. The branch of skillsaw 0.6.0 has the report line, the rung and the place of a committed report.</td></tr>
+    <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>The pull requests of phase 2 are open in nine repos, and the Kiln pull request is open. Joe Gaudet releases the tools with the release kit.</td></tr></tbody>
   </table></div>
 </section>
 
