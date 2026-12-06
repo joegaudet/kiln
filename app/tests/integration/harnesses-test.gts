@@ -3,7 +3,7 @@ import { setupRenderingTest } from 'ember-qunit'
 import { render } from '@ember/test-helpers'
 import { configure, getConfig } from '@harnessed-ts/core'
 import { ember } from '@harnessed-ts/ember'
-import { FilesHarness, PrFrameHarness, TreeHarness } from '@kiln/test-support'
+import { DemoNoticeHarness, FilesHarness, PrFrameHarness, TreeHarness } from '@kiln/test-support'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
@@ -71,6 +71,26 @@ module('Integration | the Kiln harnesses', function (hooks) {
     )
 
     await new PrFrameHarness(ember()).notice.should.equal('')
+    await a11yAuditChecked()
+  })
+
+  test('DemoNoticeHarness reads the title, the text and the two links of the notice', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-demo style='color: #111; background: #fff'>
+          <p data-test-kiln-demo-title>This is a demo</p>
+          <p data-test-kiln-demo-description>It shows recorded data.</p>
+          <a href='../app/'>Open Kiln</a>
+          <a href='../'>About Kiln</a>
+        </div>
+      </template>,
+    )
+    const notice = new DemoNoticeHarness(ember())
+
+    await notice.title.should.equal('This is a demo')
+    await notice.description.should.equal('It shows recorded data.')
+    await notice.appUrl.should.equal('../app/')
+    await notice.siteUrl.should.equal('../')
     await a11yAuditChecked()
   })
 

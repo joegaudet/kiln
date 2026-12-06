@@ -14,7 +14,9 @@ out/
 docs/**/index.inline.html
 dist-jig/
 dist-tests/
+dist-demo/
 
 # The reports of the spike scripts (FW-1, FW-8). They have no token.
 fw1-report.json
 fw8-report.json
+dist-site/

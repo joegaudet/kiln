@@ -19,6 +19,9 @@ export const STEPS = [
   ['pwa', 'node scripts/check-pwa.mjs app/dist'],
   // The guide for /kiln/guide/: its rootURL, and each file that its page loads.
   ['guide', 'node scripts/check-guide.mjs docs-app/dist'],
+  // The site (scripts/site.mjs): the demo and the stories, then the page, the PWA of the build
+  // step and the knowledge base in dist-site, and the check of its links.
+  ['site', 'pnpm site'],
   ['lint', 'pnpm lint'],
   ['typecheck', 'pnpm typecheck'],
   ['unit', 'pnpm test'],

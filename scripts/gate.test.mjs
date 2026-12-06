@@ -11,6 +11,7 @@ test('the gate runs each step in the order of CI', () => {
       'build',
       'pwa',
       'guide',
+      'site',
       'lint',
       'typecheck',
       'unit',
@@ -45,6 +46,13 @@ test('the guide-ember step runs the Ember tests of the guide', () => {
   assert.deepEqual(
     STEPS.find(([name]) => name === 'guide-ember'),
     ['guide-ember', 'pnpm test:guide'],
+  )
+})
+
+test('the site step builds and checks the site, before the ember step builds the tests into app/dist', () => {
+  assert.deepEqual(
+    STEPS.find(([name]) => name === 'site'),
+    ['site', 'pnpm site'],
   )
 })
 

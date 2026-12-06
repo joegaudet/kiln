@@ -70,6 +70,17 @@ body {
   margin-block-end: 1rem;
 }
 
+/* The notice of the demo of the site: About Kiln and Open Kiln, side by side. */
+.kiln-demo {
+  margin-block-end: 1rem;
+}
+
+.kiln-demo-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 /* The steps to install the PWA in Safari (FR-4). */
 .kiln-install-steps {
   margin: 0;

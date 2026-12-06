@@ -20,7 +20,8 @@
     "test:guide": "pnpm --filter docs-app test",
     "smoke:desktop": "pnpm --filter @kiln/desktop smoke",
     "package:desktop": "pnpm build && pnpm --filter @kiln/desktop package",
-    "changeset": "changeset"
+    "changeset": "changeset",
+    "site": "pnpm --filter kiln build:demo && pnpm --filter kiln build:jig && node scripts/site.mjs build && node scripts/site.mjs check"
   },
   "devDependencies": {
     "@changesets/cli": "3.1.0",

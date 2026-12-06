@@ -4,6 +4,7 @@
 // the PWA build refuses a build with the code of FakeHost.
 import type Owner from '@ember/owner'
 import {
+  DESKTOP,
   FakeClock,
   FakeHost,
   fakeMainProcess,
@@ -15,8 +16,10 @@ import {
   prAnswer,
   prRest,
   restackAnswer,
+  PWA,
   stack12Nodes,
   type Account,
+  type Capabilities,
   type NetworkProfile,
 } from '@kiln/host'
 import { REST, type ListNode } from '@kiln/github'
@@ -34,15 +37,35 @@ export const START = Date.UTC(2026, 11, 4, 14, 2)
 export const gh = (...logins: string[]): Account[] =>
   logins.map(login => ({ login, source: 'gh' as const }))
 
-/** A desktop FakeHost with the list of stack #12, or of the nodes, and the PR frame (WI-3). */
-export function storyHost(nodes: ListNode[] = stack12Nodes(), accounts = gh('joegaudet')) {
-  const host = new FakeHost({ accounts })
+/**
+ * A FakeHost with the list of stack #12, or of the nodes, and the PR frame (WI-3). It has the
+ * capabilities of the desktop build unless the caller gives others.
+ */
+export function storyHost(
+  nodes: ListNode[] = stack12Nodes(),
+  accounts = gh('joegaudet'),
+  capabilities: Capabilities = DESKTOP,
+) {
+  const host = new FakeHost({ accounts, capabilities })
     .respond('KilnList', listAnswer(nodes))
     .respond('KilnRestack', restackAnswer({ 'virtual/port-tests': 2 }))
     .respond('KilnLinks', linksAnswer())
     .respond('KilnPr', prAnswer())
   for (const [operation, answer] of prRest()) host.respond(operation, answer)
   return host
+}
+
+/**
+ * The demo of the site (`/kiln/demo/`, from `demo/main.ts`): the PWA on the data of the stories,
+ * with the clock at START. The app and the page of the site are next to the demo on the site.
+ */
+export function siteDemo() {
+  return {
+    host: storyHost(stack12Nodes(), gh('joegaudet'), PWA),
+    clock: new FakeClock(START),
+    appUrl: '../app/',
+    siteUrl: '../',
+  }
 }
 
 /**

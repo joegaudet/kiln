@@ -15,6 +15,8 @@ export default tseslint.config(
       '**/dist-jig/**',
       // The package of electron-builder (ADR-0007).
       'desktop/out/**',
+      '**/dist-demo/**',
+      'dist-site/**',
       '**/*.d.ts',
       'docs/**',
       '.skillsaw/**',
