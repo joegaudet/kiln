@@ -17,9 +17,12 @@
     "format:check": "prettier --check .",
     "test": "vitest run && node --test scripts/*.test.mjs",
     "test:ember": "pnpm --filter kiln test",
-    "smoke:desktop": "pnpm --filter @kiln/desktop smoke"
+    "smoke:desktop": "pnpm --filter @kiln/desktop smoke",
+    "package:desktop": "pnpm build && pnpm --filter @kiln/desktop package",
+    "changeset": "changeset"
   },
   "devDependencies": {
+    "@changesets/cli": "3.1.0",
     "@eslint/js": "^10.0.1",
     "@harnessed-ts/eslint-plugin": "0.11.0",
     "@types/node": "^26.6.11",
