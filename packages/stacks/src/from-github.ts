@@ -35,6 +35,7 @@ export function toPullRequest(node: Read<ListNode>, behindBy: number | null): Pu
     isDraft: node.isDraft,
     base: node.baseRefName,
     head: node.headRefName,
+    headOid: node.headRefOid,
     isCrossRepository: node.isCrossRepository,
     reviewDecision:
       node.reviewDecision === null ? null : (ReviewDecision.valueFor(node.reviewDecision) ?? null),

@@ -9,9 +9,17 @@ import {
   perfListNodes,
   perfPlanLinks,
   prAnswer,
+  skillsawTree,
   stack12Nodes,
 } from '@kiln/host'
-import { LinksFileV2Value, LinksFileValue, parseLinks, plansOf, workItemsOf } from '@kiln/stacks'
+import {
+  LinksFileV2Value,
+  LinksFileValue,
+  TreeLaddersValue,
+  parseLinks,
+  plansOf,
+  workItemsOf,
+} from '@kiln/stacks'
 
 // Each recorded answer of the tests and the stories reads as a value with no dropped node
 // (rebuild WI-6). A change of a value class that refuses a real answer fails here first.
@@ -44,6 +52,13 @@ describe('the recorded answers of GitHub', () => {
       expect(value.repository?.pullRequest?.number).toBe(number)
     })
   }
+
+  it('reads the ladders of the recorded tree.json of skillsaw (FR-13)', () => {
+    const { value, dropped } = readValue(TreeLaddersValue, skillsawTree())
+
+    expect(dropped).toEqual([])
+    expect(Object.keys(value.artifacts ?? {})).toEqual(['polish/feat-design-skill'])
+  })
 
   it('reads links.json of the Lattice knowledge base', () => {
     const { value, dropped } = readValue(LinksFileValue, latticeLinks())

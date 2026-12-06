@@ -15,6 +15,7 @@ export function pr(fields: Partial<PullRequest> & { number: number }): PullReque
     isDraft: false,
     base: 'main',
     head: `branch-${fields.number}`,
+    headOid: `${fields.number}`.padStart(40, '0'),
     isCrossRepository: false,
     reviewDecision: ReviewDecision.Approved,
     checks: StatusState.Success,
