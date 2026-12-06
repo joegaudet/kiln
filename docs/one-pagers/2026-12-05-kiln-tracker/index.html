@@ -295,7 +295,7 @@ img{max-width:100%;height:auto}
 <header>
   <div class="overline">Feature one-pager</div>
   <h1>Kiln Tracker: plan the work in difficulty, and run the Workbench on it</h1>
-  <p class="lead">Kiln gets its own issue tracker, with the features of Linear and Jira. Its timeline measures difficulty in points and shows no dates. Benchdog flags and health guards operate Kiln from the first step. Then the work of the Ember Workbench runs through Kiln: plans become issues, agents take the ready issues, and Kiln reviews and lands their stacks.</p>
+  <p class="lead">Kiln gets its own issue tracker, with the features of Linear and Jira. Its timeline measures difficulty in points, with a minimum, a median and a maximum for each estimate. Kiln forecasts delivery as a length of time, from the time the team took to ship before. Benchdog flags and health guards operate Kiln from the first step. Then the work of the Ember Workbench runs through Kiln: plans become issues, agents take the ready issues, and Kiln reviews and lands their stacks.</p>
   <dl class="meta">
     <div><dt>Status</dt><dd data-meta="status" data-status="in-review"><span class="tag">In review</span></dd></div>
     <div><dt>Owner</dt><dd data-meta="owner">Joe Gaudet</dd></div>
@@ -308,15 +308,16 @@ img{max-width:100%;height:auto}
 <section id="change">
   <h2>The change and its purpose</h2>
   <p>The plans of the Workbench end with "Proposed issues for the tracker", but no tracker holds the issues. Each PRD work item has an estimate in points and a list of dependencies. skillsaw draws them as a Mermaid Gantt chart. That chart makes one point into one day from a fixed date, and then hides the dates (<code>packages/cli/assets/prd/prd.js:127</code> in skillsaw). <code>docs/links.json</code> of Kiln has 26 work items, <code>"tracker": null</code> and no issue. Foreman tracks its build in a Markdown file (<code>docs/progress.md</code> in foreman).</p>
-  <p>This plan adds a tracker to Kiln. It is for the owner, for the agents that build the Workbench, and later for each team that uses Kiln. The tracker has the issue model, the views and the keys of Linear and Jira. Its timeline, the story stick, puts difficulty on the axis. Kiln already reads the pull requests and the stacks, so an issue knows its code, and a merge closes its issue. Benchdog runs each step behind a flag. In step 5, Benchdog also watches the health of each rollout and files an issue when a rollout goes wrong.</p>
+  <p>This plan adds a tracker to Kiln. It is for the owner, for the agents that build the Workbench, and later for each team that uses Kiln. The tracker has the issue model, the views and the keys of Linear and Jira. Its timeline, the story stick, puts difficulty on the axis. Each issue has a minimum, a median and a maximum difficulty. Kiln records when an issue starts, merges and goes live, and forecasts the rest of a plan from that history. Kiln already reads the pull requests and the stacks, so an issue knows its code, and a merge closes its issue. Benchdog runs each step behind a flag. In step 5, Benchdog also watches the health of each rollout and files an issue when a rollout goes wrong.</p>
 
   <div class="grid concepts">
-    <div class="card"><span class="id">1</span><h3>One tracker, measured against Linear and Jira</h3><p>"Feature complete" is a parity matrix, as Lattice has for AG Grid. Each row names the step that ships it, and each shipped row has a test. Time tracking is the one deliberate gap.</p></div>
-    <div class="card"><span class="id">2</span><h3>The story stick: difficulty on the axis</h3><p>A story stick is a workshop rule with marks and no inches. The length of a bar is its difficulty in points. Blockers and lanes place the bars. No date shows, and Kiln predicts no date.</p></div>
+    <div class="card"><span class="id">1</span><h3>One tracker, measured against Linear and Jira</h3><p>"Feature complete" is a parity matrix, as Lattice has for AG Grid. Each row names the step that ships it, and each shipped row has a test. Worklogs are the one deliberate gap: Kiln measures each stage from the changes of state.</p></div>
+    <div class="card"><span class="id">2</span><h3>The story stick: difficulty on the axis</h3><p>A story stick is a workshop rule with marks and no inches. The length of a bar is its difficulty in points. Blockers and lanes place the bars. A line from the minimum to the maximum estimate shows the range of each bar. The axis has no dates.</p></div>
     <div class="card"><span class="id">3</span><h3>A Kiln server, apart from the auth worker</h3><p>Issues need a store, so Kiln gets one long-running server with Postgres and the Dovetail sync. The auth worker stays a worker that stores nothing (plan NFR-3).</p></div>
     <div class="card"><span class="id">4</span><h3>Linear when a team needs it</h3><p>A team is backed by Kiln or by Linear. A Linear-backed team keeps Linear as its source, and Kiln shows its issues in each view. Imports bring Linear, Jira and GitHub Issues into a Kiln team.</p></div>
     <div class="card"><span class="id">5</span><h3>Benchdog operates Kiln</h3><p>From step 1, each feature ships behind a Benchdog flag. Step 5 adds health guards to each rollout. A guard that trips halts the rollout and files an issue in Kiln.</p></div>
     <div class="card"><span class="id">6</span><h3>The Workbench builds itself on Kiln</h3><p>From step 4, Kiln tracks its own build. Plans become issues, agents take the ready issues, and Kiln reviews their stacks. Benchdog and the stale-flag report file the next issues.</p></div>
+    <div class="card"><span class="id">7</span><h3>Estimates that learn from shipping</h3><p>Kiln records the time from start to merge and from merge to Live. Live is a Benchdog flag at 100% in production for 24 hours with no halt. That history gives forecasts in weeks and checks each range.</p></div>
   </div>
 
   <div class="callout warn">
@@ -336,18 +337,18 @@ img{max-width:100%;height:auto}
   <div class="table-wrap"><table>
     <thead><tr><th>Tool</th><th>Its job in the tracker</th><th>The gap to fix in the tool</th></tr></thead>
     <tbody>
-      <tr><td>Benchdog</td><td>A flag for each step and each risky feature. The Operate area. Guarded rollouts that file issues.</td><td>Metrics, guards and a Health page (step 5). A Kysely store, because the TypeScript stores are memory and Prisma only.</td></tr>
+      <tr><td>Benchdog</td><td>A flag for each step and each risky feature. The Operate area. Guarded rollouts that file issues. The event that moves an issue to Live.</td><td>Metrics, guards, a Health page and the audit event <code>rollout.completed</code> (step 5). A Kysely store, because the TypeScript stores are memory and Prisma only.</td></tr>
       <tr><td>Dovetail</td><td>Live sync into the WarpDrive store, optimistic writes, the offline queue, presence, the inbox, and the co-edit of a description in Tiptap.</td><td>Postgres for <code>DocPersistence</code> and <code>NotificationStore</code>: only memory stores ship (<code>packages/server/src/stores.ts:21</code> in dovetail).</td></tr>
-      <tr><td>Lattice</td><td>The list, the board and the table with sub-issues as tree rows. The sheet for bulk edits, saved views, and the server rows protocol for a large team.</td><td>A timeline view: Lattice has no view on a number axis. Swimlanes on the board: its lanes have one dimension.</td></tr>
-      <tr><td>Switchyard</td><td>The workflow of a team, the import run, the Linear sync, the close of a cycle, and the steps of a guarded rollout.</td><td>None known.</td></tr>
-      <tr><td>Real Enums</td><td>State category, priority, difficulty scale, relation kind, team backing and lane kind.</td><td>None known.</td></tr>
+      <tr><td>Lattice</td><td>The list, the board and the table with sub-issues as tree rows. The sheet for bulk edits, saved views, and the server rows protocol for a large team.</td><td>A timeline view with range lines: Lattice has no view on a number axis. Swimlanes on the board: its lanes have one dimension.</td></tr>
+      <tr><td>Switchyard</td><td>The workflow of a team, the import run, the Linear sync and the close of a cycle. The steps of a guarded rollout, and the hold of 24 hours before Live.</td><td>None known.</td></tr>
+      <tr><td>Real Enums</td><td>State category, priority, difficulty scale, relation kind, team backing, lane kind and stage.</td><td>None known.</td></tr>
       <tr><td>Millwork</td><td>Values for the issue key, the difficulty and the rich text. Its codegen reads the tracker contract and writes the WarpDrive schemas, the enums, the Formwright validators and the Harnessed mocks.</td><td>None known. Rebuild FW-2 measures its size.</td></tr>
       <tr><td>Formwright</td><td>The forms of an issue, a project, a cycle, a team workflow and an import map.</td><td>None known.</td></tr>
       <tr><td>Joinery</td><td>The shells, the issue panel (Inspector), menus, dialogs, avatars and badges.</td><td>The SplitView and Inspector work of rebuild WI-10.</td></tr>
       <tr><td>Scribe</td><td>The Mod+K palette for each issue command, and search on the server and offline.</td><td>None known. Rebuild WI-12 adds the palette to Kiln.</td></tr>
       <tr><td>Marquetry</td><td>The Claude panel drafts issues from a plan or a talk as a spec that the user edits and accepts.</td><td>None known. Rebuild WI-14 adds the transport.</td></tr>
       <tr><td>Harnessed and Jig</td><td>A harness and a story for each new component, and perf stories for a stick of 1,000 bars.</td><td>None known.</td></tr>
-      <tr><td>skillsaw</td><td>The tracker kind <code>kiln</code> for the ticket, tickets and triage skills. links.json version 2, with the difficulty of each work item.</td><td>The CLI has no tracker code: the skills reach a tracker through MCP tools only (<code>skills/ticket/SKILL.md:33</code> in skillsaw).</td></tr>
+      <tr><td>skillsaw</td><td>The tracker kind <code>kiln</code> for the ticket, tickets and triage skills. links.json version 2, with the minimum, median and maximum difficulty of each work item.</td><td>The CLI has no tracker code: the skills reach a tracker through MCP tools only (<code>skills/ticket/SKILL.md:33</code> in skillsaw).</td></tr>
       <tr><td>Till (outside the 14 tools)</td><td><code>till.yml</code> lists each secret of the Kiln server.</td><td>Till is in preview and not on npm.</td></tr>
       <tr><td>Foreman (on the bench)</td><td>Agents take ready issues from Kiln in place of <code>docs/progress.md</code>.</td><td>Foreman is not on npm: its release waits for Dovetail.</td></tr>
       <tr><td>Meridian</td><td>None.</td><td>Not applicable. Revisit if an issue gets a place.</td></tr>
@@ -363,7 +364,8 @@ img{max-width:100%;height:auto}
       <li><span class="where">Kiln import</span><div><b>The work items become issues</b>Each blocker becomes a <code>blocks</code> relation. The story stick shows the plan in points.</div></li>
       <li><span class="where">MCP: kiln_ready_issues</span><div><b>An agent takes a ready issue</b>A ready issue has a difficulty and no open blocker. The agent opens a stack with the key in its branch.</div></li>
       <li><span class="where">Kiln stacks</span><div><b>A person reviews and lands the stack</b>The issue moves to In review, then to Done at the merge or the collapse.</div></li>
-      <li><span class="where">Benchdog</span><div><b>The change ships behind a flag</b>A guarded rollout watches its errors and its speed against the control.</div></li>
+      <li><span class="where">Benchdog</span><div><b>The change ships behind a flag</b>A guarded rollout watches its errors and its speed against the control. At 100% for 24 hours with no halt, the issue is Live.</div></li>
+      <li><span class="where">Kiln history</span><div><b>The ship time corrects the next estimate</b>Kiln records the build time and the ship time of each Live issue. The next forecast and the range hints use them.</div></li>
       <li><span class="where">POST /hooks/benchdog</span><div><b>A problem becomes the next issue</b>A halted rollout or a stale flag files one issue, and the loop starts again.</div></li>
     </ol>
   </div>
@@ -374,7 +376,7 @@ img{max-width:100%;height:auto}
   <p>Each page is interactive. The tabs follow the order of the release steps. The story stick uses the real work items of the rebuild plan, with their points, their blockers and their progress on 2026-12-05.</p>
   <div class="tabs" data-group="ui">
     <button data-tab="operate"><span class="id">1</span>Operate<span class="pr">Steps 1 and 5</span></button>
-    <button data-tab="story-stick"><span class="id">2</span>The story stick<span class="pr">Steps 2 and 4</span></button>
+    <button data-tab="story-stick"><span class="id">2</span>The story stick<span class="pr">Steps 2, 4 and 7</span></button>
     <button data-tab="issues"><span class="id">3</span>Issues<span class="pr">Steps 3 and 6</span></button>
   </div>
 
@@ -393,8 +395,8 @@ img{max-width:100%;height:auto}
         <div class="entity"><h4>Flag (Benchdog)</h4><ul><li>key, gates, variations</li><li>environment</li><li class="changed">rollout <small>adds steps and guards</small></li></ul></div>
         <div class="entity new"><h4>Guard <span class="tag">new</span></h4><ul><li class="new">metric, threshold, compare to control</li><li class="new">min samples, action: halt or roll back</li></ul></div>
         <div class="entity new"><h4>MetricSample <span class="tag">new</span></h4><ul><li class="new">flag, variation, metric</li><li class="new">count, sum, buckets</li></ul></div>
-        <div class="entity"><h4>AuditEntry (Benchdog)</h4><ul><li>hash chain</li><li class="changed">kind <small>adds rollout.advanced, rollout.halted</small></li></ul></div>
-        <div class="entity"><h4>Issue</h4><ul><li class="changed">source <small>adds ops, with a dedupe key</small></li></ul></div>
+        <div class="entity"><h4>AuditEntry (Benchdog)</h4><ul><li>hash chain</li><li class="changed">kind <small>adds rollout.advanced, rollout.halted, rollout.completed</small></li></ul></div>
+        <div class="entity"><h4>Issue</h4><ul><li class="changed">source <small>adds ops, with a dedupe key</small></li><li class="new">flag key, the time it went live</li></ul></div>
       </div>
       <ol class="flow">
         <li><span class="where">@benchdog-ts/ember</span><div><b>The app reads its flags</b>The flags come over SSE from the Kiln server. With no server, each flag has the default of its definition.</div></li>
@@ -402,6 +404,7 @@ img{max-width:100%;height:auto}
         <li><span class="where">Benchdog scheduler</span><div><b>A guard compares the variation to the control</b>With enough samples and no breach, the rollout goes to its next step.</div></li>
         <li><span class="where">AuditSink</span><div><b>A breach halts the rollout</b>Benchdog writes <code>rollout.halted</code> to the audit log, and its sink posts the entry with <code>x-benchdog-signature</code>.</div></li>
         <li><span class="where">POST /hooks/benchdog</span><div><b>Kiln files one issue</b>The server checks the signature. It files an issue in the team OPS, or adds a comment to the open issue with the same key.</div></li>
+        <li><span class="where">rollout.completed</span><div><b>A rollout that holds makes its issues Live</b>At 100% in production for 24 hours with no halt, Benchdog writes the event. Kiln moves each issue with that flag to Live.</div></li>
       </ol>
     </div>
   </div>
@@ -409,31 +412,38 @@ img{max-width:100%;height:auto}
   <div class="tab-panel" data-group="ui" data-tab="story-stick">
     <div class="viewer">
       <div class="viewer-bar">
-        <p class="viewer-say">The story stick of the rebuild plan. Change the lanes, add agents to the Kiln lane, and select a bar to see why it starts there.</p>
+        <p class="viewer-say">The story stick of the rebuild plan, with a range for each bar and for the span. Add Kiln lanes, select a bar, and turn on the history to see the forecast.</p>
         <a href="ui/story-stick.html" target="_blank" rel="noopener">Open full page</a>
       </div>
       <iframe src="ui/story-stick.html" title="The story stick" loading="lazy"></iframe>
     </div>
     <div class="hood">
-      <span class="overline">Under the hood of steps 2 and 4</span>
+      <span class="overline">Under the hood of steps 2, 4 and 7</span>
       <h3>The models and the rules of the stick</h3>
       <div class="models">
-        <div class="entity"><h4>Work item (links.json)</h4><ul><li>title, reqs, depends</li><li class="new">difficulty, team, state <small>version 2</small></li></ul></div>
-        <div class="entity new"><h4>Issue <span class="tag">new</span></h4><ul><li class="new">difficulty, rank, lane</li><li class="new">state category</li></ul></div>
+        <div class="entity"><h4>Work item (links.json)</h4><ul><li>title, reqs, depends</li><li class="new">difficulty: min, median, max <small>version 2</small></li><li class="new">team, state <small>version 2</small></li></ul></div>
+        <div class="entity new"><h4>Issue <span class="tag">new</span></h4><ul><li class="new">estimate: min, median, max</li><li class="new">rank, lane</li><li class="new">state category</li></ul></div>
         <div class="entity new"><h4>Relation <span class="tag">new</span></h4><ul><li class="new">kind: blocks, related, duplicate</li></ul></div>
-        <div class="entity new"><h4>Bar <span class="tag">computed</span></h4><ul><li class="new">start, length, lane</li><li class="new">critical, slack, why</li></ul></div>
+        <div class="entity new"><h4>Bar <span class="tag">computed</span></h4><ul><li class="new">start, length, lane</li><li class="new">critical, slack, why</li><li class="new">range: start + min to start + max</li></ul></div>
+        <div class="entity new"><h4>History <span class="tag">new</span></h4><ul><li class="new">build time and ship time of each Live issue</li><li class="new">by team, size and lane kind</li></ul></div>
+        <div class="entity new"><h4>Forecast <span class="tag">computed</span></h4><ul><li class="new">span: min, median, max in points</li><li class="new">delivery: min, median, max in days</li></ul></div>
       </div>
       <dl class="glossary">
         <dt>Point</dt><dd>One step of the difficulty scale of a team. The default scale is 1, 2, 3, 5, 8, 13 and 21, as the plans use today.</dd>
-        <dt>Span</dt><dd>The right end of the stick: the points from the first bar to the last bar.</dd>
+        <dt>Range</dt><dd>From the minimum to the maximum estimate. The minimum is the 10th percentile, and the maximum is the 90th: one issue in 10 lands under it, and one in 10 over it.</dd>
+        <dt>Span</dt><dd>The right end of the stick: the points from the first bar to the last bar. The plan has a minimum, a median and a maximum span.</dd>
         <dt>Lane</dt><dd>A person, an agent or a team. In the lane mode, a lane does one bar at a time.</dd>
         <dt>Critical path</dt><dd>The chain of bars with no slack. A change to one of its bars changes the span.</dd>
+        <dt>Live</dt><dd>A Benchdog flag at 100% in production for 24 hours with no halt. The ship time of an issue ends here.</dd>
       </dl>
       <ol class="flow">
         <li><span class="where">schedule()</span><div><b>Each bar starts after its blockers</b>A bar starts at the end of its last blocker. Its length is its difficulty.</div></li>
         <li><span class="where">schedule({ lanes })</span><div><b>A lane takes one bar at a time</b>Kiln places the ready bars in order of rank, then of the longest chain after them. Each agent adds a lane.</div></li>
-        <li><span class="where">schedule()</span><div><b>Gaps show, and do not stop the stick</b>A bar with no difficulty gets the team default, with a dashed edge. A loop of blockers is not placed, and the stick names the loop.</div></li>
-        <li><span class="where">spec/vectors</span><div><b>The same plan gives the same stick</b>The engine is a pure function with shared test vectors. Kiln, the server and skillsaw draw the same bars.</div></li>
+        <li><span class="where">schedule()</span><div><b>Gaps show, and do not stop the stick</b>A bar with no estimate gets the range of the team default, with a dashed edge. A loop of blockers is not placed, and the stick names the loop.</div></li>
+        <li><span class="where">simulate()</span><div><b>The plan gets a range</b>Kiln runs the plan 2,000 times with a draw from each range. The span of the medians is too low, because a bar waits for its slowest blocker.</div></li>
+        <li><span class="where">forecast()</span><div><b>Points become a length of time (step 7)</b>Each run turns points into days with the build times of the team, then adds a ship time. The forecast shows weeks and no date.</div></li>
+        <li><span class="where">forecast()</span><div><b>No forecast with too little history</b>A team needs 20 Live issues. Before that, the stick shows the ranges in points only.</div></li>
+        <li><span class="where">spec/vectors</span><div><b>The same plan gives the same stick</b>The engine and the simulation are pure functions with a seed and shared test vectors. Kiln, the server and skillsaw draw the same bars.</div></li>
         <li><span class="where">LatticeTimeline</span><div><b>Edits in step 4</b>Drag the end of a bar to change its difficulty. Drag a bar to another lane, or draw an arrow to add a blocker. Each edit has a key.</div></li>
       </ol>
     </div>
@@ -442,7 +452,7 @@ img{max-width:100%;height:auto}
   <div class="tab-panel" data-group="ui" data-tab="issues">
     <div class="viewer">
       <div class="viewer-bar">
-        <p class="viewer-say">The issues of the team KLN. Open an issue, switch to the board, open the palette with Mod+K, and go offline.</p>
+        <p class="viewer-say">The issues of the team KLN. Open an issue to see its three estimates and its stages, switch to the board, open the palette with Mod+K, and go offline.</p>
         <a href="ui/issues.html" target="_blank" rel="noopener">Open full page</a>
       </div>
       <iframe src="ui/issues.html" title="Issues" loading="lazy"></iframe>
@@ -452,8 +462,9 @@ img{max-width:100%;height:auto}
       <h3>The models and how a change syncs</h3>
       <div class="models">
         <div class="entity new"><h4>Team <span class="tag">new</span></h4><ul><li class="new">key (KLN), backing: kiln or linear</li><li class="new">difficulty scale, workflow</li></ul></div>
-        <div class="entity new"><h4>WorkflowState <span class="tag">new</span></h4><ul><li class="new">name, category: triage, backlog, todo, started, review, done, canceled</li></ul></div>
-        <div class="entity new"><h4>Issue <span class="tag">new</span></h4><ul><li class="new">key, title, description (doc), state, priority</li><li class="new">difficulty, assignee, labels, parent, project, cycle</li></ul></div>
+        <div class="entity new"><h4>WorkflowState <span class="tag">new</span></h4><ul><li class="new">name, category: triage, backlog, todo, started, review, done, in release, live, canceled</li></ul></div>
+        <div class="entity new"><h4>Issue <span class="tag">new</span></h4><ul><li class="new">key, title, description (doc), state, priority</li><li class="new">estimate: min, median, max</li><li class="new">assignee, labels, parent, project, cycle, flag</li></ul></div>
+        <div class="entity new"><h4>StateChange <span class="tag">new</span></h4><ul><li class="new">issue, from, to, at</li><li class="new">by: person, agent, GitHub or Benchdog</li></ul></div>
         <div class="entity new"><h4>Comment <span class="tag">new</span></h4><ul><li class="new">issue, author, body, thread</li></ul></div>
         <div class="entity new"><h4>View <span class="tag">new</span></h4><ul><li class="new">Lattice grid state: filters, groups, columns</li><li class="new">scope: personal, shared, locked</li></ul></div>
         <div class="entity"><h4>Pull request (GitHub)</h4><ul><li class="changed">links <small>adds the Kiln issue key</small></li></ul></div>
@@ -463,6 +474,7 @@ img{max-width:100%;height:auto}
         <li><span class="where">handleWrite</span><div><b>The server checks and stores the write</b>It checks the team permission and the workflow, then writes to Postgres in one transaction.</div></li>
         <li><span class="where">Dovetail feed</span><div><b>Each open client gets the change</b>The feed goes into the WarpDrive store, and Lattice updates the row in place.</div></li>
         <li><span class="where">Kiln stacks</span><div><b>A pull request moves its issue</b>An open pull request with the key moves the issue to In review. A merge or a collapse moves it to Done.</div></li>
+        <li><span class="where">POST /hooks/benchdog</span><div><b>The flag moves the issue to Live</b>The first rollout step moves the issue to In release. After 24 hours at 100% with no halt, it moves to Live.</div></li>
       </ol>
     </div>
   </div>
@@ -476,7 +488,7 @@ img{max-width:100%;height:auto}
     <tbody>
       <tr><td>Routes and screens</td><td><code>app/app/route-map.ts</code>, <code>app/app/routes/</code>, <code>app/app/components/tracker/</code> (new)</td><td>The routes <code>#/issues</code>, <code>#/stick</code>, <code>#/projects</code>, <code>#/inbox</code> and <code>#/operate</code>, and their components.</td></tr>
       <tr><td>Services</td><td><code>app/app/services/</code></td><td>New services for the tracker session, Dovetail and Benchdog.</td></tr>
-      <tr><td>The tracker domain</td><td><code>packages/tracker/</code> (new)</td><td>The schedule engine of the story stick, the enums and the values. The app and the server share it.</td></tr>
+      <tr><td>The tracker domain</td><td><code>packages/tracker/</code> (new)</td><td>The schedule engine of the story stick, the simulation, the forecast, the enums and the values. The app and the server share it.</td></tr>
       <tr><td>The contract</td><td><code>packages/contract/</code> (new)</td><td>The JSON:API contract of the tracker, and the Millwork codegen output.</td></tr>
       <tr><td>The Kiln server</td><td><code>server/</code> (new), <code>pnpm-workspace.yaml</code></td><td>Hono with the Dovetail server, the tracker API, the Lattice rows handler, the Benchdog admin API, the hooks and the MCP endpoint. Kysely migrations on Postgres.</td></tr>
       <tr><td>The auth worker</td><td><code>worker/src/routes.ts</code></td><td>No change. It stores nothing (plan NFR-3).</td></tr>
@@ -487,8 +499,8 @@ img{max-width:100%;height:auto}
       <tr><td>The gate and CI</td><td><code>scripts/gate.mjs</code>, <code>.github/workflows/ci.yml</code></td><td>A Postgres service, the server tests and a migration check.</td></tr>
       <tr><td>Lattice</td><td>ember-lattice: <code>packages/virtual/src/core/index.ts</code>, <code>packages/ember/src/board/lattice-board.gts</code></td><td>LatticeTimeline on the horizontal virtualizer and its lanes. Swimlanes on the board.</td></tr>
       <tr><td>Dovetail</td><td>dovetail: <code>packages/server/src/stores.ts</code></td><td>Postgres stores for documents and notifications.</td></tr>
-      <tr><td>Benchdog</td><td>benchdog: <code>packages/core/src/usage.ts</code>, <code>packages/core/src/sinks.ts</code>, <code>packages/admin-api/src/index.ts</code>, <code>packages/dashboard/</code></td><td>The metric store, the guards, <code>POST /metrics</code>, the Health page and a Kysely store.</td></tr>
-      <tr><td>skillsaw</td><td>skillsaw: <code>packages/cli/src/core/tracker.ts</code>, <code>packages/cli/src/tree/links.ts</code>, <code>packages/cli/assets/prd/prd.js</code>, <code>skills/ticket/reference/trackers.md</code></td><td>The tracker kind <code>kiln</code>. links.json version 2. The work items of a PRD link to the story stick.</td></tr>
+      <tr><td>Benchdog</td><td>benchdog: <code>packages/core/src/usage.ts</code>, <code>packages/core/src/sinks.ts</code>, <code>packages/admin-api/src/index.ts</code>, <code>packages/dashboard/</code></td><td>The metric store, the guards, <code>POST /metrics</code>, the Health page, a Kysely store and the audit event <code>rollout.completed</code>.</td></tr>
+      <tr><td>skillsaw</td><td>skillsaw: <code>packages/cli/src/core/tracker.ts</code>, <code>packages/cli/src/tree/links.ts</code>, <code>packages/cli/assets/prd/prd.js</code>, <code>skills/ticket/reference/trackers.md</code></td><td>The tracker kind <code>kiln</code>. links.json version 2. A work item of a PRD gets <code>data-estimate-min</code> and <code>data-estimate-max</code>, and links to the story stick.</td></tr>
       <tr><td>Foreman</td><td>foreman: <code>docs/remote.md</code></td><td>The remote run takes ready issues from Kiln in place of the lines of <code>docs/progress.md</code>.</td></tr>
     </tbody>
   </table></div>
@@ -508,29 +520,29 @@ img{max-width:100%;height:auto}
     <li>
       <h3>The story stick of a plan, read only</h3>
       <dl class="parts">
-        <dt>Ships</dt><dd data-part="ships">LatticeTimeline in Lattice: bars on a number axis, lanes, blocker arrows, virtual rows and keys. The schedule engine in <code>packages/tracker</code>. links.json version 2 in skillsaw, with the difficulty, the team and the state of each work item. Kiln draws the work items of each plan on the stick, behind <code>tracker.story-stick</code>. The PRD page links its work items to the stick, in place of the chart with one day for each point.</dd>
+        <dt>Ships</dt><dd data-part="ships">LatticeTimeline in Lattice: bars on a number axis, lanes, blocker arrows, virtual rows and keys. The schedule engine in <code>packages/tracker</code>. links.json version 2 in skillsaw, with the minimum, median and maximum difficulty, the team and the state of each work item. Kiln draws the work items of each plan on the stick, behind <code>tracker.story-stick</code>. Each bar has a range line, and the span has a minimum, a median and a maximum. The PRD page links its work items to the stick, in place of the chart with one day for each point.</dd>
         <dt>Rollback</dt><dd data-part="rollback">Set <code>tracker.story-stick</code> to off. Kiln reads links.json version 1 and version 2.</dd>
       </dl>
     </li>
     <li>
       <h3>Issues</h3>
       <dl class="parts">
-        <dt>Ships</dt><dd data-part="ships">The tracker contract and its codegen. Teams, the workflow of each team, issues, sub-issues, relations, labels, comments and the activity of each issue. The list and the issue panel. Dovetail syncs each change live, keeps the writes while offline, and co-edits a description. Behind <code>tracker</code>.</dd>
+        <dt>Ships</dt><dd data-part="ships">The tracker contract and its codegen. Teams, the workflow of each team, issues, sub-issues, relations, labels, comments and the activity of each issue. Each issue has a minimum, a median and a maximum difficulty, and the form asks for all three. Kiln records each change of state with its time from the first issue, because the forecasts of step 7 need that history. The list and the issue panel. Dovetail syncs each change live, keeps the writes while offline, and co-edits a description. Behind <code>tracker</code>.</dd>
         <dt>Rollback</dt><dd data-part="rollback">Set <code>tracker</code> to off. The data stays in Postgres, and <code>GET /api/export</code> gives all of it as JSON.</dd>
       </dl>
     </li>
     <li>
       <h3>Kiln tracks its own build</h3>
       <dl class="parts">
-        <dt>Ships</dt><dd data-part="ships">The import of the work items of a PRD as issues, with their difficulty, team and blockers. The tracker kind <code>kiln</code> in skillsaw. A pull request links to its issue by the key in its branch, title or description, as FR-7 does. An open pull request moves its issue to In review, and a merge or a collapse moves it to Done. The story stick shows issues, with edits. Then the owner imports the remaining steps of this plan, and the build continues in Kiln.</dd>
+        <dt>Ships</dt><dd data-part="ships">The import of the work items of a PRD as issues, with their difficulty, team and blockers. The tracker kind <code>kiln</code> in skillsaw. A pull request links to its issue by the key in its branch, title or description, as FR-7 does. An open pull request moves its issue to In review, and a merge or a collapse moves it to Done. The story stick shows issues, with edits. Then the owner imports the remaining steps of this plan, and the build continues in Kiln. The build times of this work start the history.</dd>
         <dt>Rollback</dt><dd data-part="rollback">Set <code>tracker.import</code>, <code>tracker.github-links</code> and <code>tracker.stick-edit</code> to off. The imported issues stay. The PRD keeps its work items.</dd>
       </dl>
     </li>
     <li>
       <h3>Benchdog monitors Kiln</h3>
       <dl class="parts">
-        <dt>Ships</dt><dd data-part="ships">In Benchdog: a metric store, <code>POST /metrics</code>, guarded rollouts and the Health page. In Kiln: counters and timings for each flag variation, such as errors, sync lag, render time and the GitHub points. The audit sink posts to <code>/hooks/benchdog</code>. Kiln files one issue for each halted rollout and for each stale flag.</dd>
-        <dt>Rollback</dt><dd data-part="rollback">Remove the guards, so each rollout is manual as in step 1. Set <code>ops.file-issues</code> to off.</dd>
+        <dt>Ships</dt><dd data-part="ships">In Benchdog: a metric store, <code>POST /metrics</code>, guarded rollouts and the Health page. In Kiln: counters and timings for each flag variation, such as errors, sync lag, render time and the GitHub points. The audit sink posts to <code>/hooks/benchdog</code>. Kiln files one issue for each halted rollout and for each stale flag. At 100% in production for 24 hours with no halt, Benchdog writes <code>rollout.completed</code>, and Kiln moves each issue of that flag to Live. A halt adds to the ship time.</dd>
+        <dt>Rollback</dt><dd data-part="rollback">Remove the guards, so each rollout is manual as in step 1. Set <code>ops.file-issues</code> and <code>ops.live</code> to off. Issues stay in Done.</dd>
       </dl>
     </li>
     <li>
@@ -543,8 +555,8 @@ img{max-width:100%;height:auto}
     <li>
       <h3>Plan and follow the work</h3>
       <dl class="parts">
-        <dt>Ships</dt><dd data-part="ships">Projects with a lead, a status, milestones and updates. Initiatives over projects. Cycles with a capacity in points in place of a length in weeks. Triage, and the inbox with mentions and subscriptions. Attachments. Insights in points: the done and remaining points of each project and cycle, and the flow of the states.</dd>
-        <dt>Rollback</dt><dd data-part="rollback">Set <code>tracker.projects</code>, <code>tracker.cycles</code>, <code>tracker.inbox</code> and <code>tracker.insights</code> to off.</dd>
+        <dt>Ships</dt><dd data-part="ships">Projects with a lead, a status, milestones and updates. Initiatives over projects. Cycles with a capacity in points in place of a length in weeks. Triage, and the inbox with mentions and subscriptions. Attachments. Insights in points: the done and remaining points of each project and cycle, and the flow of the states. The forecast of a plan, a project or a cycle. It gives the span in points and the delivery in weeks, each with a minimum, a median and a maximum. Next to a new estimate, the build times of the same size. A check of the ranges of each team.</dd>
+        <dt>Rollback</dt><dd data-part="rollback">Set <code>tracker.projects</code>, <code>tracker.cycles</code>, <code>tracker.inbox</code>, <code>tracker.insights</code> and <code>tracker.forecast</code> to off. The history stays.</dd>
       </dl>
     </li>
     <li>
@@ -579,11 +591,11 @@ img{max-width:100%;height:auto}
     <thead><tr><th>Screen</th><th>What it shows</th><th>Step</th></tr></thead>
     <tbody>
       <tr><td>Operate</td><td>The flags of Kiln by environment, the audit log, and in step 5 the health of each rollout. For owners only.</td><td>1, 5</td></tr>
-      <tr><td>Story stick</td><td>A plan or a set of issues on an axis of points, with lanes, blockers and the critical path.</td><td>2, 4</td></tr>
+      <tr><td>Story stick</td><td>A plan or a set of issues on an axis of points, with lanes, blockers and the critical path. Each bar and the span have a range. The delivery forecast comes in step 7.</td><td>2, 4, 7</td></tr>
       <tr><td>Issues</td><td>The list in step 3. The board, the table and the sheet in step 6.</td><td>3, 6</td></tr>
-      <tr><td>Issue panel</td><td>One issue: state, priority, difficulty, assignee, relations, sub-issues, the linked stack, the flag, the description and the activity.</td><td>3</td></tr>
+      <tr><td>Issue panel</td><td>One issue: state, priority, the three estimates, assignee, relations, sub-issues, the linked stack and the flag. The time of each stage, the description and the activity.</td><td>3</td></tr>
       <tr><td>Stack list (changed)</td><td>The issue chip of each pull request opens the issue panel. The gap mark "No issue" stays.</td><td>4</td></tr>
-      <tr><td>Projects, cycles and inbox</td><td>Projects with milestones and updates, cycles with a capacity in points, and the inbox.</td><td>7</td></tr>
+      <tr><td>Projects, cycles and inbox</td><td>Projects with milestones, updates and forecasts, cycles with a capacity in points, and the inbox.</td><td>7</td></tr>
       <tr><td>Settings</td><td>The server, the difficulty scale and the workflow of a team, the Linear link, and the agent tokens.</td><td>1, 3, 8, 9</td></tr>
     </tbody>
   </table></div>
@@ -597,7 +609,8 @@ img{max-width:100%;height:auto}
       <tr><td><code>/api/*</code></td><td>The JSON:API of the tracker: teams, issues, relations, comments, projects, cycles and views. <code>GET /api/export</code> gives all the data of a workspace.</td><td>3</td></tr>
       <tr><td><code>/dovetail/ws</code>, <code>/dovetail/sse</code></td><td>The live feed, the presence and the document sync of Dovetail.</td><td>3</td></tr>
       <tr><td><code>POST /lattice/rows</code></td><td>The Lattice rows protocol for a large team: filters, groups and pages on the server.</td><td>6</td></tr>
-      <tr><td><code>POST /hooks/benchdog</code></td><td>Takes the audit entries of Benchdog, with a check of <code>x-benchdog-signature</code>, and files issues.</td><td>5</td></tr>
+      <tr><td><code>POST /hooks/benchdog</code></td><td>Takes the audit entries of Benchdog, with a check of <code>x-benchdog-signature</code>. It files issues, and moves issues to Live.</td><td>5</td></tr>
+      <tr><td><code>GET /api/forecast</code></td><td>Runs the simulation for a plan, a project or a set of issues, with a seed. Gives the span in points and the delivery in days, with their percentiles.</td><td>7</td></tr>
       <tr><td><code>POST /hooks/linear</code></td><td>Takes the webhooks of a linked Linear workspace.</td><td>8</td></tr>
       <tr><td><code>POST /mcp</code></td><td>The issue tools for an agent, with an agent token for each agent.</td><td>9</td></tr>
     </tbody>
@@ -605,7 +618,7 @@ img{max-width:100%;height:auto}
 
   <h3>Other interfaces</h3>
   <ul>
-    <li>The schedule engine: <code>schedule(items, relations, { lanes, capacity })</code> gives one bar for each item, with its start, length, lane, slack and the reason for its start.</li>
+    <li>The schedule engine: <code>schedule(items, relations, { lanes, capacity })</code> gives one bar for each item, with its start, length, lane, slack and the reason for its start. <code>simulate(items, relations, history, { runs, seed })</code> gives the percentiles of the span and of the delivery.</li>
     <li>skillsaw: <code>npx @skillsaw/cli tracker set --kind kiln --space KLN</code>, and links.json version 2 from <code>tree build</code>.</li>
     <li>MCP on the desktop: the issue tools join the Kiln tools of plan FR-27.</li>
   </ul>
@@ -615,7 +628,7 @@ img{max-width:100%;height:auto}
   <div class="table-wrap"><table>
     <thead><tr><th>Feature</th><th>In Linear or Jira</th><th>In Kiln</th><th>Step</th></tr></thead>
     <tbody>
-      <tr><td>Issues: title, rich description, state, priority, estimate, assignee, labels, due date</td><td>Both</td><td>The estimate is the difficulty. A due date is a field only.</td><td>3</td></tr>
+      <tr><td>Issues: title, rich description, state, priority, estimate, assignee, labels, due date</td><td>Both</td><td>The estimate is a range of difficulty: minimum, median and maximum. A due date is a field only.</td><td>3</td></tr>
       <tr><td>Sub-issues and subtasks</td><td>Both</td><td>A parent with progress in points.</td><td>3</td></tr>
       <tr><td>Relations: blocks, related, duplicate</td><td>Both</td><td>Same. <code>blocks</code> places the bars of the stick.</td><td>3</td></tr>
       <tr><td>Comments, threads, mentions, reactions</td><td>Both</td><td>Same.</td><td>3, 7</td></tr>
@@ -623,7 +636,7 @@ img{max-width:100%;height:auto}
       <tr><td>Real-time edits, offline, co-edit</td><td>Linear</td><td>Dovetail.</td><td>3</td></tr>
       <tr><td>The PWA and the phone</td><td>Both</td><td>The PWA of Kiln.</td><td>3</td></tr>
       <tr><td>Links to pull requests, branch names, auto state</td><td>Both</td><td>Stacks too: a collapse moves each issue of the stack.</td><td>4</td></tr>
-      <tr><td>Timeline and roadmap</td><td>Both</td><td>The story stick, in points. No dates.</td><td>2, 4</td></tr>
+      <tr><td>Timeline and roadmap</td><td>Both</td><td>The story stick, in points, with ranges. Forecasts in weeks.</td><td>2, 4</td></tr>
       <tr><td>Board, list, table</td><td>Both</td><td>Lattice, with swimlanes and a sheet.</td><td>3, 6</td></tr>
       <tr><td>Filters, saved and shared views</td><td>Both</td><td>Lattice grid state, personal, shared or locked.</td><td>6</td></tr>
       <tr><td>Query language (JQL)</td><td>Jira</td><td>The filter tree of the Lattice protocol, typed in the Scribe palette.</td><td>6</td></tr>
@@ -634,13 +647,14 @@ img{max-width:100%;height:auto}
       <tr><td>Initiatives</td><td>Linear</td><td>Same.</td><td>7</td></tr>
       <tr><td>Triage, backlog, inbox, subscriptions</td><td>Both</td><td>An issue leaves Triage only with a difficulty.</td><td>7</td></tr>
       <tr><td>Insights: burn-up, cumulative flow</td><td>Both</td><td>In points. The x-axis shows the cycles.</td><td>7</td></tr>
+      <tr><td>Cycle time, lead time, control chart</td><td>Both</td><td>The time of each stage, from start to Live, by team and size.</td><td>7</td></tr>
       <tr><td>Attachments</td><td>Both</td><td>Object storage.</td><td>7</td></tr>
       <tr><td>Import from Linear, Jira, GitHub Issues</td><td>Both</td><td>Old keys stay as aliases.</td><td>8</td></tr>
       <tr><td>Agents assigned to issues</td><td>Linear</td><td>MCP tools, the Claude panel and Foreman.</td><td>9</td></tr>
       <tr><td>Issue types, custom fields, templates</td><td>Jira, Linear templates</td><td>Typed fields with Formwright validators.</td><td>10</td></tr>
       <tr><td>Automation rules, webhooks out, API</td><td>Both</td><td>The JSON:API from step 3, then rules and webhooks.</td><td>3, 10</td></tr>
       <tr><td>Private teams, roles, permissions</td><td>Both</td><td>Workspace and team roles.</td><td>3, 10</td></tr>
-      <tr><td>Time tracking and worklogs, SLA timers</td><td>Jira</td><td>Not planned: the tracker measures difficulty only.</td><td>None</td></tr>
+      <tr><td>Time tracking and worklogs, SLA timers</td><td>Jira</td><td>Not planned: Kiln measures each stage from the changes of state, and has no worklog.</td><td>None</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -654,7 +668,11 @@ img{max-width:100%;height:auto}
       <tr><td>The first server with data in Kiln.</td><td>A monthly cost, backups and a person on call. Plan DEC-15 allows the free tier only.</td><td>Joe Gaudet decides the host and the budget before step 1. Benchdog health guards watch the server from step 5. Daily backups, and a restore test in CI.</td></tr>
       <tr><td>Private issue text on a hosted server.</td><td>A leak harms each team that uses the hosted Kiln.</td><td>Team permissions on each read and each Dovetail room. Linear tokens are encrypted. Step 10 gives a team its own server.</td></tr>
       <tr><td>Releases of other tools.</td><td>A step waits for Lattice, Dovetail, Benchdog or skillsaw on npm. Dovetail server says "Not released yet" in its README.</td><td>As in the rebuild plan: a named workaround in Kiln until the release, and a step that removes it.</td></tr>
-      <tr><td>Issues with no difficulty.</td><td>The stick looks complete when it is not.</td><td>A dashed bar of the team default, a count of the gaps, and Triage asks for a difficulty.</td></tr>
+      <tr><td>Issues with no estimate.</td><td>The stick looks complete when it is not.</td><td>A dashed bar with the range of the team default, a count of the gaps, and Triage asks for all three numbers.</td></tr>
+      <tr><td>Forecasts become deadlines.</td><td>A team adds to its estimates, and the history loses its value.</td><td>The forecast is a range in weeks with no date. Kiln shows the median with the range, and stores no forecast as a commitment.</td></tr>
+      <tr><td>Too little history.</td><td>Early forecasts look sure and are wrong.</td><td>No forecast until a team has 20 Live issues. Before that, the ranges show in points only.</td></tr>
+      <tr><td>Wide ranges look accurate.</td><td>A team makes each range wide, so 8 issues in 10 land inside it.</td><td>Kiln shows the hit rate of the ranges and their width together.</td></tr>
+      <tr><td>Calendar time mixes work and waits.</td><td>A weekend or a wait for a review counts as build time.</td><td>Each stage has its own time. Agents and people have separate histories.</td></tr>
       <tr><td>The lane placement looks wrong.</td><td>The best placement with limited lanes is a hard problem, so a person can find a better order.</td><td>A fixed rule with a stable result. Each bar says why it starts there. A person changes the rank.</td></tr>
       <tr><td>The loop files too many issues.</td><td>A guard that trips again and again fills the team OPS.</td><td>One open issue for each flag and kind. A new breach adds a comment. A rate limit for each hour.</td></tr>
       <tr><td>Agents change work with no person.</td><td>Wrong code or wrong states.</td><td>An agent cannot merge, approve, or move an issue to Done. A person reviews each stack in Kiln.</td></tr>
@@ -668,8 +686,9 @@ img{max-width:100%;height:auto}
   <h2>Migrations</h2>
   <ol>
     <li>Step 1 makes a new Postgres database with Kysely migrations in <code>server/migrations/</code>: the sessions and the tables of the Benchdog store. Each migration has a down.</li>
-    <li>Step 3 adds the tables of the tracker and the Dovetail documents. After the first user data, a migration goes forward only, and a change that removes a column has two releases.</li>
+    <li>Step 3 adds the tables of the tracker, the changes of state and the Dovetail documents. After the first user data, a migration goes forward only, and a change that removes a column has two releases.</li>
     <li>Step 2 adds links.json version 2. Kiln reads version 1 and version 2, so no repo must rebuild its knowledge base.</li>
+    <li>Step 5 adds the flag key and the Live state. Issues that merged before step 5 have no Live time, and the history leaves them out.</li>
     <li>Steps 4 and 8 import data. Each import has an ID and keeps the source ID of each row, so an import can run again or be deleted.</li>
   </ol>
   <p>No migration moves Kiln data that exists: Kiln stores no data today (plan NFR-8).</p>
@@ -699,6 +718,12 @@ img{max-width:100%;height:auto}
       <tr><td>What does Kiln add?</td><td>Linear-type task tracking, integrated with each tool of the ecosystem.</td><td>User</td></tr>
       <tr><td>Which tracker holds the issues?</td><td>Kiln's own tracker, feature complete with Jira or Linear. It supports Linear if a team needs Linear.</td><td>User</td></tr>
       <tr><td>What does the timeline measure?</td><td>Difficulty, not time: Gantt charts that are not related to real days.</td><td>User</td></tr>
+      <tr><td>What does the timeline show for each estimate?</td><td>A minimum, a median and a maximum estimate, as a confidence interval.</td><td>User</td></tr>
+      <tr><td>Where does time come in?</td><td>Delivery estimates from the time it takes to ship. Kiln tracks the merge and the time the feature goes live through the Benchdog flags. The history updates the estimates by complexity.</td><td>User</td></tr>
+      <tr><td>What do the minimum and the maximum mean?</td><td>The 10th and the 90th percentile.</td><td>User</td></tr>
+      <tr><td>How does a person enter an estimate?</td><td>All three numbers, each time.</td><td>User</td></tr>
+      <tr><td>How does the forecast show?</td><td>As lengths of time, with no calendar date. The axis of the stick stays in points.</td><td>User</td></tr>
+      <tr><td>When is a feature fully shipped?</td><td>When its flag is at 100% in production for 24 hours with no halt.</td><td>User</td></tr>
       <tr><td>Who operates Kiln?</td><td>Benchdog monitors Kiln to operate it.</td><td>User</td></tr>
       <tr><td>How does the ecosystem relate to Kiln?</td><td>It is self-replicating and self-monitoring. Kiln uses all the tools of the ecosystem.</td><td>User</td></tr>
       <tr><td>Do the plans have estimates and blockers today?</td><td>Yes. Each work item has <code>data-estimate</code> and <code>data-depends</code>. The Kiln plan uses 5 to 21 points, and the rebuild plan uses 1 to 5.</td><td>PRD</td></tr>
@@ -712,12 +737,15 @@ img{max-width:100%;height:auto}
       <tr><td>Where do the issues live?</td><td>On a new Kiln server with Postgres and Dovetail. The auth worker stays as it is.</td><td>Assumption: a tracker with live edits needs a store, and Dovetail is the sync tool of the Workbench.</td></tr>
       <tr><td>How does Kiln work with Linear?</td><td>Each team has one source: Kiln or Linear. No two-way sync.</td><td>Assumption: two masters lose edits.</td></tr>
       <tr><td>Does Meridian have a job?</td><td>No. Kiln does not add a map that no screen needs.</td><td>Assumption: no tracker feature needs a place.</td></tr>
+      <tr><td>Does the forecast use calendar time or working time?</td><td>Calendar time for delivery. Each stage has its own time, and agents and people have separate histories.</td><td>Assumption: delivery is a length of time that a person waits.</td></tr>
+      <tr><td>How much history does a forecast need?</td><td>20 Live issues in a team. Before that, the stick shows ranges in points only.</td><td>Assumption: a smaller sample gives ranges that look sure and are wrong.</td></tr>
+      <tr><td>Which issue state follows Done?</td><td>In release at the first rollout step, then Live. The categories of a workflow add both.</td><td>Assumption: Done stays the merge, as in Linear.</td></tr>
       <tr><td>Which design system do the mock-ups use?</td><td>The chrome and the styles of the Kiln one-pager mock-ups. <code>design show</code> has no design system for this repo.</td><td>Assumption: the tracker screens are screens of the same app.</td></tr>
       <tr><td>Open: which host and which monthly budget for the Kiln server?</td><td>Recommended: one container on Railway or Fly.io with managed Postgres. Plan DEC-15 allows the free tier of Vercel only.</td><td>Assumption</td></tr>
       <tr><td>Open: who uses the tracker?</td><td>Recommended: the owner and the agents first, then teams with their own workspaces in step 10.</td><td>Assumption</td></tr>
       <tr><td>Open: is a Linear workspace in use now?</td><td>Unknown. If yes, step 8 can come before step 6.</td><td>Assumption</td></tr>
       <tr><td>Open: can the hosted Kiln send counters and timings to its Benchdog?</td><td>Recommended: yes, with no content, to the same server only.</td><td>Assumption</td></tr>
-      <tr><td>Open: can the stick ever show dates, for example from points done in each week?</td><td>Recommended: no. The axis stays in points, and Kiln predicts no date.</td><td>Assumption</td></tr>
+      <tr><td>Can the stick show dates?</td><td>No. The axis stays in points. The forecast shows lengths of time from the history.</td><td>User</td></tr>
       <tr><td>Open: can an agent move an issue to In progress with no person?</td><td>Recommended: yes. An agent cannot move an issue to Done, merge or approve.</td><td>Assumption</td></tr>
       <tr><td>Open: is "story stick" the name of the timeline?</td><td>Recommended: yes. A story stick lays out work in marks, with no ruler.</td><td>Assumption</td></tr>
     </tbody>
@@ -731,6 +759,7 @@ img{max-width:100%;height:auto}
     <tbody>
       <tr><td>2026-12-05</td><td>Joe Gaudet (agent)</td><td>Draft.</td></tr>
       <tr><td>2026-12-05</td><td>Joe Gaudet (agent)</td><td>The full plan: six concepts, the tool table, ten release steps, the parity matrix, three mock-ups and the open questions. Status In review.</td></tr>
+      <tr><td>2026-12-06</td><td>Joe Gaudet (agent)</td><td>Ranges and forecasts. Each estimate has a minimum, a median and a maximum, and the span has a range. The Live state comes from Benchdog, and delivery forecasts in weeks come from the history. Five answers from the owner.</td></tr>
     </tbody>
   </table></div>
 </section>

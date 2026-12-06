@@ -311,20 +311,31 @@ code.flag{font:600 12px var(--font-mono);color:var(--accent-ink)}
 .irow .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 .irow .t small{color:var(--muted);margin-left:6px;font-size:12px}
 .prio{font:700 12px var(--font-mono);color:var(--muted)}.prio.urgent{color:var(--bad)}.prio.high{color:var(--warn)}
+.pts small{font-weight:500;color:var(--muted);margin-left:3px}
 .stackchip{font-size:11px;font-weight:600;padding:1px 8px;border-radius:var(--radius-pill);border:1px solid var(--line-strong);color:var(--muted);white-space:nowrap}
 .stackchip.ok{border-color:var(--ok);color:var(--ok)}
+.stackchip.bad{border-color:var(--bad);color:var(--bad)}
 @media (max-width:560px){.irow{grid-template-columns:16px minmax(0,1fr) auto 22px}.irow .key,.irow .stackchip{display:none}}
-.board{display:grid;grid-template-columns:repeat(4,minmax(170px,1fr));gap:var(--space-3);overflow-x:auto}
+.board{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:var(--space-3);overflow-x:auto}
 .col{background:var(--surface-2);border:1px solid var(--line-strong);border-radius:var(--radius-md);padding:8px}
 .col h2{font-size:13px;margin:2px 4px 8px}
 .card2{background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-sm);padding:8px;margin-bottom:8px;font-size:13px}
-.card2 .meta2{display:flex;align-items:center;gap:6px;margin-top:6px}
+.card2 .meta2{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
 .ipanel{border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface);padding:var(--space-3) var(--space-4)}
 .ipanel h2{font-size:17px;margin:4px 0 8px}
 .ipanel dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:7px 14px;margin:var(--space-3) 0;font-size:13px}
 .ipanel dt{color:var(--muted)}.ipanel dd{margin:0}
-.scale{display:inline-flex;flex-wrap:wrap;gap:3px}
-.scale .btn{min-width:30px;padding:2px 6px}
+.est3{display:flex;flex-wrap:wrap;align-items:end;gap:8px}
+.est3 label{display:grid;gap:2px;font-size:11px;color:var(--muted)}
+.est3 select{font:600 13px var(--font-mono);padding:3px 6px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink)}
+.hint{margin:6px 0 0;padding:6px 8px;border-radius:var(--radius-sm);background:var(--surface-2);font-size:12px;color:var(--text)}
+.hint.warn{background:var(--warn-bg, var(--surface-2));color:var(--text)}
+.stages{list-style:none;display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:0}
+.stages li{font-size:12px;font-weight:600;padding:2px 8px;border-radius:var(--radius-pill);border:1px solid var(--line-strong);color:var(--muted)}
+.stages li small{font-weight:500;margin-left:4px}
+.stages li.past{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.stages li.now{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}
+.stages li.stop{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
 .desc{border-top:1px solid var(--line);margin-top:var(--space-3);padding-top:var(--space-3);font-size:14px}
 .presence{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-bottom:6px}
 .act{list-style:none;padding:0;margin:var(--space-3) 0 0;font-size:12px;color:var(--muted)}
@@ -338,10 +349,10 @@ code.flag{font:600 12px var(--font-mono);color:var(--accent-ink)}
 .palette kbd{font:12px var(--font-mono);color:var(--muted)}
 </style>
 </head>
-<body data-start="view:list sel:kln14 net:online d:5">
+<body data-start="view:list sel:kln14 net:online">
 <div class="ui-banner">
   <strong>Mock-up</strong>
-  <p>The issues of the team KLN: the work of the Kiln Tracker plan itself. Select an issue for its panel, switch to the board, open the palette with Mod+K, and go offline to see a change wait in the queue.</p>
+  <p>The issues of the team KLN: the work of the Kiln Tracker plan itself. Each issue has a minimum, a median and a maximum estimate, and its stages up to Live. Select KLN-14, KLN-7 or KLN-3, switch to the board, open the palette with Mod+K, and go offline.</p>
   <span class="ui-states">Network:
     <button class="btn small" data-set="net:online">Online</button>
     <button class="btn small" data-set="net:offline">Offline</button>
@@ -365,45 +376,47 @@ code.flag{font:600 12px var(--font-mono);color:var(--accent-ink)}
   <div class="is-cols">
     <div>
       <div data-when="view:list">
-        <section class="grp"><h2>Triage <small>1</small></h2>
-          <button class="irow" data-toast="The issue panel opens KLN-22."><span class="prio urgent" title="Priority urgent">!!!</span><span class="key">KLN-22</span><span class="t">The rollout of tracker.story-stick halted: client errors 2.6%<small>Moved from OPS-12, which Benchdog filed</small></span><span class="pts none">No difficulty</span><span class="kav none" title="Assignee: nobody">–</span></button>
+        <section class="grp"><h2>Triage <small>1, with no estimate</small></h2>
+          <button class="irow" data-toast="The issue panel opens KLN-22."><span class="prio urgent" title="Priority urgent">!!!</span><span class="key">KLN-22</span><span class="t">The rollout of tracker.story-stick halted: client errors 2.6%<small>Moved from OPS-12, which Benchdog filed</small></span><span class="pts none">No estimate</span><span class="kav none" title="Assignee: nobody">–</span></button>
         </section>
-        <section class="grp"><h2>In review <small>1 · 8 points</small></h2>
-          <button class="irow" data-set="sel:kln10"><span class="prio high" title="Priority high">!!</span><span class="key">KLN-10</span><span class="t">Issues, workflow and relations</span><span class="stackchip ok">Stack #5 · 3/3 green</span><span class="pts">8 pt</span><span class="kav agent" title="Assignee: Agent B">B</span></button>
+        <section class="grp"><h2>In progress <small>2 · medians 8 points</small></h2>
+          <button class="irow" data-set="sel:kln14"><span class="prio high" title="Priority high">!!</span><span class="key">KLN-14</span><span class="t">Story stick over issues, with edits</span><span class="stackchip ">Stack #7 · 1/2 green</span><span class="pts" title="Minimum 3, median 5, maximum 13 points">5 pt<small>3–13</small></span><span class="kav agent" title="Assignee: Agent A">A</span></button>
+          <button class="irow" data-toast="The issue panel opens KLN-12."><span class="prio " title="Priority medium">!</span><span class="key">KLN-12</span><span class="t">Import the work items of a plan as issues</span><span class="stackchip ">Stack #6 · 0/1 green</span><span class="pts" title="Minimum 2, median 3, maximum 5 points">3 pt<small>2–5</small></span><span class="kav" title="Assignee: you">Y</span></button>
         </section>
-        <section class="grp"><h2>In progress <small>2 · 8 points</small></h2>
-          <button class="irow" data-set="sel:kln14"><span class="prio high" title="Priority high">!!</span><span class="key">KLN-14</span><span class="t">Story stick over issues, with edits</span><span class="stackchip ">Stack #7 · 1/2 green</span><span class="pts">5 pt</span><span class="kav agent" title="Assignee: Agent A">A</span></button>
-          <button class="irow" data-toast="The issue panel opens KLN-12."><span class="prio " title="Priority medium">!</span><span class="key">KLN-12</span><span class="t">Import the work items of a plan as issues</span><span class="stackchip ">Stack #6 · 0/1 green</span><span class="pts">3 pt</span><span class="kav" title="Assignee: you">Y</span></button>
+        <section class="grp"><h2>In review <small>1 · median 8 points</small></h2>
+          <button class="irow" data-toast="The issue panel opens KLN-10."><span class="prio high" title="Priority high">!!</span><span class="key">KLN-10</span><span class="t">Issues, workflow and relations</span><span class="stackchip ok">Stack #5 · 3/3 green</span><span class="pts" title="Minimum 5, median 8, maximum 13 points">8 pt<small>5–13</small></span><span class="kav agent" title="Assignee: Agent B">B</span></button>
         </section>
-        <section class="grp"><h2>Todo <small>4 · 16 points, 1 with no difficulty</small></h2>
-          <button class="irow" data-toast="The issue panel opens KLN-15."><span class="prio high" title="Priority high">!!</span><span class="key">KLN-15</span><span class="t">Metrics and guarded rollouts<small>benchdog</small></span><span class="pts">8 pt</span><span class="kav agent" title="Assignee: Agent B">B</span></button>
-          <button class="irow" data-toast="The issue panel opens KLN-16."><span class="prio " title="Priority medium">!</span><span class="key">KLN-16</span><span class="t">Postgres stores for documents and notifications<small>dovetail</small></span><span class="pts">5 pt</span><span class="kav agent" title="Assignee: Agent A">A</span></button>
-          <button class="irow" data-toast="The issue panel opens KLN-13."><span class="prio " title="Priority medium">!</span><span class="key">KLN-13</span><span class="t">A stack moves the state of its issues</span><span class="pts">3 pt</span><span class="kav none" title="Assignee: nobody">–</span></button>
-          <button class="irow" data-toast="The issue panel opens KLN-18."><span class="prio " title="Priority medium">!</span><span class="key">KLN-18</span><span class="t">The audit sink files issues</span><span class="pts none">No difficulty</span><span class="kav none" title="Assignee: nobody">–</span></button>
+        <section class="grp"><h2>Todo <small>4 · medians 16 points, 1 with no estimate</small></h2>
+          <button class="irow" data-toast="The issue panel opens KLN-15."><span class="prio high" title="Priority high">!!</span><span class="key">KLN-15</span><span class="t">Metrics and guarded rollouts<small>benchdog</small></span><span class="pts" title="Minimum 5, median 8, maximum 13 points">8 pt<small>5–13</small></span><span class="kav agent" title="Assignee: Agent B">B</span></button>
+          <button class="irow" data-toast="The issue panel opens KLN-16."><span class="prio " title="Priority medium">!</span><span class="key">KLN-16</span><span class="t">Postgres stores for documents and notifications<small>dovetail</small></span><span class="pts" title="Minimum 3, median 5, maximum 8 points">5 pt<small>3–8</small></span><span class="kav agent" title="Assignee: Agent A">A</span></button>
+          <button class="irow" data-toast="The issue panel opens KLN-13."><span class="prio " title="Priority medium">!</span><span class="key">KLN-13</span><span class="t">A stack moves the state of its issues</span><span class="pts" title="Minimum 2, median 3, maximum 5 points">3 pt<small>2–5</small></span><span class="kav none" title="Assignee: nobody">–</span></button>
+          <button class="irow" data-toast="The issue panel opens KLN-18."><span class="prio " title="Priority medium">!</span><span class="key">KLN-18</span><span class="t">The audit sink files issues</span><span class="pts none">No estimate</span><span class="kav none" title="Assignee: nobody">–</span></button>
         </section>
-        <section class="grp"><h2>Done <small>1 · 3 points</small></h2>
-          <button class="irow" data-toast="The issue panel opens KLN-7."><span class="prio high" title="Priority high">!!</span><span class="key">KLN-7</span><span class="t">The story stick of a plan, read only</span><span class="stackchip ok">Merged</span><span class="pts">3 pt</span><span class="kav" title="Assignee: you">Y</span></button>
+        <section class="grp"><h2>In release <small>1 · merged, behind its flag</small></h2>
+          <button class="irow" data-set="sel:kln7"><span class="prio high" title="Priority high">!!</span><span class="key">KLN-7</span><span class="t">The story stick of a plan, read only</span><span class="stackchip bad">tracker.story-stick · halted at 25%</span><span class="pts" title="Minimum 2, median 3, maximum 5 points">3 pt<small>2–5</small></span><span class="kav" title="Assignee: you">Y</span></button>
+        </section>
+        <section class="grp"><h2>Live <small>1 · 24 hours at 100% with no halt</small></h2>
+          <button class="irow" data-set="sel:kln3"><span class="prio high" title="Priority high">!!</span><span class="key">KLN-3</span><span class="t">The Kiln server and Benchdog flags</span><span class="stackchip ok">Live</span><span class="pts" title="Minimum 3, median 5, maximum 8 points">5 pt<small>3–8</small></span><span class="kav" title="Assignee: you">Y</span></button>
         </section>
       </div>
       <div class="board" data-when="view:board">
-        <div class="col"><h2>Todo · 16</h2>
-          <div class="card2"><span class="key">KLN-15</span> Metrics and guarded rollouts<div class="meta2"><span class="pts">8 pt</span><span class="kav agent">B</span></div></div>
-          <div class="card2"><span class="key">KLN-16</span> Postgres stores for Dovetail<div class="meta2"><span class="pts">5 pt</span><span class="kav agent">A</span></div></div>
-          <div class="card2"><span class="key">KLN-13</span> A stack moves the state of its issues<div class="meta2"><span class="pts">3 pt</span><span class="kav none">–</span></div></div>
-          <div class="card2"><span class="key">KLN-18</span> The audit sink files issues<div class="meta2"><span class="pts none">No difficulty</span></div></div>
+        <div class="col"><h2>Todo</h2>
+          <div class="card2"><span class="key">KLN-15</span> Metrics and guarded rollouts<div class="meta2"><span class="pts" title="Minimum 5, median 8, maximum 13 points">8 pt<small>5–13</small></span><span class="kav agent">B</span></div></div><div class="card2"><span class="key">KLN-16</span> Postgres stores for Dovetail<div class="meta2"><span class="pts" title="Minimum 3, median 5, maximum 8 points">5 pt<small>3–8</small></span><span class="kav agent">A</span></div></div><div class="card2"><span class="key">KLN-13</span> A stack moves the state of its issues<div class="meta2"><span class="pts" title="Minimum 2, median 3, maximum 5 points">3 pt<small>2–5</small></span><span class="kav none">–</span></div></div><div class="card2"><span class="key">KLN-18</span> The audit sink files issues<div class="meta2"><span class="pts none">No estimate</span><span class="kav none">–</span></div></div>
         </div>
-        <div class="col"><h2>In progress · 8</h2>
-          <div class="card2"><span class="key">KLN-14</span> Story stick over issues, with edits<div class="meta2"><span class="pts">5 pt</span><span class="kav agent">A</span><span class="stackchip">1/2 green</span></div></div>
-          <div class="card2"><span class="key">KLN-12</span> Import the work items of a plan<div class="meta2"><span class="pts">3 pt</span><span class="kav">Y</span></div></div>
+        <div class="col"><h2>In progress</h2>
+          <div class="card2"><span class="key">KLN-14</span> Story stick over issues, with edits<div class="meta2"><span class="pts" title="Minimum 3, median 5, maximum 13 points">5 pt<small>3–13</small></span><span class="kav agent">A</span><span class="stackchip ">1/2 green</span></div></div><div class="card2"><span class="key">KLN-12</span> Import the work items of a plan<div class="meta2"><span class="pts" title="Minimum 2, median 3, maximum 5 points">3 pt<small>2–5</small></span><span class="kav">Y</span></div></div>
         </div>
-        <div class="col"><h2>In review · 8</h2>
-          <div class="card2"><span class="key">KLN-10</span> Issues, workflow and relations<div class="meta2"><span class="pts">8 pt</span><span class="kav agent">B</span><span class="stackchip ok">3/3 green</span></div></div>
+        <div class="col"><h2>In review</h2>
+          <div class="card2"><span class="key">KLN-10</span> Issues, workflow and relations<div class="meta2"><span class="pts" title="Minimum 5, median 8, maximum 13 points">8 pt<small>5–13</small></span><span class="kav agent">B</span><span class="stackchip ok">3/3 green</span></div></div>
         </div>
-        <div class="col"><h2>Done · 3</h2>
-          <div class="card2"><span class="key">KLN-7</span> The story stick of a plan<div class="meta2"><span class="pts">3 pt</span><span class="kav">Y</span></div></div>
+        <div class="col"><h2>In release</h2>
+          <div class="card2"><span class="key">KLN-7</span> The story stick of a plan<div class="meta2"><span class="pts" title="Minimum 2, median 3, maximum 5 points">3 pt<small>2–5</small></span><span class="kav">Y</span><span class="stackchip bad">halted at 25%</span></div></div>
+        </div>
+        <div class="col"><h2>Live</h2>
+          <div class="card2"><span class="key">KLN-3</span> The Kiln server and Benchdog flags<div class="meta2"><span class="pts" title="Minimum 3, median 5, maximum 8 points">5 pt<small>3–8</small></span><span class="kav">Y</span><span class="stackchip ok">Live</span></div></div>
         </div>
       </div>
-      <p class="ui-hint" data-when="view:board">Step 6: drag a card to another column, or use Space and the arrow keys. Swimlanes by assignee come with the Lattice change.</p>
+      <p class="ui-hint" data-when="view:board">Step 6: drag a card to another column, or use Space and the arrow keys. Benchdog moves the cards of In release and Live: a person does not.</p>
     </div>
 
     <aside class="ipanel" aria-label="The issue panel">
@@ -413,38 +426,52 @@ code.flag{font:600 12px var(--font-mono);color:var(--accent-ink)}
         <div class="presence"><span class="kav">Y</span><span class="kav agent">A</span>You and Agent A have this issue open.</div>
         <dl>
           <dt>State</dt><dd><span class="chip accent">In progress</span></dd>
-          <dt>Priority</dt><dd>High</dd>
-          <dt>Difficulty</dt><dd><span class="scale">
-            <button class="btn small" data-set="d:1">1</button><button class="btn small" data-set="d:2">2</button><button class="btn small" data-set="d:3">3</button><button class="btn small" data-set="d:5">5</button><button class="btn small" data-set="d:8">8</button><button class="btn small" data-set="d:13">13</button><button class="btn small" data-set="d:21">21</button>
-          </span> <span class="pend" data-when="net:offline">Waits to sync</span></dd>
+          <dt>Estimate</dt><dd><span class="est3"><label>Minimum<select aria-label="Minimum"><option>1</option><option>2</option><option selected>3</option><option>5</option><option>8</option><option>13</option><option>21</option></select></label><label>Median<select aria-label="Median"><option>1</option><option>2</option><option>3</option><option selected>5</option><option>8</option><option>13</option><option>21</option></select></label><label>Maximum<select aria-label="Maximum"><option>1</option><option>2</option><option>3</option><option>5</option><option>8</option><option selected>13</option><option>21</option></select></label></span> <span class="pend" data-when="net:offline">Waits to sync</span>
+            <p class="hint">5-point issues of KLN took 2 to 8 days to merge, most likely 4 (12 Live issues). 3 of the 12 went over their maximum.</p></dd>
+          <dt>Stages</dt><dd><ol class="stages"><li class="now">In progress<small>2 days</small></li><li>In review</li><li>Merged</li><li>In release</li><li>Live</li></ol></dd>
           <dt>Assignee</dt><dd><span class="kav agent">A</span> Agent A · took it with <code>kiln_take_issue</code></dd>
-          <dt>Blocked by</dt><dd><span class="key">KLN-7</span> Done · <span class="key">KLN-10</span> In review</dd>
+          <dt>Blocked by</dt><dd><span class="key">KLN-7</span> In release · <span class="key">KLN-10</span> In review</dd>
           <dt>Blocks</dt><dd><span class="key">KLN-21</span> Board swimlanes</dd>
           <dt>Plan</dt><dd><span class="chip">kiln-tracker · step 4</span></dd>
           <dt>Stack</dt><dd>Stack #7 · <span class="key">#58</span> green · <span class="key">#59</span> 1 failing check</dd>
           <dt>Flag</dt><dd><code class="flag">tracker.stick-edit</code> · the group owners</dd>
-          <dt>Cycle</dt><dd>Cycle 3 · 21 of 30 points</dd>
+          <dt>Cycle</dt><dd>Cycle 3 · medians 21 of 30 points</dd>
         </dl>
         <div class="desc">
-          <p>Drag the end of a bar to change the difficulty. Drag a bar to another lane to assign it. Draw an arrow to add a blocker.</p>
+          <p>Drag the end of a bar to change the median. Drag a bar to another lane to assign it. Draw an arrow to add a blocker.</p>
           <p class="ui-hint">The description is a Tiptap document. Dovetail syncs each edit and shows each person in it.</p>
         </div>
         <ul class="act">
           <li>Agent A opened #59 in stack #7 · the issue stays In progress</li>
           <li>Agent A opened #58 · the issue moved to In progress</li>
-          <li>You set the difficulty to 5</li>
+          <li>You set the estimate to 3, 5 and 13</li>
         </ul>
       </div>
-      <div data-when="sel:kln10">
-        <span class="key">KLN-10</span>
-        <h2>Issues, workflow and relations</h2>
+      <div data-when="sel:kln7">
+        <span class="key">KLN-7</span>
+        <h2>The story stick of a plan, read only</h2>
         <dl>
-          <dt>State</dt><dd><span class="chip">In review</span></dd>
-          <dt>Difficulty</dt><dd><span class="pts">8 pt</span></dd>
-          <dt>Assignee</dt><dd><span class="kav agent">B</span> Agent B</dd>
-          <dt>Stack</dt><dd>Stack #5 · 3 of 3 green · <button class="btn small" data-toast="The stack list opens with Collapse stack.">Review in Kiln</button></dd>
+          <dt>State</dt><dd><span class="chip bad">In release · halted</span></dd>
+          <dt>Estimate</dt><dd><span class="est3"><label>Minimum<select aria-label="Minimum"><option>1</option><option selected>2</option><option>3</option><option>5</option><option>8</option><option>13</option><option>21</option></select></label><label>Median<select aria-label="Median"><option>1</option><option>2</option><option selected>3</option><option>5</option><option>8</option><option>13</option><option>21</option></select></label><label>Maximum<select aria-label="Maximum"><option>1</option><option>2</option><option>3</option><option selected>5</option><option>8</option><option>13</option><option>21</option></select></label></span></dd>
+          <dt>Stages</dt><dd><ol class="stages"><li class="past">In progress<small>2 days</small></li><li class="past">In review<small>1 day</small></li><li class="past">Merged</li><li class="stop">In release<small>2 days so far</small></li><li>Live</li></ol></dd>
+          <dt>Build time</dt><dd>3 days from start to merge: 1 day for each point. The 3-point median of KLN is 2.5 days.</dd>
+          <dt>Ship time</dt><dd>2 days so far. The halt at 25% adds to it, and the fix is <span class="key">KLN-22</span>.</dd>
+          <dt>Flag</dt><dd><code class="flag">tracker.story-stick</code> · 0%: rolled back</dd>
         </dl>
-        <p class="ui-hint">A collapse of stack #5 moves this issue to Done. An agent cannot do the collapse: a person reviews the stack.</p>
+        <p class="ui-hint">The issue stays In release until the flag is at 100% in production for 24 hours with no halt. Then Benchdog writes <code>rollout.completed</code>, and Kiln moves the issue to Live.</p>
+      </div>
+      <div data-when="sel:kln3">
+        <span class="key">KLN-3</span>
+        <h2>The Kiln server and Benchdog flags</h2>
+        <dl>
+          <dt>State</dt><dd><span class="chip ok">Live</span></dd>
+          <dt>Estimate</dt><dd><span class="est3"><label>Minimum<select aria-label="Minimum"><option>1</option><option>2</option><option selected>3</option><option>5</option><option>8</option><option>13</option><option>21</option></select></label><label>Median<select aria-label="Median"><option>1</option><option>2</option><option>3</option><option selected>5</option><option>8</option><option>13</option><option>21</option></select></label><label>Maximum<select aria-label="Maximum"><option>1</option><option>2</option><option>3</option><option>5</option><option selected>8</option><option>13</option><option>21</option></select></label></span></dd>
+          <dt>Stages</dt><dd><ol class="stages"><li class="past">In progress<small>3 days</small></li><li class="past">In review<small>1 day</small></li><li class="past">Merged</li><li class="past">In release<small>2 days</small></li><li class="past">Live</li></ol></dd>
+          <dt>Build time</dt><dd>4 days from start to merge: 0.8 days for each point.</dd>
+          <dt>Ship time</dt><dd>2 days from merge to Live, with the hold of 24 hours.</dd>
+          <dt>In its range</dt><dd>Yes. The history of 5-point issues of KLN now has 12 Live issues.</dd>
+          <dt>Flag</dt><dd><code class="flag">kiln-server</code> · 100% · <code>rollout.completed</code></dd>
+        </dl>
       </div>
     </aside>
   </div>
@@ -452,13 +479,13 @@ code.flag{font:600 12px var(--font-mono);color:var(--accent-ink)}
 </div>
 
 <dialog id="palette" class="palette" aria-label="Command palette">
-  <input type="text" value="diff" aria-label="Search or run a command">
+  <input type="text" value="est" aria-label="Search or run a command">
   <ul>
-    <li><button data-close data-toast="KLN-14: difficulty 3 → the stick moves 2 bars.">Set the difficulty of KLN-14 <kbd>D</kbd></button></li>
+    <li><button data-close data-toast="KLN-14: 3, 5 and 8 → the stick moves 2 bars, and the span gets shorter.">Set the estimates of KLN-14 <kbd>E</kbd></button></li>
     <li><button data-close data-set="view:board">Show the board <kbd>B</kbd></button></li>
     <li><button data-close data-toast="Assigned to you.">Assign KLN-14 to me <kbd>I</kbd></button></li>
     <li><button data-close data-toast="Copied: kln-14-story-stick-edits">Copy the branch name <kbd>⇧ .</kbd></button></li>
-    <li><button data-close data-toast="The story stick opens on the project Kiln Tracker.">Open the story stick <kbd>G S</kbd></button></li>
+    <li><button data-close data-toast="The story stick opens on the project Kiln Tracker, with its forecast.">Open the story stick <kbd>G S</kbd></button></li>
   </ul>
 </dialog>
 

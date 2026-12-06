@@ -323,7 +323,7 @@ ul.audit{list-style:none;padding:0;margin:0}
 <body data-start="env:production rollout:running">
 <div class="ui-banner">
   <strong>Mock-up</strong>
-  <p>The Operate area of Kiln, for owners. Benchdog holds a flag for each step and each risky feature. In step 5, a guard watches the rollout of the story stick. Run the next check to make the guard trip: the rollout halts, and Kiln files an issue.</p>
+  <p>The Operate area of Kiln, for owners. Benchdog holds a flag for each step and each risky feature. In step 5, a guard watches the rollout of the story stick. Run the next check to make the guard trip: the rollout halts, and Kiln files an issue. A rollout that holds at 100% for 24 hours makes its issues Live.</p>
   <span class="ui-states">State:
     <button class="btn small" data-set="rollout:running">The rollout runs</button>
     <button class="btn small" data-set="rollout:halted">The guard tripped</button>
@@ -354,7 +354,7 @@ ul.audit{list-style:none;padding:0;margin:0}
               <td><span data-when="rollout:running">25% of actors, guarded</span><span data-when="rollout:halted">0%: rolled back</span></td>
               <td><span class="chip accent" data-when="rollout:running">Rolling out</span><span class="chip bad" data-when="rollout:halted">Halted</span></td></tr>
             <tr><td><code class="flag">tracker</code><small>Step 3: issues</small></td><td>The group <code>owners</code></td><td><span class="chip ok">On</span></td></tr>
-            <tr><td><code class="flag">collapse-stack</code><small>Plan WI-6</small></td><td>Each actor</td><td><span class="chip ok">On</span></td></tr>
+            <tr><td><code class="flag">collapse-stack</code><small>Plan WI-6 · issue KLN-5</small></td><td>100% of actors</td><td><span class="chip ok">Live</span></td></tr>
             <tr><td><code class="flag">restack</code><small>Plan WI-6, desktop only</small></td><td>Each actor</td><td><span class="chip ok">On</span></td></tr>
             <tr><td><code class="flag">claude-panel</code><small>Plan WI-7: waits for the answer on the terms</small></td><td>Nobody</td><td><span class="chip">Off</span></td></tr>
             <tr><td><code class="flag">tracker.linear</code><small>Step 8</small></td><td>Nobody</td><td><span class="chip">Off</span></td></tr>
@@ -377,7 +377,7 @@ ul.audit{list-style:none;padding:0;margin:0}
     <div>
       <section class="op-panel">
         <h2>Health of the rollout: <code class="flag">tracker.story-stick</code></h2>
-        <div class="ladder" data-when="rollout:running"><span class="past">5%</span><i>→</i><span class="now">25%</span><i>→</i><span>50%</span><i>→</i><span>100%</span></div>
+        <div class="ladder" data-when="rollout:running"><span class="past">5%</span><i>→</i><span class="now">25%</span><i>→</i><span>50%</span><i>→</i><span>100%</span><i>→</i><span>Live after 24 h</span></div>
         <div class="ladder" data-when="rollout:halted"><span class="past">5%</span><i>→</i><span class="stop">25%: halted</span><i>→</i><span>0%</span></div>
         <table>
           <thead><tr><th>Metric</th><th>Off</th><th>On</th><th>Guard</th></tr></thead>
@@ -389,8 +389,8 @@ ul.audit{list-style:none;padding:0;margin:0}
             <tr><td>Sync lag, p90</td><td>0.4 s</td><td>0.4 s</td><td>at most +0.5 s <span class="chip ok">OK</span></td></tr>
           </tbody>
         </table>
-        <p class="ui-hint" data-when="rollout:running">412 sessions of 200 needed. The rollout goes to 50% at the next check.</p>
-        <p class="ui-hint" data-when="rollout:halted">Benchdog set the rollout to 0% and wrote <code>rollout.halted</code> to the audit log. Its sink sent the entry to Kiln.</p>
+        <p class="ui-hint" data-when="rollout:running">412 sessions of 200 needed. The rollout goes to 50% at the next check. After 24 hours at 100% with no halt, Benchdog writes <code>rollout.completed</code>, and KLN-7 is Live.</p>
+        <p class="ui-hint" data-when="rollout:halted">Benchdog set the rollout to 0% and wrote <code>rollout.halted</code> to the audit log. Its sink sent the entry to Kiln. The halt adds to the ship time of KLN-7.</p>
         <div class="ui-actions">
           <button class="btn primary" data-when="rollout:running" data-set="rollout:halted" data-toast="The guard tripped: client errors 2.6%. Kiln filed OPS-12.">Run the next check</button>
           <button class="btn" data-when="rollout:halted" data-set="rollout:running" data-toast="The rollout starts again at 5% after the fix.">Start again at 5%</button>
@@ -403,6 +403,7 @@ ul.audit{list-style:none;padding:0;margin:0}
           <li><code>rollout.advanced</code> tracker.story-stick 5% → 25% <small>· Benchdog · 2 hours ago</small></li>
           <li><code>flag.updated</code> claude-panel: off <small>· you · yesterday</small></li>
           <li><code>flag.created</code> tracker.linear <small>· you · yesterday</small></li>
+          <li><code>rollout.completed</code> collapse-stack 100% for 24 h with no halt → Kiln moved KLN-5 to Live <small>· Benchdog · 3 days ago</small></li>
         </ul>
         <p class="ui-hint">Each entry is in the hash chain of Benchdog. The sink posts it to <code>/hooks/benchdog</code> with <code>x-benchdog-signature</code>.</p>
       </section>

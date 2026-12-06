@@ -301,12 +301,19 @@ code.flag{font:600 12px var(--font-mono);color:var(--accent-ink)}
 
 .stick-stats{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 var(--space-3);font-size:13px;color:var(--muted)}
 .stick-stats b{color:var(--ink);font-size:15px}
+.fc{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:0 0 var(--space-3);padding:var(--space-3) var(--space-4);border:1px solid var(--accent-line);border-radius:var(--radius-md);background:var(--accent-soft);font-size:14px}
+.fc.none{border-color:var(--line-strong);background:var(--surface-2)}
+.fc p{margin:0}
+.fc .big{font-size:17px;font-weight:700;color:var(--ink)}
+.fc small{color:var(--muted);font-size:13px}
 .stick-wrap{overflow-x:auto;border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface)}
 .stick{display:block;min-width:760px;width:100%;height:auto;font-family:var(--font-sans)}
 .stick .lane-bg{fill:var(--surface)}.stick .lane-bg.alt{fill:var(--surface-2)}
+.stick .end-bg{fill:var(--paper)}
 .stick .team{font:700 11px var(--font-sans);fill:var(--muted);letter-spacing:.04em;text-transform:uppercase}
 .stick .lbl{font:12px var(--font-sans);fill:var(--text)}
-.stick .lbl b,.stick .lid{font:600 12px var(--font-mono);fill:var(--ink)}
+.stick .lbl.strong{font-weight:700;fill:var(--ink)}
+.stick .lid{font:600 12px var(--font-mono);fill:var(--ink)}
 .stick .tick{stroke:var(--line)}.stick .tick.major{stroke:var(--line-strong)}
 .stick .tnum{font:11px var(--font-mono);fill:var(--muted)}
 .stick .unit{font:600 11px var(--font-sans);fill:var(--muted)}
@@ -316,31 +323,46 @@ code.flag{font:600 12px var(--font-mono);color:var(--accent-ink)}
 .stick .bar.todo{fill:var(--surface);stroke:var(--line-strong)}
 .stick .bar.crit{stroke:var(--accent);stroke-width:2.4}
 .stick .bar.nodiff{stroke-dasharray:5 3}
+.stick .hit{fill:transparent;cursor:pointer}
+.stick .rng{stroke:var(--ink);stroke-width:1.3;opacity:.6;pointer-events:none}
+.stick .rng.nodiff{stroke-dasharray:3 2}
 .stick g.b:focus{outline:none}
 .stick g.b:focus .bar,.stick g.b.sel .bar{stroke:var(--ink);stroke-width:2.8}
+.stick g.b.sel .rng{opacity:1;stroke-width:2}
 .stick .btxt{font:600 11px var(--font-mono);fill:var(--ink);pointer-events:none}
 .stick .arrow{fill:none;stroke:var(--muted);stroke-width:1;opacity:.45}
 .stick .arrow.hot{stroke:var(--accent-ink);opacity:1;stroke-width:1.6}
 .stick .arrowhead{fill:var(--muted)}
+.stick .band{fill:var(--accent-soft);stroke:var(--accent-line)}
+.stick .p50{stroke:var(--accent-ink);stroke-width:3}
+.stick .medmark{fill:var(--surface);stroke:var(--ink);stroke-width:1.4}
+.stick .blbl{font:600 11px var(--font-mono);fill:var(--ink)}
+.stick .blbl.muted{fill:var(--muted);font-weight:500}
 .stick-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:var(--space-2) 0 0;font-size:12px;color:var(--muted)}
 .stick-legend i{display:inline-block;width:22px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1.4px solid var(--line-strong);background:var(--surface)}
 .stick-legend i.done{background:var(--ok-bg);border-color:var(--ok)}
 .stick-legend i.review{background:var(--info-bg);border-color:var(--info)}
 .stick-legend i.crit{border:2.4px solid var(--accent)}
 .stick-legend i.nodiff{border-style:dashed}
+.stick-legend i.rng{height:0;border:0;border-top:1.6px solid var(--ink);border-radius:0;vertical-align:3px;opacity:.6}
+.stick-legend i.band{background:var(--accent-soft);border-color:var(--accent-line)}
 .why{margin-top:var(--space-3);padding:var(--space-3) var(--space-4);border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface);font-size:14px}
 .why h2{font-size:15px;margin:0 0 6px}
 .why p{margin:4px 0}
 .why .muted{color:var(--muted)}
 </style>
 </head>
-<body data-start="mode:deps kiln:1 view:all edge:none">
+<body data-start="mode:deps kiln:1 view:all edge:none hist:some">
 <div class="ui-banner">
   <strong>Mock-up</strong>
-  <p>The story stick of the rebuild plan: its 17 work items, with their real points, blockers and progress on 2026-12-05. The axis counts points of difficulty, and no date shows. Change the lanes, add agents to the Kiln lane, and select a bar to see why it starts there.</p>
+  <p>The story stick of the rebuild plan. The medians, the blockers and the progress on 2026-12-05 are real. The minimum and maximum of each item, and the history of the team, are samples. The axis counts points of difficulty, and no date shows.</p>
+  <span class="ui-states">History:
+    <button class="btn small" data-set="hist:some">50 Live issues</button>
+    <button class="btn small" data-set="hist:none">Too little</button>
+  </span>
   <span class="ui-states">Edge case:
     <button class="btn small" data-set="edge:none">None</button>
-    <button class="btn small" data-set="edge:nodiff">An item with no difficulty</button>
+    <button class="btn small" data-set="edge:nodiff">An item with no estimate</button>
     <button class="btn small" data-set="edge:loop">A loop of blockers</button>
     <button class="btn small" data-reset>Reset</button>
   </span>
@@ -351,7 +373,7 @@ code.flag{font:600 12px var(--font-mono);color:var(--accent-ink)}
 <main class="kbody">
   <div class="tool">
     <h1>Story stick</h1>
-    <span class="seg">Plan <span class="kind-pill"><b>Rebuild Kiln on the current Ember Workbench</b></span></span>
+    <span class="seg">Plan <b>Rebuild Kiln on the current Ember Workbench</b></span>
   </div>
   <div class="tool">
     <span class="seg">Place the bars:
@@ -369,11 +391,12 @@ code.flag{font:600 12px var(--font-mono);color:var(--accent-ink)}
       <button class="btn small" data-set="view:left">What is left</button>
     </span>
   </div>
+  <div class="fc" id="fc" aria-live="polite"></div>
   <p class="stick-stats" id="stats" aria-live="polite"></p>
   <div class="callout bad" id="loop" hidden><p></p></div>
   <div class="stick-wrap"><svg class="stick" id="stick" role="group" aria-label="The story stick: one bar for each work item, on an axis of points"></svg></div>
-  <p class="stick-legend"><span><i class="done"></i>Done</span><span><i class="review"></i>In review</span><span><i></i>To do</span><span><i class="crit"></i>Critical path</span><span><i class="nodiff"></i>No difficulty: the team default</span></p>
-  <div class="why" id="why"><h2>Select a bar</h2><p class="muted">Click a bar, or move to it with Tab and press Enter. The panel tells why the bar starts there. Drag to change a difficulty or a lane comes in step 4.</p></div>
+  <p class="stick-legend"><span><i class="done"></i>Done</span><span><i class="review"></i>In review</span><span><i></i>To do</span><span><i class="crit"></i>Critical path</span><span><i class="rng"></i>Range: minimum to maximum</span><span><i class="band"></i>The plan ends: minimum to maximum, with the median</span><span><i class="nodiff"></i>No estimate: the team default</span></p>
+  <div class="why" id="why"><h2>Select a bar</h2><p class="muted">Click a bar, or move to it with Tab and press Enter. The panel gives its three estimates, why it starts there, and how often it sets the span. Drag to change an estimate or a lane comes in step 4.</p></div>
 </main>
 </div>
 
@@ -957,48 +980,68 @@ window.SKILLSAW={"brand":"\u003cspan class=\"brand-name\">Kiln\u003c/span>","nam
 })();
 </script><!-- /skillsaw:script -->
 <script>
-// The schedule engine of the story stick, as the plan describes it (packages/tracker in Kiln).
-// The work items are the cards of docs/prd/2026-12-05-kiln-workbench-rebuild: their points,
-// their teams, their blockers, and their state on 2026-12-05 from the text of each card.
+// The schedule engine, the simulation and the forecast of the story stick, as the plan
+// describes them (packages/tracker in Kiln). The medians, teams, blockers and states are the
+// cards of docs/prd/2026-12-05-kiln-workbench-rebuild on 2026-12-05. The minimum (10th
+// percentile) and the maximum (90th percentile) of each item, and HISTORY, are samples.
 (() => {
   const ITEMS = [
-    ['WI-1', 'Move Kiln to the newest Workbench releases', 2, 'Kiln', [], 'done'],
-    ['WI-2', 'Widen the Harnessed and Switchyard ranges in each tool', 5, 'Workbench tools', [], 'review'],
-    ['WI-3', 'The Tree in the template form of Lattice', 3, 'Kiln', ['WI-1'], 'done'],
-    ['WI-4', 'Harness-only tests and stories', 5, 'Kiln', ['WI-1'], 'done'],
-    ['WI-5', 'Real enums for the closed sets', 3, 'Kiln', ['WI-1'], 'done'],
-    ['WI-6', 'Millwork values for the GitHub answers', 5, 'Kiln', ['WI-5'], 'todo'],
-    ['WI-7', 'Machines for the app sign-in and the PR frame load', 3, 'Kiln', ['WI-1'], 'done'],
-    ['WI-8', 'LatticeList for a diff, and the flex pass upstream', 5, 'Lattice', [], 'review'],
-    ['WI-9', 'Files changed on LatticeList', 3, 'Kiln', ['WI-8', 'WI-4'], 'todo'],
-    ['WI-10', 'SplitView and Inspector with two breakpoints', 5, 'Joinery', [], 'todo'],
-    ['WI-11', 'The PR frame on Joinery parts', 5, 'Kiln', ['WI-10', 'WI-4'], 'todo'],
-    ['WI-12', 'The command palette and the search', 3, 'Kiln', ['WI-2', 'WI-4'], 'todo'],
-    ['WI-13', 'The Formwright base for the review forms', 3, 'Kiln', ['WI-2', 'WI-4'], 'todo'],
-    ['WI-14', 'The Marquetry transport for the Claude panel', 3, 'Kiln', ['WI-2'], 'todo'],
-    ['WI-15', 'A skillsaw release for Kiln', 5, 'skillsaw', [], 'review'],
-    ['WI-16', 'Kiln in the Workbench knowledge base', 1, 'Site', [], 'done'],
-    ['WI-17', 'Remove the overrides and the workarounds', 2, 'Kiln', ['WI-2', 'WI-9', 'WI-11', 'WI-15'], 'todo'],
-  ].map(([id, title, pts, team, deps, state]) => ({ id, title, pts, team, deps, state }));
+    ['WI-1', 'Move Kiln to the newest Workbench releases', [2, 2, 2], 'Kiln', [], 'done'],
+    ['WI-2', 'Widen the Harnessed and Switchyard ranges in each tool', [3, 5, 8], 'Workbench tools', [], 'review'],
+    ['WI-3', 'The Tree in the template form of Lattice', [3, 3, 3], 'Kiln', ['WI-1'], 'done'],
+    ['WI-4', 'Harness-only tests and stories', [5, 5, 5], 'Kiln', ['WI-1'], 'done'],
+    ['WI-5', 'Real enums for the closed sets', [3, 3, 3], 'Kiln', ['WI-1'], 'done'],
+    ['WI-6', 'Millwork values for the GitHub answers', [3, 5, 8], 'Kiln', ['WI-5'], 'todo'],
+    ['WI-7', 'Machines for the app sign-in and the PR frame load', [3, 3, 3], 'Kiln', ['WI-1'], 'done'],
+    ['WI-8', 'LatticeList for a diff, and the flex pass upstream', [3, 5, 8], 'Lattice', [], 'review'],
+    ['WI-9', 'Files changed on LatticeList', [2, 3, 5], 'Kiln', ['WI-8', 'WI-4'], 'todo'],
+    ['WI-10', 'SplitView and Inspector with two breakpoints', [3, 5, 13], 'Joinery', [], 'todo'],
+    ['WI-11', 'The PR frame on Joinery parts', [3, 5, 13], 'Kiln', ['WI-10', 'WI-4'], 'todo'],
+    ['WI-12', 'The command palette and the search', [2, 3, 5], 'Kiln', ['WI-2', 'WI-4'], 'todo'],
+    ['WI-13', 'The Formwright base for the review forms', [2, 3, 8], 'Kiln', ['WI-2', 'WI-4'], 'todo'],
+    ['WI-14', 'The Marquetry transport for the Claude panel', [2, 3, 8], 'Kiln', ['WI-2'], 'todo'],
+    ['WI-15', 'A skillsaw release for Kiln', [3, 5, 8], 'skillsaw', [], 'review'],
+    ['WI-16', 'Kiln in the Workbench knowledge base', [1, 1, 1], 'Site', [], 'done'],
+    ['WI-17', 'Remove the overrides and the workarounds', [1, 2, 5], 'Kiln', ['WI-2', 'WI-9', 'WI-11', 'WI-15'], 'todo'],
+  ].map(([id, title, est, team, deps, state]) => ({ id, title, est, team, deps, state }));
   const TEAMS = ['Kiln', 'Workbench tools', 'Lattice', 'Joinery', 'skillsaw', 'Site'];
-  const DEFAULT = 3;
+  const DEFAULT = [2, 3, 8];
   const STATE = { done: 'Done', review: 'In review', todo: 'To do' };
+  // A sample history: calendar days, as 10th percentile, median and 90th percentile.
+  const HISTORY = { live: 50, need: 20, have: 6, inside: 37, perPoint: [0.4, 0.8, 1.6], review: [0.5, 1, 3], ship: [1.1, 1.6, 4] };
+  const RUNS = 2000, SEED = 7, Z = 1.2816;
   const num = (id) => +id.split('-')[1];
   const list = (ids) => ids.length < 2 ? ids.join('') : ids.slice(0, -1).join(', ') + ' and ' + ids[ids.length - 1];
+  const fmt = (v) => v >= 10 ? String(Math.round(v)) : String(Math.round(v * 2) / 2);
 
-  function schedule({ mode, kiln, view, edge }) {
+  // A seeded generator, so the same plan gives the same percentiles (the shared test vectors).
+  const rng = (seed) => () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const normal = (r) => { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); };
+  // A draw from a three-point estimate: a log-normal with one spread under the median and one over it.
+  const draw = (r, [lo, m, hi]) => {
+    if (!m) return 0;
+    const z = normal(r);
+    return m * Math.exp(z * (z < 0 ? Math.log(m / lo) : Math.log(hi / m)) / Z);
+  };
+
+  function prep({ view, edge }) {
     const items = ITEMS.map((i) => ({ ...i, deps: [...i.deps] }));
     const by = Object.fromEntries(items.map((i) => [i.id, i]));
-    if (edge === 'nodiff') by['WI-12'].pts = null;
+    if (edge === 'nodiff') by['WI-12'].est = null;
     if (edge === 'loop') by['WI-9'].deps.push('WI-17');
     for (const i of items) {
-      i.nodiff = i.pts == null;
-      i.len = i.nodiff ? DEFAULT : i.pts;
-      if (view === 'left' && i.state === 'done') i.len = 0;
+      i.nodiff = i.est == null;
+      if (i.nodiff) i.est = DEFAULT;
+      i.gone = view === 'left' && i.state === 'done';
+      i.len = i.gone ? 0 : i.est[1];
     }
     const succ = {};
     for (const i of items) for (const d of i.deps) (succ[d] ||= []).push(i.id);
-    // Kahn: an item in a loop, or after one, is not placed.
     const indeg = Object.fromEntries(items.map((i) => [i.id, i.deps.length]));
     const order = [], queue = items.filter((i) => !indeg[i.id]).map((i) => i.id);
     while (queue.length) {
@@ -1008,67 +1051,104 @@ window.SKILLSAW={"brand":"\u003cspan class=\"brand-name\">Kiln\u003c/span>","nam
     const placed = new Set(order);
     const unplaced = items.filter((i) => !placed.has(i.id));
     let loop = [];
-    if (unplaced.length) { // find one loop to name it
+    if (unplaced.length) {
       const seen = [], on = new Set(unplaced.map((i) => i.id));
       let cur = unplaced[0].id;
       while (!seen.includes(cur)) { seen.push(cur); cur = by[cur].deps.find((d) => on.has(d)); }
       loop = seen.slice(seen.indexOf(cur)); loop.push(cur);
     }
-    // The longest chain from each item to the end: the priority of the lane mode.
     const tail = {};
     for (const id of [...order].reverse())
       tail[id] = by[id].len + Math.max(0, ...(succ[id] || []).filter((s) => placed.has(s)).map((s) => tail[s]));
-    const bars = [];
-    const lanes = [];
+    return { items, by, succ, order, placed, unplaced, loop, tail };
+  }
+
+  // Place each bar for the lengths L. By blockers: a bar starts at the end of its last blocker.
+  // In lanes: list scheduling, in order of state, then of the longest chain after the bar.
+  function place(P, { mode, kiln }, L) {
+    const start = {}, end = {}, lane = {}, why = {};
+    const lastOf = (id) => P.by[id].deps.reduce((a, d) => (a == null || end[d] > end[a] ? d : a), null);
     if (mode === 'deps') {
-      for (const id of order) {
-        const i = by[id];
-        const last = i.deps.map((d) => by[d]).sort((a, b) => b.end - a.end)[0];
-        i.start = last ? last.end : 0; i.end = i.start + i.len;
-        i.why = last && last.end > 0 ? { kind: 'after', item: last } : { kind: 'free' };
+      for (const id of P.order) {
+        const last = lastOf(id);
+        start[id] = last ? end[last] : 0; end[id] = start[id] + L[id];
+        why[id] = last && end[last] > 0 ? { kind: 'after', id: last } : { kind: 'free' };
       }
-    } else {
-      const slots = [];
-      for (const t of TEAMS) {
-        const n = t === 'Kiln' ? kiln : 1;
-        for (let k = 1; k <= n; k++) slots.push({ team: t, name: n > 1 ? `${t} · lane ${k}` : t, free: 0, last: null });
-      }
-      const done = new Set();
-      while (done.size < order.length) {
-        const ready = order.filter((id) => !done.has(id) && by[id].deps.every((d) => done.has(d)));
-        const rank = { done: 0, review: 1, todo: 2 };
-        ready.sort((a, b) => rank[by[a].state] - rank[by[b].state] || tail[b] - tail[a] || num(a) - num(b));
-        const i = by[ready[0]];
-        const last = i.deps.map((d) => by[d]).sort((a, b) => b.end - a.end)[0];
-        const est = last ? last.end : 0;
-        const slot = slots.filter((s) => s.team === i.team).sort((a, b) => a.free - b.free)[0];
-        i.start = Math.max(est, slot.free); i.end = i.start + i.len; i.lane = slot.name;
-        if (slot.free > est && slot.last) i.why = { kind: 'lane', item: slot.last, lane: slot.name };
-        else if (last && est > 0) i.why = { kind: 'after', item: last };
-        else i.why = { kind: 'free' };
-        if (i.len > 0) { slot.free = i.end; slot.last = i; }
-        done.add(i.id);
-      }
-      lanes.push(...slots.map((s) => s.name));
+      return { start, end, lane, why, lanes: [] };
     }
-    const span = Math.max(1, ...order.map((id) => by[id].end));
-    // The critical path: no slack (by blockers), or the chain that sets the span (in lanes).
-    if (mode === 'deps') {
+    const slots = [];
+    for (const t of TEAMS) {
+      const n = t === 'Kiln' ? kiln : 1;
+      for (let k = 1; k <= n; k++) slots.push({ team: t, name: n > 1 ? `${t} · lane ${k}` : t, free: 0, last: null });
+    }
+    const rank = { done: 0, review: 1, todo: 2 }, done = new Set();
+    while (done.size < P.order.length) {
+      const ready = P.order.filter((id) => !done.has(id) && P.by[id].deps.every((d) => done.has(d)));
+      ready.sort((a, b) => rank[P.by[a].state] - rank[P.by[b].state] || P.tail[b] - P.tail[a] || num(a) - num(b));
+      const id = ready[0], last = lastOf(id), est = last ? end[last] : 0;
+      const slot = slots.filter((s) => s.team === P.by[id].team).sort((a, b) => a.free - b.free)[0];
+      start[id] = Math.max(est, slot.free); end[id] = start[id] + L[id]; lane[id] = slot.name;
+      why[id] = slot.free > est && slot.last ? { kind: 'lane', id: slot.last, lane: slot.name }
+        : last && est > 0 ? { kind: 'after', id: last } : { kind: 'free' };
+      if (L[id] > 0) { slot.free = end[id]; slot.last = id; }
+      done.add(id);
+    }
+    return { start, end, lane, why, lanes: slots.map((s) => s.name) };
+  }
+
+  // The chain that sets the span: from the last bar back through the bar that made each one wait.
+  const chain = (P, S) => {
+    const on = new Set();
+    let cur = P.order.reduce((a, id) => (a == null || S.end[id] > S.end[a] ? id : a), null);
+    while (cur && P.by[cur] && S.end[cur] > S.start[cur] - 1e-9) {
+      on.add(cur);
+      const w = S.why[cur];
+      cur = w.id && Math.abs(S.end[w.id] - S.start[cur]) < 1e-9 ? w.id : null;
+    }
+    return on;
+  };
+
+  const cache = new Map();
+  // Runs the plan RUNS times. In points: a draw from each range. In days (the forecast): what is
+  // left, with the build time of each point, the review time of an item in review, and a ship time.
+  function simulate(P, opts, days) {
+    const key = JSON.stringify([opts, days]);
+    if (cache.has(key)) return cache.get(key);
+    const r = rng(SEED), spans = [], crit = {};
+    for (let k = 0; k < RUNS; k++) {
+      const L = {};
+      for (const id of P.order) {
+        const i = P.by[id];
+        if (!days) L[id] = i.gone ? 0 : i.state === 'done' ? i.est[1] : draw(r, i.est);
+        else L[id] = i.state === 'done' ? 0 : i.state === 'review' ? draw(r, HISTORY.review) : draw(r, i.est) * draw(r, HISTORY.perPoint);
+      }
+      const S = place(P, opts, L);
+      let span = Math.max(0, ...P.order.map((id) => S.end[id]));
+      if (days) span += draw(r, HISTORY.ship);
+      else for (const id of chain(P, S)) crit[id] = (crit[id] || 0) + 1;
+      spans.push(span);
+    }
+    spans.sort((a, b) => a - b);
+    const q = (p) => spans[Math.min(spans.length - 1, Math.floor(p * spans.length))];
+    const out = { p10: q(0.1), p50: q(0.5), p90: q(0.9), crit: Object.fromEntries(Object.entries(crit).map(([id, c]) => [id, c / RUNS])) };
+    cache.set(key, out);
+    return out;
+  }
+
+  function plan(opts) {
+    const P = prep(opts);
+    const L = Object.fromEntries(P.order.map((id) => [id, P.by[id].len]));
+    const S = place(P, opts, L);
+    const span = Math.max(1, ...P.order.map((id) => S.end[id]));
+    const crit = chain(P, S);
+    if (opts.mode === 'deps') {
       const lf = {};
-      for (const id of [...order].reverse()) {
-        const i = by[id];
-        lf[id] = Math.min(span, ...(succ[id] || []).filter((s) => placed.has(s)).map((s) => lf[s] - by[s].len));
-        i.slack = lf[id] - i.end;
-        i.crit = i.slack === 0 && i.len > 0;
-      }
-    } else {
-      let cur = order.map((id) => by[id]).sort((a, b) => b.end - a.end)[0];
-      while (cur) { cur.crit = cur.len > 0; cur = cur.why.item && cur.why.item.end === cur.start ? cur.why.item : null; }
+      for (const id of [...P.order].reverse())
+        lf[id] = Math.min(span, ...(P.succ[id] || []).filter((s) => P.placed.has(s)).map((s) => lf[s] - L[s]));
+      for (const id of P.order) P.by[id].slack = lf[id] - S.end[id];
     }
-    for (const id of order) bars.push(by[id]);
-    const work = items.reduce((s, i) => s + (i.nodiff ? DEFAULT : i.pts), 0);
-    const doneP = items.filter((i) => i.state === 'done').reduce((s, i) => s + i.pts, 0);
-    return { bars, by, succ, span, lanes, unplaced, loop, work, doneP, nodiff: items.filter((i) => i.nodiff) };
+    for (const id of P.order) Object.assign(P.by[id], { start: S.start[id], end: S.end[id], lane: S.lane[id], why: S.why[id], crit: crit.has(id) && L[id] > 0 });
+    return { ...P, S, span, lanes: S.lanes, sim: simulate(P, opts, false), fc: simulate(prep({ ...opts, view: 'left' }), { ...opts, view: 'left' }, true) };
   }
 
   const ui = () => window.skillsawUi;
@@ -1080,27 +1160,31 @@ window.SKILLSAW={"brand":"\u003cspan class=\"brand-name\">Kiln\u003c/span>","nam
     if (text != null) e.textContent = text;
     return e;
   };
+  const length = (lo, med, hi) => {
+    const wk = hi >= 14;
+    const f = (d) => wk ? String(Math.max(1, Math.round(d / 7 * 2) / 2)) : String(Math.max(1, Math.round(d)));
+    return { lo: f(lo), med: f(med), hi: f(hi), unit: wk ? 'weeks' : 'days' };
+  };
 
   function render() {
     if (!ui()) return;
     const opts = { mode: ui().get('mode'), kiln: +ui().get('kiln') || 1, view: ui().get('view'), edge: ui().get('edge') };
-    const plan = schedule(opts);
-    const show = plan.bars.filter((b) => b.len > 0 || opts.view === 'all');
-    // Rows: one for each item by blockers, one for each lane in the lane mode.
+    const p = plan(opts);
+    const bars = p.order.map((id) => p.by[id]).filter((b) => b.len > 0 || opts.view === 'all');
     const rows = [];
     if (opts.mode === 'deps') {
       for (const t of TEAMS) {
-        const its = show.filter((b) => b.team === t).sort((a, b) => a.start - b.start || num(a.id) - num(b.id));
+        const its = bars.filter((b) => b.team === t).sort((a, b) => a.start - b.start || num(a.id) - num(b.id));
         if (!its.length) continue;
         rows.push({ team: t });
         for (const b of its) rows.push({ bar: b });
       }
-    } else {
-      for (const name of plan.lanes) rows.push({ lane: name, bars: show.filter((b) => b.lane === name) });
-    }
-    const LW = opts.mode === 'deps' ? 300 : 170, W = 1000, RH = 26, TOP = 34;
-    const ppp = (W - LW - 16) / plan.span;
-    const H = TOP + rows.length * RH + 8;
+    } else for (const name of p.lanes) rows.push({ lane: name, bars: bars.filter((b) => b.lane === name) });
+    const reach = Math.max(p.span, p.sim.p90, ...bars.map((b) => b.start + (b.state === 'done' ? b.len : b.est[2])));
+    const LW = opts.mode === 'deps' ? 300 : 170, W = 1000, RH = 28, TOP = 34, END = 50;
+    const ppp = (W - LW - 24) / reach;
+    const X = (v) => LW + v * ppp;
+    const H = TOP + rows.length * RH + END + 6;
     const svg = document.getElementById('stick');
     svg.replaceChildren();
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -1109,89 +1193,120 @@ window.SKILLSAW={"brand":"\u003cspan class=\"brand-name\">Kiln\u003c/span>","nam
     m.append(el('path', { d: 'M0 0L8 4L0 8z', class: 'arrowhead' }));
     defs.append(m); svg.append(defs);
     rows.forEach((r, k) => svg.append(el('rect', { x: 0, y: TOP + k * RH, width: W, height: RH, class: 'lane-bg' + (k % 2 ? ' alt' : '') })));
-    // The axis: points of difficulty. No date.
-    const step = plan.span > 24 ? 5 : plan.span > 12 ? 2 : 1;
-    for (let p = 0; p <= plan.span; p++) {
-      const x = LW + p * ppp;
-      const major = p % step === 0;
-      svg.append(el('line', { x1: x, x2: x, y1: major ? TOP - 8 : TOP - 4, y2: H - 8, class: 'tick' + (major ? ' major' : '') }));
-      if (major) svg.append(el('text', { x, y: TOP - 12, 'text-anchor': 'middle', class: 'tnum' }, p));
+    const yEnd = TOP + rows.length * RH;
+    svg.append(el('rect', { x: 0, y: yEnd, width: W, height: END, class: 'end-bg' }));
+    const step = reach > 24 ? 5 : reach > 12 ? 2 : 1;
+    for (let v = 0; v <= Math.floor(reach); v++) {
+      const major = v % step === 0;
+      svg.append(el('line', { x1: X(v), x2: X(v), y1: major ? TOP - 8 : TOP - 4, y2: yEnd, class: 'tick' + (major ? ' major' : '') }));
+      if (major) svg.append(el('text', { x: X(v), y: TOP - 12, 'text-anchor': 'middle', class: 'tnum' }, v));
     }
     svg.append(el('text', { x: 12, y: TOP - 12, class: 'unit' }, 'points of difficulty →'));
     const ypos = {};
     rows.forEach((r, k) => {
       const y = TOP + k * RH;
-      if (r.team) svg.append(el('text', { x: 12, y: y + 17, class: 'team' }, r.team));
-      if (r.lane) svg.append(el('text', { x: 12, y: y + 17, class: 'lbl' }, r.lane));
+      if (r.team) svg.append(el('text', { x: 12, y: y + 18, class: 'team' }, r.team));
+      if (r.lane) svg.append(el('text', { x: 12, y: y + 18, class: 'lbl' }, r.lane));
       if (r.bar) {
-        const t = el('text', { x: 22, y: y + 17, class: 'lbl' });
+        const t = el('text', { x: 22, y: y + 18, class: 'lbl' });
         t.append(el('tspan', { class: 'lid' }, r.bar.id + '  '));
         t.append(el('tspan', {}, r.bar.title.length > 34 ? r.bar.title.slice(0, 33) + '…' : r.bar.title));
         svg.append(t);
       }
       for (const b of r.bar ? [r.bar] : r.bars || []) ypos[b.id] = y;
     });
-    // Blocker arrows: each one by blockers, and only those of the selected bar in lanes.
-    const arrowsOf = (b) => b.deps.filter((d) => ypos[d] != null && ypos[b.id] != null);
-    const sel = selected && plan.by[selected];
-    for (const b of show) {
+    const sel = selected && p.by[selected];
+    for (const b of bars) {
       if (opts.mode === 'lanes' && b !== sel) continue;
-      for (const d of arrowsOf(b)) {
-        const a = plan.by[d];
-        const x1 = LW + a.end * ppp, y1 = ypos[d] + RH / 2, x2 = LW + b.start * ppp - 1, y2 = ypos[b.id] + RH / 2;
+      for (const d of b.deps.filter((d) => ypos[d] != null && ypos[b.id] != null)) {
+        const a = p.by[d];
+        const x1 = X(a.end), y1 = ypos[d] + 11, x2 = X(b.start) - 1, y2 = ypos[b.id] + 11;
         const xm = Math.max(x1 + 4, x2 - 6);
-        const hot = sel && (b === sel);
-        svg.append(el('path', { d: `M${x1} ${y1}H${xm}V${y2}H${x2}`, class: 'arrow' + (hot ? ' hot' : ''), 'marker-end': 'url(#ah)' }));
+        svg.append(el('path', { d: `M${x1} ${y1}H${xm}V${y2}H${x2}`, class: 'arrow' + (b === sel ? ' hot' : ''), 'marker-end': 'url(#ah)' }));
       }
     }
-    for (const b of show) {
+    for (const b of bars) {
       const y = ypos[b.id];
       if (y == null) continue;
-      const x = LW + b.start * ppp, w = Math.max(b.len * ppp, 3);
+      const x = X(b.start), w = Math.max(b.len * ppp, 3);
+      const est = b.nodiff ? 'no estimate' : b.state === 'done' ? `done at ${b.est[1]} points` : `${b.est.join(', ')} points`;
       const g = el('g', { class: 'b' + (b.id === selected ? ' sel' : ''), tabindex: 0, role: 'button', 'data-id': b.id,
-        'aria-label': `${b.id} ${b.title}: ${b.nodiff ? 'no difficulty' : b.pts + ' points'}, starts at ${b.start}, ${STATE[b.state]}` });
-      g.append(el('rect', { x, y: y + 5, width: w, height: RH - 10, rx: 4,
-        class: `bar ${b.state}${b.crit ? ' crit' : ''}${b.nodiff ? ' nodiff' : ''}` }));
-      if (w > 38) g.append(el('text', { x: x + 6, y: y + 17, class: 'btxt' }, b.id));
+        'aria-label': `${b.id} ${b.title}: ${est}, starts at ${fmt(b.start)}, ${STATE[b.state]}` });
+      g.append(el('rect', { x, y: y + 2, width: Math.max(w, X(b.start + (b.state === 'done' ? b.len : b.est[2])) - x), height: RH - 4, class: 'hit' }));
+      g.append(el('rect', { x, y: y + 4, width: w, height: 15, rx: 4, class: `bar ${b.state}${b.crit ? ' crit' : ''}${b.nodiff ? ' nodiff' : ''}` }));
+      if (b.state !== 'done' && b.len > 0) {
+        const x1 = X(b.start + b.est[0]), x2 = X(b.start + b.est[2]), yr = y + 23.5, c = b.nodiff ? ' nodiff' : '';
+        g.append(el('line', { x1, x2, y1: yr, y2: yr, class: 'rng' + c }));
+        g.append(el('line', { x1, x2: x1, y1: yr - 3, y2: yr + 3, class: 'rng' + c }));
+        g.append(el('line', { x1: x2, x2, y1: yr - 3, y2: yr + 3, class: 'rng' + c }));
+      }
+      if (w > 38) g.append(el('text', { x: x + 6, y: y + 15.5, class: 'btxt' }, b.id));
       svg.append(g);
     }
-    const left = plan.bars.reduce((s, b) => s + (b.state === 'done' ? 0 : b.len), 0);
-    const par = ((opts.view === 'left' ? left : plan.work) / plan.span).toFixed(1);
+    // The end of the plan: the range of the span from the simulation, and the span of the medians.
+    const s = p.sim;
+    svg.append(el('text', { x: 12, y: yEnd + 22, class: 'lbl strong' }, 'The plan ends'));
+    svg.append(el('text', { x: 12, y: yEnd + 38, class: 'lbl' }, `${RUNS.toLocaleString('en')} runs of the ranges`));
+    svg.append(el('rect', { x: X(s.p10), y: yEnd + 10, width: Math.max(2, X(s.p90) - X(s.p10)), height: 14, rx: 3, class: 'band' }));
+    svg.append(el('line', { x1: X(s.p50), x2: X(s.p50), y1: yEnd + 7, y2: yEnd + 27, class: 'p50' }));
+    const mx = X(p.span);
+    svg.append(el('path', { d: `M${mx} ${yEnd + 11}l5 6l-5 6l-5 -6z`, class: 'medmark' }));
+    const labels = [[s.p10, `min ${fmt(s.p10)}`, 'blbl'], [s.p50, `median ${fmt(s.p50)}`, 'blbl'], [s.p90, `max ${fmt(s.p90)}`, 'blbl']];
+    for (const [v, t, c] of labels) svg.append(el('text', { x: X(v), y: yEnd + 41, 'text-anchor': 'middle', class: c }, t));
+
+    const work = p.items.reduce((a, i) => a + i.est[1], 0);
+    const doneP = p.items.filter((i) => i.state === 'done').reduce((a, i) => a + i.est[1], 0);
+    const nod = p.items.filter((i) => i.nodiff).length;
     document.getElementById('stats').innerHTML =
-      `<span>Span <b>${plan.span}</b> points</span><span>Work <b>${plan.work}</b> points</span>` +
-      `<span>Done <b>${plan.doneP}</b> · left <b>${left}</b></span><span>Lanes at work <b>${par}</b> on average</span>` +
-      (plan.nodiff.length ? `<span>No difficulty <b>${plan.nodiff.length}</b></span>` : '') +
-      (plan.unplaced.length ? `<span>Not placed <b>${plan.unplaced.length}</b></span>` : '');
+      `<span>Span <b>${fmt(s.p10)} to ${fmt(s.p90)}</b> points, median <b>${fmt(s.p50)}</b></span>` +
+      `<span>◇ The medians alone <b>${fmt(p.span)}</b></span>` +
+      `<span>Work <b>${work}</b> points · done <b>${doneP}</b> · left <b>${work - doneP}</b></span>` +
+      (nod ? `<span>No estimate <b>${nod}</b></span>` : '') +
+      (p.unplaced.length ? `<span>Not placed <b>${p.unplaced.length}</b></span>` : '');
+    const fc = document.getElementById('fc');
+    const how = opts.mode === 'deps' ? 'with no limit on lanes' : `with ${opts.kiln} Kiln ${opts.kiln > 1 ? 'lanes' : 'lane'}`;
+    if (ui().get('hist') === 'none') {
+      fc.className = 'fc none';
+      fc.innerHTML = `<p class="big">No delivery forecast yet</p><p>The team KLN has ${HISTORY.have} Live issues, and a forecast needs ${HISTORY.need}. Until then, the stick shows the ranges in points only.</p>`;
+    } else {
+      const d = length(p.fc.p10, p.fc.p50, p.fc.p90);
+      fc.className = 'fc';
+      fc.innerHTML = `<p class="big">What is left lands in ${d.lo} to ${d.hi} ${d.unit}, most likely ${d.med}.</p>` +
+        `<p><small>Placed ${how}, from the history of ${HISTORY.live} Live issues of KLN. Build time ${HISTORY.perPoint[0]} to ${HISTORY.perPoint[2]} days for each point, most likely ${HISTORY.perPoint[1]}. ` +
+        `Ship time from merge to Live ${HISTORY.ship[0]} to ${HISTORY.ship[2]} days, with the hold of 24 hours. Calendar time: no date shows.</small></p>` +
+        `<p><small>Ranges of KLN: ${HISTORY.inside} of ${HISTORY.live} Live issues landed inside their range (${Math.round(HISTORY.inside / HISTORY.live * 100)}%). The target is 80%, so the range hints get wider.</small></p>`;
+    }
     const loop = document.getElementById('loop');
-    loop.hidden = !plan.unplaced.length;
-    if (plan.unplaced.length)
-      loop.querySelector('p').innerHTML = `<strong>Not placed: ${list(plan.unplaced.map((i) => i.id))}.</strong> ` +
-        `They block each other in a loop: ${plan.loop.join(' → ')}. Remove one blocker to place them.`;
-    explain(plan, opts);
+    loop.hidden = !p.unplaced.length;
+    if (p.unplaced.length)
+      loop.querySelector('p').innerHTML = `<strong>Not placed: ${list(p.unplaced.map((i) => i.id))}.</strong> ` +
+        `They block each other in a loop: ${p.loop.join(' → ')}. Remove one blocker to place them.`;
+    explain(p, opts);
   }
 
-  function explain(plan, opts) {
+  function explain(p, opts) {
     const box = document.getElementById('why');
-    const b = selected && plan.by[selected];
+    const b = selected && p.by[selected];
     if (!b) return;
     if (b.start == null) {
       box.innerHTML = `<h2>${b.id} ${b.title}</h2><p>This item is in a loop of blockers, so the stick does not place it.</p>`;
       return;
     }
-    const why = b.why.kind === 'after'
-      ? `It starts at ${b.start} points, after ${b.why.item.id} (${b.why.item.title}), which ends at ${b.why.item.end}.`
-      : b.why.kind === 'lane'
-        ? `It starts at ${b.start} points, because the lane ${b.why.lane} does ${b.why.item.id} until ${b.why.item.end}.`
-        : `It starts at 0: it has no blocker.`;
-    const crit = b.crit
-      ? (opts.mode === 'deps' ? 'Slack 0 points. It is on the critical path: a change to its difficulty changes the span.'
-        : 'It is in the chain that sets the span. Another Kiln lane can shorten this chain.')
-      : (opts.mode === 'deps' ? `Slack ${b.slack} points. It can grow by ${b.slack} points and the span stays the same.` : 'It is not in the chain that sets the span.');
-    const blocks = plan.succ[b.id] || [];
+    const w = b.why, o = w.id && p.by[w.id];
+    const why = w.kind === 'after' ? `It starts at ${fmt(b.start)} points, after ${o.id} (${o.title}), which ends at ${fmt(o.end)}.`
+      : w.kind === 'lane' ? `It starts at ${fmt(b.start)} points, because the lane ${w.lane} does ${o.id} until ${fmt(o.end)}.`
+        : 'It starts at 0: it has no blocker.';
+    const est = b.nodiff ? `No estimate. The stick uses the team default: minimum ${DEFAULT[0]}, median ${DEFAULT[1]}, maximum ${DEFAULT[2]} points. Triage asks for all three numbers.`
+      : b.state === 'done' ? `Done at ${b.est[1]} points.`
+      : `Minimum ${b.est[0]}, median ${b.est[1]}, maximum ${b.est[2]} points. With the median it ends at ${fmt(b.end)}, and with the range between ${fmt(b.start + b.est[0])} and ${fmt(b.start + b.est[2])}.`;
+    const share = Math.round((p.sim.crit[b.id] || 0) * 100);
+    const crit = opts.mode === 'deps'
+      ? `Slack ${fmt(b.slack)} points with the medians. It sets the span in ${share}% of the runs.`
+      : (b.crit ? 'It is in the chain that sets the span. Another Kiln lane can shorten this chain.' : 'It is not in the chain that sets the span.') + ` It sets the span in ${share}% of the runs.`;
+    const blocks = p.succ[b.id] || [];
     box.innerHTML = `<h2>${b.id} ${b.title}</h2>` +
-      `<p class="muted">${b.lane || b.team} · ${b.nodiff ? 'no difficulty' : b.pts + ' points'} · ${STATE[b.state]}</p>` +
-      `<p>${why}</p><p>${crit}</p>` +
-      (b.nodiff ? `<p>It has no difficulty, so the stick uses the team default of ${DEFAULT} points. Triage asks for a difficulty.</p>` : '') +
+      `<p class="muted">${b.lane || b.team} · ${STATE[b.state]}</p>` +
+      `<p>${est}</p><p>${why}</p><p>${crit}</p>` +
       `<p class="muted">Blocked by: ${b.deps.length ? list(b.deps) : 'none'}. Blocks: ${blocks.length ? list(blocks) : 'none'}.</p>`;
   }
 
