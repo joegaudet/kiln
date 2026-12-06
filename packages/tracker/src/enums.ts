@@ -74,3 +74,54 @@ export class DurationUnit extends Enum {
   static Days = DurationUnit.of('days')
   static Weeks = DurationUnit.of('weeks')
 }
+
+/**
+ * One event in the cycle of a feature (FR-32). The tracker gives the start and the review,
+ * GitHub gives the merge, and the Benchdog audit log gives the rest.
+ */
+export class CycleEventKind extends Enum {
+  /** An issue of the feature moves to a started state. */
+  static Started = CycleEventKind.of('started')
+  /** An issue of the feature moves to a review state. */
+  static Review = CycleEventKind.of('review')
+  /** A pull request of an issue of the feature merges. */
+  static Merged = CycleEventKind.of('merged')
+  /** The exposure of the flag in production changes. */
+  static Step = CycleEventKind.of('step')
+  /** A guard of Benchdog halts the rollout. */
+  static Halted = CycleEventKind.of('halted')
+  /** A person turns the flag off with the kill switch. */
+  static Killed = CycleEventKind.of('killed')
+  /** The flag held at 100% in production for 24 hours with no halt (DEC-4). */
+  static Completed = CycleEventKind.of('completed')
+  /** The flag is deleted: the cleanup ends. */
+  static Removed = CycleEventKind.of('removed')
+}
+
+/**
+ * The stage of a feature (FR-32), in the order of its cycle. Build, wait, rollout and bake make
+ * the time to Live. Cleanup comes after Live and is not in the ship time (DEC-4).
+ */
+export class CycleStage extends Enum {
+  readonly order: number
+
+  constructor(value: string, order: number) {
+    super(value)
+    this.order = order
+  }
+
+  /** No issue of the feature has started. */
+  static Planned = CycleStage.of('planned', 0)
+  /** From the first start to the last merge. */
+  static Build = CycleStage.of('build', 1)
+  /** From the last merge to the first rollout step in production. */
+  static Wait = CycleStage.of('wait', 2)
+  /** From the first step to the last time the flag reached 100%. */
+  static Rollout = CycleStage.of('rollout', 3)
+  /** From 100% to Live: the hold of 24 hours or more. */
+  static Bake = CycleStage.of('bake', 4)
+  /** Live, while the flag stays in the code. */
+  static Live = CycleStage.of('live', 5)
+  /** The flag is deleted. */
+  static Removed = CycleStage.of('removed', 6)
+}

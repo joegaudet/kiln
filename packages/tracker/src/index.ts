@@ -1,7 +1,15 @@
 // The engine of the Kiln tracker (Kiln Tracker PRD): the story stick in points, the range of a
-// plan, and the delivery forecast. Pure functions with a seed, so Kiln, the server and skillsaw
-// give the same numbers for the same plan (NFR-2).
-export { DurationUnit, EstimateProblem, PlaceMode, StateCategory, WaitKind } from './enums.ts'
+// plan, the delivery forecast, the cycles of features and their prediction. Pure functions with
+// a seed, so Kiln, the server and skillsaw give the same numbers for the same plan (NFR-2).
+export {
+  CycleEventKind,
+  CycleStage,
+  DurationUnit,
+  EstimateProblem,
+  PlaceMode,
+  StateCategory,
+  WaitKind,
+} from './enums.ts'
 export {
   DEFAULT_SCALE,
   checkEstimate,
@@ -54,3 +62,34 @@ export {
   type SizeCheck,
   type TeamHistory,
 } from './forecast.ts'
+export {
+  cycleEventOfAudit,
+  cycleEventOfState,
+  deliveryMetrics,
+  exposureOf,
+  featureCycle,
+  type AuditEntryLike,
+  type CycleEvent,
+  type CycleOptions,
+  type DeliveryMetrics,
+  type FeatureCycle,
+  type FlagState,
+  type RolloutSignals,
+  type StageDays,
+  type StateChange,
+} from './cycles.ts'
+export {
+  DEFAULT_NEIGHBOURS,
+  PREDICT_MIN_FEATURES,
+  backtest,
+  nearest,
+  predictFeature,
+  signalsOf,
+  type CurrentFeature,
+  type FeatureSignals,
+  type Near,
+  type PastFeature,
+  type PredictOptions,
+  type Prediction,
+  type StageRanges,
+} from './predict.ts'
