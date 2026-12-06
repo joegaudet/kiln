@@ -4,8 +4,8 @@ import { sleep } from '../src/device-flow.ts'
 import { safeStorageVault, type SafeStorage } from '../src/vault.ts'
 
 describe('the settings of the main process (FR-2, FR-29)', () => {
-  it('uses the hosted server, and has no client ID until FW-1 gives one', () => {
-    expect(desktopConfig({}, true)).toEqual({ clientId: null, server: HOSTED_SERVER })
+  it('uses the hosted server, and the client ID of the Kiln GitHub App', () => {
+    expect(desktopConfig({}, true)).toEqual({ clientId: 'Iv23li90RjebJMqZimsq', server: HOSTED_SERVER })
   })
 
   it('takes the client ID and the server of a team from the environment', () => {
@@ -21,12 +21,12 @@ describe('the settings of the main process (FR-2, FR-29)', () => {
     }
 
     expect(desktopConfig(env, false)).toEqual({
-      clientId: null,
+      clientId: 'Iv23li90RjebJMqZimsq',
       server: HOSTED_SERVER,
       githubUrl: 'http://127.0.0.1:4001',
       apiUrl: 'http://127.0.0.1:4001/api',
     })
-    expect(desktopConfig(env, true)).toEqual({ clientId: null, server: HOSTED_SERVER })
+    expect(desktopConfig(env, true)).toEqual({ clientId: 'Iv23li90RjebJMqZimsq', server: HOSTED_SERVER })
   })
 })
 
