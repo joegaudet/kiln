@@ -14,6 +14,7 @@ export default tseslint.config(
       '**/dist/**',
       '**/dist-jig/**',
       '**/dist-demo/**',
+      'dist-site/**',
       '**/*.d.ts',
       'docs/**',
       '.skillsaw/**',

@@ -17,6 +17,9 @@ export const STEPS = [
   ['build', 'pnpm build'],
   // The production build of the PWA, before the ember step builds the tests into app/dist.
   ['pwa', 'node scripts/check-pwa.mjs app/dist'],
+  // The site (scripts/site.mjs): the demo and the stories, then the page, the PWA of the build
+  // step and the knowledge base in dist-site, and the check of its links.
+  ['site', 'pnpm site'],
   ['lint', 'pnpm lint'],
   ['typecheck', 'pnpm typecheck'],
   ['unit', 'pnpm test'],
