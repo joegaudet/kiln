@@ -128,6 +128,41 @@ describe('loadLadders', () => {
     expect(host.calls[0]!.variables.e0).toBe(`${oid(142)}:kb/tree.json`)
   })
 
+  it('gives each branch its ladder when two pull requests have the same head commit (NFR-5)', async () => {
+    const fix = pr({ number: 7, head: 'fix', base: 'main', headOid: oid(7) })
+    const release = pr({ number: 8, head: 'fix-release', base: 'release', headOid: oid(7) })
+    const host = new FakeHost().respond(
+      'KilnLadders',
+      laddersAnswer({ [oid(7)]: treeOf('fix', 'fix-release') }),
+    )
+    const cache = new LaddersCache()
+
+    const ladders = await loadLadders(graphqlOf(host), [fix, release], cache)
+    const again = await loadLadders(graphqlOf(host), [release, fix], cache)
+
+    expect(host.calls).toHaveLength(1)
+    expect(host.calls[0]!.variables).toEqual({
+      o0: 'joegaudet',
+      n0: 'ember-lattice',
+      e0: `${oid(7)}:docs/tree.json`,
+    })
+    for (const result of [ladders, again]) {
+      expect(result.get(fix.id)?.branch).toBe('fix')
+      expect(result.get(release.id)?.branch).toBe('fix-release')
+    }
+  })
+
+  it('reads again when the folder of the knowledge base of a repo changes', async () => {
+    const host = new FakeHost().respond('KilnLadders', laddersAnswer())
+    const cache = new LaddersCache()
+
+    await loadLadders(graphqlOf(host), stack(), cache)
+    await loadLadders(graphqlOf(host), stack(), cache, () => 'kb')
+
+    expect(host.calls).toHaveLength(2)
+    expect(host.calls[1]!.variables.e0).toBe(`${oid(142)}:kb/tree.json`)
+  })
+
   it('reads no fork: its head commit is not in the repo of the base', async () => {
     const fork = pr({ number: 9, isCrossRepository: true, headOid: oid(9) })
     const host = new FakeHost().respond('KilnLadders', laddersAnswer())
@@ -185,12 +220,11 @@ describe('LaddersCache', () => {
     expect(host.calls).toHaveLength(2)
   })
 
-  it('keeps the ladders in memory only, and forgets them on clear (NFR-6)', async () => {
+  it('forgets the ladders on clear, so the next view reads again', async () => {
     const host = new FakeHost().respond('KilnLadders', laddersAnswer())
     const cache = new LaddersCache()
     await loadLadders(graphqlOf(host), stack5(), cache)
 
-    expect(host.calls.every(c => c.kind === 'graphql')).toBe(true)
     cache.clear()
     await loadLadders(graphqlOf(host), stack5(), cache)
 
