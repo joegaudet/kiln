@@ -17,12 +17,14 @@
     "build:demo": "KILN_DEMO=1 vite build"
   },
   "dependencies": {
+    "@benchdog-ts/client": "0.5.0",
     "@ember-lattice/core": "^1.1.0",
     "@ember-lattice/theme": "^1.1.0",
     "@kiln/github": "workspace:*",
     "@kiln/host": "workspace:*",
     "@kiln/pr": "workspace:*",
     "@kiln/stacks": "workspace:*",
+    "@kiln/tracker": "workspace:*",
     "@kiln/web": "workspace:*",
     "@real-enums/core": "2.3.1",
     "@switchyard-ts/core": "0.8.0",

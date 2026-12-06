@@ -32,6 +32,8 @@ minimumReleaseAgeExclude:
   - '@switchyard-ts/ember@0.8.0'
   - '@switchyard-ts/graph@0.8.0'
   - '@millwork-ts/core@1.1.1'
+  - '@benchdog-ts/client@0.5.0'
+  - '@benchdog-ts/core@0.5.0'
 
 # One copy of Switchyard and of Harnessed (rebuild plan FR-1; `pnpm gate` checks it). Jig 0.2.0
 # asks for Switchyard ^0.5.0, and Lattice test-support 1.1.0 asks for Harnessed ^0.10.0. The

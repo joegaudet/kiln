@@ -19,6 +19,7 @@ import '@switchyard-ts/ember'
 import config from 'kiln/config/environment'
 import type ClockService from 'kiln/services/clock'
 import { memoryStorage, type default as PreferencesService } from 'kiln/services/preferences'
+import type FlagsService from 'kiln/services/flags'
 
 /**
  * The demo of the site (`/kiln/demo/`). The page of the demo (`demo/main.ts`) gives it as
@@ -32,6 +33,8 @@ export interface KilnDemo {
   appUrl: string
   /** The URL of the page of the site. */
   siteUrl: string
+  /** The values of the Benchdog flags in the demo, by flag key. A flag not in the list is off. */
+  flags?: Readonly<Record<string, boolean>>
 }
 
 /** The states in which the sign-in has not decided yet. The page waits for them at the start. */
@@ -50,6 +53,7 @@ export default class HostService extends Service {
   @service declare router: RouterService
   @service declare clock: ClockService
   @service declare preferences: PreferencesService
+  @service declare flags: FlagsService
 
   @tracked host: Host | null = null
   /** The accounts of the host: the gh accounts on the desktop, the sign-in in the PWA (FR-2). */
@@ -104,6 +108,7 @@ export default class HostService extends Service {
    */
   async startDemo(demo: KilnDemo): Promise<void> {
     this.demo = demo
+    this.flags.use(demo.flags ?? {})
     this.clock.use(demo.clock)
     this.preferences.use(memoryStorage())
     await this.use(demo.host)

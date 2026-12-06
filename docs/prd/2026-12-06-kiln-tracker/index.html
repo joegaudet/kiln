@@ -1087,6 +1087,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
   <article class="work" id="WI-6" data-depends="WI-4 WI-5" data-reqs="FR-2 FR-3" data-estimate="5" data-estimate-min="3" data-estimate-max="8" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-6</span>Benchdog flags in Kiln and the Operate area</h3>
     <p>The server mounts the Benchdog admin API. The app reads its flags with <code>@benchdog-ts/ember</code>. Operate shows the flags and the audit log to the owners. Estimate: 3, 5 and 8 points.</p>
+    <p><b>Change, 2026-12-06:</b> WI-9 comes first, so the flags service of the app starts on <code>@benchdog-ts/client</code> with no server. WI-6 gives it the server. It moves to <code>@benchdog-ts/ember</code> when a release of it uses Harnessed 0.11.</p>
   </article>
   <article class="work" id="WI-7" data-depends="" data-reqs="FR-5 NFR-1 NFR-5" data-estimate="13" data-estimate-min="8" data-estimate-max="21" data-team="Lattice" data-issue="">
     <h3><span class="work-id">WI-7</span>LatticeTimeline: bars on a number axis</h3>
@@ -1099,6 +1100,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
   <article class="work" id="WI-9" data-depends="WI-2 WI-6 WI-7 WI-8" data-reqs="FR-4 FR-5 FR-6 FR-7 NFR-1 NFR-5" data-estimate="5" data-estimate-min="3" data-estimate-max="8" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-9</span>The story stick of a plan, read only</h3>
     <p>The route <code>#/stick</code> draws a plan of links.json version 2 with LatticeTimeline, behind <code>tracker.story-stick</code>. The simulation runs in a Web Worker. Jig stories for each state of the mock-up. Estimate: 3, 5 and 8 points.</p>
+    <p><b>Change, 2026-12-06:</b> The owner moved WI-9 before WI-6, for the demo of the site. The demo turns the flag on in the page, because Kiln has no flags server yet. Until WI-6, the app reads its flags with <code>@benchdog-ts/client</code>. <code>@benchdog-ts/ember</code> 0.4.0 needs Harnessed 0.10, and the gate allows one copy of Harnessed.</p>
   </article>
   <article class="work" id="WI-10" data-depends="" data-reqs="FR-12" data-estimate="5" data-estimate-min="3" data-estimate-max="8" data-team="Dovetail" data-issue="">
     <h3><span class="work-id">WI-10</span>Postgres stores for Dovetail</h3>
@@ -1546,7 +1548,8 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner asked for a modern CRDT application: everything in Kiln co-edits through Dovetail and Scribe. The issues are now Dovetail documents. DEC-6 changed. DEC-9 to DEC-12, FR-31, NFR-8, WI-27, WI-28 and FW-4 are new.</td></tr>
     <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner asked Kiln to measure feature cycles through Benchdog, and to use them as signals to predict future features. FR-32 to FR-36, NFR-9, DEC-13, DEC-14, WI-29 to WI-32, FW-5 and the mock-up of the feature cycles are new. The engine of WI-30 and WI-31 is in <code>packages/tracker</code>, with its vectors.</td></tr>
     <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner approved six rules for issue keys. FR-37, DEC-15, WI-33, api-7 and the key ledger in the data model are new. DEC-11 names the ledger. The code of WI-33 is in <code>packages/tracker/src/keys.ts</code>.</td></tr>
-    <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner asked for Neon or Supabase. NFR-10, DEC-16 and WI-34 are new. FW-1, NFR-7, FR-30, WI-4 and WI-12 changed. The code of WI-34 is in <code>packages/db</code>.</td></tr></tbody>
+    <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner asked for Neon or Supabase. NFR-10, DEC-16 and WI-34 are new. FW-1, NFR-7, FR-30, WI-4 and WI-12 changed. The code of WI-34 is in <code>packages/db</code>.</td></tr>
+    <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner asked for the story stick in the demo. WI-7, WI-8 and WI-9 are built now, one PR each. WI-9 comes before WI-6, and the app reads its flags with <code>@benchdog-ts/client</code> until WI-6. WI-6 and WI-9 record the change.</td></tr></tbody>
   </table></div>
 </section>
 <p class="foot">The <code>prd</code> skill of skillsaw wrote this page. The HTML in this file is the source of truth. The diagrams are the Mermaid sources in it.</p>
