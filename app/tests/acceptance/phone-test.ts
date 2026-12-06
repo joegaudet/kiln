@@ -63,6 +63,22 @@ module('Acceptance | the phone layout of the list (FR-24)', function (hooks) {
     await a11yAuditChecked()
   })
 
+  // A repo row and a stack row stick under the header, so they have the one row height of the
+  // grid. Their text must stay in that height: a line that wraps goes over the next row.
+  test('on a phone, each repo row and stack row of the Tree holds its text', async function () {
+    await startKiln(this.owner)
+    await visit('/')
+    await atWidth(390)
+    const tree = new TreeHarness(ember())
+
+    await value(() => tree.overflowingRows()).should.eql([])
+    // At 390 CSS px, the merge line and the plan line show whole.
+    await value(() => tree.cutLines()).should.eql([])
+    await atWidth(340)
+    await value(() => tree.overflowingRows()).should.eql([])
+    await a11yAuditChecked()
+  })
+
   test('the phone layout shows only the signals with something to say', async function () {
     await startKiln(this.owner)
     await visit('/?view=cards')

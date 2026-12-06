@@ -1,0 +1,1328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The story stick: the plan on an axis of difficulty, not of days</title>
+<!-- skillsaw:style --><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHJlY3Qgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiByeD0iNCIgZmlsbD0iI2I0NTMwOSIvPjwvc3ZnPg=="><style>
+:root{--accent:#b45309;--font-sans:-apple-system, "Segoe UI", system-ui, sans-serif;--font-serif:"Iowan Old Style", Georgia, serif;--font-mono:ui-monospace, "SF Mono", Menlo, monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--accent:#f59e0b}}
+:root[data-theme="dark"]{--accent:#f59e0b}
+/* skillsaw base styles. `skillsaw <kind> build` inlines this file into each artifact, after the
+   livery variables (--accent and the three font stacks). Each tint comes from --accent, so one
+   colour themes the page. Layout: a paper canvas, one document sheet, a sticky contents rail. */
+:root{
+  --paper:#f4f3f0;--surface:#ffffff;--surface-2:#faf9f7;--line:#eceae6;--line-strong:#dcdad5;
+  --muted:#5b5b5b;--text:#2e2e2e;--ink:#181818;
+  --accent-soft:color-mix(in oklab,var(--accent) 12%,var(--surface));
+  --accent-line:color-mix(in oklab,var(--accent) 38%,var(--surface));
+  --accent-strong:color-mix(in oklab,var(--accent) 86%,var(--ink));
+  --accent-ink:color-mix(in oklab,var(--accent) 62%,var(--ink));
+  --ok-bg:#e6f4ec;--ok:#157347;--warn-bg:#fbf1dd;--warn:#a05a12;--bad-bg:#fbeae8;--bad:#b42318;--info-bg:#e6eefb;--info:#1f5bb8;
+  --shadow-subtle:0 1px 0 rgba(24,24,24,.04),0 1px 2px rgba(24,24,24,.06);
+  --shadow-pop:0 1px 0 rgba(24,24,24,.06),0 12px 32px rgba(24,24,24,.12);
+  --focus-ring:0 0 0 2px var(--surface),0 0 0 4px var(--accent);
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--space-10:40px;--space-12:48px;
+  --radius-sm:4px;--radius-md:8px;--radius-pill:9999px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#141416;--surface:#1f1f23;--surface-2:#18181b;--line:#2a2a2f;--line-strong:#3a3a42;
+  --muted:#a0a0a6;--text:#d4d4d8;--ink:#ededee;
+  --ok-bg:#16301f;--ok:#6fcf97;--warn-bg:#33240f;--warn:#e8a65e;--bad-bg:#3a1a18;--bad:#f28b82;--info-bg:#1c2a42;--info:#8db4f5;
+  --shadow-subtle:0 1px 2px rgba(0,0,0,.4);--shadow-pop:0 1px 0 rgba(0,0,0,.3),0 12px 32px rgba(0,0,0,.5);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#141416;--surface:#1f1f23;--surface-2:#18181b;--line:#2a2a2f;--line-strong:#3a3a42;
+  --muted:#a0a0a6;--text:#d4d4d8;--ink:#ededee;
+  --ok-bg:#16301f;--ok:#6fcf97;--warn-bg:#33240f;--warn:#e8a65e;--bad-bg:#3a1a18;--bad:#f28b82;--info-bg:#1c2a42;--info:#8db4f5;
+  --shadow-subtle:0 1px 2px rgba(0,0,0,.4);--shadow-pop:0 1px 0 rgba(0,0,0,.3),0 12px 32px rgba(0,0,0,.5);
+  color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--text);font:400 16px/1.5 var(--font-sans);-webkit-font-smoothing:antialiased}
+
+.shell{max-width:1240px;margin:0 auto;padding-block:var(--space-8);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:240px minmax(0,1fr);gap:var(--space-8);align-items:start}
+.shell.single{grid-template-columns:minmax(0,1fr)}
+.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 72px);display:flex;flex-direction:column;gap:var(--space-1);max-height:calc(100vh - 96px);overflow-y:auto}
+@media (max-width:900px){.shell{grid-template-columns:minmax(0,1fr);padding-block:var(--space-4)}.toc{display:none}}
+.toc .overline{margin-bottom:var(--space-2)}
+.toc a{font-size:14px;color:var(--text);text-decoration:none;padding:6px var(--space-3);border-radius:var(--radius-sm)}
+.toc a:hover{background:var(--accent-soft);color:var(--accent-strong)}
+.toc a.sub{padding-left:var(--space-6);font-size:13px}
+.toc a.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.toc a:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:var(--shadow-subtle);padding:var(--space-12) var(--space-12) var(--space-10);min-width:0}
+@media (max-width:640px){.sheet{padding:var(--space-6) var(--space-4)}}
+.sheet section>*{max-width:740px}
+.sheet section>.wide,.sheet section>figure,.sheet section>.table-wrap,.sheet section>.grid,.sheet section>.tabs,.sheet section>.tab-panel{max-width:none}
+
+/* top bar: the livery logo, the crumbs, the search and the light / dark toggle (base.js) */
+.sk-top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:var(--space-4);padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));padding-top:calc(10px + env(safe-area-inset-top,0px));background:var(--surface);border-bottom:1px solid var(--line)}
+.sk-tools{display:flex;align-items:center;gap:var(--space-3);margin-left:auto}
+.sk-tools input{width:min(220px,40vw);height:32px;padding:0 var(--space-3);border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--paper,var(--surface));color:var(--ink);font:inherit;font-size:14px}
+/* a phone: the buttons go on a second row, so the breadcrumb keeps the width of the bar */
+@media (max-width:640px){.sk-tools input{display:none}.sk-top{flex-wrap:wrap;row-gap:var(--space-2)}.sk-id{flex:1 1 0}.sk-tools{flex:1 0 100%;justify-content:flex-end}}
+.brand-logo{display:inline-flex;align-items:center;flex:0 0 auto;text-decoration:none}
+.brand-mark{display:inline-flex}
+.brand-mark svg,.brand-mark img{height:36px;width:auto;display:block}
+.sk-id{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;min-height:36px}
+.sk-wordmark{font-weight:700;font-size:20px;line-height:1.15;letter-spacing:-.02em;color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk-wordmark:hover{color:var(--accent-strong)}
+.sk-top .sk-crumbs{max-width:none;margin:0;padding:0;min-width:0;font-size:13px}
+.brand-name{font-weight:700;font-size:16px;letter-spacing:-.01em;color:var(--ink);white-space:nowrap}
+/* the tree of pages in nav.toc (base.js) */
+.sk-tree,.sk-tree ul{list-style:none;margin:0;padding:0}
+.sk-group{margin:0 0 var(--space-4)}
+.sk-group-title{font:600 12px/1.6 var(--font-mono);color:var(--muted);padding:2px var(--space-3)}
+.toc .sk-tree a{display:block;padding:4px var(--space-3);font-size:14px;overflow-wrap:anywhere}
+.toc .sk-tree a.sk-project-link{font-weight:600}
+.sk-project>ul{margin:2px 0 var(--space-2) var(--space-3);padding-left:var(--space-2);border-left:1px solid var(--line)}
+.toc .sk-doc>a{font-size:13px;color:var(--muted)}
+.sk-doc b{font:500 11px/1.4 var(--font-mono);color:var(--accent-ink);margin-right:6px}
+.toc .sk-tree a[aria-current]{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.sk-sections{margin:2px 0 var(--space-2) var(--space-3);border-left:1px solid var(--line)}
+.toc .sk-sections a{font-size:13px;padding:3px var(--space-3)}
+.theme-toggle,.md-toggle,.md-actions button{font:500 13px/1 var(--font-sans);color:var(--text);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-pill);padding:7px 12px;cursor:pointer;white-space:nowrap}
+.theme-toggle:hover,.md-toggle:hover,.md-actions button:hover{border-color:var(--accent-line);color:var(--accent-strong)}
+.md-toggle[aria-expanded="true"]{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-ink)}
+
+/* Markdown of the page: closed until the reader opens it with the button in the top bar */
+.md-panel{margin:0 0 var(--space-8);border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface-2);overflow:hidden}
+.md-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-2) var(--space-4);padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--line)}
+.md-bar p{margin:0;font-size:13px;color:var(--muted)}
+.md-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}
+.md-said{font-size:13px;color:var(--muted)}
+.md-text{margin:0;border:0;border-radius:0;background:none;max-height:60vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+
+.overline{font:500 12px/1.5 var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:32px;line-height:1.25;font-weight:700;letter-spacing:-.01em;color:var(--ink);margin:var(--space-2) 0 var(--space-3);text-wrap:balance}
+h2{font-size:24px;line-height:1.3;font-weight:600;color:var(--ink);margin:var(--space-12) 0 var(--space-3);padding-top:var(--space-8);border-top:1px solid var(--line);text-wrap:balance;scroll-margin-top:var(--space-6)}
+h3{font-size:19px;line-height:1.4;font-weight:600;color:var(--ink);margin:var(--space-8) 0 var(--space-2);text-wrap:balance;scroll-margin-top:var(--space-6)}
+h4{font-size:15px;line-height:1.4;font-weight:600;color:var(--ink);margin:var(--space-6) 0 var(--space-2)}
+p,li{margin:0 0 var(--space-4)}
+li{margin-bottom:var(--space-2)}
+strong{color:var(--ink);font-weight:600}
+a{color:var(--accent-strong)}
+a:hover{color:var(--accent-ink)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:none;box-shadow:var(--focus-ring);border-radius:var(--radius-sm)}
+code{font:400 .86em/1.4 var(--font-mono);background:var(--line);color:var(--ink);padding:1px 5px;border-radius:var(--radius-sm);overflow-wrap:anywhere}
+pre{font:400 13px/1.5 var(--font-mono);background:var(--surface-2);border:1px solid var(--line-strong);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);overflow-x:auto}
+pre code{background:none;padding:0;overflow-wrap:normal}
+.lead{font-size:18px;color:var(--text)}
+.foot{margin-top:var(--space-12);padding-top:var(--space-4);border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+
+/* header metadata */
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--space-3) var(--space-6);margin:var(--space-6) 0 0;padding:var(--space-4) 0 0;border-top:1px solid var(--line)}
+.meta div{min-width:0}
+.meta dt{font:500 11px/1.5 var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.meta dd{margin:2px 0 0;font-size:14px;color:var(--ink);overflow-wrap:anywhere}
+.meta dd a{display:inline-block;margin-right:var(--space-2)}
+
+/* status tags: put data-status on the tag's parent */
+.tag{display:inline-block;font-size:12px;line-height:1.5;padding:1px 10px;border-radius:24px;white-space:nowrap;font-weight:600;background:var(--line);color:var(--text)}
+[data-status="in-review"] .tag,[data-status="proposed"] .tag,[data-status="open"] .tag{background:var(--info-bg);color:var(--info)}
+[data-status="approved"] .tag{background:var(--accent-soft);color:var(--accent-ink)}
+[data-status="building"] .tag,[data-status="warn"] .tag,[data-status="closed"] .tag{background:var(--warn-bg);color:var(--warn)}
+[data-status="shipped"] .tag,[data-status="accepted"] .tag,[data-status="applied"] .tag,[data-status="pass"] .tag,[data-status="up"] .tag{background:var(--ok-bg);color:var(--ok)}
+[data-status="superseded"] .tag,[data-status="fail"] .tag,[data-status="down"] .tag{background:var(--bad-bg);color:var(--bad)}
+
+/* callouts and state markers */
+.state{display:inline-block;font:500 11px/1.5 var(--font-sans);letter-spacing:.08em;text-transform:uppercase;padding:1px 8px;border-radius:var(--radius-sm);vertical-align:2px;margin-right:var(--space-2)}
+.state.current{background:var(--line);color:var(--muted)}
+.state.proposed{background:var(--accent-soft);color:var(--accent-strong)}
+.callout{border:1px solid var(--line-strong);border-left:4px solid var(--accent);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);margin:var(--space-4) 0;background:var(--surface-2)}
+.callout.warn{border-left-color:var(--warn)}
+.callout.bad{border-left-color:var(--bad)}
+.callout.ok{border-left-color:var(--ok)}
+.callout>:last-child{margin-bottom:0}
+
+/* tables */
+.table-wrap{overflow-x:auto;border:1px solid var(--line-strong);border-radius:var(--radius-md);margin:var(--space-4) 0 var(--space-6)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{background:var(--surface-2);color:var(--muted);font-weight:600;text-align:left;padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--line-strong);white-space:nowrap}
+td{padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--line);vertical-align:top;color:var(--text)}
+tr:last-child td{border-bottom:0}
+td.num,th.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+/* The interview record on a phone: each row is a small card, with the question, then the answer,
+   then the source. Three columns do not fit in 390 px. */
+@media (max-width:640px){
+  table.interview,table.interview tbody,table.interview tr,table.interview td{display:block}
+  table.interview thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  table.interview tr{padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--line)}
+  table.interview tr:last-child{border-bottom:0}
+  table.interview td{padding:0;border:0;overflow-wrap:anywhere}
+  table.interview td:first-child{font-weight:600;color:var(--ink);margin-bottom:var(--space-1)}
+  table.interview td:nth-child(3){margin-top:var(--space-2);font-size:13px;color:var(--muted)}
+  table.interview td:nth-child(3)::before{content:"Source: ";font-weight:600}
+}
+
+/* cards and grids */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--space-3);margin:var(--space-4) 0 var(--space-6)}
+.card{border:1px solid var(--line-strong);border-radius:var(--radius-md);padding:var(--space-4);background:var(--surface);min-width:0;scroll-margin-top:var(--space-6)}
+.card>:last-child{margin-bottom:0}
+.card h3,.card h4{margin-top:0}
+.card:target{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.id{font:600 12px/1.5 var(--font-mono);background:var(--accent-soft);color:var(--accent-ink);padding:2px 8px;border-radius:var(--radius-sm);margin-right:var(--space-2);vertical-align:1px;white-space:nowrap}
+
+/* tabs: .tabs > button[data-tab="x"], then .tab-panel[data-tab="x"] */
+.tabs{display:flex;flex-wrap:wrap;gap:var(--space-1);border-bottom:1px solid var(--line-strong);margin:var(--space-6) 0 var(--space-4)}
+.tabs button{font:500 14px/1 var(--font-sans);color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;padding:10px 12px;margin-bottom:-1px;cursor:pointer}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected="true"]{color:var(--accent-ink);border-bottom-color:var(--accent);font-weight:600}
+
+/* form controls for filters */
+.filter,select.filter{font:400 14px/1.4 var(--font-sans);color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-md);padding:8px 12px;max-width:100%}
+
+figure{margin:var(--space-6) 0}
+figcaption{font-size:13px;color:var(--muted);margin-top:var(--space-2)}
+img{max-width:100%;height:auto}
+.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+/* The share control (share.js): the Share button of the header, its panel and the link buttons. */
+.sk-has-share{position:relative;padding-right:112px}
+.sk-share{position:absolute;top:0;right:0;z-index:15}
+.sk-share.in-bar{position:relative}
+.sk-share-btn{font:500 13px/1 var(--font-sans);color:#fff;background:var(--accent-strong);border:1px solid var(--accent-strong);border-radius:var(--radius-pill);padding:7px 14px;cursor:pointer;white-space:nowrap}
+.sk-share-btn::before{content:"\2197\00a0"}
+.sk-share-btn:hover{background:var(--accent-ink);border-color:var(--accent-ink)}
+.sk-share-btn:focus-visible,.sk-share-panel button:focus-visible,.sk-part-link:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+.sk-share-panel{position:absolute;right:0;top:calc(100% + 8px);width:min(420px,calc(100vw - 32px));padding:var(--space-4);background:var(--surface);color:var(--text);border:1px solid var(--line-strong);border-radius:var(--radius-md);box-shadow:var(--shadow-pop);font:400 14px/1.4 var(--font-sans);text-align:left;letter-spacing:normal;text-transform:none}
+.sk-share-title{margin:0 0 var(--space-2);font-weight:600;color:var(--ink)}
+.sk-share-label{display:block;margin-top:var(--space-3);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.sk-share-who{margin:2px 0 var(--space-1);font-size:12px;color:var(--muted)}
+.sk-share-row{display:flex;gap:var(--space-2)}
+.sk-share-panel input{flex:1;min-width:0;width:100%;font:12.5px/1.4 var(--font-mono);padding:6px 8px;color:var(--text);background:var(--surface-2);border:1px solid var(--line-strong);border-radius:var(--radius-sm)}
+.sk-share-panel button{font:500 13px/1 var(--font-sans);color:var(--text);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-sm);padding:6px 10px;cursor:pointer}
+.sk-share-panel button:hover{border-color:var(--accent-line);color:var(--accent-strong)}
+.sk-share-md{display:block;width:100%;margin-top:var(--space-3)}
+.sk-share-mdtext{margin-top:var(--space-2)}
+.sk-share-none,.sk-share-claude{margin:var(--space-2) 0 0;color:var(--muted)}
+.sk-share-said{margin:var(--space-2) 0 0;min-height:1.2em;font-size:13px;color:var(--accent-ink)}
+.sk-part-link{display:inline-flex;align-items:center;justify-content:center;width:1.4em;height:1.4em;margin-left:.35em;vertical-align:middle;font:500 .7em/1 var(--font-sans);color:var(--accent-strong);text-decoration:none;border-radius:var(--radius-sm);opacity:0;transition:opacity .15s}
+.sk-part-link::before{content:"#"}
+:is(h2,h3,summary):hover>.sk-part-link,.sk-part-link:focus-visible{opacity:1}
+.sk-part-link:hover{background:var(--accent-soft)}
+@media (hover:none){.sk-part-link{opacity:.6}}
+.sk-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;max-width:min(560px,calc(100vw - 32px));padding:10px 14px;background:var(--ink);color:var(--surface);border-radius:var(--radius-md);box-shadow:var(--shadow-pop);font:400 14px/1.4 var(--font-sans);opacity:0;pointer-events:none;transition:opacity .15s}
+.sk-toast.on{opacity:1;pointer-events:auto}
+.sk-toast-field{display:block;width:100%;margin-top:var(--space-2);font:12.5px/1.4 var(--font-mono);padding:6px 8px;border:0;border-radius:var(--radius-sm)}
+@media (max-width:640px){.sk-has-share{padding-right:0}.sk-has-share .sk-share{position:relative;display:flex;justify-content:flex-end;margin-bottom:var(--space-2)}}
+/* embed mode: a page in a frame of the knowledge base viewer (base.js, embed-head.js) */
+[data-sk-embed] .sk-top,[data-sk-embed] nav.toc{display:none!important}
+[data-sk-embed] .shell{grid-template-columns:minmax(0,1fr);max-width:1080px}
+@media print{.toc,.sk-top,.md-panel,.tabs,.sk-share,.sk-part-link,.sk-toast{display:none}.shell{display:block;padding:0}.sheet{border:0;box-shadow:none;padding:0}body{background:#fff}}
+
+/* Mock-up pages in ui/. A small kit on the base variables, so a mock-up takes the livery.
+   Put the real design tokens of the host repo in a <style> block of the mock-up, after this file. */
+body{background:var(--paper)}
+.ui-banner{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-3);align-items:baseline;padding:var(--space-3) var(--space-4);background:var(--accent-soft);border-bottom:1px solid var(--accent-line);color:var(--ink);font-size:14px}
+.ui-banner strong{font:600 11px/1.6 var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink);white-space:nowrap}
+.ui-banner p{margin:0;flex:1 1 280px}
+.ui-states{display:flex;flex-wrap:wrap;gap:var(--space-1);align-items:center;font-size:13px;color:var(--muted)}
+
+.ui-app{max-width:1080px;margin:0 auto;padding:var(--space-4);min-height:460px}
+.ui-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-3);margin-bottom:var(--space-4)}
+.ui-bar h1{font-size:20px;margin:0}
+.ui-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:var(--space-4);align-items:start}
+@media (max-width:720px){.ui-cols{grid-template-columns:minmax(0,1fr)}}
+.ui-panel{background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-md);padding:var(--space-4);box-shadow:var(--shadow-subtle);min-width:0}
+.ui-panel>:first-child{margin-top:0}
+.ui-panel>:last-child{margin-bottom:0}
+.ui-panel h2{font-size:16px;margin:0 0 var(--space-3);padding:0;border:0}
+.ui-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-2) var(--space-3);padding:var(--space-3) 0;border-top:1px solid var(--line)}
+.ui-row:first-of-type{border-top:0}
+.ui-row>div{min-width:0;flex:1 1 180px}
+.ui-row small,.ui-hint{display:block;color:var(--muted);font-size:13px}
+.ui-empty{padding:var(--space-8) var(--space-4);text-align:center;color:var(--muted)}
+
+.btn{font:500 14px/1.2 var(--font-sans);min-height:36px;padding:8px 14px;border-radius:var(--radius-md);border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--accent-line)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:600}
+.btn.primary:hover{background:var(--accent-strong)}
+.btn.small{min-height:28px;padding:4px 10px;font-size:13px}
+.btn:not(.primary)[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-ink);font-weight:600}
+.btn:disabled{opacity:.5;cursor:default}
+.field{display:grid;gap:var(--space-1);margin-bottom:var(--space-3);font-size:14px;color:var(--ink)}
+.field input,.field select,.field textarea{font:400 14px/1.4 var(--font-sans);color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-md);padding:8px 12px;max-width:100%}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:1px 10px;border-radius:var(--radius-pill);background:var(--line);color:var(--text);white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}
+.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.chip.bad{background:var(--bad-bg);color:var(--bad)}
+.chip.accent{background:var(--accent-soft);color:var(--accent-ink)}
+
+dialog{border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface);color:var(--text);padding:var(--space-6);width:min(440px,calc(100vw - 32px));box-shadow:var(--shadow-pop)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog h2{font-size:18px;margin:0 0 var(--space-3);padding:0;border:0}
+.ui-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--space-2);margin-top:var(--space-4)}
+.ui-toast{position:fixed;left:50%;bottom:var(--space-6);transform:translateX(-50%);background:var(--ink);color:var(--surface);font-size:14px;padding:10px 16px;border-radius:var(--radius-md);box-shadow:var(--shadow-pop);max-width:calc(100vw - 32px);z-index:10}
+
+/* In a one-pager, the bar above the frame says what the page shows, so the banner keeps only its state buttons. */
+.embedded .ui-banner>strong,.embedded .ui-banner>p{display:none}
+.embedded .ui-banner:not(:has(.ui-states)){display:none}
+</style><!-- /skillsaw:style -->
+<style>
+
+.embedded .sk-top{display:none}
+/* The chrome of the Kiln mock-ups, as in docs/one-pagers/2026-12-04-kiln/ui/. */
+.kwin{margin:14px;border:1px solid var(--line-strong);border-radius:10px;overflow:clip;background:var(--paper);box-shadow:var(--shadow-pop)}
+.kdots{display:inline-flex;gap:7px;flex:none}
+.kdots i{width:11px;height:11px;border-radius:50%;background:var(--line-strong)}
+.kdots i:nth-child(1){background:var(--bad)}.kdots i:nth-child(2){background:var(--warn)}.kdots i:nth-child(3){background:var(--ok)}
+.kwin-title{position:relative;display:flex;align-items:center;height:30px;padding:0 12px;background:var(--surface-2);border-bottom:1px solid var(--line-strong);font:600 12px/1 var(--font-sans);color:var(--muted)}
+.kwin-name{position:absolute;left:0;right:0;text-align:center;pointer-events:none}
+.kbar{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--line-strong)}
+.kbrand{display:inline-flex;align-items:center;gap:7px;font:700 17px/1 var(--font-sans);color:var(--ink);text-decoration:none;letter-spacing:.01em}
+.kmark{width:24px;height:24px;flex:none;display:block}
+.kmark .k-body{fill:var(--accent)}.kmark .k-chim{fill:var(--accent-ink)}.kmark .k-door{fill:var(--surface)}.kmark .k-fire{fill:var(--warn)}
+.kmark .k-line{stroke:var(--surface);stroke-width:1;opacity:.55;fill:none}.kmark .k-base{stroke:var(--ink);stroke-width:1.6;stroke-linecap:round}
+.knav-l{display:flex;flex-wrap:wrap;gap:4px;margin-right:auto}
+.knav-l a,.knav-l span{font-size:14px;font-weight:600;color:var(--muted);text-decoration:none;padding:4px 10px;border-radius:var(--radius-sm)}
+.knav-l a[aria-current="page"]{color:var(--accent-ink);background:var(--accent-soft)}
+.kbar-r{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;font-size:13px;color:var(--muted)}
+.kav{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);font:700 10px var(--font-sans);flex:none}
+.kav.agent{background:var(--info-bg);color:var(--info)}
+.kav.none{background:var(--line);color:var(--muted)}
+.kbody{padding:var(--space-4)}
+.kbody h1,.kbody h2{border:0;padding-top:0;scroll-margin-top:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-ink)}
+.seg{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:13px;color:var(--muted)}
+.tool{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:var(--space-3)}
+.tool h1{font-size:20px;margin:0 auto 0 0;padding:0;border:0}
+.pts{display:inline-block;font:700 11px/1.6 var(--font-mono);padding:0 7px;border-radius:var(--radius-pill);background:var(--surface-2);border:1px solid var(--line-strong);color:var(--ink);white-space:nowrap}
+.pts.none{border-style:dashed;color:var(--muted)}
+.key{font:600 12px var(--font-mono);color:var(--muted);white-space:nowrap}
+code.flag{font:600 12px var(--font-mono);color:var(--accent-ink)}
+@media (max-width:560px){.kwin{margin:0;border-radius:0}.kbar{padding:8px 12px}.kbody{padding:var(--space-3)}}
+
+.stick-stats{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 var(--space-3);font-size:13px;color:var(--muted)}
+.stick-stats b{color:var(--ink);font-size:15px}
+.fc{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:0 0 var(--space-3);padding:var(--space-3) var(--space-4);border:1px solid var(--accent-line);border-radius:var(--radius-md);background:var(--accent-soft);font-size:14px}
+.fc.none{border-color:var(--line-strong);background:var(--surface-2)}
+.fc p{margin:0}
+.fc .big{font-size:17px;font-weight:700;color:var(--ink)}
+.fc small{color:var(--muted);font-size:13px}
+.stick-wrap{overflow-x:auto;border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface)}
+.stick{display:block;min-width:760px;width:100%;height:auto;font-family:var(--font-sans)}
+.stick .lane-bg{fill:var(--surface)}.stick .lane-bg.alt{fill:var(--surface-2)}
+.stick .end-bg{fill:var(--paper)}
+.stick .team{font:700 11px var(--font-sans);fill:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.stick .lbl{font:12px var(--font-sans);fill:var(--text)}
+.stick .lbl.strong{font-weight:700;fill:var(--ink)}
+.stick .lid{font:600 12px var(--font-mono);fill:var(--ink)}
+.stick .tick{stroke:var(--line)}.stick .tick.major{stroke:var(--line-strong)}
+.stick .tnum{font:11px var(--font-mono);fill:var(--muted)}
+.stick .unit{font:600 11px var(--font-sans);fill:var(--muted)}
+.stick .bar{stroke-width:1.4;cursor:pointer}
+.stick .bar.done{fill:var(--ok-bg);stroke:var(--ok)}
+.stick .bar.review{fill:var(--info-bg);stroke:var(--info)}
+.stick .bar.todo{fill:var(--surface);stroke:var(--line-strong)}
+.stick .bar.crit{stroke:var(--accent);stroke-width:2.4}
+.stick .bar.nodiff{stroke-dasharray:5 3}
+.stick .hit{fill:transparent;cursor:pointer}
+.stick .rng{stroke:var(--ink);stroke-width:1.3;opacity:.6;pointer-events:none}
+.stick .rng.nodiff{stroke-dasharray:3 2}
+.stick g.b:focus{outline:none}
+.stick g.b:focus .bar,.stick g.b.sel .bar{stroke:var(--ink);stroke-width:2.8}
+.stick g.b.sel .rng{opacity:1;stroke-width:2}
+.stick .btxt{font:600 11px var(--font-mono);fill:var(--ink);pointer-events:none}
+.stick .arrow{fill:none;stroke:var(--muted);stroke-width:1;opacity:.45}
+.stick .arrow.hot{stroke:var(--accent-ink);opacity:1;stroke-width:1.6}
+.stick .arrowhead{fill:var(--muted)}
+.stick .band{fill:var(--accent-soft);stroke:var(--accent-line)}
+.stick .p50{stroke:var(--accent-ink);stroke-width:3}
+.stick .medmark{fill:var(--surface);stroke:var(--ink);stroke-width:1.4}
+.stick .blbl{font:600 11px var(--font-mono);fill:var(--ink)}
+.stick .blbl.muted{fill:var(--muted);font-weight:500}
+.stick-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:var(--space-2) 0 0;font-size:12px;color:var(--muted)}
+.stick-legend i{display:inline-block;width:22px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1.4px solid var(--line-strong);background:var(--surface)}
+.stick-legend i.done{background:var(--ok-bg);border-color:var(--ok)}
+.stick-legend i.review{background:var(--info-bg);border-color:var(--info)}
+.stick-legend i.crit{border:2.4px solid var(--accent)}
+.stick-legend i.nodiff{border-style:dashed}
+.stick-legend i.rng{height:0;border:0;border-top:1.6px solid var(--ink);border-radius:0;vertical-align:3px;opacity:.6}
+.stick-legend i.band{background:var(--accent-soft);border-color:var(--accent-line)}
+.why{margin-top:var(--space-3);padding:var(--space-3) var(--space-4);border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface);font-size:14px}
+.why h2{font-size:15px;margin:0 0 6px}
+.why p{margin:4px 0}
+.why .muted{color:var(--muted)}
+</style>
+</head>
+<body data-start="mode:deps kiln:1 view:all edge:none hist:some">
+<div class="ui-banner">
+  <strong>Mock-up</strong>
+  <p>The story stick of the rebuild plan. The medians, the blockers and the progress on 2026-12-05 are real. The minimum and maximum of each item, and the history of the team, are samples. The axis counts points of difficulty, and no date shows.</p>
+  <span class="ui-states">History:
+    <button class="btn small" data-set="hist:some">50 Live issues</button>
+    <button class="btn small" data-set="hist:none">Too little</button>
+  </span>
+  <span class="ui-states">Edge case:
+    <button class="btn small" data-set="edge:none">None</button>
+    <button class="btn small" data-set="edge:nodiff">An item with no estimate</button>
+    <button class="btn small" data-set="edge:loop">A loop of blockers</button>
+    <button class="btn small" data-reset>Reset</button>
+  </span>
+</div>
+<div class="kwin">
+<div class="kwin-title"><span class="kdots" aria-hidden="true"><i></i><i></i><i></i></span><span class="kwin-name">Kiln</span></div>
+<header class="kbar"><span class="kbrand"><svg class="kmark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect class="k-chim" x="15" y="2" width="3.2" height="6" rx=".6"/><path class="k-body" d="M3.5 21.5V13a8.5 8.5 0 0 1 17 0v8.5z"/><path class="k-line" d="M4.6 9.5h14.8M3.7 15.2h4.6M15.7 15.2h4.6"/><path class="k-door" d="M8.6 21.5v-4.2a3.4 3.4 0 0 1 6.8 0v4.2z"/><path class="k-fire" d="M12 21c-1.5 0-2.3-.9-2.3-2.1 0-1 .6-1.6 1.1-2.2.1.7.5 1 .9 1.1-.1-1.2.5-2.3 1.5-2.9-.2 1 .3 1.6.8 2.2.4.5.6 1 .6 1.7 0 1.3-1 2.2-2.6 2.2z"/><path class="k-base" d="M2 21.5h20"/></svg><span>Kiln</span></span><nav class="knav-l" aria-label="Kiln"><span title="The stack list of the Kiln plan">Stacks</span><a href="issues.html">Issues</a><a href="story-stick.html" aria-current="page">Story stick</a><a href="cycles.html">Insights</a><a href="operate.html">Operate</a></nav><span class="kbar-r"><span class="kav" aria-hidden="true">Y</span>you · owner</span></header>
+<main class="kbody">
+  <div class="tool">
+    <h1>Story stick</h1>
+    <span class="seg">Plan <b>Rebuild Kiln on the current Ember Workbench</b></span>
+  </div>
+  <div class="tool">
+    <span class="seg">Place the bars:
+      <button class="btn small" data-set="mode:deps">By blockers only</button>
+      <button class="btn small" data-set="mode:lanes">One bar at a time in each lane</button>
+    </span>
+    <span class="seg" data-when="mode:lanes">Kiln lanes:
+      <button class="btn small" data-set="kiln:1">1</button>
+      <button class="btn small" data-set="kiln:2">2</button>
+      <button class="btn small" data-set="kiln:3">3</button>
+      <small>Each agent adds a lane.</small>
+    </span>
+    <span class="seg">Show:
+      <button class="btn small" data-set="view:all">The whole plan</button>
+      <button class="btn small" data-set="view:left">What is left</button>
+    </span>
+  </div>
+  <div class="fc" id="fc" aria-live="polite"></div>
+  <p class="stick-stats" id="stats" aria-live="polite"></p>
+  <div class="callout bad" id="loop" hidden><p></p></div>
+  <div class="stick-wrap"><svg class="stick" id="stick" role="group" aria-label="The story stick: one bar for each work item, on an axis of points"></svg></div>
+  <p class="stick-legend"><span><i class="done"></i>Done</span><span><i class="review"></i>In review</span><span><i></i>To do</span><span><i class="crit"></i>Critical path</span><span><i class="rng"></i>Range: minimum to maximum</span><span><i class="band"></i>The plan ends: minimum to maximum, with the median</span><span><i class="nodiff"></i>No estimate: the team default</span></p>
+  <div class="why" id="why"><h2>Select a bar</h2><p class="muted">Click a bar, or move to it with Tab and press Enter. The panel gives its three estimates, why it starts there, and how often it sets the span. Drag to change an estimate or a lane comes in step 4.</p></div>
+</main>
+</div>
+
+<!-- skillsaw:script --><script>
+window.SKILLSAW={"brand":"\u003cspan class=\"brand-name\">Kiln\u003c/span>","name":"Kiln"}</script>
+<script>
+// skillsaw base runtime. `skillsaw <kind> build` inlines this file into each artifact.
+// It adds the top bar (logo, crumbs, search, the Markdown button, light / dark toggle), the
+// Markdown of the page, the tree or contents rail and the tabs. In a frame of the knowledge base
+// viewer (?kb=1), embed mode hides the top bar and the contents, and talks to the viewer.
+// Data comes from window.SKILLSAW = { brand: "<html of the logo>", name: "<project name>" }.
+(() => {
+  const root = document.documentElement;
+  const data = window.SKILLSAW || {};
+
+  // ---------- theme ----------
+  const KEY = 'skillsaw-theme';
+  const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  const setTheme = (t) => {
+    if (t === 'dark' || t === 'light') root.dataset.theme = t;
+    else delete root.dataset.theme;
+  };
+  // Embed mode: the page is in a frame of the knowledge base viewer. embed-head.js marks it in the
+  // head. The viewer owns the theme, so a stored theme does not apply.
+  const query = new URLSearchParams(location.search);
+  const embed = query.get('kb') === '1' && window.parent !== window;
+  if (embed) {
+    root.setAttribute('data-sk-embed', '');
+    setTheme(query.get('theme'));
+  } else {
+    try { const t = localStorage.getItem(KEY); if (t === 'light' || t === 'dark') root.dataset.theme = t; } catch (e) {}
+  }
+  // A message to the viewer. An opaque origin (a sandbox, a file) cannot name itself as the target.
+  const opaque = location.origin === 'null' || location.protocol === 'file:';
+  const tell = (msg) => parent.postMessage(Object.assign({ skillsawKb: 1 }, msg), opaque ? '*' : location.origin);
+
+  function themeButton() {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'theme-toggle';
+    const label = () => {
+      btn.textContent = isDark() ? '☀ Light' : '☾ Dark';
+      btn.setAttribute('aria-label', isDark() ? 'Switch to light mode' : 'Switch to dark mode');
+    };
+    btn.addEventListener('click', () => {
+      const next = isDark() ? 'light' : 'dark';
+      root.dataset.theme = next;
+      label();
+      try { localStorage.setItem(KEY, next); } catch (e) {}
+      document.dispatchEvent(new CustomEvent('skillsaw:theme', { detail: next }));
+    });
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', label);
+    label();
+    return btn;
+  }
+
+  // ---------- Markdown ----------
+  // The page as Markdown, for an LLM. markdown.js (window.SkillsawMarkdown) turns a plain tree into
+  // the text; this part makes the tree from the live page, so the text has what a script drew.
+  // A kind script gives its own Markdown for an element, for example a view that shows one step:
+  //   SKILLSAW.markdownFor('#app', (el) => '## Steps\n\n…')
+  const own = [];
+  data.markdownFor = (selector, fn) => own.push({ selector, fn });
+
+  // The text of a ::before or ::after: only quoted strings, not counter() or attr().
+  function pseudoText(el, which) {
+    const v = getComputedStyle(el, which).content;
+    if (!v || v === 'none' || v === 'normal') return '';
+    return [...v.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1].replace(/\\(.)/g, '$1')).join('');
+  }
+
+  function mdTree(el, inPre) {
+    const node = { tag: el.localName, attrs: {}, children: [] };
+    for (const a of el.attributes) node.attrs[a.name] = a.value;
+    if (node.attrs['data-md'] === 'skip') return node;
+    for (const o of own) {
+      if (!el.matches(o.selector)) continue;
+      try {
+        return { tag: '#md', attrs: {}, children: [String(o.fn(el) || '')] };
+      } catch (e) {
+        console.error('skillsaw: the Markdown of ' + o.selector + ' failed', e);
+      }
+    }
+    // A chart or a rendered diagram: only its label. A diagram keeps its Mermaid source elsewhere.
+    if (el.namespaceURI !== 'http://www.w3.org/1999/xhtml') {
+      const title = el.querySelector(':scope > title');
+      if (!node.attrs['aria-label'] && title) node.attrs['aria-label'] = title.textContent;
+      return node;
+    }
+    const style = getComputedStyle(el);
+    if (style.display !== 'none') node.attrs['#display'] = style.display;
+    // An inline badge with a side margin, such as the id of a requirement, has no space in the HTML.
+    if (/^inline/.test(style.display)) {
+      const left = parseFloat(style.marginLeft) > 0;
+      const right = parseFloat(style.marginRight) > 0;
+      if (left || right) node.attrs['#space'] = left && right ? 'both' : left ? 'before' : 'after';
+    }
+    const pre = inPre || node.tag === 'pre';
+    const before = pre ? '' : pseudoText(el, '::before');
+    const after = pre ? '' : pseudoText(el, '::after');
+    if (before) node.children.push({ tag: '#before', attrs: {}, children: [before] });
+    for (const c of el.childNodes) {
+      if (c.nodeType === 3) node.children.push(c.data);
+      else if (c.nodeType === 1) node.children.push(mdTree(c, pre));
+    }
+    if (after) node.children.push({ tag: '#after', attrs: {}, children: [after] });
+    return node;
+  }
+
+  function pageMarkdown(sheet) {
+    return window.SkillsawMarkdown ? window.SkillsawMarkdown.toMarkdown(mdTree(sheet, false)) : '';
+  }
+
+  // The file name: the folder of an index.html, else the name of the file, else the title.
+  function mdName() {
+    const clean = (text) => text.replace(/\.html?$/i, '').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '');
+    let parts = [];
+    try { parts = decodeURIComponent(location.pathname).split('/').filter(Boolean); } catch (e) {}
+    let name = parts.pop() || '';
+    // A path with no HTML file, such as a published page, has no useful name: the title is used.
+    if (/^index(\.inline)?\.html?$/i.test(name)) name = parts.pop() || '';
+    else if (!/\.html?$/i.test(name)) name = '';
+    return (clean(name) || clean(document.title).toLowerCase() || 'page') + '.md';
+  }
+
+  function markdownView(sheet) {
+    if (!window.SkillsawMarkdown) return null;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'md-toggle';
+    btn.textContent = 'Markdown';
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', 'skillsaw-markdown');
+    const panel = document.createElement('div');
+    panel.className = 'md-panel';
+    panel.id = 'skillsaw-markdown';
+    panel.dataset.md = 'skip';
+    panel.hidden = true;
+    panel.innerHTML =
+      '<div class="md-bar"><p>The text of this page as Markdown, for an LLM. Each diagram is its Mermaid source.</p>' +
+      '<span class="md-actions"><button type="button" data-act="copy">Copy</button>' +
+      '<button type="button" data-act="save">Download .md</button>' +
+      '<span class="md-said" role="status"></span></span></div>' +
+      '<pre class="md-text" tabindex="0" aria-label="Markdown of this page"><code></code></pre>';
+    const code = panel.querySelector('code');
+    const said = panel.querySelector('.md-said');
+    // The page can change after it loads (a diagram state, a filter), so each use makes the text again.
+    const fresh = () => (code.textContent = pageMarkdown(sheet));
+    let quiet = 0;
+    const say = (text) => {
+      said.textContent = text;
+      clearTimeout(quiet);
+      quiet = setTimeout(() => (said.textContent = ''), 4000);
+    };
+    btn.addEventListener('click', () => {
+      const open = panel.hidden;
+      if (open) fresh();
+      panel.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+    });
+    panel.querySelector('[data-act="copy"]').addEventListener('click', async () => {
+      const text = fresh();
+      try {
+        await navigator.clipboard.writeText(text);
+        say('Copied.');
+      } catch (e) {
+        // No clipboard access (an old browser, or a frame with no permission): select the text.
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        say('Press Ctrl+C or ⌘C to copy the selected text.');
+      }
+    });
+    // On claude.ai a page cannot start a download: the viewer saves the file for the page with the
+    // `downloads` capability, which the page has when it is published with it. In a viewer with no
+    // capability, the button is hidden: Copy still works.
+    const save = panel.querySelector('[data-act="save"]');
+    const viewer = () => !!(window.claude && typeof window.claude.use === 'function');
+    let downloads; // undefined: not asked; null: the viewer cannot save; else the capability
+    const ask = () => {
+      if (!viewer() || downloads !== undefined) return;
+      downloads = null;
+      save.hidden = true;
+      Promise.resolve(window.claude.use('downloads')).then((d) => {
+        downloads = d || null;
+        save.hidden = !downloads;
+      }, () => {});
+    };
+    // In the viewer, the viewer saves the file and says the result: the page asks for nothing.
+    if (!embed) {
+      ask();
+      btn.addEventListener('click', ask);
+    }
+    save.addEventListener('click', () => {
+      if (embed) return tell({ type: 'save', filename: mdName(), data: fresh() });
+      if (downloads) {
+        downloads.save({ filename: mdName(), data: fresh() }).then(
+          () => say('Saved.'),
+          (e) => say(e && e.code === 'declined' ? 'Not saved.' : 'This view cannot save the file. Use Copy.'),
+        );
+        return;
+      }
+      if (viewer()) return say('This view cannot save the file. Use Copy.');
+      const url = URL.createObjectURL(new Blob([fresh()], { type: 'text/markdown' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = mdName();
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    return { btn, panel, say };
+  }
+
+  let mdView = null; // { btn, panel, say } of the Markdown view, for embed mode
+
+  // ---------- the frame: one top bar and the tree of pages ----------
+  // `tree build` writes the crumbs and the tree (script.sk-nav) into each page. With them, the
+  // top bar has the logo, the crumbs, a search of the tree and the theme button, and nav.toc has
+  // the tree with the sections of this page under it. With no tree, nav.toc lists the sections.
+  const navData = (() => {
+    const el = document.querySelector('script.sk-nav');
+    try { return el ? JSON.parse(el.textContent) : null; } catch (e) { return null; }
+  })();
+  const make = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text) el.textContent = text;
+    return el;
+  };
+
+  function topBar() {
+    if (document.querySelector('.sk-top')) return null;
+    const bar = make('header', 'sk-top');
+    // data.brand is built by the CLI from the livery; the logo SVG is sanitised there.
+    const brand = document.createElement('template');
+    brand.innerHTML = data.brand || '';
+    const mark = brand.content.querySelector('.brand-mark');
+    const home = (cls) => {
+      const el = make(navData ? 'a' : 'span', cls);
+      if (navData) el.href = navData.kb;
+      return el;
+    };
+    if (mark) {
+      const logo = home('brand-logo');
+      logo.append(mark);
+      if (navData) logo.setAttribute('aria-label', (data.name || 'Knowledge base') + ': knowledge base');
+      bar.append(logo);
+    }
+    // The wordmark, with the crumbs on a line under it. With no crumbs, it is centred on the mark.
+    const id = make('div', 'sk-id');
+    if (data.name) id.append(Object.assign(home('sk-wordmark'), { textContent: data.name }));
+    const crumbs = document.querySelector('nav.sk-crumbs');
+    if (crumbs && crumbs.querySelector('li')) id.append(crumbs);
+    else if (crumbs) crumbs.remove();
+    if (id.children.length) bar.append(id);
+    const tools = make('div', 'sk-tools');
+    let search = null;
+    if (navData) {
+      search = make('input');
+      search.type = 'search';
+      search.placeholder = 'Search pages';
+      search.setAttribute('aria-label', 'Search pages');
+      tools.append(search);
+    }
+    // The Markdown view of main.sheet: its button is in the top bar, its panel at the top of the sheet.
+    const sheet = document.querySelector('main.sheet');
+    const md = sheet ? markdownView(sheet) : null;
+    mdView = md;
+    if (md) tools.append(md.btn);
+    tools.append(themeButton());
+    bar.append(tools);
+    document.body.prepend(bar);
+    if (md) sheet.prepend(md.panel);
+    return search;
+  }
+
+  function sectionLinks() {
+    const heads = [...document.querySelectorAll('main.sheet section[id] > h2')];
+    return heads.map((h) => { const a = make('a', '', h.textContent); a.href = '#' + h.parentElement.id; return { a, h }; });
+  }
+
+  function railSpy(pairs) {
+    if (!pairs.length || !('IntersectionObserver' in window)) return;
+    const seen = new Set();
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target);
+      const first = pairs.findIndex((p) => seen.has(p.h.parentElement));
+      pairs.forEach((p, i) => p.a.classList.toggle('on', i === first));
+    }, { rootMargin: '-10% 0px -60% 0px' });
+    pairs.forEach((p) => io.observe(p.h.parentElement));
+  }
+
+  function tree(nav, search) {
+    const onKb = navData.here === 'tree';
+    const pairs = onKb ? [] : sectionLinks();
+    const list = make('ul', 'sk-tree');
+    for (const g of navData.groups) {
+      const gi = make('li', 'sk-group');
+      const head = make('div', 'sk-group-title', g.title);
+      const projects = make('ul');
+      for (const p of g.projects) {
+        const pi = make('li', 'sk-project');
+        const pa = make('a', 'sk-project-link', p.title);
+        pa.href = p.href;
+        pi.dataset.text = p.title.toLowerCase();
+        const docs = make('ul');
+        for (const d of p.docs) {
+          const di = make('li', 'sk-doc');
+          di.dataset.text = (d.label + ' ' + d.title).toLowerCase();
+          const da = make('a');
+          da.href = d.href;
+          da.append(make('b', '', d.label), document.createTextNode(d.title));
+          di.append(da);
+          if (d.key === navData.here) {
+            da.setAttribute('aria-current', 'page');
+            if (pairs.length) {
+              const secs = make('div', 'sk-sections');
+              pairs.forEach((x) => secs.append(x.a));
+              di.append(secs);
+            }
+          }
+          docs.append(di);
+        }
+        pi.append(pa, docs);
+        projects.append(pi);
+      }
+      gi.append(head, projects);
+      list.append(gi);
+    }
+    const more = make('li', 'sk-group');
+    const feed = make('a', 'sk-project-link', "What's new");
+    feed.href = (onKb ? '' : navData.kb) + '#whats-new';
+    more.append(feed);
+    list.append(more);
+    nav.append(list);
+    railSpy(pairs);
+    if (!search) return;
+    search.addEventListener('input', () => {
+      const t = search.value.trim().toLowerCase();
+      for (const p of nav.querySelectorAll('li.sk-project')) {
+        let any = false;
+        for (const d of p.querySelectorAll('li.sk-doc')) {
+          d.hidden = Boolean(t) && !d.dataset.text.includes(t) && !p.dataset.text.includes(t);
+          if (!d.hidden) any = true;
+        }
+        p.hidden = Boolean(t) && !any && !p.dataset.text.includes(t);
+      }
+      for (const g of nav.querySelectorAll('li.sk-group')) {
+        const ps = g.querySelectorAll('li.sk-project');
+        if (ps.length) g.hidden = ![...ps].some((p) => !p.hidden);
+      }
+    });
+  }
+
+  function contents(search) {
+    const nav = document.querySelector('nav.toc');
+    if (!nav || nav.children.length) return;
+    if (navData) return tree(nav, search);
+    const pairs = sectionLinks();
+    if (!pairs.length) return;
+    nav.append(make('div', 'overline', 'Contents'));
+    pairs.forEach((p) => nav.append(p.a));
+    railSpy(pairs);
+  }
+
+  // ---------- tabs ----------
+  // <div class="tabs" data-group="g"><button data-tab="a">A</button>…</div>
+  // <div class="tab-panel" data-group="g" data-tab="a">…</div>
+  function tabs() {
+    document.querySelectorAll('.tabs').forEach((bar) => {
+      const group = bar.dataset.group || '';
+      const buttons = [...bar.querySelectorAll('button[data-tab]')];
+      const panels = [...document.querySelectorAll('.tab-panel')].filter((p) => (p.dataset.group || '') === group);
+      bar.setAttribute('role', 'tablist');
+      const show = (name) => {
+        buttons.forEach((b) => { b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(b.dataset.tab === name)); });
+        panels.forEach((p) => { p.hidden = p.dataset.tab !== name; });
+      };
+      buttons.forEach((b) => b.addEventListener('click', () => show(b.dataset.tab)));
+      const start = buttons.find((b) => b.getAttribute('aria-selected') === 'true') || buttons[0];
+      if (start) show(start.dataset.tab);
+    });
+  }
+
+  // ---------- embed mode: the page side of the knowledge base viewer ----------
+  // Each message has skillsawKb: 1. To the viewer: ready, nav, at, open, md and save. From the
+  // viewer: theme, go, share, markdown and said. A message counts only when it comes from the
+  // parent window, and from the origin of the page when that origin is not opaque.
+  const decode = (text) => { try { return decodeURIComponent(text); } catch (e) { return text; } };
+  const heads = () => [...document.querySelectorAll('main.sheet section[id] > h2')];
+  let quiet = false; // true while the page changes its hash for the viewer
+
+  // The section in view, for the tree of the viewer.
+  function spy() {
+    const list = heads().map((h) => h.parentElement);
+    if (!list.length || !('IntersectionObserver' in window)) return;
+    const seen = new Set();
+    let last = '';
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target);
+      const first = list.find((s) => seen.has(s));
+      const id = first ? first.id : last;
+      if (id !== last) tell({ type: 'at', id: (last = id) });
+    }, { rootMargin: '-10% 0px -60% 0px' });
+    list.forEach((s) => io.observe(s));
+  }
+
+  function onMessage(e) {
+    if (e.source !== parent || (!opaque && e.origin !== location.origin)) return;
+    const d = e.data;
+    if (!d || typeof d !== 'object' || d.skillsawKb !== 1) return;
+    if (d.theme === '' || d.theme === 'dark' || d.theme === 'light') {
+      setTheme(d.theme);
+      document.dispatchEvent(new CustomEvent('skillsaw:theme', { detail: isDark() ? 'dark' : 'light' }));
+    }
+    if (typeof d.go === 'string') {
+      // The hash of the page follows the viewer, so a script that reads the hash (the panes of the
+      // knowledge base page) shows the part. The viewer knows of the change: no nav goes back.
+      if (decode(location.hash.slice(1)) !== d.go) {
+        history.replaceState(history.state, '', d.go ? '#' + encodeURIComponent(d.go) : location.pathname + location.search);
+        quiet = true;
+        dispatchEvent(new HashChangeEvent('hashchange'));
+        quiet = false;
+      }
+      const el = d.go && document.getElementById(d.go);
+      const fold = el && el.closest('details');
+      if (fold) fold.open = true;
+      if (el) el.scrollIntoView({ block: 'start' });
+      else if (!d.go) scrollTo(0, 0);
+    }
+    if (d.share && typeof d.share === 'object' && window.SkillsawShare) window.SkillsawShare.render(d.share);
+    if (d.markdown === true && mdView) {
+      mdView.btn.click();
+      const open = mdView.btn.getAttribute('aria-expanded') === 'true';
+      tell({ type: 'md', open });
+      if (open) scrollTo(0, 0);
+    }
+    if (typeof d.said === 'string' && mdView) mdView.say(d.said);
+  }
+
+  // A link to another page goes to the viewer, which swaps the page. A link to another site opens
+  // in a new tab from the viewer: a page cannot leave the frame. A link to a part of this page also
+  // goes to the viewer: the viewer adds the history entry and sends go, so Back takes one press.
+  function onClick(e) {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (a.hasAttribute('download')) return;
+    let url;
+    try { url = new URL(a.getAttribute('href'), location.href); } catch (err) { return; }
+    if (/^https?:$/.test(url.protocol) && url.origin !== location.origin) {
+      e.preventDefault();
+      tell({ type: 'open', href: url.href });
+      return;
+    }
+    if (url.protocol !== location.protocol) return;
+    if (url.pathname === location.pathname && a.classList.contains('sk-part-link')) return; // share.js
+    if (url.pathname !== location.pathname && !/(\.html?|\/)$/i.test(url.pathname)) return; // a file, such as an image
+    e.preventDefault();
+    tell({ type: 'nav', path: decode(url.pathname), part: decode(url.hash.slice(1)) });
+  }
+
+  function embedMode() {
+    addEventListener('message', onMessage);
+    document.addEventListener('click', onClick, true);
+    addEventListener('hashchange', () => {
+      if (!quiet) tell({ type: 'nav', path: decode(location.pathname), part: decode(location.hash.slice(1)) });
+    });
+    // Ready when the fonts are in, so the viewer can show the page at once with no reflow.
+    const send = () => {
+      tell({ type: 'ready', path: decode(location.pathname), part: decode(location.hash.slice(1)),
+        title: document.title, sections: heads().map((h) => ({ id: h.parentElement.id, text: h.textContent.trim() })) });
+      spy();
+    };
+    const fonts = document.fonts && document.fonts.ready;
+    Promise.race([fonts || Promise.resolve(), new Promise((r) => setTimeout(r, 800))]).then(() => setTimeout(send, 0));
+  }
+
+  // In embed mode the top bar is there but hidden: the viewer uses its Markdown view.
+  const start = () => {
+    const search = topBar();
+    if (embed) embedMode();
+    else contents(search);
+    tabs();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<script>
+// Mock-up runtime for the pages in ui/. It gives these primitives, all from attributes:
+//   data-set="key:value"    a click sets one state value; the element gets aria-pressed
+//   data-start="k:v k:v"    on <body>: the state when the page opens
+//   data-when="key:a|b"     the element (HTML or SVG) shows only when the state value is a or b
+//   data-reset              a click puts each key back to its start value
+//   data-toggle="#id"       a click shows or hides the element
+//   data-open="#id"         a click opens the <dialog>; data-close closes the dialog around it
+//   data-toast="text"       a click shows a short message
+// One element can have more than one of these. A mock-up can also call window.skillsawUi.set(key, value).
+// A link or an iframe can open the page in a chosen state: page.html#key=value&key=value.
+(() => {
+  const root = document.documentElement;
+  const state = {};
+  const pair = (text) => { const at = text.indexOf(':'); return [text.slice(0, at), text.slice(at + 1)]; };
+
+  function apply() {
+    document.querySelectorAll('[data-when]').forEach((el) => {
+      const [key, values] = pair(el.dataset.when);
+      // The attribute, not the `hidden` property: an SVG element does not have the property.
+      el.toggleAttribute('hidden', !values.split('|').includes(state[key]));
+    });
+    document.querySelectorAll('[data-set]').forEach((el) => {
+      const [key, value] = pair(el.dataset.set);
+      el.setAttribute('aria-pressed', String(state[key] === value));
+    });
+  }
+  function set(key, value) { state[key] = value; apply(); }
+
+  // The start state: <body data-start="key:value key:value">, then the keys of the URL hash
+  // (#key=value&key=value). A key that is in neither starts with the value of its first data-set element.
+  function start() {
+    Object.keys(state).forEach((key) => { delete state[key]; });
+    (document.body.dataset.start || '').split(/\s+/).filter(Boolean).forEach((text) => { const [key, value] = pair(text); state[key] = value; });
+    new URLSearchParams(location.hash.slice(1)).forEach((value, key) => { state[key] = value; });
+    document.querySelectorAll('[data-set]').forEach((el) => {
+      const [key, value] = pair(el.dataset.set);
+      if (!(key in state)) state[key] = value;
+    });
+    apply();
+  }
+  start();
+  window.addEventListener('hashchange', start);
+
+  let toast, timer;
+  function say(text) {
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.className = 'ui-toast';
+      toast.setAttribute('role', 'status');
+      document.body.append(toast);
+    }
+    toast.textContent = text;
+    toast.hidden = false;
+    clearTimeout(timer);
+    timer = setTimeout(() => { toast.hidden = true; }, 2600);
+  }
+
+  document.addEventListener('click', (e) => {
+    const hit = (name) => e.target.closest('[data-' + name + ']');
+    const closer = hit('close'), resetter = hit('reset'), setter = hit('set'), toggler = hit('toggle'), opener = hit('open'), toaster = hit('toast');
+    if (closer) { const d = closer.closest('dialog'); if (d) d.close(); }
+    if (resetter) start();
+    if (setter) set(...pair(setter.dataset.set));
+    if (toggler) {
+      const target = document.querySelector(toggler.dataset.toggle);
+      if (target) { target.hidden = !target.hidden; toggler.setAttribute('aria-expanded', String(!target.hidden)); }
+    }
+    if (opener) { const d = document.querySelector(opener.dataset.open); if (d && d.showModal) d.showModal(); }
+    if (toaster) say(toaster.dataset.toast);
+  });
+
+  window.skillsawUi = { set, get: (key) => state[key], reset: start, toast: say };
+
+  // In a one-pager: tell the height, and take the theme of the one-pager.
+  if (window.parent !== window) {
+    root.classList.add('embedded');
+    let last = 0;
+    const post = () => {
+      const height = Math.ceil(document.body.getBoundingClientRect().height);
+      if (height && height !== last) { last = height; window.parent.postMessage({ skillsawHeight: height }, '*'); }
+    };
+    if ('ResizeObserver' in window) new ResizeObserver(post).observe(document.body);
+    window.addEventListener('load', post);
+    window.addEventListener('message', (e) => {
+      const theme = e.source === window.parent && e.data && e.data.skillsawTheme;
+      if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+    });
+  }
+})();
+</script><!-- /skillsaw:script -->
+<script>
+// The schedule engine, the simulation and the forecast of the story stick, as the plan
+// describes them (packages/tracker in Kiln). The medians, teams, blockers and states are the
+// cards of docs/prd/2026-12-05-kiln-workbench-rebuild on 2026-12-05. The minimum (10th
+// percentile) and the maximum (90th percentile) of each item, and HISTORY, are samples.
+(() => {
+  const ITEMS = [
+    ['WI-1', 'Move Kiln to the newest Workbench releases', [2, 2, 2], 'Kiln', [], 'done'],
+    ['WI-2', 'Widen the Harnessed and Switchyard ranges in each tool', [3, 5, 8], 'Workbench tools', [], 'review'],
+    ['WI-3', 'The Tree in the template form of Lattice', [3, 3, 3], 'Kiln', ['WI-1'], 'done'],
+    ['WI-4', 'Harness-only tests and stories', [5, 5, 5], 'Kiln', ['WI-1'], 'done'],
+    ['WI-5', 'Real enums for the closed sets', [3, 3, 3], 'Kiln', ['WI-1'], 'done'],
+    ['WI-6', 'Millwork values for the GitHub answers', [3, 5, 8], 'Kiln', ['WI-5'], 'todo'],
+    ['WI-7', 'Machines for the app sign-in and the PR frame load', [3, 3, 3], 'Kiln', ['WI-1'], 'done'],
+    ['WI-8', 'LatticeList for a diff, and the flex pass upstream', [3, 5, 8], 'Lattice', [], 'review'],
+    ['WI-9', 'Files changed on LatticeList', [2, 3, 5], 'Kiln', ['WI-8', 'WI-4'], 'todo'],
+    ['WI-10', 'SplitView and Inspector with two breakpoints', [3, 5, 13], 'Joinery', [], 'todo'],
+    ['WI-11', 'The PR frame on Joinery parts', [3, 5, 13], 'Kiln', ['WI-10', 'WI-4'], 'todo'],
+    ['WI-12', 'The command palette and the search', [2, 3, 5], 'Kiln', ['WI-2', 'WI-4'], 'todo'],
+    ['WI-13', 'The Formwright base for the review forms', [2, 3, 8], 'Kiln', ['WI-2', 'WI-4'], 'todo'],
+    ['WI-14', 'The Marquetry transport for the Claude panel', [2, 3, 8], 'Kiln', ['WI-2'], 'todo'],
+    ['WI-15', 'A skillsaw release for Kiln', [3, 5, 8], 'skillsaw', [], 'review'],
+    ['WI-16', 'Kiln in the Workbench knowledge base', [1, 1, 1], 'Site', [], 'done'],
+    ['WI-17', 'Remove the overrides and the workarounds', [1, 2, 5], 'Kiln', ['WI-2', 'WI-9', 'WI-11', 'WI-15'], 'todo'],
+  ].map(([id, title, est, team, deps, state]) => ({ id, title, est, team, deps, state }));
+  const TEAMS = ['Kiln', 'Workbench tools', 'Lattice', 'Joinery', 'skillsaw', 'Site'];
+  const DEFAULT = [2, 3, 8];
+  const STATE = { done: 'Done', review: 'In review', todo: 'To do' };
+  // A sample history: calendar days, as 10th percentile, median and 90th percentile.
+  const HISTORY = { live: 50, need: 20, have: 6, inside: 37, perPoint: [0.4, 0.8, 1.6], review: [0.5, 1, 3], ship: [1.1, 1.6, 4] };
+  const RUNS = 2000, SEED = 7, Z = 1.2816;
+  const num = (id) => +id.split('-')[1];
+  const list = (ids) => ids.length < 2 ? ids.join('') : ids.slice(0, -1).join(', ') + ' and ' + ids[ids.length - 1];
+  const fmt = (v) => v >= 10 ? String(Math.round(v)) : String(Math.round(v * 2) / 2);
+
+  // A seeded generator, so the same plan gives the same percentiles (the shared test vectors).
+  const rng = (seed) => () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const normal = (r) => { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); };
+  // A draw from a three-point estimate: a log-normal with one spread under the median and one over it.
+  const draw = (r, [lo, m, hi]) => {
+    if (!m) return 0;
+    const z = normal(r);
+    return m * Math.exp(z * (z < 0 ? Math.log(m / lo) : Math.log(hi / m)) / Z);
+  };
+
+  function prep({ view, edge }) {
+    const items = ITEMS.map((i) => ({ ...i, deps: [...i.deps] }));
+    const by = Object.fromEntries(items.map((i) => [i.id, i]));
+    if (edge === 'nodiff') by['WI-12'].est = null;
+    if (edge === 'loop') by['WI-9'].deps.push('WI-17');
+    for (const i of items) {
+      i.nodiff = i.est == null;
+      if (i.nodiff) i.est = DEFAULT;
+      i.gone = view === 'left' && i.state === 'done';
+      i.len = i.gone ? 0 : i.est[1];
+    }
+    const succ = {};
+    for (const i of items) for (const d of i.deps) (succ[d] ||= []).push(i.id);
+    const indeg = Object.fromEntries(items.map((i) => [i.id, i.deps.length]));
+    const order = [], queue = items.filter((i) => !indeg[i.id]).map((i) => i.id);
+    while (queue.length) {
+      const id = queue.shift(); order.push(id);
+      for (const s of succ[id] || []) if (--indeg[s] === 0) queue.push(s);
+    }
+    const placed = new Set(order);
+    const unplaced = items.filter((i) => !placed.has(i.id));
+    let loop = [];
+    if (unplaced.length) {
+      const seen = [], on = new Set(unplaced.map((i) => i.id));
+      let cur = unplaced[0].id;
+      while (!seen.includes(cur)) { seen.push(cur); cur = by[cur].deps.find((d) => on.has(d)); }
+      loop = seen.slice(seen.indexOf(cur)); loop.push(cur);
+    }
+    const tail = {};
+    for (const id of [...order].reverse())
+      tail[id] = by[id].len + Math.max(0, ...(succ[id] || []).filter((s) => placed.has(s)).map((s) => tail[s]));
+    return { items, by, succ, order, placed, unplaced, loop, tail };
+  }
+
+  // Place each bar for the lengths L. By blockers: a bar starts at the end of its last blocker.
+  // In lanes: list scheduling, in order of state, then of the longest chain after the bar.
+  function place(P, { mode, kiln }, L) {
+    const start = {}, end = {}, lane = {}, why = {};
+    const lastOf = (id) => P.by[id].deps.reduce((a, d) => (a == null || end[d] > end[a] ? d : a), null);
+    if (mode === 'deps') {
+      for (const id of P.order) {
+        const last = lastOf(id);
+        start[id] = last ? end[last] : 0; end[id] = start[id] + L[id];
+        why[id] = last && end[last] > 0 ? { kind: 'after', id: last } : { kind: 'free' };
+      }
+      return { start, end, lane, why, lanes: [] };
+    }
+    const slots = [];
+    for (const t of TEAMS) {
+      const n = t === 'Kiln' ? kiln : 1;
+      for (let k = 1; k <= n; k++) slots.push({ team: t, name: n > 1 ? `${t} · lane ${k}` : t, free: 0, last: null });
+    }
+    const rank = { done: 0, review: 1, todo: 2 }, done = new Set();
+    while (done.size < P.order.length) {
+      const ready = P.order.filter((id) => !done.has(id) && P.by[id].deps.every((d) => done.has(d)));
+      ready.sort((a, b) => rank[P.by[a].state] - rank[P.by[b].state] || P.tail[b] - P.tail[a] || num(a) - num(b));
+      const id = ready[0], last = lastOf(id), est = last ? end[last] : 0;
+      const slot = slots.filter((s) => s.team === P.by[id].team).sort((a, b) => a.free - b.free)[0];
+      start[id] = Math.max(est, slot.free); end[id] = start[id] + L[id]; lane[id] = slot.name;
+      why[id] = slot.free > est && slot.last ? { kind: 'lane', id: slot.last, lane: slot.name }
+        : last && est > 0 ? { kind: 'after', id: last } : { kind: 'free' };
+      if (L[id] > 0) { slot.free = end[id]; slot.last = id; }
+      done.add(id);
+    }
+    return { start, end, lane, why, lanes: slots.map((s) => s.name) };
+  }
+
+  // The chain that sets the span: from the last bar back through the bar that made each one wait.
+  const chain = (P, S) => {
+    const on = new Set();
+    let cur = P.order.reduce((a, id) => (a == null || S.end[id] > S.end[a] ? id : a), null);
+    while (cur && P.by[cur] && S.end[cur] > S.start[cur] - 1e-9) {
+      on.add(cur);
+      const w = S.why[cur];
+      cur = w.id && Math.abs(S.end[w.id] - S.start[cur]) < 1e-9 ? w.id : null;
+    }
+    return on;
+  };
+
+  const cache = new Map();
+  // Runs the plan RUNS times. In points: a draw from each range. In days (the forecast): what is
+  // left, with the build time of each point, the review time of an item in review, and a ship time.
+  function simulate(P, opts, days) {
+    const key = JSON.stringify([opts, days]);
+    if (cache.has(key)) return cache.get(key);
+    const r = rng(SEED), spans = [], crit = {};
+    for (let k = 0; k < RUNS; k++) {
+      const L = {};
+      for (const id of P.order) {
+        const i = P.by[id];
+        if (!days) L[id] = i.gone ? 0 : i.state === 'done' ? i.est[1] : draw(r, i.est);
+        else L[id] = i.state === 'done' ? 0 : i.state === 'review' ? draw(r, HISTORY.review) : draw(r, i.est) * draw(r, HISTORY.perPoint);
+      }
+      const S = place(P, opts, L);
+      let span = Math.max(0, ...P.order.map((id) => S.end[id]));
+      if (days) span += draw(r, HISTORY.ship);
+      else for (const id of chain(P, S)) crit[id] = (crit[id] || 0) + 1;
+      spans.push(span);
+    }
+    spans.sort((a, b) => a - b);
+    const q = (p) => spans[Math.min(spans.length - 1, Math.floor(p * spans.length))];
+    const out = { p10: q(0.1), p50: q(0.5), p90: q(0.9), crit: Object.fromEntries(Object.entries(crit).map(([id, c]) => [id, c / RUNS])) };
+    cache.set(key, out);
+    return out;
+  }
+
+  function plan(opts) {
+    const P = prep(opts);
+    const L = Object.fromEntries(P.order.map((id) => [id, P.by[id].len]));
+    const S = place(P, opts, L);
+    const span = Math.max(1, ...P.order.map((id) => S.end[id]));
+    const crit = chain(P, S);
+    if (opts.mode === 'deps') {
+      const lf = {};
+      for (const id of [...P.order].reverse())
+        lf[id] = Math.min(span, ...(P.succ[id] || []).filter((s) => P.placed.has(s)).map((s) => lf[s] - L[s]));
+      for (const id of P.order) P.by[id].slack = lf[id] - S.end[id];
+    }
+    for (const id of P.order) Object.assign(P.by[id], { start: S.start[id], end: S.end[id], lane: S.lane[id], why: S.why[id], crit: crit.has(id) && L[id] > 0 });
+    return { ...P, S, span, lanes: S.lanes, sim: simulate(P, opts, false), fc: simulate(prep({ ...opts, view: 'left' }), { ...opts, view: 'left' }, true) };
+  }
+
+  const ui = () => window.skillsawUi;
+  let selected = null;
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (name, attrs, text) => {
+    const e = document.createElementNS(NS, name);
+    for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  const length = (lo, med, hi) => {
+    const wk = hi >= 14;
+    const f = (d) => wk ? String(Math.max(1, Math.round(d / 7 * 2) / 2)) : String(Math.max(1, Math.round(d)));
+    return { lo: f(lo), med: f(med), hi: f(hi), unit: wk ? 'weeks' : 'days' };
+  };
+
+  function render() {
+    if (!ui()) return;
+    const opts = { mode: ui().get('mode'), kiln: +ui().get('kiln') || 1, view: ui().get('view'), edge: ui().get('edge') };
+    const p = plan(opts);
+    const bars = p.order.map((id) => p.by[id]).filter((b) => b.len > 0 || opts.view === 'all');
+    const rows = [];
+    if (opts.mode === 'deps') {
+      for (const t of TEAMS) {
+        const its = bars.filter((b) => b.team === t).sort((a, b) => a.start - b.start || num(a.id) - num(b.id));
+        if (!its.length) continue;
+        rows.push({ team: t });
+        for (const b of its) rows.push({ bar: b });
+      }
+    } else for (const name of p.lanes) rows.push({ lane: name, bars: bars.filter((b) => b.lane === name) });
+    const reach = Math.max(p.span, p.sim.p90, ...bars.map((b) => b.start + (b.state === 'done' ? b.len : b.est[2])));
+    const LW = opts.mode === 'deps' ? 300 : 170, W = 1000, RH = 28, TOP = 34, END = 50;
+    const ppp = (W - LW - 24) / reach;
+    const X = (v) => LW + v * ppp;
+    const H = TOP + rows.length * RH + END + 6;
+    const svg = document.getElementById('stick');
+    svg.replaceChildren();
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const defs = el('defs');
+    const m = el('marker', { id: 'ah', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: 'auto' });
+    m.append(el('path', { d: 'M0 0L8 4L0 8z', class: 'arrowhead' }));
+    defs.append(m); svg.append(defs);
+    rows.forEach((r, k) => svg.append(el('rect', { x: 0, y: TOP + k * RH, width: W, height: RH, class: 'lane-bg' + (k % 2 ? ' alt' : '') })));
+    const yEnd = TOP + rows.length * RH;
+    svg.append(el('rect', { x: 0, y: yEnd, width: W, height: END, class: 'end-bg' }));
+    const step = reach > 24 ? 5 : reach > 12 ? 2 : 1;
+    for (let v = 0; v <= Math.floor(reach); v++) {
+      const major = v % step === 0;
+      svg.append(el('line', { x1: X(v), x2: X(v), y1: major ? TOP - 8 : TOP - 4, y2: yEnd, class: 'tick' + (major ? ' major' : '') }));
+      if (major) svg.append(el('text', { x: X(v), y: TOP - 12, 'text-anchor': 'middle', class: 'tnum' }, v));
+    }
+    svg.append(el('text', { x: 12, y: TOP - 12, class: 'unit' }, 'points of difficulty →'));
+    const ypos = {};
+    rows.forEach((r, k) => {
+      const y = TOP + k * RH;
+      if (r.team) svg.append(el('text', { x: 12, y: y + 18, class: 'team' }, r.team));
+      if (r.lane) svg.append(el('text', { x: 12, y: y + 18, class: 'lbl' }, r.lane));
+      if (r.bar) {
+        const t = el('text', { x: 22, y: y + 18, class: 'lbl' });
+        t.append(el('tspan', { class: 'lid' }, r.bar.id + '  '));
+        t.append(el('tspan', {}, r.bar.title.length > 34 ? r.bar.title.slice(0, 33) + '…' : r.bar.title));
+        svg.append(t);
+      }
+      for (const b of r.bar ? [r.bar] : r.bars || []) ypos[b.id] = y;
+    });
+    const sel = selected && p.by[selected];
+    for (const b of bars) {
+      if (opts.mode === 'lanes' && b !== sel) continue;
+      for (const d of b.deps.filter((d) => ypos[d] != null && ypos[b.id] != null)) {
+        const a = p.by[d];
+        const x1 = X(a.end), y1 = ypos[d] + 11, x2 = X(b.start) - 1, y2 = ypos[b.id] + 11;
+        const xm = Math.max(x1 + 4, x2 - 6);
+        svg.append(el('path', { d: `M${x1} ${y1}H${xm}V${y2}H${x2}`, class: 'arrow' + (b === sel ? ' hot' : ''), 'marker-end': 'url(#ah)' }));
+      }
+    }
+    for (const b of bars) {
+      const y = ypos[b.id];
+      if (y == null) continue;
+      const x = X(b.start), w = Math.max(b.len * ppp, 3);
+      const est = b.nodiff ? 'no estimate' : b.state === 'done' ? `done at ${b.est[1]} points` : `${b.est.join(', ')} points`;
+      const g = el('g', { class: 'b' + (b.id === selected ? ' sel' : ''), tabindex: 0, role: 'button', 'data-id': b.id,
+        'aria-label': `${b.id} ${b.title}: ${est}, starts at ${fmt(b.start)}, ${STATE[b.state]}` });
+      g.append(el('rect', { x, y: y + 2, width: Math.max(w, X(b.start + (b.state === 'done' ? b.len : b.est[2])) - x), height: RH - 4, class: 'hit' }));
+      g.append(el('rect', { x, y: y + 4, width: w, height: 15, rx: 4, class: `bar ${b.state}${b.crit ? ' crit' : ''}${b.nodiff ? ' nodiff' : ''}` }));
+      if (b.state !== 'done' && b.len > 0) {
+        const x1 = X(b.start + b.est[0]), x2 = X(b.start + b.est[2]), yr = y + 23.5, c = b.nodiff ? ' nodiff' : '';
+        g.append(el('line', { x1, x2, y1: yr, y2: yr, class: 'rng' + c }));
+        g.append(el('line', { x1, x2: x1, y1: yr - 3, y2: yr + 3, class: 'rng' + c }));
+        g.append(el('line', { x1: x2, x2, y1: yr - 3, y2: yr + 3, class: 'rng' + c }));
+      }
+      if (w > 38) g.append(el('text', { x: x + 6, y: y + 15.5, class: 'btxt' }, b.id));
+      svg.append(g);
+    }
+    // The end of the plan: the range of the span from the simulation, and the span of the medians.
+    const s = p.sim;
+    svg.append(el('text', { x: 12, y: yEnd + 22, class: 'lbl strong' }, 'The plan ends'));
+    svg.append(el('text', { x: 12, y: yEnd + 38, class: 'lbl' }, `${RUNS.toLocaleString('en')} runs of the ranges`));
+    svg.append(el('rect', { x: X(s.p10), y: yEnd + 10, width: Math.max(2, X(s.p90) - X(s.p10)), height: 14, rx: 3, class: 'band' }));
+    svg.append(el('line', { x1: X(s.p50), x2: X(s.p50), y1: yEnd + 7, y2: yEnd + 27, class: 'p50' }));
+    const mx = X(p.span);
+    svg.append(el('path', { d: `M${mx} ${yEnd + 11}l5 6l-5 6l-5 -6z`, class: 'medmark' }));
+    const labels = [[s.p10, `min ${fmt(s.p10)}`, 'blbl'], [s.p50, `median ${fmt(s.p50)}`, 'blbl'], [s.p90, `max ${fmt(s.p90)}`, 'blbl']];
+    for (const [v, t, c] of labels) svg.append(el('text', { x: X(v), y: yEnd + 41, 'text-anchor': 'middle', class: c }, t));
+
+    const work = p.items.reduce((a, i) => a + i.est[1], 0);
+    const doneP = p.items.filter((i) => i.state === 'done').reduce((a, i) => a + i.est[1], 0);
+    const nod = p.items.filter((i) => i.nodiff).length;
+    document.getElementById('stats').innerHTML =
+      `<span>Span <b>${fmt(s.p10)} to ${fmt(s.p90)}</b> points, median <b>${fmt(s.p50)}</b></span>` +
+      `<span>◇ The medians alone <b>${fmt(p.span)}</b></span>` +
+      `<span>Work <b>${work}</b> points · done <b>${doneP}</b> · left <b>${work - doneP}</b></span>` +
+      (nod ? `<span>No estimate <b>${nod}</b></span>` : '') +
+      (p.unplaced.length ? `<span>Not placed <b>${p.unplaced.length}</b></span>` : '');
+    const fc = document.getElementById('fc');
+    const how = opts.mode === 'deps' ? 'with no limit on lanes' : `with ${opts.kiln} Kiln ${opts.kiln > 1 ? 'lanes' : 'lane'}`;
+    if (ui().get('hist') === 'none') {
+      fc.className = 'fc none';
+      fc.innerHTML = `<p class="big">No delivery forecast yet</p><p>The team KLN has ${HISTORY.have} Live issues, and a forecast needs ${HISTORY.need}. Until then, the stick shows the ranges in points only.</p>`;
+    } else {
+      const d = length(p.fc.p10, p.fc.p50, p.fc.p90);
+      fc.className = 'fc';
+      fc.innerHTML = `<p class="big">What is left lands in ${d.lo} to ${d.hi} ${d.unit}, most likely ${d.med}.</p>` +
+        `<p><small>Placed ${how}, from the history of ${HISTORY.live} Live issues of KLN. Build time ${HISTORY.perPoint[0]} to ${HISTORY.perPoint[2]} days for each point, most likely ${HISTORY.perPoint[1]}. ` +
+        `Ship time from merge to Live ${HISTORY.ship[0]} to ${HISTORY.ship[2]} days, with the hold of 24 hours. Calendar time: no date shows.</small></p>` +
+        `<p><small>Ranges of KLN: ${HISTORY.inside} of ${HISTORY.live} Live issues landed inside their range (${Math.round(HISTORY.inside / HISTORY.live * 100)}%). The target is 80%, so the range hints get wider.</small></p>`;
+    }
+    const loop = document.getElementById('loop');
+    loop.hidden = !p.unplaced.length;
+    if (p.unplaced.length)
+      loop.querySelector('p').innerHTML = `<strong>Not placed: ${list(p.unplaced.map((i) => i.id))}.</strong> ` +
+        `They block each other in a loop: ${p.loop.join(' → ')}. Remove one blocker to place them.`;
+    explain(p, opts);
+  }
+
+  function explain(p, opts) {
+    const box = document.getElementById('why');
+    const b = selected && p.by[selected];
+    if (!b) return;
+    if (b.start == null) {
+      box.innerHTML = `<h2>${b.id} ${b.title}</h2><p>This item is in a loop of blockers, so the stick does not place it.</p>`;
+      return;
+    }
+    const w = b.why, o = w.id && p.by[w.id];
+    const why = w.kind === 'after' ? `It starts at ${fmt(b.start)} points, after ${o.id} (${o.title}), which ends at ${fmt(o.end)}.`
+      : w.kind === 'lane' ? `It starts at ${fmt(b.start)} points, because the lane ${w.lane} does ${o.id} until ${fmt(o.end)}.`
+        : 'It starts at 0: it has no blocker.';
+    const est = b.nodiff ? `No estimate. The stick uses the team default: minimum ${DEFAULT[0]}, median ${DEFAULT[1]}, maximum ${DEFAULT[2]} points. Triage asks for all three numbers.`
+      : b.state === 'done' ? `Done at ${b.est[1]} points.`
+      : `Minimum ${b.est[0]}, median ${b.est[1]}, maximum ${b.est[2]} points. With the median it ends at ${fmt(b.end)}, and with the range between ${fmt(b.start + b.est[0])} and ${fmt(b.start + b.est[2])}.`;
+    const share = Math.round((p.sim.crit[b.id] || 0) * 100);
+    const crit = opts.mode === 'deps'
+      ? `Slack ${fmt(b.slack)} points with the medians. It sets the span in ${share}% of the runs.`
+      : (b.crit ? 'It is in the chain that sets the span. Another Kiln lane can shorten this chain.' : 'It is not in the chain that sets the span.') + ` It sets the span in ${share}% of the runs.`;
+    const blocks = p.succ[b.id] || [];
+    box.innerHTML = `<h2>${b.id} ${b.title}</h2>` +
+      `<p class="muted">${b.lane || b.team} · ${STATE[b.state]}</p>` +
+      `<p>${est}</p><p>${why}</p><p>${crit}</p>` +
+      `<p class="muted">Blocked by: ${b.deps.length ? list(b.deps) : 'none'}. Blocks: ${blocks.length ? list(blocks) : 'none'}.</p>`;
+  }
+
+  const pick = (g) => { selected = g.dataset.id; render(); };
+  document.addEventListener('click', (e) => {
+    const g = e.target.closest && e.target.closest('g.b');
+    if (g) return pick(g);
+    if (e.target.closest && e.target.closest('[data-set],[data-reset]')) setTimeout(render, 0);
+  });
+  document.addEventListener('keydown', (e) => {
+    const g = e.target.closest && e.target.closest('g.b');
+    if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(g); document.querySelector(`g.b[data-id="${selected}"]`)?.focus(); }
+  });
+  addEventListener('hashchange', () => setTimeout(render, 0));
+  render();
+})();
+</script>
+</body>
+</html>

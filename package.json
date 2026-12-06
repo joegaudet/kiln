@@ -10,16 +10,21 @@
   "scripts": {
     "gate": "node scripts/gate.mjs",
     "build": "pnpm -r --if-present run build",
-    "typecheck": "tsc -p tsconfig.json && tsc -p desktop/tsconfig.json && pnpm --filter kiln typecheck",
+    "typecheck": "tsc -p tsconfig.json && tsc -p desktop/tsconfig.json && pnpm --filter kiln typecheck && pnpm --filter docs-app typecheck",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run && node --test scripts/*.test.mjs",
     "test:ember": "pnpm --filter kiln test",
-    "smoke:desktop": "pnpm --filter @kiln/desktop smoke"
+    "test:guide": "pnpm --filter docs-app test",
+    "smoke:desktop": "pnpm --filter @kiln/desktop smoke",
+    "package:desktop": "pnpm build && pnpm --filter @kiln/desktop package",
+    "changeset": "changeset",
+    "site": "pnpm --filter kiln build:demo && pnpm --filter kiln build:jig && node scripts/site.mjs build && node scripts/site.mjs check"
   },
   "devDependencies": {
+    "@changesets/cli": "3.1.0",
     "@eslint/js": "^10.0.1",
     "@harnessed-ts/eslint-plugin": "0.11.0",
     "@types/node": "^26.6.11",

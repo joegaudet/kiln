@@ -1,30 +1,55 @@
 # Kiln
 
-Kiln is a review app for GitHub pull request stacks. It is part of Ember Workbench.
+Kiln is a review app for stacks of pull requests on GitHub. It is part of Ember Workbench.
 
-The pull request lists of GitHub show each pull request alone. Kiln shows your pull requests as
-stacks, with the review state, the checks, the restack need and the merge line of each one. Open
-a pull request in place, and do each step of the GitHub review page in Kiln: comments,
-suggestions, threads and a review. Each document of the change opens in situ, at the head of the
-pull request, with its changes marked: the PRD, the ADRs, the one-pager and the polish reports.
-When each pull request of a stack is green, Collapse stack lands the whole stack as one squash
-commit for each pull request.
+- The page of Kiln, with the live demo: https://joegaudet.com/kiln/
+- The guide: https://joegaudet.com/kiln/guide/
+- The PWA: https://joegaudet.com/kiln/app/
+- The knowledge base: https://joegaudet.com/kiln/docs/
+
+## What Kiln does now
+
+- **The stack list.** Kiln puts your open pull requests in groups: a GitHub stack, a chain of
+  branches, a tree of branches, or one pull request. The Tree, Cards and Graph views show the same
+  groups. Each pull request shows its review, its checks, its restack need and its state, each
+  with an icon and a word. On a phone, the list has a layout of its own.
+- **The pull request page.** The conversation, the commits, the checks and the changed files of
+  one pull request. The stack rail opens the other pull requests of the stack.
+- **Links to the plan.** Kiln finds the issue of each pull request, then reads `links.json` of the
+  knowledge base of the repo. It shows the work item and the ADRs of each pull request, and the
+  plan line of each stack.
 
 Kiln is one Ember app with two builds:
 
-- **Desktop:** an Electron app. It uses the accounts of the GitHub CLI, restacks in your
-  checkouts, and runs Claude Code with your own login.
-- **Web and phone:** a PWA at https://kiln.ember-workbench.dev. It signs in with the Kiln
-  GitHub App.
+- **Desktop:** an Electron app. It uses the accounts of the GitHub CLI, or it signs in with the
+  Kiln GitHub App by the device flow.
+- **Web and phone:** a PWA at https://joegaudet.com/kiln/app/. It signs in with the Kiln GitHub
+  App.
 
-## Status
+## What is next
 
-Kiln is in planning. There is no code yet.
+- **The tracker.** Issues with keys such as `KLN-23`, three estimates for each work item, forecasts
+  in weeks, rollouts and the Live state, and feature cycles with predictions. The engine is built
+  and tested in `packages/tracker`, and the database package for Neon, Supabase or Postgres is in
+  `packages/db`. The screens and the server are not built. The plan:
+  [docs/prd/2026-12-06-kiln-tracker/index.html](docs/prd/2026-12-06-kiln-tracker/index.html).
+- **Lumberyard.** A plan link opens the section of the PRD in Lumberyard, with its comments, and
+  the Linked panel of a page shows the Kiln pull requests that change it.
+- **Review in Kiln.** The plan also has comments and a review in Kiln, the documents of the plan
+  in situ, and Collapse stack. The plan:
+  [docs/prd/2026-12-04-kiln-plan/index.html](docs/prd/2026-12-04-kiln-plan/index.html).
 
-- The plan: [docs/prd/2026-12-04-kiln-plan/index.html](docs/prd/2026-12-04-kiln-plan/index.html)
-- The one-pager, with the mock-ups:
-  [docs/one-pagers/2026-12-04-kiln/index.html](docs/one-pagers/2026-12-04-kiln/index.html)
-- The knowledge base: [docs/index.html](docs/index.html)
+## Build and test
+
+```bash
+pnpm install
+pnpm gate                      # the full gate, as CI runs it
+pnpm --filter kiln start       # the app
+pnpm --filter docs-app start   # the guide
+KILN_BASE=/kiln/app/ pnpm build && pnpm site   # the site in dist-site, as GitHub Pages serves it
+```
+
+`CLAUDE.md` has the rules of the repo and each step of the gate.
 
 ## License
 

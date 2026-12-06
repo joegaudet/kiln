@@ -1,0 +1,21 @@
+{
+  "name": "@kiln/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The Postgres of the Kiln server: the config for Neon, Supabase or any Postgres, the migrations, and the key ledger.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kiln/tracker": "workspace:*",
+    "@real-enums/core": "2.3.1",
+    "kysely": "0.29.9",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "@types/pg": "8.23.1",
+    "vitest": "^5.1.2"
+  }
+}

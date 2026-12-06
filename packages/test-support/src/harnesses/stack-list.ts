@@ -129,6 +129,38 @@ export class TreeHarness extends ComponentHarness {
     const tree = globalThis.document?.querySelector('[data-test-kiln-tree]')
     return tree?.clientWidth ?? 0
   }
+
+  /**
+   * The text of each row of the Tree that does not hold its content: a part of the row goes above
+   * or below it, over the next row. An empty list when each row holds its content. This reads the
+   * page: it works only with an in-page driver.
+   */
+  async overflowingRows(): Promise<string[]> {
+    const tree = globalThis.document?.querySelector('[data-test-kiln-tree]')
+    const rows = [...(tree?.querySelectorAll<HTMLElement>('.lt-row') ?? [])]
+    return rows
+      .filter(row => {
+        const box = row.getBoundingClientRect()
+        return [...row.querySelectorAll('*')].some(part => {
+          const rect = part.getBoundingClientRect()
+          return rect.height > 0 && (rect.top < box.top - 1 || rect.bottom > box.bottom + 1)
+        })
+      })
+      .map(row => (row.textContent ?? '').replace(/\s+/g, ' ').trim())
+  }
+
+  /**
+   * The text of each line of the Tree that the row cuts with an ellipsis, because it is wider than
+   * the row. This reads the page: it works only with an in-page driver.
+   */
+  async cutLines(): Promise<string[]> {
+    const tree = globalThis.document?.querySelector('[data-test-kiln-tree]')
+    const parts = [...(tree?.querySelectorAll<HTMLElement>('.lt-row *') ?? [])]
+    return parts
+      .filter(part => globalThis.getComputedStyle(part).textOverflow === 'ellipsis')
+      .filter(part => part.scrollWidth > part.clientWidth + 1)
+      .map(part => (part.textContent ?? '').replace(/\s+/g, ' ').trim())
+  }
 }
 
 @Harness({ host: testId('kiln-stack-list') })

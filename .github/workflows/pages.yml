@@ -1,26 +1,38 @@
 name: pages
 
-# Publishes the PWA (FR-4) to GitHub Pages under /kiln/: the production build of app, with its
-# manifest, its service worker and its content security policy (app/vite-pwa.mjs). KILN_BASE puts
-# each path of the build under /kiln/. The user site of the owner has the domain joegaudet.com, so
-# Pages serves this project site at joegaudet.com/kiln/, as it serves the other project sites of
-# the owner. The skillsaw knowledge base of the plan goes under /kiln/docs/. The service worker
-# never caches it.
+# Publishes the site of Kiln to GitHub Pages: `pnpm site` builds it to dist-site
+# (scripts/site.mjs). The user site of the owner has the domain joegaudet.com, so Pages serves
+# this project site at joegaudet.com/kiln/, as it serves the other project sites of the owner.
+#
+#   /kiln/          the page of the site (docs/site, hand-written HTML)
+#   /kiln/app/      the PWA (FR-4): the production build of app, with its manifest, its service
+#                   worker and its content security policy (app/vite-pwa.mjs). KILN_BASE puts each
+#                   path of the build under /kiln/app/.
+#   /kiln/demo/     the demo on the recorded answers of the stories: no sign-in, no network
+#   /kiln/guide/    the guide (docs-app): how to use each feature of Kiln
+#   /kiln/stories/  the Jig stories
+#   /kiln/docs/     the skillsaw knowledge base of the plan. The service worker never caches it.
+#
+# Until the move to /kiln/app/, the PWA was at /kiln/. docs/site/sw.js retires its service worker.
 #
 # It deploys only once the repository's Pages source is set to "GitHub Actions" (Settings,
 # Pages). That is a repository setting, so the maintainer sets it. The domain
-# kiln.ember-workbench.dev comes later (FR-4): then KILN_BASE goes back to /.
+# kiln.ember-workbench.dev comes later (FR-4).
 on:
   push:
     branches: [main]
     paths:
       - 'app/**'
+      - 'docs-app/**'
       - 'packages/*/src/**'
+      - 'docs/site/**'
       - 'docs/adr/**'
       - 'docs/prd/**'
       - 'docs/one-pagers/**'
       - 'docs/index.html'
       - 'scripts/check-pwa.mjs'
+      - 'scripts/check-guide.mjs'
+      - 'scripts/site.mjs'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -36,9 +48,6 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    env:
-      # The path of the site, for the build (vite.config.mjs, config/environment.js) and the check.
-      KILN_BASE: /kiln/
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -51,14 +60,23 @@ jobs:
           # No `cache: pnpm`: the PWA keeps the tokens of its users. Unprivileged jobs can write
           # that store, so a deploy job never restores it.
       - run: pnpm install --frozen-lockfile
+      # The PWA under /kiln/app/. KILN_BASE is the path of the PWA, for the build
+      # (vite.config.mjs, config/environment.js) and for the check.
       - run: pnpm build
-      # The skillsaw knowledge base (the plan, the one-pager and the ADRs) at /docs/.
-      - run: mkdir -p app/dist/docs && cp -R docs/adr docs/prd docs/one-pagers docs/index.html app/dist/docs/
+        env:
+          KILN_BASE: /kiln/app/
+      # The guide at /kiln/guide/: its rootURL and each file that its page loads are under it.
+      - run: node scripts/check-guide.mjs docs-app/dist
       # The policy, the manifest and the shell list, as the gate checks them (NFR-4, NFR-8).
       - run: node scripts/check-pwa.mjs app/dist
+        env:
+          KILN_BASE: /kiln/app/
+      # The demo and the stories, then the page, the PWA and the knowledge base in dist-site, and
+      # the check of the links of the page.
+      - run: pnpm site
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
-          path: app/dist
+          path: dist-site
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

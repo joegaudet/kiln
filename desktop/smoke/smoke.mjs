@@ -8,6 +8,10 @@
 //
 // On Linux it needs a display: run it under xvfb-run. As root (a container), Chromium needs
 // --no-sandbox: set KILN_SMOKE_NO_SANDBOX=1. Playwright drives the browser of Electron.
+//
+// KILN_SMOKE_APP=<path of Kiln.app> runs the same checks against the packaged macOS app
+// (`pnpm package:desktop`, ADR-0007). A packaged app ignores KILN_DEV_GITHUB_URL, so the test
+// skips the device flow and checks that the fake GitHub gets no request.
 // https://playwright.dev/docs/api/class-electron
 import { createServer } from 'node:http'
 import { access, mkdtemp, readFile, writeFile, chmod, rm } from 'node:fs/promises'
@@ -18,7 +22,9 @@ import { fileURLToPath } from 'node:url'
 
 const require = createRequire(import.meta.url)
 const { _electron: electron } = require('playwright-core')
-const executablePath = require('electron') // the path of the binary; it downloads on first use
+const packed = process.env.KILN_SMOKE_APP
+// The path of the binary: the packaged app, or electron, which downloads it on first use.
+const executablePath = packed ? join(packed, 'Contents', 'MacOS', 'Kiln') : require('electron')
 
 const here = dirname(fileURLToPath(import.meta.url))
 const main = join(here, '..', 'dist', 'main.cjs')
@@ -73,7 +79,10 @@ const githubUrl = `http://127.0.0.1:${fakeGitHub.address().port}`
 
 const app = await electron.launch({
   executablePath,
-  args: [...(process.env.KILN_SMOKE_NO_SANDBOX === '1' ? ['--no-sandbox'] : []), main],
+  args: [
+    ...(process.env.KILN_SMOKE_NO_SANDBOX === '1' ? ['--no-sandbox'] : []),
+    ...(packed ? [] : [main]),
+  ],
   env: {
     ...process.env,
     PATH: [fake, process.env.PATH].join(delimiter),
@@ -159,64 +168,73 @@ try {
     JSON.stringify(stranger),
   )
 
-  // The sign-in with the Kiln GitHub App, by the device flow (FR-2, DEC-25).
-  await page.getByRole('button', { name: 'Sign in with the Kiln GitHub App' }).click()
-  const code = (
-    await page.locator('[data-test-kiln-device-code]').textContent({ timeout: 10_000 })
-  )?.trim()
-  check('the page shows the user code of GitHub', code === 'SMOK-E123', String(code))
-  const link = await page
-    .getByRole('link', { name: 'Open GitHub to enter the code' })
-    .getAttribute('href')
-  check(
-    'the page links the page of GitHub for the code',
-    link === 'https://github.com/login/device',
-    String(link),
-  )
-  await page.waitForSelector('[data-test-kiln-gh-sign-in]', { state: 'detached', timeout: 15_000 })
-  const html = await page.content()
-  check(
-    'after the approval, the page leaves the sign-in, and has no device code and no token',
-    !html.includes('dc_smoke') && !html.includes('ghu_smoke'),
-  )
-  const routes = github.map(request => request.route)
-  check(
-    'the main process asks for a code, polls, then reads the login with the new token',
-    routes.slice(0, 3).join() ===
-      'POST /login/device/code,POST /login/oauth/access_token,GET /api/user' &&
-      github[2].authorization === 'Bearer ghu_smoke',
-    routes.join(),
-  )
-  check(
-    'the device flow sends the client ID and no client secret',
-    JSON.parse(github[0].body).client_id === 'Iv23liSmoke' &&
-      github.slice(0, 2).every(request => !request.body.includes('client_secret')),
-    github
-      .slice(0, 2)
-      .map(request => request.body)
-      .join(' '),
-  )
-  const backend = await app.evaluate(({ safeStorage }) => safeStorage.getSelectedStorageBackend())
-  const sealed = join(
-    await app.evaluate(({ app }) => app.getPath('userData')),
-    'kiln-app-accounts.bin',
-  )
-  const onDisk = await access(sealed).then(
-    () => readFile(sealed, 'utf8'),
-    () => null,
-  )
-  if (backend === 'basic_text')
+  // The sign-in with the Kiln GitHub App, by the device flow (FR-2, DEC-25). A packaged app
+  // sends it only to the real GitHub, so the test does not start it there.
+  if (!packed) {
+    await page.getByRole('button', { name: 'Sign in with the Kiln GitHub App' }).click()
+    const code = (
+      await page.locator('[data-test-kiln-device-code]').textContent({ timeout: 10_000 })
+    )?.trim()
+    check('the page shows the user code of GitHub', code === 'SMOK-E123', String(code))
+    const link = await page
+      .getByRole('link', { name: 'Open GitHub to enter the code' })
+      .getAttribute('href')
     check(
-      'with no secret store, the main process writes no token to the disk',
-      onDisk === null && logs.join('').includes('in memory only'),
-      String(onDisk),
+      'the page links the page of GitHub for the code',
+      link === 'https://github.com/login/device',
+      String(link),
     )
-  else {
+    await page.waitForSelector('[data-test-kiln-gh-sign-in]', {
+      state: 'detached',
+      timeout: 15_000,
+    })
+    const html = await page.content()
     check(
-      'the token on the disk is sealed by the system',
-      onDisk !== null && !onDisk.includes('ghu_smoke'),
+      'after the approval, the page leaves the sign-in, and has no device code and no token',
+      !html.includes('dc_smoke') && !html.includes('ghu_smoke'),
     )
-    await rm(sealed, { force: true })
+    const routes = github.map(request => request.route)
+    check(
+      'the main process asks for a code, polls, then reads the login with the new token',
+      routes.slice(0, 3).join() ===
+        'POST /login/device/code,POST /login/oauth/access_token,GET /api/user' &&
+        github[2].authorization === 'Bearer ghu_smoke',
+      routes.join(),
+    )
+    check(
+      'the device flow sends the client ID and no client secret',
+      JSON.parse(github[0].body).client_id === 'Iv23liSmoke' &&
+        github.slice(0, 2).every(request => !request.body.includes('client_secret')),
+      github
+        .slice(0, 2)
+        .map(request => request.body)
+        .join(' '),
+    )
+    // getSelectedStorageBackend is only on Linux. macOS and Windows always have a secret store.
+    const backend = await app.evaluate(({ safeStorage }) =>
+      process.platform === 'linux' ? safeStorage.getSelectedStorageBackend() : 'system',
+    )
+    const sealed = join(
+      await app.evaluate(({ app }) => app.getPath('userData')),
+      'kiln-app-accounts.bin',
+    )
+    const onDisk = await access(sealed).then(
+      () => readFile(sealed, 'utf8'),
+      () => null,
+    )
+    if (backend === 'basic_text')
+      check(
+        'with no secret store, the main process writes no token to the disk',
+        onDisk === null && logs.join('').includes('in memory only'),
+        String(onDisk),
+      )
+    else {
+      check(
+        'the token on the disk is sealed by the system',
+        onDisk !== null && !onDisk.includes('ghu_smoke'),
+      )
+      await rm(sealed, { force: true })
+    }
   }
 
   await writeFile(
@@ -228,7 +246,7 @@ try {
     'the main process lists the accounts of gh first, then the account of the app',
     listed?.ok === true &&
       listed.value.map(account => `${account.login}:${account.source}`).join() ===
-        'smoke-user:gh,smoke-app:app',
+        (packed ? 'smoke-user:gh' : 'smoke-user:gh,smoke-app:app'),
     JSON.stringify(listed),
   )
 
@@ -252,6 +270,13 @@ try {
   fakeGitHub.close()
   await rm(fake, { recursive: true, force: true })
 }
+
+if (packed)
+  check(
+    'the packaged app ignores KILN_DEV_GITHUB_URL: the fake GitHub gets no request',
+    github.length === 0,
+    github.map(request => request.route).join(),
+  )
 
 check(
   'the main process logged the refused channel',
