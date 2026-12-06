@@ -351,6 +351,10 @@ importers:
       '@real-enums/core':
         specifier: 2.3.1
         version: 2.3.1
+    devDependencies:
+      '@kiln/stacks':
+        specifier: workspace:*
+        version: link:../stacks
 
   packages/web:
     dependencies:

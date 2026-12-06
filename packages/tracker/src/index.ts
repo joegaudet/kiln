@@ -1,11 +1,13 @@
 // The engine of the Kiln tracker (Kiln Tracker PRD): the story stick in points, the range of a
-// plan, the delivery forecast, the cycles of features and their prediction. Pure functions with
-// a seed, so Kiln, the server and skillsaw give the same numbers for the same plan (NFR-2).
+// plan, the delivery forecast, the cycles of features and their prediction, and the keys of
+// issues. Pure functions with a seed, so Kiln, the server and skillsaw give the same numbers for
+// the same plan (NFR-2).
 export {
   CycleEventKind,
   CycleStage,
   DurationUnit,
   EstimateProblem,
+  KeyProblem,
   PlaceMode,
   StateCategory,
   WaitKind,
@@ -93,3 +95,17 @@ export {
   type Prediction,
   type StageRanges,
 } from './predict.ts'
+export {
+  MemoryKeyLedger,
+  PREFIX,
+  branchName,
+  displayKey,
+  formatKey,
+  parseKey,
+  type Assigned,
+  type IssueRef,
+  type KeyLedger,
+  type KeyResult,
+  type ParsedKey,
+  type Resolved,
+} from './keys.ts'

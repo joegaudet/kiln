@@ -125,3 +125,32 @@ export class CycleStage extends Enum {
   /** The flag is deleted. */
   static Removed = CycleStage.of('removed', 6)
 }
+
+/** Why the key ledger refuses a change (FR-37), with the words that Kiln shows. */
+export class KeyProblem extends Enum {
+  readonly word: string
+
+  constructor(value: string, word: string) {
+    super(value)
+    this.word = word
+  }
+
+  static BadPrefix = KeyProblem.of(
+    'bad-prefix',
+    'A team key starts with a capital letter. Then it has capital letters, digits or _.',
+  )
+  static PrefixInUse = KeyProblem.of(
+    'prefix-in-use',
+    'Another team uses this key, or used it before.',
+  )
+  static TeamExists = KeyProblem.of('team-exists', 'This team has a key. Change it with a rename.')
+  static UnknownTeam = KeyProblem.of('unknown-team', 'Kiln has no team with this ID.')
+  static UnknownIssue = KeyProblem.of(
+    'unknown-issue',
+    'This issue has no key yet. It gets one at its first sync.',
+  )
+  static AliasTaken = KeyProblem.of(
+    'alias-taken',
+    'This key already names an issue, or belongs to a team of Kiln.',
+  )
+}

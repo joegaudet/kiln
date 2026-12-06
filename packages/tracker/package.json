@@ -9,5 +9,8 @@
   },
   "dependencies": {
     "@real-enums/core": "2.3.1"
+  },
+  "devDependencies": {
+    "@kiln/stacks": "workspace:*"
   }
 }
