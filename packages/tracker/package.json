@@ -1,0 +1,13 @@
+{
+  "name": "@kiln/tracker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The engine of the tracker: the story stick in points, the range of a plan, and the delivery forecast.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@real-enums/core": "2.3.1"
+  }
+}
