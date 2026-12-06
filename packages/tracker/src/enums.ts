@@ -68,3 +68,9 @@ export class EstimateProblem extends Enum {
   )
   static OffScale = EstimateProblem.of('off-scale', 'Each number must be on the scale of the team.')
 }
+
+/** The unit of a forecast (FR-24): days for a short one, weeks for a long one. No date. */
+export class DurationUnit extends Enum {
+  static Days = DurationUnit.of('days')
+  static Weeks = DurationUnit.of('weeks')
+}
