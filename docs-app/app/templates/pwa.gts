@@ -1,4 +1,5 @@
 import { LinkTo } from '@ember/routing'
+import { APP } from 'docs-app/pages'
 
 /** How to open, install and update the PWA. */
 <template>
@@ -6,8 +7,15 @@ import { LinkTo } from '@ember/routing'
     <h1>Use the PWA</h1>
     <p>
       The PWA is the web build of Kiln. Use it in a browser on your computer, or on your phone. Open
-      <a href='https://joegaudet.com/kiln/'>joegaudet.com/kiln/</a>, then
+      <a href={{APP}}>joegaudet.com/kiln/app/</a>, then
       <LinkTo @route='sign-in'>sign in</LinkTo>.
+    </p>
+
+    <h2>The new address</h2>
+    <p>
+      Until December 2026, the PWA was at joegaudet.com/kiln/. That address is now the page of the
+      Kiln site. When you open it, the old service worker of the PWA removes itself. If you
+      installed the PWA from the old address, install it again from joegaudet.com/kiln/app/.
     </p>
 
     <h2>Install the PWA</h2>

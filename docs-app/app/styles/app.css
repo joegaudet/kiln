@@ -30,38 +30,89 @@ body {
   background: var(--muted);
 }
 
-.guide-header {
+/* The bar of the Kiln site (ember-workbench.dev/BRAND.md, section 2): dark in both themes, 56px,
+   the gem and the name, then the links. Pixels, as on the other Workbench sites. */
+body .site-nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #0b0b14;
+  border-bottom: 1px solid rgb(255 255 255 / 0.12);
+  box-shadow: none;
+  color-scheme: dark;
+}
+
+body .site-nav > .container {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.7rem clamp(16px, 3vw, 2rem);
-  border-bottom: 1px solid var(--border);
+  max-width: 72rem;
+  min-height: 56px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 3vw, 2rem);
 }
 
-.guide-brand {
+body .site-nav ul {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+body .site-nav a,
+body .site-nav a:visited {
+  color: #cbd5e1;
+  font-size: 15px;
+  font-weight: 500;
   text-decoration: none;
 }
 
-.guide .guide-brand {
-  color: inherit;
+body .site-nav a:hover,
+body .site-nav a[aria-current='page'],
+body .site-nav a.brand {
+  color: #f8fafc;
 }
 
-.guide-tag {
-  color: var(--muted-foreground);
-}
-
-.guide-site {
+body .site-nav a.brand {
   display: flex;
-  gap: 1rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
-.guide-site a {
-  color: var(--foreground);
+/* Open Kiln: the one action of the bar, in the colour of Kiln. */
+body .site-nav a.bar-action {
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #0b0b14;
+  font-weight: 600;
+}
+
+body .site-nav :focus-visible {
+  outline: 2px solid #f8fafc;
+  outline-offset: 2px;
+}
+
+@media (max-width: 575px) {
+  body .site-nav a,
+  body .site-nav a:visited {
+    font-size: 14px;
+  }
+
+  body .site-nav ul {
+    gap: 0.9rem;
+  }
+
+  body .site-nav .wide-only {
+    display: none;
+  }
 }
 
 .guide-layout {
@@ -73,12 +124,29 @@ body {
   padding: 2rem clamp(16px, 3vw, 2rem);
 }
 
-.guide-nav ul {
+.guide-nav {
   position: sticky;
-  top: 1rem;
-  margin: 0;
+  top: calc(56px + 1rem);
+  align-self: start;
+  max-height: calc(100vh - 56px - 2rem);
+  overflow-y: auto;
+}
+
+.guide-nav ul {
+  margin: 0 0 1rem;
   padding: 0;
   list-style: none;
+}
+
+/* The name of a group of pages: Start, Review, Plan, Connect. */
+.guide-nav .guide-group {
+  margin: 0 0 0.3rem;
+  padding: 0 0.6rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .guide-nav a {
@@ -148,8 +216,47 @@ body {
   margin: 0.3rem 0 1rem;
 }
 
+/* The status of a feature that Kiln does not have yet. The border has the colour of Kiln. */
+.guide-status {
+  margin: 0 0 1.5rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--border);
+  border-left: 4px solid #b45309;
+  border-radius: var(--radius);
+  background: var(--muted);
+}
+
+/* A table of the guide: the env vars of the database, the stages of a cycle. */
+.guide-prose table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin: 1rem 0;
+}
+
+.guide-prose :is(th, td) {
+  padding: 0.4rem 0.8rem 0.4rem 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+/* The steps from a plan to a release, on the Lumberyard page. */
+.guide-flow {
+  padding-left: 1.4rem;
+}
+
+.guide-flow li {
+  margin-bottom: 0.5rem;
+}
+
 @media (max-width: 760px) {
   .guide-layout {
     grid-template-columns: 1fr;
+  }
+
+  .guide-nav {
+    position: static;
+    max-height: none;
   }
 }

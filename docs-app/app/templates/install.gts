@@ -1,4 +1,5 @@
 import { LinkTo } from '@ember/routing'
+import { APP } from 'docs-app/pages'
 import { Alert } from '@ember-joinery/ember'
 
 /** How to get the desktop app. */
@@ -14,7 +15,7 @@ import { Alert } from '@ember-joinery/ember'
       <notice.Title>No release yet</notice.Title>
       <notice.Description>
         Kiln has no desktop release yet. Until then, use the
-        <a href='https://joegaudet.com/kiln/'>PWA</a>.
+        <a href={{APP}}>PWA</a>.
       </notice.Description>
     </Alert>
 

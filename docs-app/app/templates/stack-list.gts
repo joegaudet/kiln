@@ -77,7 +77,8 @@ import { Badge } from '@ember-joinery/ember'
       ADR. Click a chip to see the links.
     </p>
     <p>A gap mark shows when a pull request has no issue, when the plan has no work item for the
-      issue, or when the repo has no knowledge base.</p>
+      issue, or when the repo has no knowledge base. Read
+      <LinkTo @route='plan-links'>Links to the plan</LinkTo>.</p>
 
     <h2>Refresh the list</h2>
     <p>
