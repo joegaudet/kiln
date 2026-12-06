@@ -11,13 +11,28 @@ import {
   type Host,
   type KilnBridge,
 } from '@kiln/host'
-import { PointsLedger } from '@kiln/stacks'
+import { PointsLedger, type Clock } from '@kiln/stacks'
 import { HOSTED_SERVER, IdbKeyStore, SignIn, SignInState, TokenStore, WebHost } from '@kiln/web'
 import { waitFor } from '@switchyard-ts/core'
 // Machine reads are tracked, and each @invoke promise is a test waiter.
 import '@switchyard-ts/ember'
 import config from 'kiln/config/environment'
 import type ClockService from 'kiln/services/clock'
+import { memoryStorage, type default as PreferencesService } from 'kiln/services/preferences'
+
+/**
+ * The demo of the site (`/kiln/demo/`). The page of the demo (`demo/main.ts`) gives it as
+ * `window.kilnDemo`: a host with recorded answers, a clock that does not move, and the URLs of
+ * the app and of the site. The demo has no sign-in and calls no network.
+ */
+export interface KilnDemo {
+  host: Host
+  clock: Clock
+  /** The URL of the app, where the user signs in. */
+  appUrl: string
+  /** The URL of the page of the site. */
+  siteUrl: string
+}
 
 /** The states in which the sign-in has not decided yet. The page waits for them at the start. */
 const DECIDING = [
@@ -34,6 +49,7 @@ const DECIDING = [
 export default class HostService extends Service {
   @service declare router: RouterService
   @service declare clock: ClockService
+  @service declare preferences: PreferencesService
 
   @tracked host: Host | null = null
   /** The accounts of the host: the gh accounts on the desktop, the sign-in in the PWA (FR-2). */
@@ -44,6 +60,8 @@ export default class HostService extends Service {
   @tracked signIn: SignIn | null = null
   /** True after Sign out: the sign-in screen links the page where the user revokes the app. */
   @tracked signedOut = false
+  /** The demo of the site, or null in the app. */
+  @tracked demo: KilnDemo | null = null
   /** The platform of the desktop window (`darwin`, `win32`, `linux`), or null in the PWA. */
   @tracked platform: string | null = null
 
@@ -69,6 +87,8 @@ export default class HostService extends Service {
    */
   async start(): Promise<void> {
     if (this.host === null && this.signIn === null && config.environment !== 'test') {
+      // The demo of the site: the page of the demo gives its host, and no sign-in starts.
+      if (window.kilnDemo !== undefined) return this.startDemo(window.kilnDemo)
       // The desktop build: the preload script gives the page only `window.kiln` (NFR-1).
       if (window.kiln !== undefined) return this.startDesktop(window.kiln)
       this.signIn = this.#browserSignIn()
@@ -76,6 +96,17 @@ export default class HostService extends Service {
     if (this.signIn !== null && this.#web === null)
       return this.startWeb(this.signIn, globalThis.fetch.bind(globalThis))
     await this.#decided()
+  }
+
+  /**
+   * Starts the demo of the site on its host and its clock. The choices of the user stay in
+   * memory: the app on the same origin keeps its own in `localStorage`.
+   */
+  async startDemo(demo: KilnDemo): Promise<void> {
+    this.demo = demo
+    this.clock.use(demo.clock)
+    this.preferences.use(memoryStorage())
+    await this.use(demo.host)
   }
 
   /** Starts the desktop build on the bridge of the preload script: the accounts of gh (FR-2). */
@@ -291,6 +322,8 @@ declare global {
   interface Window {
     /** The bridge of the preload script, only in the desktop build. */
     kiln?: KilnBridge
+    /** The demo of the site, only in the page of the demo (`demo/main.ts`). */
+    kilnDemo?: KilnDemo
   }
 }
 

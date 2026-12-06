@@ -13,6 +13,7 @@ export default tseslint.config(
     ignores: [
       '**/dist/**',
       '**/dist-jig/**',
+      '**/dist-demo/**',
       '**/*.d.ts',
       'docs/**',
       '.skillsaw/**',

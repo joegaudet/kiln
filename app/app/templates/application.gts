@@ -2,6 +2,7 @@ import type { TOC } from '@ember/component/template-only'
 import { AppShell, TitleBar } from '@ember-joinery/ember'
 import AccountMenu from 'kiln/components/account-menu'
 import AccountSwitch from 'kiln/components/account-switch'
+import DemoNotice from 'kiln/components/demo-notice'
 import UpdatePrompt from 'kiln/components/update-prompt'
 import type ApplicationController from 'kiln/controllers/application'
 
@@ -36,6 +37,7 @@ const ApplicationTemplate: TOC<{ Args: { controller: ApplicationController } }> 
       </shell.Header>
     {{/if}}
     <shell.Main class='kiln-main'>
+      <DemoNotice />
       <UpdatePrompt />
       {{outlet}}
     </shell.Main>
