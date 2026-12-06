@@ -431,7 +431,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
 
 <section id="summary">
   <h2>Summary</h2>
-  <p>The plans of the Workbench end with proposed issues, but no tracker holds them, and their Gantt chart turns points into days. This PRD adds a tracker to Kiln as a local-first CRDT application. Each team is a Dovetail document of shared maps, and each issue text is a Tiptap document. A new Kiln server relays, checks, stores and projects them. Its story stick places work by difficulty, with a minimum, a median and a maximum for each item and a seeded simulation for the plan. Benchdog runs each step behind a flag and moves a shipped issue to Live. The build and ship times give forecasts in weeks. The Benchdog audit log also gives the cycle of each feature: its build, wait, rollout and bake. The 10 most similar past features predict each new feature, and each halt changes the prediction. It has 36 functional and 9 non-functional requirements in 32 work items over 10 release steps. The most risk is in the first server with data in Kiln, and in a write to Linear in step 8, which has no rollback.</p>
+  <p>The plans of the Workbench end with proposed issues, but no tracker holds them, and their Gantt chart turns points into days. This PRD adds a tracker to Kiln as a local-first CRDT application. Each team is a Dovetail document of shared maps, and each issue text is a Tiptap document. A new Kiln server relays, checks, stores and projects them. Its story stick places work by difficulty, with a minimum, a median and a maximum for each item and a seeded simulation for the plan. Benchdog runs each step behind a flag and moves a shipped issue to Live. The build and ship times give forecasts in weeks. The Benchdog audit log also gives the cycle of each feature: its build, wait, rollout and bake. The 10 most similar past features predict each new feature, and each halt changes the prediction. It has 37 functional and 9 non-functional requirements in 33 work items over 10 release steps. The most risk is in the first server with data in Kiln, and in a write to Linear in step 8, which has no rollback.</p>
 </section>
 
 <section id="glossary">
@@ -454,6 +454,9 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <div><dt>Ship time</dt><dd>The calendar time from the merge to Live.</dd></div>
     <div><dt>Forecast</dt><dd>What is left of a plan, as a length of time with a minimum, a median and a maximum.</dd></div>
     <div><dt>Backing</dt><dd>The source of the issues of a team: Kiln or Linear.</dd></div>
+    <div><dt>Issue ID</dt><dd>The permanent ID of an issue, from the moment a client makes it. Relations and events point at it.</dd></div>
+    <div><dt>Key</dt><dd>The name of an issue, for example KLN-23: the key of the team and a number from the server.</dd></div>
+    <div><dt>Alias</dt><dd>An old key of an issue, from a move, a change of the team key or an import. It still opens the issue.</dd></div>
     <div><dt>Feature</dt><dd>One Benchdog flag and the issues that carry its key.</dd></div>
     <div><dt>Cycle</dt><dd>The stages of a feature: build, wait, rollout, bake and cleanup, each in calendar days.</dd></div>
     <div><dt>Exposure</dt><dd>The share of the actors in production that get a feature, from 0% to 100%.</dd></div>
@@ -801,6 +804,11 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <p>The insights show four delivery metrics of a team: the Live features each week and the days from the merge to Live. They also show the share of rollouts with a halt or a kill, and the time to restore. A chart shows the stages of each feature. Release step 7.</p>
     <ul class="ac"><li><b>Given</b> two Live features in two weeks, one with a halt, and a third feature in its rollout<br><b>When</b> a person opens the insights<br><b>Then</b> Kiln shows 1 feature each week and a ship time of 4 to 6 days. It also shows a halt rate of 33% and a time to restore of 2 days<br></li></ul>
   </article>
+  <article class="req" id="FR-37">
+    <h3><span class="req-id">FR-37</span>Issue keys</h3>
+    <p>Each issue has a permanent ID from the moment a client makes it. Relations, changes of state and cycle events point at the ID. The key, for example KLN-23, is the name that people use. Only the server gives keys: the ledger of each team gives the next number at the first sync. A number is never used again. An old key stays an alias after a move to another team, a change of the team key, or an import. Release step 3.</p>
+    <ul class="ac"><li><b>Given</b> two clients with no network in the team KLN<br><b>When</b> each makes an issue at the same time, and the network comes back<br><b>Then</b> the two issues get two numbers, in order of the time each was made<br></li><li><b>Given</b> the issue KLN-2 in a team with three issues<br><b>When</b> a person moves it to the team OPS<br><b>Then</b> it becomes OPS-1, KLN-2 still opens it, and the next issue of KLN gets KLN-4<br></li><li><b>Given</b> the team KLN<br><b>When</b> the owner changes its key to KIL<br><b>Then</b> KLN-14 becomes KIL-14, the branch <code>kln-14-stick-edits</code> still finds it, and no other team can take KLN<br></li><li><b>Given</b> an issue that has not synced<br><b>When</b> a person asks for its branch name<br><b>Then</b> Kiln says that the issue gets its key at its first sync<br></li><li><b>Given</b> a client update that changes the key of an issue<br><b>When</b> it comes to the server<br><b>Then</b> the server refuses the update, and no peer gets it<br></li></ul>
+  </article>
   <article class="req" id="NFR-1">
     <h3><span class="req-id">NFR-1</span>The stick is fast</h3>
     <p>The stick draws 1,000 bars with their medians in 100 ms on the desktop. The simulation of 1,000 items by blockers, 2,000 runs, takes less than 1 s in a Web Worker, and the stick shows the medians first.</p>
@@ -868,7 +876,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
           TEAM_DOC ||--o{ STATE_CHANGE_KEY : has
           ISSUE_MAP ||--|| ISSUE_TEXT : has
           TEAM_DOC ||--o{ PROJECTION_ROW : projects
-          ISSUE_MAP { string key int min int median int max string state string rank string flag }
+          ISSUE_MAP { string id string key string aliases int min int median int max string state string rank string flag }
           STATE_CHANGE_KEY { string from string to datetime at string by }
           ISSUE_TEXT { tiptap content map comments map versions }
           TEAM_DOC ||--o{ FEATURE_MAP : has
@@ -876,10 +884,17 @@ ul.assumptions li::marker{color:var(--accent-strong)}
           FEATURE_MAP ||--o{ CYCLE_EVENT_KEY : has
           FEATURE_MAP { string flag string project int guards bool approval }
           CYCLE_EVENT_KEY { string kind datetime at float exposure string source }
+          TEAM_KEYS ||--o{ ISSUE_NUMBER : gives
+          ISSUE_NUMBER }o--|| ISSUE_MAP : names
+          KEY_ALIAS }o--|| ISSUE_MAP : names
+          TEAM_KEYS { string team string prefix string old int next }
+          ISSUE_NUMBER { string team int number string issue }
+          KEY_ALIAS { string alias string issue }
       </script>
-      <script type="application/json" class="uml-details">{"LINKS_FILE": {"title": "links.json", "summary": "Version 2", "body": "The links file of a knowledge base. Kiln reads version 1 and version 2.", "why": "The plans carry their estimates to Kiln with no server.", "reqs": ["FR-7"]}, "WORK_ITEM": {"title": "Work item", "summary": "Gets the three estimates, the team and the state", "body": "skillsaw writes them from data-estimate-min, data-estimate and data-estimate-max.", "why": "The stick of a plan needs the ranges.", "reqs": ["FR-7"]}, "TEAM_DOC": {"title": "Team document (new)", "summary": "Room team:KEY, document issues", "body": "A Dovetail document with shared maps: one for each issue, and maps for relations, labels, cycles, projects, views and the changes of state.", "why": "A list and the stick need each issue of the team at once, offline too.", "reqs": ["FR-8", "FR-12"]}, "ISSUE_MAP": {"title": "Issue map (new)", "summary": "One key for each field", "body": "The shared map issue:ID. Each field merges on its own. The rank is a string between the ranks of two neighbours.", "why": "Two persons can change two fields of one issue at the same time.", "reqs": ["FR-9", "FR-31"]}, "RELATION_KEY": {"title": "Relation key (new)", "summary": "blocks, related, duplicate", "body": "One key for each relation, as FROM>TO. A new blocker is a new key.", "why": "Two persons can add blockers at the same time with no conflict.", "reqs": ["FR-10"]}, "STATE_CHANGE_KEY": {"title": "Change of state (new)", "summary": "From, to, at, by", "body": "A new key for each change of state. The server refuses an update that changes or deletes one.", "why": "The build time, the ship time and the forecast come from it.", "reqs": ["FR-11", "FR-24"]}, "ISSUE_TEXT": {"title": "Issue text (new)", "summary": "Room team:KEY, document issue:ID", "body": "The Tiptap content of the description, the comment threads with anchors, and the named versions.", "why": "A text co-edits with cursors, and loads only when a person opens it.", "reqs": ["FR-10", "FR-31"]}, "PROJECTION_ROW": {"title": "Projection (new)", "summary": "Postgres tables", "body": "The server writes rows after each stored update. Search across teams, the export, the history, the feature cycles and MCP read them.", "why": "A query across documents needs tables.", "reqs": ["FR-13", "FR-22"]}, "FEATURE_MAP": {"title": "Feature map (new)", "summary": "One key for each field, keyed by the flag", "body": "The shared map feature:FLAG: the flag, the project, the guards and the approval. An issue joins a feature by its flag key.", "why": "A cycle needs one start and one end, and the flag sets the end (DEC-14).", "reqs": ["FR-32"]}, "CYCLE_EVENT_KEY": {"title": "Cycle event (new)", "summary": "Kind, at, exposure, source", "body": "A new key for each step, halt, kill, Live and removal that Benchdog gives. Only the server writes these keys, and it refuses a change or a delete.", "why": "The cycle, the delivery metrics and the prediction come from them.", "reqs": ["FR-32", "FR-33"]}}</script>
+      <script type="application/json" class="uml-details">{"LINKS_FILE": {"title": "links.json", "summary": "Version 2", "body": "The links file of a knowledge base. Kiln reads version 1 and version 2.", "why": "The plans carry their estimates to Kiln with no server.", "reqs": ["FR-7"]}, "WORK_ITEM": {"title": "Work item", "summary": "Gets the three estimates, the team and the state", "body": "skillsaw writes them from data-estimate-min, data-estimate and data-estimate-max.", "why": "The stick of a plan needs the ranges.", "reqs": ["FR-7"]}, "TEAM_DOC": {"title": "Team document (new)", "summary": "Room team:KEY, document issues", "body": "A Dovetail document with shared maps: one for each issue, and maps for relations, labels, cycles, projects, views and the changes of state.", "why": "A list and the stick need each issue of the team at once, offline too.", "reqs": ["FR-8", "FR-12"]}, "ISSUE_MAP": {"title": "Issue map (new)", "summary": "One key for each field", "body": "The shared map issue:ID, with the permanent ID of the issue. Each field merges on its own. Only the server writes the key and the aliases. The rank is a string between the ranks of two neighbours.", "why": "Two persons can change two fields of one issue at the same time.", "reqs": ["FR-9", "FR-31"]}, "RELATION_KEY": {"title": "Relation key (new)", "summary": "blocks, related, duplicate", "body": "One key for each relation, as FROM>TO, with the IDs of the two issues. A new blocker is a new key, also before the issues have their keys.", "why": "Two persons can add blockers at the same time with no conflict.", "reqs": ["FR-10"]}, "STATE_CHANGE_KEY": {"title": "Change of state (new)", "summary": "From, to, at, by", "body": "A new key for each change of state. The server refuses an update that changes or deletes one.", "why": "The build time, the ship time and the forecast come from it.", "reqs": ["FR-11", "FR-24"]}, "ISSUE_TEXT": {"title": "Issue text (new)", "summary": "Room team:KEY, document issue:ID", "body": "The Tiptap content of the description, the comment threads with anchors, and the named versions.", "why": "A text co-edits with cursors, and loads only when a person opens it.", "reqs": ["FR-10", "FR-31"]}, "PROJECTION_ROW": {"title": "Projection (new)", "summary": "Postgres tables", "body": "The server writes rows after each stored update. Search across teams, the export, the history, the feature cycles and MCP read them.", "why": "A query across documents needs tables.", "reqs": ["FR-13", "FR-22"]}, "FEATURE_MAP": {"title": "Feature map (new)", "summary": "One key for each field, keyed by the flag", "body": "The shared map feature:FLAG: the flag, the project, the guards and the approval. An issue joins a feature by its flag key.", "why": "A cycle needs one start and one end, and the flag sets the end (DEC-14).", "reqs": ["FR-32"]}, "CYCLE_EVENT_KEY": {"title": "Cycle event (new)", "summary": "Kind, at, exposure, source", "body": "A new key for each step, halt, kill, Live and removal that Benchdog gives. Only the server writes these keys, and it refuses a change or a delete.", "why": "The cycle, the delivery metrics and the prediction come from them.", "reqs": ["FR-32", "FR-33"]}, "TEAM_KEYS": {"title": "Team keys (new)", "summary": "Postgres: the key ledger", "body": "The key of each team now, its old keys, and its next number. The server takes the next numbers in one transaction.", "why": "Two offline clients must never take the same number (DEC-11).", "reqs": ["FR-37"]}, "ISSUE_NUMBER": {"title": "Issue number (new)", "summary": "Postgres: each number ever given", "body": "Each number that a team gave, and its issue. No row is ever deleted, so a number never names a second issue.", "why": "An old key must still open its issue after a move or a rename.", "reqs": ["FR-37"]}, "KEY_ALIAS": {"title": "Key alias (new)", "summary": "Postgres: old keys of imports", "body": "The keys of Linear, Jira and GitHub Issues of each imported issue.", "why": "A search for an old key opens the imported issue.", "reqs": ["FR-27", "FR-37"]}}</script>
     </figure>
     <p>The server stores the updates of each document in Postgres through DocPersistence, and merges them into one snapshot each day. Kysely migrations make the projection tables. Only the projector writes them.</p>
+    <p>The key ledger is in Postgres, and the documents only show its keys. Each team has its key, its old keys and its next number. Each number that a team gave stays with its issue. The server writes the key and the aliases of each issue into the issue map, so offline search finds old keys too.</p>
     <p>The start, the review and the merge of a feature come from the changes of state of its issues. The steps, the halts, the kills, Live and the removal come from the cycle event keys. The table <code>feature_cycles</code> of the projection keeps the stages and the signals of each feature, for the prediction on the server.</p>
   </div>
   <div class="api">
@@ -895,7 +910,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     </details>
     <details class="endpoint" id="api-2" data-change="added" data-reqs="FR-9 FR-11 FR-12 FR-28">
       <summary><span class="method">GET</span><code class="route">/dovetail/ws</code><span class="purpose">The rooms of the tracker, on a WebSocket</span></summary>
-      <div class="semantics"><p>The Dovetail protocol on a WebSocket. A client joins the room team:KLN, and syncs the documents issues and issue:ID. The authorize hook lets the members of the team in. The validateUpdate hook refuses an update that breaks a check of WI-11, or that an agent must not make. The server relays each other update.</p></div>
+      <div class="semantics"><p>The Dovetail protocol on a WebSocket. A client joins the room team:KLN, and syncs the documents issues and issue:ID. The authorize hook lets the members of the team in. The validateUpdate hook refuses an update that breaks a check of WI-11, or that an agent must not make. It also refuses a change of a key or an alias. The server relays each other update.</p></div>
       <div class="exchange">
         <div><div class="overline">Request</div><pre class="request"><code>{ &quot;type&quot;: &quot;doc-update&quot;, &quot;room&quot;: &quot;team:KLN&quot;, &quot;doc&quot;: &quot;issues&quot;, &quot;update&quot;: &quot;&lt;Yjs update, base64&gt;&quot; }</code></pre></div>
         <div><div class="overline">Response</div><pre class="response"><code>{ &quot;type&quot;: &quot;doc-update&quot;, &quot;room&quot;: &quot;team:KLN&quot;, &quot;doc&quot;: &quot;issues&quot;, &quot;update&quot;: &quot;&lt;Yjs update, base64&gt;&quot;, &quot;origin&quot;: &quot;s_41…&quot; }</code></pre></div>
@@ -923,6 +938,14 @@ ul.assumptions li::marker{color:var(--accent-strong)}
       <div class="exchange">
         <div><div class="overline">Request</div><pre class="request"><code>{ &quot;method&quot;: &quot;tools/call&quot;, &quot;params&quot;: { &quot;name&quot;: &quot;kiln_ready_issues&quot;, &quot;arguments&quot;: { &quot;team&quot;: &quot;KLN&quot; } } }</code></pre></div>
         <div><div class="overline">Response</div><pre class="response"><code>{ &quot;content&quot;: [ { &quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;KLN-15 Metrics and guarded rollouts (5, 8, 13)&quot; } ] }</code></pre></div>
+      </div>
+    </details>
+    <details class="endpoint" id="api-7" data-change="added" data-reqs="FR-15 FR-27 FR-37">
+      <summary><span class="method">GET</span><code class="route">/api/keys/{key}</code><span class="purpose">The issue that a key or an old key names</span></summary>
+      <div class="semantics"><p>Reads the key ledger. The links of a pull request use it when the key is not in a local team document, for example after a move. The answer gives the key now, and alias is true for an old key. 404 when no issue has the key.</p></div>
+      <div class="exchange">
+        <div><div class="overline">Request</div><pre class="request"><code>GET /api/keys/KLN-2</code></pre></div>
+        <div><div class="overline">Response</div><pre class="response"><code>{ &quot;issue&quot;: &quot;iss_8f2c…&quot;, &quot;key&quot;: &quot;OPS-1&quot;, &quot;team&quot;: &quot;OPS&quot;, &quot;alias&quot;: true }</code></pre></div>
       </div>
     </details>
     <details class="endpoint" id="api-6" data-change="added" data-reqs="FR-32 FR-34 FR-35">
@@ -1018,7 +1041,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
 
 <section id="security">
   <h2>Security and permissions</h2>
-  <p>A session comes from a GitHub token that the server checks and does not keep. <code>authorize</code> lets a user join the room of a team only when the user is a member. <code>validateUpdate</code> applies each update to the copy of the server, and refuses it when a rule breaks. It checks the order of the estimates, the keys that a role can write, and the history of states. Owners see Operate. An agent token can read ready issues, take an issue, comment and move an issue to In progress or In review, and nothing more. The Benchdog hook checks <code>x-benchdog-signature</code>. A cycle event has a kind, a time, an exposure and a source, and no content. Linear tokens are encrypted in Postgres. The issue text is Tiptap content, and the export is JSON.</p>
+  <p>A session comes from a GitHub token that the server checks and does not keep. <code>authorize</code> lets a user join the room of a team only when the user is a member. <code>validateUpdate</code> applies each update to the copy of the server, and refuses it when a rule breaks. It checks the order of the estimates, the keys that a role can write, and the history of states. Owners see Operate. An agent token can read ready issues, take an issue, comment and move an issue to In progress or In review, and nothing more. The Benchdog hook checks <code>x-benchdog-signature</code>. A cycle event has a kind, a time, an exposure and a source, and no content. Only the server writes the key and the aliases of an issue. Linear tokens are encrypted in Postgres. The issue text is Tiptap content, and the export is JSON.</p>
 </section>
 
 <section id="observability">
@@ -1075,13 +1098,13 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <h3><span class="work-id">WI-10</span>Postgres stores for Dovetail</h3>
     <p>In dovetail: <code>DocPersistence</code> and <code>NotificationStore</code> on Postgres, with the store tests of the memory stores. Estimate: 3, 5 and 8 points.</p>
   </article>
-  <article class="work" id="WI-11" data-depends="" data-reqs="FR-8 FR-9 FR-10 FR-11 FR-31" data-estimate="5" data-estimate-min="3" data-estimate-max="8" data-team="Kiln" data-issue="">
+  <article class="work" id="WI-11" data-depends="" data-reqs="FR-8 FR-9 FR-10 FR-11 FR-31 FR-37" data-estimate="5" data-estimate-min="3" data-estimate-max="8" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-11</span>The document schema of the tracker</h3>
-    <p>A new package <code>packages/tracker-docs</code>: typed readers and writers on the shared maps of a team document and an issue text. It has the keys, the ranks between two items, the Real Enums and the checks. The forms and <code>validateUpdate</code> use the same checks. Tests run on the Yjs engine of Dovetail. Estimate: 3, 5 and 8 points.</p>
+    <p>A new package <code>packages/tracker-docs</code>: typed readers and writers on the shared maps of a team document and an issue text. It has the keys, the ranks between two items, the Real Enums and the checks. Relations and events point at the IDs of issues, and only the server writes the key and the aliases. The forms and <code>validateUpdate</code> use the same checks. Tests run on the Yjs engine of Dovetail. Estimate: 3, 5 and 8 points.</p>
   </article>
-  <article class="work" id="WI-12" data-depends="WI-4 WI-10 WI-11 WI-27" data-reqs="FR-8 FR-9 FR-10 FR-11 FR-13" data-estimate="8" data-estimate-min="5" data-estimate-max="13" data-team="Kiln" data-issue="">
+  <article class="work" id="WI-12" data-depends="WI-4 WI-10 WI-11 WI-27 WI-33" data-reqs="FR-8 FR-9 FR-10 FR-11 FR-13 FR-37" data-estimate="8" data-estimate-min="5" data-estimate-max="13" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-12</span>The tracker rooms on the server: checks, keys and the projection</h3>
-    <p>The rooms of each team, with permissions, and <code>validateUpdate</code> with the checks of WI-11. The server gives an issue its key at the first sync. It projects each document into Postgres tables, and the export reads them. Estimate: 5, 8 and 13 points.</p>
+    <p>The rooms of each team, with permissions, and <code>validateUpdate</code> with the checks of WI-11. The key ledger on Postgres runs the tests of WI-33. The server gives an issue its key at the first sync, and writes the key and the aliases into the team document. It projects each document into Postgres tables, and the export reads them. Estimate: 5, 8 and 13 points.</p>
   </article>
   <article class="work" id="WI-13" data-depends="WI-12 WI-28" data-reqs="FR-9 FR-10 FR-12 FR-31 NFR-4 NFR-5 NFR-6 NFR-8" data-estimate="8" data-estimate-min="5" data-estimate-max="13" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-13</span>The issue list and panel, on the local documents</h3>
@@ -1159,6 +1182,10 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <h3><span class="work-id">WI-31</span>The prediction of a feature</h3>
     <p>In <code>packages/tracker</code>: <code>signalsOf()</code>, <code>nearest()</code>, <code>predictFeature()</code> and <code>backtest()</code>. The vectors in <code>spec/vectors/feature-cycles.json</code> fix the numbers. Estimate: 3, 5 and 8 points.</p>
   </article>
+  <article class="work" id="WI-33" data-depends="" data-reqs="FR-9 FR-15 FR-27 FR-37" data-estimate="3" data-estimate-min="2" data-estimate-max="5" data-team="Kiln" data-issue="">
+    <h3><span class="work-id">WI-33</span>Issue keys: the ledger and its rules</h3>
+    <p>In <code>packages/tracker</code>: <code>parseKey()</code>, <code>displayKey()</code>, <code>branchName()</code>, the <code>KeyLedger</code> interface and <code>MemoryKeyLedger</code>, the reference of the rules. Each ledger runs the same tests. A test reads each branch name back with the parser of the stacks. Estimate: 2, 3 and 5 points.</p>
+  </article>
   <article class="work" id="WI-32" data-depends="WI-18 WI-23 WI-29 WI-31" data-reqs="FR-32 FR-33 FR-34 FR-35 FR-36" data-estimate="8" data-estimate-min="5" data-estimate-max="13" data-team="Kiln" data-issue="">
     <h3><span class="work-id">WI-32</span>Feature cycles in the app and on the server</h3>
     <p>The hook writes the Benchdog events of each feature into the team document. The feature panel shows the stages, the signals and the prediction with its 10 features. The insights show the delivery metrics, the chart of the cycles and the check of the predictions. All behind <code>tracker.cycles</code>. Estimate: 5, 8 and 13 points.</p>
@@ -1197,7 +1224,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
 
 <section id="alternatives">
   <h2>Alternatives considered</h2>
-  <p>Seven product decisions and seven technical decisions had real alternatives. The owner chose DEC-1 to DEC-4, DEC-6 and DEC-9.</p>
+  <p>Eight product decisions and seven technical decisions had real alternatives. The owner chose DEC-1 to DEC-4, DEC-6, DEC-9 and DEC-15.</p>
   <h3>Product decisions</h3>
   <article class="decision" id="DEC-1" data-kind="product" data-reqs="FR-5">
     <h3><span class="decision-id">DEC-1</span>What do the minimum and the maximum mean?</h3>
@@ -1267,6 +1294,19 @@ ul.assumptions li::marker{color:var(--accent-strong)}
       </tbody>
     </table></div>
     <p class="revisit"><b>Revisit if:</b> More than 20% of the Live issues of a team have no flag.</p>
+  </article>
+  <article class="decision" id="DEC-15" data-kind="product" data-reqs="FR-37">
+    <h3><span class="decision-id">DEC-15</span>What happens to the key of an issue that moves to another team?</h3>
+    <p>A key names a team. Old keys are in branches, commits and messages, so they must still work.</p>
+    <div class="table-wrap"><table class="options">
+      <thead><tr><th>Option</th><th>Cost</th><th>Verdict</th></tr></thead>
+      <tbody>
+        <tr class="chosen"><td>A new key in the new team, and the old key stays an alias</td><td>One issue has more than one name</td><td>The prefix always names the team of the issue, and no link breaks. Linear does the same. The owner chose it. <a href="#FR-37">FR-37</a></td></tr>
+        <tr class="do-nothing"><td>Do nothing: the issue keeps its key</td><td>An issue of OPS shows KLN-2, so the key names the wrong team</td><td>Not chosen</td></tr>
+        <tr><td>No moves between teams</td><td>People copy the issue by hand, and its history stays behind</td><td>Not chosen</td></tr>
+      </tbody>
+    </table></div>
+    <p class="revisit"><b>Revisit if:</b> More than 10% of the searches for a key use an old key.</p>
   </article>
   <article class="decision" id="DEC-5" data-kind="product" data-reqs="FR-27">
     <h3><span class="decision-id">DEC-5</span>How does Kiln work with Linear?</h3>
@@ -1354,7 +1394,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <div class="table-wrap"><table class="options">
       <thead><tr><th>Option</th><th>Cost</th><th>Verdict</th></tr></thead>
       <tbody>
-        <tr class="chosen"><td>The server gives the next number at the first sync</td><td>An issue made offline shows KLN-new until the sync</td><td>A key never repeats, and the issue works at once with its local ID. <a href="#FR-9">FR-9</a></td></tr>
+        <tr class="chosen"><td>The server gives the next number at the first sync, from a ledger for each team in Postgres</td><td>An issue made offline shows KLN-new until the sync, and has no branch name until then</td><td>A key never repeats, and the issue works at once with its permanent ID. <a href="#FR-37">FR-37</a></td></tr>
         <tr><td>A counter in the team document</td><td>Two offline clients take the same number</td><td>Not chosen</td></tr>
         <tr><td>Random IDs only</td><td>No short key to say or type</td><td>Not chosen</td></tr>
       </tbody>
@@ -1408,6 +1448,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
       <tr><td>The projection is behind the documents.</td><td>Low</td><td>Low</td><td>Lists read the local documents. Only search across teams, the export and agents read the projection.</td></tr>
       <tr><td>Dovetail has no server writes, no local cache and no Lattice source.</td><td>High</td><td>Medium</td><td>WI-27 and WI-28 add them upstream. Until each release, Kiln has a named workaround.</td></tr>
       <tr><td>A write to Linear cannot be undone.</td><td>Medium</td><td>High</td><td>Step 8 starts with a test team in Linear. The no-return point of the one-pager.</td></tr>
+      <tr><td>An old key opens the wrong issue.</td><td>Low</td><td>High</td><td>A number stays with its issue for ever, and a team key stays with its team. The same tests run on each key ledger (WI-33).</td></tr>
       <tr><td>Too few features for a prediction.</td><td>High</td><td>Medium</td><td>No prediction under 10 Live features. Until then, the forecast of FR-24 shows (FR-34).</td></tr>
       <tr><td>Cycle times become targets for persons.</td><td>Medium</td><td>Medium</td><td>Kiln shows cycles for each team and each feature, and never for each person.</td></tr>
       <tr><td>Work with no flag has no cycle.</td><td>Medium</td><td>Medium</td><td>The issue form asks for a flag key in a project with flags. DEC-14 says when to change the unit.</td></tr>
@@ -1462,6 +1503,8 @@ ul.assumptions li::marker{color:var(--accent-strong)}
       <tr><td>Which variation is off when a flag names none?</td><td>The variation off.</td><td>Code (benchdog packages/core/src/evaluate.ts:88)</td></tr>
       <tr><td>What is one feature?</td><td>One Benchdog flag and the issues that carry its key.</td><td>Assumption: the recommendation of DEC-14</td></tr>
       <tr><td>How many features does a prediction need?</td><td>10 Live features in a team.</td><td>Assumption: with fewer, the nearest features are not similar</td></tr>
+      <tr><td>How does Kiln manage issue numbers?</td><td>With the six rules of the proposal: a counter on the server, IDs inside, a new key and an alias on a move, old team keys as aliases, no branch before the key, and no number used again.</td><td>User</td></tr>
+      <tr><td>Which keys can a pull request name?</td><td>A key with a known prefix, in any case: in the branch, then the title, then after a magic word.</td><td>Code (packages/stacks/src/links.ts:224)</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -1472,7 +1515,8 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <thead><tr><th>Date</th><th>Author</th><th>Change</th></tr></thead>
     <tbody><tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>First draft, from the approved one-pager. The owner asked to start the work at once.</td></tr>
     <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner asked for a modern CRDT application: everything in Kiln co-edits through Dovetail and Scribe. The issues are now Dovetail documents. DEC-6 changed. DEC-9 to DEC-12, FR-31, NFR-8, WI-27, WI-28 and FW-4 are new.</td></tr>
-    <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner asked Kiln to measure feature cycles through Benchdog, and to use them as signals to predict future features. FR-32 to FR-36, NFR-9, DEC-13, DEC-14, WI-29 to WI-32, FW-5 and the mock-up of the feature cycles are new. The engine of WI-30 and WI-31 is in <code>packages/tracker</code>, with its vectors.</td></tr></tbody>
+    <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner asked Kiln to measure feature cycles through Benchdog, and to use them as signals to predict future features. FR-32 to FR-36, NFR-9, DEC-13, DEC-14, WI-29 to WI-32, FW-5 and the mock-up of the feature cycles are new. The engine of WI-30 and WI-31 is in <code>packages/tracker</code>, with its vectors.</td></tr>
+    <tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner approved six rules for issue keys. FR-37, DEC-15, WI-33, api-7 and the key ledger in the data model are new. DEC-11 names the ledger. The code of WI-33 is in <code>packages/tracker/src/keys.ts</code>.</td></tr></tbody>
   </table></div>
 </section>
 <p class="foot">The <code>prd</code> skill of skillsaw wrote this page. The HTML in this file is the source of truth. The diagrams are the Mermaid sources in it.</p>
