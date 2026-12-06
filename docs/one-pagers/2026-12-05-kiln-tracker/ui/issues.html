@@ -371,7 +371,7 @@ code.flag{font:600 12px var(--font-mono);color:var(--accent-ink)}
     </span>
     <button class="btn small" data-open="#palette" aria-keyshortcuts="Meta+K Control+K">Search or run a command <kbd>⌘K</kbd></button>
     <span class="chip ok" data-when="net:online">Synced</span>
-    <span class="chip warn" data-when="net:offline">Offline: 1 change waits</span>
+    <span class="chip warn" data-when="net:offline">Offline: opened from the local copy · 1 change waits</span>
   </div>
   <div class="is-cols">
     <div>
@@ -423,7 +423,7 @@ code.flag{font:600 12px var(--font-mono);color:var(--accent-ink)}
       <div data-when="sel:kln14">
         <span class="key">KLN-14</span>
         <h2>Story stick over issues, with edits</h2>
-        <div class="presence"><span class="kav">Y</span><span class="kav agent">A</span>You and Agent A have this issue open.</div>
+        <div class="presence"><span class="kav">Y</span><span class="kav agent">A</span>You and Agent A have this issue open. Each field merges on its own, so you can both edit it.</div>
         <dl>
           <dt>State</dt><dd><span class="chip accent">In progress</span></dd>
           <dt>Estimate</dt><dd><span class="est3"><label>Minimum<select aria-label="Minimum"><option>1</option><option>2</option><option selected>3</option><option>5</option><option>8</option><option>13</option><option>21</option></select></label><label>Median<select aria-label="Median"><option>1</option><option>2</option><option>3</option><option selected>5</option><option>8</option><option>13</option><option>21</option></select></label><label>Maximum<select aria-label="Maximum"><option>1</option><option>2</option><option>3</option><option>5</option><option>8</option><option selected>13</option><option>21</option></select></label></span> <span class="pend" data-when="net:offline">Waits to sync</span>
@@ -439,7 +439,7 @@ code.flag{font:600 12px var(--font-mono);color:var(--accent-ink)}
         </dl>
         <div class="desc">
           <p>Drag the end of a bar to change the median. Drag a bar to another lane to assign it. Draw an arrow to add a blocker.</p>
-          <p class="ui-hint">The description is a Tiptap document. Dovetail syncs each edit and shows each person in it.</p>
+          <p class="ui-hint">The description is the issue text: a Tiptap document in Dovetail. Two persons can type at the same time, and each sees the cursor of the other.</p>
         </div>
         <ul class="act">
           <li>Agent A opened #59 in stack #7 · the issue stays In progress</li>

@@ -338,11 +338,11 @@ img{max-width:100%;height:auto}
     <thead><tr><th>Tool</th><th>Its job in the tracker</th><th>The gap to fix in the tool</th></tr></thead>
     <tbody>
       <tr><td>Benchdog</td><td>A flag for each step and each risky feature. The Operate area. Guarded rollouts that file issues. The event that moves an issue to Live.</td><td>Metrics, guards, a Health page and the audit event <code>rollout.completed</code> (step 5). A Kysely store, because the TypeScript stores are memory and Prisma only.</td></tr>
-      <tr><td>Dovetail</td><td>Live sync into the WarpDrive store, optimistic writes, the offline queue, presence, the inbox, and the co-edit of a description in Tiptap.</td><td>Postgres for <code>DocPersistence</code> and <code>NotificationStore</code>: only memory stores ship (<code>packages/server/src/stores.ts:21</code> in dovetail).</td></tr>
+      <tr><td>Dovetail</td><td>The CRDT documents of the tracker: a shared map for each issue and Tiptap for each text. Presence, undo for each person, versions, the offline copies and the inbox.</td><td>Postgres for <code>DocPersistence</code> and <code>NotificationStore</code>: only memory stores ship (<code>packages/server/src/stores.ts:21</code> in dovetail). No server write to a document, no local cache of a document, and no Lattice source on a shared map (PRD WI-27 and WI-28).</td></tr>
       <tr><td>Lattice</td><td>The list, the board and the table with sub-issues as tree rows. The sheet for bulk edits, saved views, and the server rows protocol for a large team.</td><td>A timeline view with range lines: Lattice has no view on a number axis. Swimlanes on the board: its lanes have one dimension.</td></tr>
       <tr><td>Switchyard</td><td>The workflow of a team, the import run, the Linear sync and the close of a cycle. The steps of a guarded rollout, and the hold of 24 hours before Live.</td><td>None known.</td></tr>
       <tr><td>Real Enums</td><td>State category, priority, difficulty scale, relation kind, team backing, lane kind and stage.</td><td>None known.</td></tr>
-      <tr><td>Millwork</td><td>Values for the issue key, the difficulty and the rich text. Its codegen reads the tracker contract and writes the WarpDrive schemas, the enums, the Formwright validators and the Harnessed mocks.</td><td>None known. Rebuild FW-2 measures its size.</td></tr>
+      <tr><td>Millwork</td><td>Values for the issue key, the difficulty and the rich text, read from the shared maps of the documents. Its codegen writes the enums, the Formwright validators and the Harnessed mocks of the document schema.</td><td>None known. Rebuild FW-2 measures its size.</td></tr>
       <tr><td>Formwright</td><td>The forms of an issue, a project, a cycle, a team workflow and an import map.</td><td>None known.</td></tr>
       <tr><td>Joinery</td><td>The shells, the issue panel (Inspector), menus, dialogs, avatars and badges.</td><td>The SplitView and Inspector work of rebuild WI-10.</td></tr>
       <tr><td>Scribe</td><td>The Mod+K palette for each issue command, and search on the server and offline.</td><td>None known. Rebuild WI-12 adds the palette to Kiln.</td></tr>
@@ -470,10 +470,10 @@ img{max-width:100%;height:auto}
         <div class="entity"><h4>Pull request (GitHub)</h4><ul><li class="changed">links <small>adds the Kiln issue key</small></li></ul></div>
       </div>
       <ol class="flow">
-        <li><span class="where">dovetail.write()</span><div><b>The edit shows at once</b>The store changes before the server answers. With no network, the write waits in the IndexedDB queue.</div></li>
-        <li><span class="where">handleWrite</span><div><b>The server checks and stores the write</b>It checks the team permission and the workflow, then writes to Postgres in one transaction.</div></li>
-        <li><span class="where">Dovetail feed</span><div><b>Each open client gets the change</b>The feed goes into the WarpDrive store, and Lattice updates the row in place.</div></li>
-        <li><span class="where">Kiln stacks</span><div><b>A pull request moves its issue</b>An open pull request with the key moves the issue to In review. A merge or a collapse moves it to Done.</div></li>
+        <li><span class="where">Team document</span><div><b>The edit shows at once</b>The local copy changes first. With no network, the update waits in IndexedDB, and Kiln still opens from the local copy.</div></li>
+        <li><span class="where">validateUpdate</span><div><b>The server checks and stores the update</b>It applies the update to its copy, and checks the team permission, the workflow and the estimates. Then it stores the update in Postgres.</div></li>
+        <li><span class="where">Dovetail relay</span><div><b>Each open client merges the change</b>The copies merge with no conflict, and Lattice updates the row in place. The server also projects the change into Postgres tables.</div></li>
+        <li><span class="where">Kiln stacks</span><div><b>A pull request moves its issue</b>An open pull request with the key moves the issue to In review. A merge or a collapse moves it to Done. The server writes the move into the team document.</div></li>
         <li><span class="where">POST /hooks/benchdog</span><div><b>The flag moves the issue to Live</b>The first rollout step moves the issue to In release. After 24 hours at 100% with no halt, it moves to Live.</div></li>
       </ol>
     </div>
@@ -489,7 +489,7 @@ img{max-width:100%;height:auto}
       <tr><td>Routes and screens</td><td><code>app/app/route-map.ts</code>, <code>app/app/routes/</code>, <code>app/app/components/tracker/</code> (new)</td><td>The routes <code>#/issues</code>, <code>#/stick</code>, <code>#/projects</code>, <code>#/inbox</code> and <code>#/operate</code>, and their components.</td></tr>
       <tr><td>Services</td><td><code>app/app/services/</code></td><td>New services for the tracker session, Dovetail and Benchdog.</td></tr>
       <tr><td>The tracker domain</td><td><code>packages/tracker/</code> (new)</td><td>The schedule engine of the story stick, the simulation, the forecast, the enums and the values. The app and the server share it.</td></tr>
-      <tr><td>The contract</td><td><code>packages/contract/</code> (new)</td><td>The JSON:API contract of the tracker, and the Millwork codegen output.</td></tr>
+      <tr><td>The document schema</td><td><code>packages/tracker-docs/</code> (new)</td><td>Typed readers and writers on the shared maps of the team documents and the issue texts. The forms and the server share its checks.</td></tr>
       <tr><td>The Kiln server</td><td><code>server/</code> (new), <code>pnpm-workspace.yaml</code></td><td>Hono with the Dovetail server, the tracker API, the Lattice rows handler, the Benchdog admin API, the hooks and the MCP endpoint. Kysely migrations on Postgres.</td></tr>
       <tr><td>The auth worker</td><td><code>worker/src/routes.ts</code></td><td>No change. It stores nothing (plan NFR-3).</td></tr>
       <tr><td>The Host interface</td><td><code>packages/host/src/host.ts</code></td><td>The capability <code>tracker</code> is true in both builds. The issue tools of MCP stay a desktop capability.</td></tr>
@@ -527,7 +527,7 @@ img{max-width:100%;height:auto}
     <li>
       <h3>Issues</h3>
       <dl class="parts">
-        <dt>Ships</dt><dd data-part="ships">The tracker contract and its codegen. Teams, the workflow of each team, issues, sub-issues, relations, labels, comments and the activity of each issue. Each issue has a minimum, a median and a maximum difficulty, and the form asks for all three. Kiln records each change of state with its time from the first issue, because the forecasts of step 7 need that history. The list and the issue panel. Dovetail syncs each change live, keeps the writes while offline, and co-edits a description. Behind <code>tracker</code>.</dd>
+        <dt>Ships</dt><dd data-part="ships">The document schema and the Dovetail rooms of the tracker. Teams, the workflow of each team, issues, sub-issues, relations, labels, comments and the activity of each issue. Each issue has a minimum, a median and a maximum difficulty, and the form asks for all three. Kiln records each change of state with its time from the first issue, because the forecasts of step 7 need that history. The list and the issue panel. Each field, list and text is in a Dovetail document that co-edits live, with presence, and opens offline from a cold start. Behind <code>tracker</code>.</dd>
         <dt>Rollback</dt><dd data-part="rollback">Set <code>tracker</code> to off. The data stays in Postgres, and <code>GET /api/export</code> gives all of it as JSON.</dd>
       </dl>
     </li>
@@ -606,7 +606,7 @@ img{max-width:100%;height:auto}
     <tbody>
       <tr><td><code>POST /session</code></td><td>Checks a GitHub token with <code>GET /user</code> and gives a session. The server does not keep the GitHub token.</td><td>1</td></tr>
       <tr><td><code>/benchdog/api/*</code></td><td>The Benchdog admin API and the flag stream. <code>POST /benchdog/api/metrics</code> comes in step 5.</td><td>1, 5</td></tr>
-      <tr><td><code>/api/*</code></td><td>The JSON:API of the tracker: teams, issues, relations, comments, projects, cycles and views. <code>GET /api/export</code> gives all the data of a workspace.</td><td>3</td></tr>
+      <tr><td><code>/dovetail/ws</code>, <code>/api/*</code></td><td>The Dovetail rooms of the tracker: one room for each team, with its team document and its issue texts. <code>GET /api/export</code> gives all the data of a workspace from the projection.</td><td>3</td></tr>
       <tr><td><code>/dovetail/ws</code>, <code>/dovetail/sse</code></td><td>The live feed, the presence and the document sync of Dovetail.</td><td>3</td></tr>
       <tr><td><code>POST /lattice/rows</code></td><td>The Lattice rows protocol for a large team: filters, groups and pages on the server.</td><td>6</td></tr>
       <tr><td><code>POST /hooks/benchdog</code></td><td>Takes the audit entries of Benchdog, with a check of <code>x-benchdog-signature</code>. It files issues, and moves issues to Live.</td><td>5</td></tr>
@@ -652,7 +652,7 @@ img{max-width:100%;height:auto}
       <tr><td>Import from Linear, Jira, GitHub Issues</td><td>Both</td><td>Old keys stay as aliases.</td><td>8</td></tr>
       <tr><td>Agents assigned to issues</td><td>Linear</td><td>MCP tools, the Claude panel and Foreman.</td><td>9</td></tr>
       <tr><td>Issue types, custom fields, templates</td><td>Jira, Linear templates</td><td>Typed fields with Formwright validators.</td><td>10</td></tr>
-      <tr><td>Automation rules, webhooks out, API</td><td>Both</td><td>The JSON:API from step 3, then rules and webhooks.</td><td>3, 10</td></tr>
+      <tr><td>Automation rules, webhooks out, API</td><td>Both</td><td>The Dovetail rooms and a read API from step 3, then rules and webhooks.</td><td>3, 10</td></tr>
       <tr><td>Private teams, roles, permissions</td><td>Both</td><td>Workspace and team roles.</td><td>3, 10</td></tr>
       <tr><td>Time tracking and worklogs, SLA timers</td><td>Jira</td><td>Not planned: Kiln measures each stage from the changes of state, and has no worklog.</td><td>None</td></tr>
     </tbody>
@@ -761,6 +761,7 @@ img{max-width:100%;height:auto}
       <tr><td>2026-12-05</td><td>Joe Gaudet (agent)</td><td>The full plan: six concepts, the tool table, ten release steps, the parity matrix, three mock-ups and the open questions. Status In review.</td></tr>
       <tr><td>2026-12-06</td><td>Joe Gaudet (agent)</td><td>Ranges and forecasts. Each estimate has a minimum, a median and a maximum, and the span has a range. The Live state comes from Benchdog, and delivery forecasts in weeks come from the history. Five answers from the owner.</td></tr>
       <tr><td>2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner approved the one-pager and asked for the PRD. The PRD uses the recommended answers of the open rows. The host and the budget stay open until the first deploy.</td></tr>
+      <tr><td>2026-12-06</td><td>Joe Gaudet (agent)</td><td>The owner asked for a modern CRDT application: everything in Kiln co-edits through Dovetail and Scribe. The issues are Dovetail documents, with a shared map for each field and Tiptap for each text. The server checks, stores and projects them. The PRD has the details (DEC-6, DEC-9 to DEC-12).</td></tr>
     </tbody>
   </table></div>
 </section>
