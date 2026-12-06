@@ -1,6 +1,6 @@
 // The service worker of the PWA (FR-4, NFR-4, NFR-8). It caches the files of the shell only. It
-// never answers a call to GitHub, to the server or to /docs/, so no token and no GitHub data go
-// into a cache. A new version waits until the user clicks Reload.
+// never answers a call to GitHub, to the server, to /docs/ or to /guide/, so no token and no
+// GitHub data go into a cache. A new version waits until the user clicks Reload.
 // https://developer.mozilla.org/docs/Web/API/Service_Worker_API/Using_Service_Workers
 
 /** The message of the page after a click on Reload. */
