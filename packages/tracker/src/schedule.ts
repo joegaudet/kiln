@@ -62,7 +62,8 @@ export interface Schedule {
   unplaced: string[]
 }
 
-interface Node {
+/** One placed item of a prepared plan. */
+export interface PreparedNode {
   item: PlanItem
   estimate: Estimate
   defaulted: boolean
@@ -75,24 +76,42 @@ interface Node {
 
 /** The graph of a plan: the order of the blockers, and the chain after each item. */
 export interface Prepared {
-  nodes: Map<string, Node>
+  nodes: Map<string, PreparedNode>
+  /** The order of the blockers: an item comes after each of its blockers. */
   order: string[]
-  after: Map<string, string[]>
+  /** The node at each place of the order. */
+  nodeAt: PreparedNode[]
+  /** The places of the blockers of each place, in the order of the item. */
+  blockersAt: number[][]
+  /** The places of the items that each place blocks. */
+  afterAt: number[][]
   /** The length of the longest chain from the start of each item to the end of the plan. */
   tail: Map<string, number>
+  /** The lane mode: the order in which a ready item goes first. Lower goes first. */
+  priority: Int32Array
+  /** The lane mode: the lanes, and the lanes of the team of each place. */
+  slots: { team: string; name: string }[]
+  slotsAt: number[][]
   loop: string[]
   unplaced: string[]
   options: ScheduleOptions
 }
 
-/** Places the bars for the lengths of one run. */
-export interface Placement {
-  start: Map<string, number>
-  end: Map<string, number>
-  lane: Map<string, string>
-  wait: Map<string, Wait>
-  lanes: string[]
+/** Where each bar of one run goes. Each array has one entry for each place of the order. */
+export interface Run {
+  start: Float64Array
+  end: Float64Array
+  /** The lane of each bar, or -1. */
+  slot: Int32Array
+  wait: Uint8Array
+  /** The place of the bar that holds each bar, or -1. */
+  on: Int32Array
 }
+
+// The wait of a bar in a run: 0 is free, then after a blocker, then in a lane (WAIT_KINDS).
+const AFTER = 1
+const LANE = 2
+const WAIT_KINDS = [WaitKind.Free, WaitKind.After, WaitKind.Lane]
 
 const EPSILON = 1e-9
 
@@ -106,7 +125,7 @@ function compareIds(a: string, b: string): number {
 
 /** Builds the graph of a plan. Each run of the simulation places the same graph again. */
 export function prepare(items: readonly PlanItem[], options: ScheduleOptions): Prepared {
-  const nodes = new Map<string, Node>()
+  const nodes = new Map<string, PreparedNode>()
   for (const item of items) {
     if (item.state === StateCategory.Canceled) continue
     const gone = options.remaining === true && item.state.finished
@@ -125,23 +144,24 @@ export function prepare(items: readonly PlanItem[], options: ScheduleOptions): P
 
   const after = new Map<string, string[]>()
   for (const [id, node] of nodes)
-    for (const blocker of node.blockers) after.set(blocker, [...(after.get(blocker) ?? []), id])
+    for (const blocker of node.blockers) {
+      const list = after.get(blocker)
+      if (list === undefined) after.set(blocker, [id])
+      else list.push(id)
+    }
 
-  // The order of the blockers (Kahn): an item comes after each of its blockers.
+  // The order of the blockers (Kahn), first in, first out.
   const waiting = new Map([...nodes].map(([id, node]) => [id, node.blockers.length]))
-  const queue = [...nodes.keys()].filter(id => waiting.get(id) === 0)
-  const order: string[] = []
-  for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
-    order.push(next)
-    for (const id of after.get(next) ?? []) {
+  const order = [...nodes.keys()].filter(id => waiting.get(id) === 0)
+  for (let next = 0; next < order.length; next++)
+    for (const id of after.get(order[next] as string) ?? []) {
       const left = (waiting.get(id) ?? 0) - 1
       waiting.set(id, left)
-      if (left === 0) queue.push(id)
+      if (left === 0) order.push(id)
     }
-  }
 
-  const placed = new Set(order)
-  const unplaced = [...nodes.keys()].filter(id => !placed.has(id))
+  const place = new Map(order.map((id, index) => [id, index]))
+  const unplaced = [...nodes.keys()].filter(id => !place.has(id))
   const loop: string[] = []
   if (unplaced.length > 0) {
     // Each unplaced item has an unplaced blocker, so the walk comes back to an item it saw.
@@ -155,155 +175,257 @@ export function prepare(items: readonly PlanItem[], options: ScheduleOptions): P
     loop.push(...seen.slice(seen.indexOf(current)), current)
   }
 
-  const tail = new Map<string, number>()
-  for (const id of [...order].reverse()) {
-    const next = (after.get(id) ?? []).filter(other => placed.has(other))
-    const longest = Math.max(0, ...next.map(other => tail.get(other) ?? 0))
-    tail.set(id, (nodes.get(id) as Node).length + longest)
+  const nodeAt = order.map(id => nodes.get(id) as PreparedNode)
+  const blockersAt = nodeAt.map(node => node.blockers.map(id => place.get(id) as number))
+  const afterAt = order.map(id => (after.get(id) ?? []).map(other => place.get(other) as number))
+
+  const tailAt = new Float64Array(order.length)
+  for (let index = order.length - 1; index >= 0; index--) {
+    let longest = 0
+    for (const other of afterAt[index] as number[])
+      longest = Math.max(longest, tailAt[other] as number)
+    tailAt[index] = (nodeAt[index] as PreparedNode).length + longest
   }
+  const tail = new Map(order.map((id, index) => [id, tailAt[index] as number]))
 
-  return { nodes, order, after, tail, loop, unplaced, options }
-}
+  // The lane mode: the ready item with the lowest rank of state goes first, then the one with
+  // the longest chain after it, then the lowest ID.
+  const byPriority = order
+    .map((_, index) => index)
+    .sort(
+      (a, b) =>
+        (nodeAt[a] as PreparedNode).item.state.rank - (nodeAt[b] as PreparedNode).item.state.rank ||
+        (tailAt[b] as number) - (tailAt[a] as number) ||
+        compareIds(order[a] as string, order[b] as string),
+    )
+  const priority = new Int32Array(order.length)
+  byPriority.forEach((index, rank) => (priority[index] = rank))
 
-/** The lanes of each team in the lane mode, in order. */
-function lanesOf(prepared: Prepared): { team: string; name: string }[] {
-  const { options, nodes } = prepared
   const teams = options.teams ?? [...new Set([...nodes.values()].map(node => node.item.team))]
-  return teams.flatMap(team => {
+  const slots = teams.flatMap(team => {
     const count = Math.max(1, options.lanes?.[team] ?? 1)
     return Array.from({ length: count }, (_, index) => ({
       team,
       name: count > 1 ? `${team} · lane ${index + 1}` : team,
     }))
   })
+  const slotsAt = nodeAt.map(node =>
+    slots.flatMap((slot, index) => (slot.team === node.item.team ? [index] : [])),
+  )
+
+  return {
+    nodes,
+    order,
+    nodeAt,
+    blockersAt,
+    afterAt,
+    tail,
+    priority,
+    slots,
+    slotsAt,
+    loop,
+    unplaced,
+    options,
+  }
 }
 
-/** Places each bar for the lengths of one run. */
-export function place(prepared: Prepared, length: ReadonlyMap<string, number>): Placement {
-  const { nodes, order, tail, options } = prepared
-  const start = new Map<string, number>()
-  const end = new Map<string, number>()
-  const lane = new Map<string, string>()
-  const wait = new Map<string, Wait>()
-  const endOf = (id: string) => end.get(id) ?? 0
-  const lengthOf = (id: string) => length.get(id) ?? 0
+/** A binary heap of places, with the lowest priority on top. */
+class ReadyHeap {
+  #items: number[] = []
+  readonly #priority: Int32Array
+
+  constructor(priority: Int32Array) {
+    this.#priority = priority
+  }
+
+  get size(): number {
+    return this.#items.length
+  }
+
+  push(place: number): void {
+    const items = this.#items
+    const priority = this.#priority
+    items.push(place)
+    let child = items.length - 1
+    while (child > 0) {
+      const parent = (child - 1) >> 1
+      if ((priority[items[parent] as number] as number) <= (priority[place] as number)) break
+      items[child] = items[parent] as number
+      child = parent
+    }
+    items[child] = place
+  }
+
+  pop(): number {
+    const items = this.#items
+    const priority = this.#priority
+    const top = items[0] as number
+    const last = items.pop() as number
+    if (items.length === 0) return top
+    let parent = 0
+    for (;;) {
+      let child = 2 * parent + 1
+      if (child >= items.length) break
+      const right = child + 1
+      if (
+        right < items.length &&
+        (priority[items[right] as number] as number) < (priority[items[child] as number] as number)
+      )
+        child = right
+      if ((priority[items[child] as number] as number) >= (priority[last] as number)) break
+      items[parent] = items[child] as number
+      parent = child
+    }
+    items[parent] = last
+    return top
+  }
+}
+
+/** Places each bar for the lengths of one run, in the order of the blockers. */
+export function placeRun(prepared: Prepared, length: Float64Array): Run {
+  const { blockersAt, afterAt, options } = prepared
+  const count = prepared.order.length
+  const start = new Float64Array(count)
+  const end = new Float64Array(count)
+  const slot = new Int32Array(count).fill(-1)
+  const wait = new Uint8Array(count)
+  const on = new Int32Array(count).fill(-1)
   // The blocker that ends last: the first one on a tie.
-  const lastBlocker = (id: string) =>
-    (nodes.get(id) as Node).blockers.reduce<string | null>(
-      (last, blocker) => (last === null || endOf(blocker) > endOf(last) ? blocker : last),
-      null,
-    )
+  const lastBlocker = (place: number) => {
+    let last = -1
+    for (const blocker of blockersAt[place] as number[])
+      if (last === -1 || (end[blocker] as number) > (end[last] as number)) last = blocker
+    return last
+  }
 
   if (options.mode === PlaceMode.Blockers) {
-    for (const id of order) {
-      const last = lastBlocker(id)
-      const from = last === null ? 0 : endOf(last)
-      start.set(id, from)
-      end.set(id, from + lengthOf(id))
-      wait.set(
-        id,
-        last !== null && from > 0
-          ? { kind: WaitKind.After, on: { id: last } }
-          : { kind: WaitKind.Free },
-      )
+    for (let place = 0; place < count; place++) {
+      const last = lastBlocker(place)
+      const from = last === -1 ? 0 : (end[last] as number)
+      start[place] = from
+      end[place] = from + (length[place] as number)
+      if (last !== -1 && from > 0) {
+        wait[place] = AFTER
+        on[place] = last
+      }
     }
-    return { start, end, lane, wait, lanes: [] }
+    return { start, end, slot, wait, on }
   }
 
-  // The lane mode: list scheduling. The ready item with the lowest rank of state goes first,
-  // then the one with the longest chain after it, then the lowest ID. It takes the lane of its
-  // team that is free first.
-  const slots = lanesOf(prepared).map(slot => ({ ...slot, free: 0, last: null as string | null }))
-  const done = new Set<string>()
-  const ready = () =>
-    order.filter(id => !done.has(id) && (nodes.get(id) as Node).blockers.every(b => done.has(b)))
-  const before = (a: string, b: string) =>
-    (nodes.get(a) as Node).item.state.rank - (nodes.get(b) as Node).item.state.rank ||
-    (tail.get(b) ?? 0) - (tail.get(a) ?? 0) ||
-    compareIds(a, b)
-  while (done.size < order.length) {
-    const id = ready().sort(before)[0] as string
-    const team = (nodes.get(id) as Node).item.team
-    const last = lastBlocker(id)
-    const earliest = last === null ? 0 : endOf(last)
-    const slot = slots.filter(s => s.team === team).sort((a, b) => a.free - b.free)[0]
-    if (slot === undefined) throw new Error(`tracker: no lane for the team ${team}`)
-    const from = Math.max(earliest, slot.free)
-    start.set(id, from)
-    end.set(id, from + lengthOf(id))
-    lane.set(id, slot.name)
-    wait.set(
-      id,
-      slot.free > earliest && slot.last !== null
-        ? { kind: WaitKind.Lane, on: { id: slot.last, lane: slot.name } }
-        : last !== null && earliest > 0
-          ? { kind: WaitKind.After, on: { id: last } }
-          : { kind: WaitKind.Free },
-    )
-    if (lengthOf(id) > 0) {
-      slot.free = from + lengthOf(id)
-      slot.last = id
+  // The lane mode: list scheduling. The ready item with the lowest priority takes the lane of
+  // its team that is free first.
+  const free = new Float64Array(prepared.slots.length)
+  const lastIn = new Int32Array(prepared.slots.length).fill(-1)
+  const waiting = Int32Array.from(blockersAt, blockers => blockers.length)
+  const ready = new ReadyHeap(prepared.priority)
+  for (let place = 0; place < count; place++) if (waiting[place] === 0) ready.push(place)
+  while (ready.size > 0) {
+    const place = ready.pop()
+    const last = lastBlocker(place)
+    const earliest = last === -1 ? 0 : (end[last] as number)
+    let lane = -1
+    for (const candidate of prepared.slotsAt[place] as number[])
+      if (lane === -1 || (free[candidate] as number) < (free[lane] as number)) lane = candidate
+    const laneFree = free[lane] as number
+    const from = Math.max(earliest, laneFree)
+    start[place] = from
+    end[place] = from + (length[place] as number)
+    slot[place] = lane
+    if (laneFree > earliest && lastIn[lane] !== -1) {
+      wait[place] = LANE
+      on[place] = lastIn[lane] as number
+    } else if (last !== -1 && earliest > 0) {
+      wait[place] = AFTER
+      on[place] = last
     }
-    done.add(id)
+    if ((length[place] as number) > 0) {
+      free[lane] = end[place] as number
+      lastIn[lane] = place
+    }
+    for (const next of afterAt[place] as number[]) {
+      waiting[next] = (waiting[next] as number) - 1
+      if (waiting[next] === 0) ready.push(next)
+    }
   }
-  return { start, end, lane, wait, lanes: slots.map(slot => slot.name) }
+  return { start, end, slot, wait, on }
 }
 
-/** The chain that sets the span: from the last bar, back through the bar that held each one. */
-export function chainOf(prepared: Prepared, placement: Placement): Set<string> {
-  const { start, end, wait } = placement
-  const chain = new Set<string>()
-  let current = prepared.order.reduce<string | null>(
-    (last, id) => (last === null || (end.get(id) ?? 0) > (end.get(last) ?? 0) ? id : last),
-    null,
-  )
-  while (current !== null && !chain.has(current)) {
-    chain.add(current)
-    const on = wait.get(current)?.on?.id
+/** The end of the last bar of a run. */
+export function spanOfRun(run: Run): number {
+  let span = 0
+  for (const end of run.end) span = Math.max(span, end)
+  return span
+}
+
+/**
+ * The chain that sets the span of a run: from the last bar (the first one on a tie), back through
+ * the bar that held each bar, while the two bars touch.
+ */
+export function chainOfRun(run: Run): number[] {
+  const { start, end, on } = run
+  let current = -1
+  for (let place = 0; place < end.length; place++)
+    if (current === -1 || (end[place] as number) > (end[current] as number)) current = place
+  const chain: number[] = []
+  while (current !== -1 && !chain.includes(current)) {
+    chain.push(current)
+    const holder = on[current] as number
     const touches =
-      on !== undefined && Math.abs((end.get(on) ?? 0) - (start.get(current) ?? 0)) < EPSILON
-    current = touches ? on : null
+      holder !== -1 && Math.abs((end[holder] as number) - (start[current] as number)) < EPSILON
+    current = touches ? holder : -1
   }
   return chain
-}
-
-/** The end of the last bar. */
-export function spanOf(prepared: Prepared, placement: Placement): number {
-  return Math.max(0, ...prepared.order.map(id => placement.end.get(id) ?? 0))
 }
 
 /** Places the bars of a plan with the medians (FR-4). */
 export function schedule(items: readonly PlanItem[], options: ScheduleOptions): Schedule {
   const prepared = prepare(items, options)
-  const { nodes, order, after } = prepared
-  const length = new Map(order.map(id => [id, (nodes.get(id) as Node).length]))
-  const placement = place(prepared, length)
-  const span = spanOf(prepared, placement)
-  const chain = chainOf(prepared, placement)
+  const { order, nodeAt, afterAt } = prepared
+  const length = Float64Array.from(nodeAt, node => node.length)
+  const run = placeRun(prepared, length)
+  const span = spanOfRun(run)
+  const chain = new Set(chainOfRun(run))
 
   // Slack, by blockers only: the latest end that does not move the span, less the end.
-  const latest = new Map<string, number>()
+  const latest = new Float64Array(order.length).fill(span)
   if (options.mode === PlaceMode.Blockers)
-    for (const id of [...order].reverse()) {
-      const next = after.get(id) ?? []
-      const starts = next.map(other => (latest.get(other) ?? span) - (length.get(other) ?? 0))
-      latest.set(id, Math.min(span, ...starts))
-    }
+    for (let place = order.length - 1; place >= 0; place--)
+      for (const next of afterAt[place] as number[])
+        latest[place] = Math.min(
+          latest[place] as number,
+          (latest[next] as number) - (length[next] as number),
+        )
 
-  const bars = order.map((id): Bar => {
-    const node = nodes.get(id) as Node
-    const end = placement.end.get(id) ?? 0
+  const bars = order.map((id, place): Bar => {
+    const node = nodeAt[place] as PreparedNode
+    const end = run.end[place] as number
+    const lane = run.slot[place] as number
+    const laneName = lane === -1 ? null : (prepared.slots[lane]?.name ?? null)
+    const kind = WAIT_KINDS[run.wait[place] as number] as WaitKind
+    const holder = run.on[place] as number
+    const wait: Wait =
+      holder === -1
+        ? { kind }
+        : kind === WaitKind.Lane
+          ? { kind, on: { id: order[holder] as string, lane: laneName as string } }
+          : { kind, on: { id: order[holder] as string } }
     return {
       id,
-      start: placement.start.get(id) ?? 0,
+      start: run.start[place] as number,
       end,
       length: node.length,
-      lane: placement.lane.get(id) ?? null,
-      wait: placement.wait.get(id) ?? { kind: WaitKind.Free },
-      slack: options.mode === PlaceMode.Blockers ? (latest.get(id) ?? span) - end : null,
-      critical: chain.has(id) && node.length > 0,
+      lane: laneName,
+      wait,
+      slack: options.mode === PlaceMode.Blockers ? (latest[place] as number) - end : null,
+      critical: chain.has(place) && node.length > 0,
       defaulted: node.defaulted,
     }
   })
-  return { bars, span, lanes: placement.lanes, loop: prepared.loop, unplaced: prepared.unplaced }
+  return {
+    bars,
+    span,
+    lanes: options.mode === PlaceMode.Lanes ? prepared.slots.map(slot => slot.name) : [],
+    loop: prepared.loop,
+    unplaced: prepared.unplaced,
+  }
 }

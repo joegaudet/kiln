@@ -43,3 +43,28 @@ export class WaitKind extends Enum {
   /** The bar waits for the bar before it in its lane. */
   static Lane = WaitKind.of('lane')
 }
+
+/** A problem of an estimate, with the words that the form shows (FR-5 and FR-9). */
+export class EstimateProblem extends Enum {
+  readonly word: string
+
+  constructor(value: string, word: string) {
+    super(value)
+    this.word = word
+  }
+
+  static Missing = EstimateProblem.of(
+    'missing',
+    'Give all three numbers: the minimum, the median and the maximum.',
+  )
+  static NotPositive = EstimateProblem.of('not-positive', 'Each number must be more than 0.')
+  static MinOverMedian = EstimateProblem.of(
+    'min-over-median',
+    'The minimum must not be over the median.',
+  )
+  static MedianOverMax = EstimateProblem.of(
+    'median-over-max',
+    'The median must not be over the maximum.',
+  )
+  static OffScale = EstimateProblem.of('off-scale', 'Each number must be on the scale of the team.')
+}
