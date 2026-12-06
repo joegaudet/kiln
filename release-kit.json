@@ -1,0 +1,11 @@
+{
+  "repo": "joegaudet/kiln",
+  "node": "24.11.1",
+  "pages": true,
+  "app": {
+    "version": "app/package.json",
+    "build": "pnpm package:desktop",
+    "artifacts": "desktop/out/Kiln-*",
+    "os": ["macos-latest"]
+  }
+}
