@@ -19,6 +19,8 @@ export interface PullRequest {
   base: string
   /** The head branch. */
   head: string
+  /** The head commit (headRefOid). Kiln reads the ladder of the branch at it (FR-13). */
+  headOid: string
   isCrossRepository: boolean
   reviewDecision: ReviewDecision | null
   /** The state of statusCheckRollup, or null with no checks. */

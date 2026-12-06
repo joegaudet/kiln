@@ -4,8 +4,10 @@ import {
   LIST_QUERY,
   PR_QUERY,
   PR_HISTORY_QUERY,
+  laddersQuery,
   linksQuery,
   listSearch,
+  readLadders,
   readLinks,
   restackQuery,
   readRestack,
@@ -35,6 +37,15 @@ describe('the queries are valid against the GitHub schema', () => {
     expect(validate(query).map(e => e.message)).toEqual([])
   })
 
+  it('the ladders query for three heads (FR-13)', () => {
+    const { query } = laddersQuery([
+      { key: 'a', owner: 'joegaudet', repo: 'kiln', oid: 'a'.repeat(40), folder: 'docs' },
+      { key: 'b', owner: 'joegaudet', repo: 'kiln', oid: 'b'.repeat(40), folder: 'docs' },
+      { key: 'c', owner: 'joegaudet', repo: 'kiln', oid: 'c'.repeat(40), folder: 'kb' },
+    ])
+    expect(validate(query).map(e => e.message)).toEqual([])
+  })
+
   it('the query of the PR frame', () => {
     expect(validate(PR_QUERY).map(e => e.message)).toEqual([])
   })
@@ -52,6 +63,7 @@ describe('the queries are valid against the GitHub schema', () => {
       LIST_QUERY,
       restackQuery([]).query,
       linksQuery([]).query,
+      laddersQuery([]).query,
       PR_QUERY,
       PR_HISTORY_QUERY,
     ])
@@ -180,5 +192,46 @@ describe('readLinks', () => {
       { config: null, links: { text: 'x', truncated: true }, tree: null },
       null,
     ])
+  })
+})
+
+describe('laddersQuery (FR-13)', () => {
+  it('reads tree.json at the head commit of each pull request, with each name as a variable', () => {
+    const { query, variables } = laddersQuery([
+      { key: 'a', owner: 'joegaudet', repo: 'kiln', oid: 'a'.repeat(40), folder: 'docs' },
+      { key: 'b', owner: 'o"', repo: 'r', oid: 'b'.repeat(40), folder: 'kb") { evil }' },
+    ])
+    expect(query).toMatch(/^query KilnLadders\(/)
+    expect(query).not.toContain('evil')
+    expect(variables).toEqual({
+      o0: 'joegaudet',
+      n0: 'kiln',
+      e0: `${'a'.repeat(40)}:docs/tree.json`,
+      o1: 'o"',
+      n1: 'r',
+      e1: `${'b'.repeat(40)}:kb") { evil }/tree.json`,
+    })
+  })
+})
+
+describe('readLadders', () => {
+  it('gives the text of tree.json by key, or null with no file or no repo', () => {
+    const items = [
+      { key: 'a', owner: 'o', repo: 'r', oid: '1', folder: 'docs' },
+      { key: 'b', owner: 'o', repo: 'r', oid: '2', folder: 'docs' },
+      { key: 'c', owner: 'o', repo: 'gone', oid: '3', folder: 'docs' },
+    ]
+    const data = {
+      p0: { tree: { text: '{}', isTruncated: false } },
+      p1: { tree: null },
+      p2: null,
+    }
+    expect(readLadders(items, data)).toEqual(
+      new Map([
+        ['a', { text: '{}', truncated: false }],
+        ['b', null],
+        ['c', null],
+      ]),
+    )
   })
 })

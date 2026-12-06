@@ -40,6 +40,7 @@ describe('fromListNodes', () => {
       isDraft: false,
       base: 'virtual-1',
       head: 'virtual-2',
+      headOid: 'c0ffee1',
       isCrossRepository: false,
       reviewDecision: ReviewDecision.Approved,
       checks: StatusState.Success,
