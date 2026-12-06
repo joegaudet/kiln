@@ -45,7 +45,7 @@ const ICONS = new Map<SignalValue, IconNode>([
 ])
 
 /** The icon of each value of the polish signal (FR-14). */
-const POLISH_ICONS = { none: Minus, ok: Sparkles, due: CircleAlert } as const
+const POLISH_ICONS = { none: Minus, ok: Sparkles, stale: CircleAlert, restacked: Sparkles } as const
 
 const iconOf = (value: SignalValue) =>
   value instanceof PolishSignal ? POLISH_ICONS[value.value] : (ICONS.get(value) ?? CircleHelp)

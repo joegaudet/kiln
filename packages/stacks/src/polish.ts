@@ -1,36 +1,68 @@
-// The polish signal: the fifth signal of a pull request (FR-14 and FR-15 of the ladders and
-// insights PRD). It shows the health of the last polish round, and Due when the branch has
-// commits after that round. The compare call of GitHub finds the commits. A branch that moved
-// onto a new base shows no due: the restack signal shows the restack.
+// The polish ladder of a pull request (FR-14 and FR-15 of the ladders and insights PRD): the
+// health of each rung, and the mark Stale or Restacked. The compare call of GitHub finds the
+// commits after the last round. A stale ladder has a due round. A branch that moved onto a new
+// base is restacked, and has no due round.
 import { REST, type CompareAnswer, type Method, type Read, type RestAnswer } from '@kiln/github'
 import type { Group } from './groups.ts'
 import { loadLadders, type Ladder, type LaddersCache } from './ladders.ts'
 import type { GraphQLCall } from './load.ts'
 import type { PullRequest } from './model.ts'
 
-type PolishValue = 'none' | 'ok' | 'due'
+type PolishValue = 'none' | 'ok' | 'stale' | 'restacked'
 
-/** The polish signal of a pull request. The word is next to its icon (NFR-7 of the Kiln plan). */
+/** The polish ladder of a pull request: the signal word, and the parts of the ladder strip. */
 export class PolishSignal {
-  static None = new PolishSignal('none', null, 0)
+  static None = new PolishSignal('none', [], null)
 
   readonly value: PolishValue
-  /** The health after the last round, or null when the rung has none. */
-  readonly health: number | null
-  readonly rounds: number
+  /** The health after each round, first round first. Null when a rung has no health. */
+  readonly healths: readonly (number | null)[]
+  /** The health before the first round, for a ladder of one rung only. */
+  readonly before: number | null
 
   // No parameter property: the scripts load this file with the type stripping of Node.
-  constructor(value: PolishValue, health: number | null, rounds: number) {
+  constructor(value: PolishValue, healths: readonly (number | null)[], before: number | null) {
     this.value = value
-    this.health = health
-    this.rounds = rounds
+    this.healths = healths
+    this.before = before
+  }
+
+  /** The health after the last round, or null when the rung has none. */
+  get health(): number | null {
+    return this.healths.at(-1) ?? null
+  }
+
+  get rounds(): number {
+    return this.healths.length
   }
 
   /** For example "Polish 81", "Polish 74, due" or "No rounds". */
   get word(): string {
     if (this.value === 'none') return 'No rounds'
     const polish = this.health === null ? 'Polish' : `Polish ${this.health}`
-    return this.value === 'due' ? `${polish}, due` : polish
+    return this.due ? `${polish}, due` : polish
+  }
+
+  /** The mark of the ladder strip: Stale, Restacked, or null (FR-15). */
+  get mark(): 'Stale' | 'Restacked' | null {
+    if (this.value === 'stale') return 'Stale'
+    return this.value === 'restacked' ? 'Restacked' : null
+  }
+
+  /** True when the branch has commits after its last round: the strip shows a due round. */
+  get due(): boolean {
+    return this.value === 'stale'
+  }
+
+  /**
+   * The health of the first and the last round, for example "72 → 81" (FR-14). A ladder of one
+   * rung gives the health before and after its round, as the design canvas does.
+   */
+  get healthText(): string {
+    const from = this.rounds === 1 ? this.before : (this.healths[0] ?? null)
+    const to = this.health
+    if (to === null) return ''
+    return from === null ? `${to}` : `${from} → ${to}`
   }
 
   /** The count of rounds, for the accessible name: "2 rounds". */
@@ -44,18 +76,27 @@ export type CompareStatus = CompareAnswer['status']
 
 type LadderLike = Pick<Read<Ladder>, 'rungs'>
 
+/** The value of each compare status. Another status, or a failed call, gives no mark. */
+const VALUES: Partial<Record<CompareStatus, PolishValue>> = {
+  ahead: 'stale',
+  diverged: 'restacked',
+}
+
 /**
  * The polish signal of a ladder. `compare` is the status of the compare call from the head of the
- * last round to the head of the pull request, or null when the call failed. Only "ahead" is due:
- * "diverged" is a branch that moved onto a new base.
+ * last round to the head of the pull request, or null when the call failed. "ahead" is stale and
+ * due. "diverged" is a branch that moved onto a new base: restacked, with no due.
  * shortcut: a rebase with new commits is also "diverged", so it shows no due; compare the patch
  * IDs when the owners ask for it.
  */
 export function polishOf(ladder: LadderLike | null, compare: CompareStatus | null): PolishSignal {
-  const last = ladder?.rungs.at(-1)
-  if (ladder === null || last === undefined) return PolishSignal.None
-  const health = last.health.findLast(h => h !== null) ?? null
-  return new PolishSignal(compare === 'ahead' ? 'due' : 'ok', health, ladder.rungs.length)
+  const rungs = ladder?.rungs ?? []
+  if (rungs.length === 0) return PolishSignal.None
+  const healths = rungs.map(rung => rung.health.findLast(h => h !== null) ?? null)
+  const first = rungs[0]!.health
+  const before = first.length > 1 ? (first[0] ?? null) : null
+  const value = (compare === null ? undefined : VALUES[compare]) ?? 'ok'
+  return new PolishSignal(value, healths, before)
 }
 
 export type RestCall = (

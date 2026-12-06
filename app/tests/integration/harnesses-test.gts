@@ -5,10 +5,12 @@ import { configure, getConfig } from '@harnessed-ts/core'
 import { ember } from '@harnessed-ts/ember'
 import {
   DemoNoticeHarness,
+  LadderStripHarness,
   PolishHarness,
   FilesHarness,
   PrFrameHarness,
   ShellHarness,
+  StackListHarness,
   StickPlansHarness,
   StoryStickHarness,
   TreeHarness,
@@ -175,6 +177,65 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await polish.word.should.equal('Polish 74, due')
     await polish.name.should.equal('Polish 74, due, 1 round')
     await polish.value.should.equal('due')
+    await a11yAuditChecked()
+  })
+
+  test('LadderStripHarness reads the rung marks, the health, the mark and the due round (FR-14, FR-15)', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-ladder-strip style='color: #111; background: #fff'>
+          <ol aria-label='Rounds of #229'>
+            <li data-test-kiln-rung>74 Round 1</li>
+            <li data-test-kiln-ladder-due>Due</li>
+          </ol>
+          <span data-test-kiln-ladder-health>Health 70 → 74</span>
+          <span data-test-kiln-ladder-mark>Stale</span>
+        </div>
+      </template>,
+    )
+
+    const strip = new LadderStripHarness(ember())
+    await strip.marks.should.equal(1)
+    await strip.health.should.equal('Health 70 → 74')
+    await strip.mark.should.equal('Stale')
+    await strip.due.should.equal(true)
+    await a11yAuditChecked()
+  })
+
+  test('the card reads its ladder strip, null with no strip, and the signals with flat white space (FR-14)', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-stack-list style='color: #111; background: #fff'>
+          <div data-test-kiln-stack-card>
+            <ul>
+              <li data-test-kiln-pr>
+                <span data-test-kiln-pr-number>#226</span>
+                <span data-test-kiln-signal>Needs restack</span>
+                <div data-test-kiln-ladder-strip>
+                  <ol aria-label='Rounds of #226'>
+                    <li data-test-kiln-rung>72</li>
+                    <li data-test-kiln-rung>81</li>
+                  </ol>
+                  <span data-test-kiln-ladder-health>72 → 81</span>
+                  <span data-test-kiln-ladder-mark>Restacked</span>
+                </div>
+              </li>
+              <li data-test-kiln-pr>
+                <span data-test-kiln-pr-number>#231</span>
+                <span data-test-kiln-signal>Draft</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </template>,
+    )
+
+    const cards = new StackListHarness(ember()).cards
+    await cards
+      .ladder(226)
+      .should.eql({ marks: 2, health: '72 → 81', mark: 'Restacked', due: false })
+    await cards.ladder(231).should.equal(null)
+    await cards.signals(226).should.eql(['Needs restack'])
     await a11yAuditChecked()
   })
 

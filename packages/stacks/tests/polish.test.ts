@@ -55,18 +55,46 @@ describe('polishOf', () => {
   it('shows "Polish 74, due" for a branch with a commit after its last round (FR-15)', () => {
     const polish = polishOf(ladder(74), 'ahead')
 
-    expect(polish.value).toBe('due')
+    expect(polish.value).toBe('stale')
     expect(polish.word).toBe('Polish 74, due')
     expect(polish.roundsText).toBe('1 round')
+    expect(polish.mark).toBe('Stale')
+    expect(polish.due).toBe(true)
   })
 
-  it('shows no due for a branch rebased onto a new base after its last round (FR-15)', () => {
-    expect(polishOf(ladder(72, 81), 'diverged').word).toBe('Polish 81')
-    expect(polishOf(ladder(72, 81), 'behind').word).toBe('Polish 81')
+  it('marks a branch rebased onto a new base after its last round Restacked, with no due (FR-15)', () => {
+    const polish = polishOf(ladder(72, 81), 'diverged')
+
+    expect(polish.value).toBe('restacked')
+    expect(polish.word).toBe('Polish 81')
+    expect(polish.mark).toBe('Restacked')
+    expect(polish.due).toBe(false)
+    expect(polishOf(ladder(72, 81), 'behind').mark).toBe(null)
+    expect(polishOf(ladder(72, 81), 'identical').mark).toBe(null)
   })
 
-  it('shows the health with no due when the compare call fails (FR-15)', () => {
-    expect(polishOf(ladder(72, 81), null).word).toBe('Polish 81')
+  it('shows the health with no mark and no due when the compare call fails (FR-15)', () => {
+    const polish = polishOf(ladder(72, 81), null)
+
+    expect(polish.word).toBe('Polish 81')
+    expect(polish.mark).toBe(null)
+    expect(polish.due).toBe(false)
+  })
+
+  it('gives the health of each rung, and the health of the first and the last round (FR-14)', () => {
+    const polish = polishOf(ladder(72, 81), 'identical')
+
+    expect(polish.healths).toEqual([72, 81])
+    expect(polish.healthText).toBe('72 → 81')
+  })
+
+  it('gives the health before and after the round for a ladder of one rung (FR-14)', () => {
+    const l = ladder(74)
+    l.rungs[0]!.health = [70, 74]
+
+    expect(polishOf(l, null).healthText).toBe('70 → 74')
+    l.rungs[0]!.health = [null, 74]
+    expect(polishOf(l, null).healthText).toBe('74')
   })
 
   it('uses the health before the round when the rung has no health after it', () => {
@@ -118,7 +146,10 @@ describe('loadPolish', () => {
     const polish = await loadPolish(graphql, rest, stack(), new LaddersCache(), new CompareCache())
 
     expect(polish.get('P226')?.word).toBe('Polish 81')
+    expect(polish.get('P226')?.mark).toBe('Restacked')
+    expect(polish.get('P226')?.healthText).toBe('72 → 81')
     expect(polish.get('P229')?.word).toBe('Polish 74, due')
+    expect(polish.get('P229')?.mark).toBe('Stale')
     expect(polish.get('P231')?.word).toBe('No rounds')
     expect(host.calls.map(c => c.operation)).toEqual([
       'KilnLadders',
@@ -138,6 +169,8 @@ describe('loadPolish', () => {
 
     expect(polish.get('P226')?.word).toBe('Polish 81')
     expect(polish.get('P229')?.word).toBe('Polish 74')
+    expect(polish.get('P226')?.mark).toBe(null)
+    expect(polish.get('P229')?.mark).toBe(null)
   })
 
   it('makes no call the second time for the same head commits (NFR-5)', async () => {

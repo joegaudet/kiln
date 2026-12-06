@@ -1,5 +1,5 @@
 import { ChildHarness, ComponentHarness, Harness, role, testId } from '@harnessed-ts/core'
-import { PolishHarness } from './polish'
+import { LadderStripHarness, type LadderStripSummary } from './ladder-strip'
 
 /** The names of the three views of the list (FR-6). */
 export type ViewName = 'Tree' | 'Cards' | 'Graph'
@@ -12,19 +12,22 @@ export class PrItemHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-pr-number')).text()).trim()
   }
 
-  /**
-   * The words of the five signals: review, checks, restack, state and polish. The polish signal
-   * has its count of rounds in it, for example "Polish 81, 2 rounds".
-   */
+  /** The words of the four signals: review, checks, restack and state, with flat white space. */
   async signals(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-signal')).texts()).map(t =>
       t.replace(/\s+/g, ' ').trim(),
     )
   }
 
-  /** The polish signal (FR-14). */
-  get polish(): PolishHarness {
-    return this.childHarness(PolishHarness)
+  /** The ladder strip of the card (FR-14, FR-15). */
+  get ladderStrip(): LadderStripHarness {
+    return this.childHarness(LadderStripHarness)
+  }
+
+  /** What the ladder strip shows, or null when the pull request has no ladder (FR-13). */
+  async ladder(): Promise<LadderStripSummary | null> {
+    if ((await this.elementBy(testId('kiln-ladder-strip')).count()) === 0) return null
+    return this.ladderStrip.summary()
   }
 
   /** The texts of the link chips, for example `['LAT-42', 'WI-8', 'ADR-0003']` (FR-7). */
@@ -86,14 +89,17 @@ abstract class GroupHarness extends ComponentHarness {
     return this.prs.map(pr => pr.number())
   }
 
-  /** The words of the signals of one pull request: review, checks, restack, state and polish. */
+  /** The words of the signals of one pull request: review, checks, restack and state. */
   async signals(number: number): Promise<string[]> {
     return (await prOf(this.prs, number)).signals()
   }
 
-  /** The polish word of one pull request, for example "Polish 74, due" (FR-14, FR-15). */
-  async polish(number: number): Promise<string> {
-    return (await prOf(this.prs, number)).polish.word()
+  /**
+   * What the ladder strip of one pull request shows, or null with no ladder (FR-14, FR-15). For
+   * example `{ marks: 2, health: '72 → 81', mark: 'Restacked', due: false }`.
+   */
+  async ladder(number: number): Promise<LadderStripSummary | null> {
+    return (await prOf(this.prs, number)).ladder()
   }
 
   /** The texts of the link chips of one pull request (FR-7). */

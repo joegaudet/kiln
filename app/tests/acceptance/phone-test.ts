@@ -88,13 +88,7 @@ module('Acceptance | the phone layout of the list (FR-24)', function (hooks) {
     // #231 is up to date, so its restack signal does not show. #226 needs a restack.
     await prs[0]!.shownSignals.should.eql(['Review required', 'Checks run', 'Draft'])
     await prs[2]!.shownSignals.should.eql(['Approved', 'Checks pass', 'Needs restack', 'Ready'])
-    await prs[0]!.signals.should.eql([
-      'Review required',
-      'Checks run',
-      'Up to date',
-      'Draft',
-      'No rounds',
-    ])
+    await prs[0]!.signals.should.eql(['Review required', 'Checks run', 'Up to date', 'Draft'])
   })
 
   test('at 1,280 CSS px, the list has the wide layout', async function () {

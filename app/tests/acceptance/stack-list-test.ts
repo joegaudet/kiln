@@ -69,7 +69,7 @@ module('Acceptance | the stack list', function (hooks) {
     await list.cards.numbers.should.eql(['#231', '#229', '#226', '#224'])
     await list.cards
       .signals(229)
-      .should.eql(['Review required', 'Checks fail', 'Up to date', 'Ready', 'No rounds'])
+      .should.eql(['Review required', 'Checks fail', 'Up to date', 'Ready'])
     // The router state, not the page.
     await value(currentURL).should.equal('/?view=cards')
     await a11yAuditChecked()
@@ -98,9 +98,7 @@ module('Acceptance | the stack list', function (hooks) {
     await list.lanes.label.should.equal('Stack #12')
     await list.lanes.numbers.should.eql(['#231', '#229', '#226', '#224'])
     await list.lanes.nodeCount.should.equal(4)
-    await list.lanes
-      .signals(226)
-      .should.eql(['Approved', 'Checks pass', 'Needs restack', 'Ready', 'No rounds'])
+    await list.lanes.signals(226).should.eql(['Approved', 'Checks pass', 'Needs restack', 'Ready'])
     await a11yAuditChecked()
   })
 
