@@ -101,6 +101,7 @@ export {
   branchName,
   displayKey,
   formatKey,
+  normalizeKey,
   parseKey,
   type Assigned,
   type IssueRef,

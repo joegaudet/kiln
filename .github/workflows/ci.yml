@@ -19,6 +19,22 @@ jobs:
   gate:
     name: gate
     runs-on: ubuntu-latest
+    # A Postgres server for the key ledger tests of @kiln/db (Kiln Tracker WI-34). The unit step
+    # runs them on PGlite everywhere. With KILN_TEST_DATABASE_URL, it also runs them on this
+    # server, with a real pool of connections.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: kiln
+          POSTGRES_PASSWORD: kiln
+          POSTGRES_DB: kiln_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U kiln -d kiln_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      KILN_TEST_DATABASE_URL: postgres://kiln:kiln@localhost:5432/kiln_test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10

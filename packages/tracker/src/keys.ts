@@ -183,7 +183,7 @@ export class MemoryKeyLedger implements KeyLedger {
 
   async addAlias(alias: string, issue: string): Promise<KeyResult<string>> {
     if (!this.#current.has(issue)) return refuse(KeyProblem.UnknownIssue)
-    const text = normalize(alias)
+    const text = normalizeKey(alias)
     const parsed = parseKey(text)
     if (parsed && this.#teamOfPrefix(parsed.prefix)) return refuse(KeyProblem.AliasTaken)
     const owner = this.#aliases.get(text)
@@ -210,7 +210,7 @@ export class MemoryKeyLedger implements KeyLedger {
   }
 
   async resolve(text: string): Promise<Resolved | null> {
-    const normal = normalize(text)
+    const normal = normalizeKey(text)
     const parsed = parseKey(normal)
     const team = parsed ? this.#teamOfPrefix(parsed.prefix) : null
     const issue =
@@ -253,8 +253,8 @@ export class MemoryKeyLedger implements KeyLedger {
   }
 }
 
-/** A key in capitals; any other old key (owner/repo#12) as it is. */
-function normalize(text: string): string {
+/** A key in capitals; any other old key (owner/repo#12) as it is, with no space around it. */
+export function normalizeKey(text: string): string {
   const parsed = parseKey(text)
   return parsed ? formatKey(parsed.prefix, parsed.number) : text.trim()
 }

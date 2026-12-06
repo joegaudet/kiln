@@ -5,12 +5,14 @@
   "type": "module",
   "description": "The engine of the tracker: the story stick in points, the range of a plan, and the delivery forecast.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
   },
   "dependencies": {
     "@real-enums/core": "2.3.1"
   },
   "devDependencies": {
-    "@kiln/stacks": "workspace:*"
+    "@kiln/stacks": "workspace:*",
+    "vitest": "^5.1.2"
   }
 }
