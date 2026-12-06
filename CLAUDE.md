@@ -26,10 +26,23 @@ scripts of the page at 435,639 bytes with gzip or less, rebuild NFR-1), the chec
 build (`scripts/check-guide.mjs`), lint,
 typecheck, the unit tests (Vitest) and the Ember tests (`app`, in headless Chrome), then the
 Ember tests of the guide (`docs-app`). CI runs
-`pnpm gate` and nothing else. `pnpm gate --from <step>` starts at one step. `pages.yml` deploys
-the PWA to GitHub Pages under `/kiln/` (`https://joegaudet.com/kiln/`), with the knowledge base
-under `/kiln/docs/` and the guide under `/kiln/guide/`. `KILN_BASE` sets the path of the site for the build and for the check. With
-no `KILN_BASE`, the path is `/`, as the desktop build needs.
+`pnpm gate` and nothing else. `pnpm gate --from <step>` starts at one step.
+
+`pages.yml` deploys the site of Kiln to GitHub Pages under `/kiln/` (`https://joegaudet.com/kiln/`).
+`pnpm site` (`scripts/site.mjs`) copies the parts into `dist-site` and checks the links:
+
+- `/kiln/`: the page of Kiln, from `docs/site/`. It has no framework and the look of the BRAND.md
+  of the Workbench. Each card of a planned feature says what is built now.
+- `/kiln/app/`: the PWA. `KILN_BASE` sets the path of the PWA for the build and for the check
+  (`/kiln/app/` in `pages.yml`). With no `KILN_BASE`, the path is `/`, as the desktop build needs.
+- `/kiln/demo/`: the PWA on the recorded answers of the stories (`pnpm --filter kiln build:demo`).
+  It needs no sign-in and calls no network.
+- `/kiln/guide/`: the guide (`docs-app`). `/kiln/stories/`: the Jig stories. `/kiln/docs/`: the
+  knowledge base.
+
+`docs/site/sw.js` removes the service worker of the old address `/kiln/`. The share image
+`docs/site/og-image.png` comes from `docs/social-card.html`: run `node scripts/render-card.mjs`
+after a change. The Kiln GitHub App needs the Callback URL `https://joegaudet.com/kiln/app/`.
 
 The gate does not start Electron. The CI job `smoke-desktop` runs the smoke test of the desktop
 build in real Electron (NFR-1). To run it on your computer, run it after `pnpm build`. It uses a
@@ -168,9 +181,12 @@ The Electron binary downloads when it starts for the first time.
     also reads `KILN_DEV_GITHUB_URL` and `KILN_DEV_API_URL`: the smoke test sets them to its fake
     GitHub.
 - `docs-app`: the guide at `/kiln/guide/` (Ember, Joinery): the overview page and the guide
-  pages, one route each (`app/pages.ts`). A production build is for `/kiln/guide/`, and the gate
-  step `guide` (`scripts/check-guide.mjs`) checks it. The tests (`pnpm test:guide`) use
-  `GuideNavHarness` and `GuidePageHarness`. See it: `pnpm --filter docs-app start`.
+  pages, one route each, in four groups: Start, Review, Plan and Connect (`app/pages.ts`). A
+  production build is for `/kiln/guide/`, and the gate step `guide` (`scripts/check-guide.mjs`)
+  checks it. The tests (`pnpm test:guide`) use `GuideBarHarness`, `GuideNavHarness` and
+  `GuidePageHarness`. See it: `pnpm --filter docs-app start`.
+  - A page of a feature that Kiln does not have yet starts with `<GuideStatus>`: Planned or In
+    progress, and what is built now. The test of the contents checks each status.
   - The footer is the Ember Workbench footer kit (`workbench-footer.json`,
     `scripts/workbench-footer/`). Do not edit the kit or the footer that it writes. Update them
     with `node scripts/workbench-footer/footer.mjs --from <kit>`.
