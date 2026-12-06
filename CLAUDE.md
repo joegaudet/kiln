@@ -38,6 +38,43 @@ fake gh and a fake GitHub on 127.0.0.1 for the device flow, so it calls no netwo
 xvfb-run -a pnpm smoke:desktop
 ```
 
+## The macOS package and the versions
+
+electron-builder packages the desktop app (ADR-0007). Its config is the `build` key of
+`desktop/package.json`, and `desktop/tests/package.test.ts` checks it. Run this command on a Mac:
+
+```bash
+pnpm package:desktop
+```
+
+- The command runs `pnpm build`, then `electron-builder --mac --arm64 --publish never` in
+  `desktop/`.
+- It writes to `desktop/out/`: `Kiln-<version>-arm64.dmg`, `Kiln-<version>-arm64.zip`, a
+  `.blockmap` for each, and `latest-mac.yml`. A release uploads these five files.
+- The app is signed ad hoc, and Apple does not notarize it. The Developer ID signature comes when
+  the owner has an Apple Developer account.
+- The asar archive holds only `dist/*.cjs` and the Ember build in `web/`. So `desktop` has no
+  runtime dependency: esbuild bundles each one.
+- The CI job `package-desktop` packages the app on `macos-latest`. It opens the zip, checks the
+  signature, and runs the smoke test against the packaged app.
+
+Run the smoke test against a packaged app. A packaged app ignores `KILN_DEV_GITHUB_URL`, so the
+test does not start the device flow:
+
+```bash
+ditto -x -k desktop/out/Kiln-*-arm64.zip /tmp/kiln-packed
+KILN_SMOKE_APP=/tmp/kiln-packed/Kiln.app pnpm smoke:desktop
+```
+
+The product has one version: the version of `app/package.json`. Changesets
+(`.changeset/config.json`) keeps `kiln` and `@kiln/desktop` in one fixed group, so the two
+versions stay the same. Each package is private, so changesets makes no git tag. For a change
+that users can see, add a changeset:
+
+```bash
+pnpm changeset
+```
+
 Two scripts run spikes of the plan against the real services: `scripts/fw1.mjs` (FW-1: the
 device flow, the lists and their cost in points, and the links, with a real account) and `scripts/fw8.mjs`
 (FW-8: the deployed auth worker). The gate runs only their tests. A cloud session cannot run
