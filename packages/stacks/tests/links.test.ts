@@ -96,6 +96,54 @@ describe('parseLinks', () => {
     expect(links.items[`${TEMPLATE}#WI-10`]!.estimate).toEqual({ min: 5, median: 8, max: 13 })
   })
 
+  it('reads the insights of version 2: ID, title, kind, state, pull request, evidence and recurrence (FR-11, FR-23)', () => {
+    const links = parseLinks(JSON.stringify(latticeLinksV2()))
+
+    expect(Object.keys(links.insights)).toEqual([
+      'console-log-in-src',
+      'dialog-focus-return',
+      'raw-colors-in-css',
+      'skipped-a11y-audit',
+    ])
+    expect(links.insights['console-log-in-src']).toEqual({
+      title: 'A console.log stays in src',
+      kind: 'check',
+      state: 'open',
+      pr: 'https://github.com/joegaudet/ember-lattice/pull/241',
+      evidence: [212, 219, 223, 230],
+      recurrence: null,
+    })
+    expect(links.insights['dialog-focus-return']).toMatchObject({
+      state: 'measured',
+      recurrence: { before: [3, 10], after: [1, 10] },
+    })
+    expect(links.insights['raw-colors-in-css']!.pr).toBeNull()
+  })
+
+  it('reads the insights of version 1 (FR-11)', () => {
+    const links = parseLinks(JSON.stringify(latticeLinks()))
+
+    expect(links.insights['skipped-a11y-audit']).toMatchObject({ kind: 'rule', state: 'dismissed' })
+  })
+
+  it('reads a links.json with no insights key as no insights (FR-11)', () => {
+    const { insights: _, ...file } = latticeLinksV2()
+
+    expect(parseLinks(JSON.stringify(file)).insights).toEqual({})
+  })
+
+  it('leaves out a bad insight, and keeps the others (FR-11)', () => {
+    const file = latticeLinksV2()
+    const insights = file.insights as Record<string, Record<string, unknown>>
+    insights['console-log-in-src']!.pr = 'javascript:alert(1)'
+    insights['dialog-focus-return']!.evidence = ['#210']
+    insights['raw-colors-in-css']!.title = 7
+
+    const links = parseLinks(JSON.stringify(file))
+
+    expect(Object.keys(links.insights)).toEqual(['skipped-a11y-audit'])
+  })
+
   it('refuses a links.json of an unknown version (FR-7)', () => {
     expect(() => parseLinks(JSON.stringify({ ...latticeLinks(), version: 3 }))).toThrow(
       'links.json has the version 3. Kiln reads the versions 1 and 2.',

@@ -130,7 +130,8 @@ const ADR = 'adr/0003-port-tests-first'
 
 /**
  * links.json of joegaudet/ember-lattice, as skillsaw tree build writes it (version 1): LAT-41 and
- * LAT-42 are WI-7 and WI-8 of the Lattice plan, and DEC-2 of WI-8 has ADR-0003.
+ * LAT-42 are WI-7 and WI-8 of the Lattice plan, and DEC-2 of WI-8 has ADR-0003. The insights
+ * are the 4 groups of FR-10 of the ladders and insights PRD: open, measured, listed, dismissed.
  */
 export function latticeLinks() {
   return {
@@ -176,6 +177,35 @@ export function latticeLinks() {
         path: 'docs/adr/0003-port-tests-first/index.html',
         onePager: null,
         tracker: null,
+      },
+    },
+    insights: {
+      'console-log-in-src': {
+        title: 'A console.log stays in src',
+        kind: 'check',
+        state: 'open',
+        pr: 'https://github.com/joegaudet/ember-lattice/pull/241',
+        evidence: [212, 219, 223, 230],
+      },
+      'dialog-focus-return': {
+        title: 'A dialog does not return the focus',
+        kind: 'review-guide',
+        state: 'measured',
+        pr: 'https://github.com/joegaudet/ember-lattice/pull/210',
+        evidence: [188, 195, 201, 226],
+        recurrence: { before: [3, 10], after: [1, 10] },
+      },
+      'raw-colors-in-css': {
+        title: 'A raw color in the CSS',
+        kind: 'check',
+        state: 'listed',
+        evidence: [205, 214, 221],
+      },
+      'skipped-a11y-audit': {
+        title: 'A test skips the a11y audit',
+        kind: 'rule',
+        state: 'dismissed',
+        evidence: [190, 207, 218],
       },
     },
   }
