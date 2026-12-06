@@ -5,20 +5,29 @@ import prettier from 'eslint-config-prettier'
 import globals from 'globals'
 import harnessed from '@harnessed-ts/eslint-plugin'
 
-// The Ember app. The other code is plain TypeScript.
-const emberFiles = ['app/**']
+// The Ember app and the guide. The other code is plain TypeScript.
+const emberFiles = ['app/**', 'docs-app/**']
 
 export default tseslint.config(
   {
     ignores: [
       '**/dist/**',
       '**/dist-jig/**',
+      // The package of electron-builder (ADR-0007).
+      'desktop/out/**',
+      '**/dist-demo/**',
+      'dist-site/**',
       '**/*.d.ts',
       'docs/**',
       '.skillsaw/**',
       '**/*.cjs',
       'app/config/**',
       'app/tmp/**',
+      'docs-app/config/**',
+      '**/dist-tests/**',
+      // The copy of the Ember Workbench footer kit and the footer that it writes.
+      'scripts/workbench-footer/**',
+      'docs-app/app/components/workbench-footer.gts',
     ],
   },
   js.configs.recommended,
@@ -39,7 +48,7 @@ export default tseslint.config(
   // The Ember app: `.gts` needs the Ember parser. These rules do not use type information.
   ...[ember.configs.base, ember.configs.gts].map(config => ({ ...config, files: emberFiles })),
   {
-    files: ['app/**/*.{ts,gts}'],
+    files: ['{app,docs-app}/**/*.{ts,gts}'],
     languageOptions: {
       parser: ember.parser,
       parserOptions: { projectService: false, project: null },
@@ -53,6 +62,7 @@ export default tseslint.config(
       'app/tests/acceptance/**/*.{ts,gts}',
       'app/tests/integration/**/*.{ts,gts}',
       'app/app/stories/**/*.{ts,gts}',
+      'docs-app/tests/acceptance/**/*.{ts,gts}',
     ],
     plugins: { harnessed },
     rules: {

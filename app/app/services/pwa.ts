@@ -111,9 +111,12 @@ export default class PwaService extends Service {
   }
 }
 
-/** The browser of this page, or null in a test and in the desktop build (window.kiln). */
+/**
+ * The browser of this page, or null in a test, in the desktop build (window.kiln) and in the demo
+ * of the site (window.kilnDemo): the demo has no service worker and no install prompt.
+ */
 function browserEnv(): PwaEnv | null {
-  if (config.environment === 'test' || 'kiln' in window) return null
+  if (config.environment === 'test' || 'kiln' in window || 'kilnDemo' in window) return null
   const browser = navigator as Navigator & BrowserTraits
   return {
     // Only the production build has sw.js (app/vite-pwa.mjs).

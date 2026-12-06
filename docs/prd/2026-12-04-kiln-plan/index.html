@@ -4,7 +4,20 @@
 <meta name="prd:kind" content="greenfield">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="prd:version" content="1">
-<!-- skillsaw:style --><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHJlY3Qgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiByeD0iNCIgZmlsbD0iI2I0NTMwOSIvPjwvc3ZnPg=="><style>
+<!-- skillsaw:style --><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHJlY3Qgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiByeD0iNCIgZmlsbD0iI2I0NTMwOSIvPjwvc3ZnPg=="><script>
+// skillsaw embed mark. `skillsaw <kind> build` puts this script in the style block of each document
+// page, in the head, so it runs before the body. In a frame of the knowledge base viewer (?kb=1), it
+// marks the page as embedded and sets the theme of the viewer, so the first paint has both.
+// base.js does the rest of embed mode.
+(() => {
+  const query = new URLSearchParams(location.search);
+  if (query.get('kb') !== '1' || window.parent === window) return;
+  const root = document.documentElement;
+  root.setAttribute('data-sk-embed', '');
+  const theme = query.get('theme');
+  if (theme === 'dark' || theme === 'light') root.dataset.theme = theme;
+})();
+</script><style>
 :root{--accent:#b45309;--font-sans:-apple-system, "Segoe UI", system-ui, sans-serif;--font-serif:"Iowan Old Style", Georgia, serif;--font-mono:ui-monospace, "SF Mono", Menlo, monospace}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--accent:#f59e0b}}
 :root[data-theme="dark"]{--accent:#f59e0b}
@@ -182,7 +195,39 @@ figure{margin:var(--space-6) 0}
 figcaption{font-size:13px;color:var(--muted);margin-top:var(--space-2)}
 img{max-width:100%;height:auto}
 .clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-@media print{.toc,.sk-top,.md-panel,.tabs{display:none}.shell{display:block;padding:0}.sheet{border:0;box-shadow:none;padding:0}body{background:#fff}}
+/* The share control (share.js): the Share button of the header, its panel and the link buttons. */
+.sk-has-share{position:relative;padding-right:112px}
+.sk-share{position:absolute;top:0;right:0;z-index:15}
+.sk-share.in-bar{position:relative}
+.sk-share-btn{font:500 13px/1 var(--font-sans);color:#fff;background:var(--accent-strong);border:1px solid var(--accent-strong);border-radius:var(--radius-pill);padding:7px 14px;cursor:pointer;white-space:nowrap}
+.sk-share-btn::before{content:"\2197\00a0"}
+.sk-share-btn:hover{background:var(--accent-ink);border-color:var(--accent-ink)}
+.sk-share-btn:focus-visible,.sk-share-panel button:focus-visible,.sk-part-link:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+.sk-share-panel{position:absolute;right:0;top:calc(100% + 8px);width:min(420px,calc(100vw - 32px));padding:var(--space-4);background:var(--surface);color:var(--text);border:1px solid var(--line-strong);border-radius:var(--radius-md);box-shadow:var(--shadow-pop);font:400 14px/1.4 var(--font-sans);text-align:left;letter-spacing:normal;text-transform:none}
+.sk-share-title{margin:0 0 var(--space-2);font-weight:600;color:var(--ink)}
+.sk-share-label{display:block;margin-top:var(--space-3);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.sk-share-who{margin:2px 0 var(--space-1);font-size:12px;color:var(--muted)}
+.sk-share-row{display:flex;gap:var(--space-2)}
+.sk-share-panel input{flex:1;min-width:0;width:100%;font:12.5px/1.4 var(--font-mono);padding:6px 8px;color:var(--text);background:var(--surface-2);border:1px solid var(--line-strong);border-radius:var(--radius-sm)}
+.sk-share-panel button{font:500 13px/1 var(--font-sans);color:var(--text);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-sm);padding:6px 10px;cursor:pointer}
+.sk-share-panel button:hover{border-color:var(--accent-line);color:var(--accent-strong)}
+.sk-share-md{display:block;width:100%;margin-top:var(--space-3)}
+.sk-share-mdtext{margin-top:var(--space-2)}
+.sk-share-none,.sk-share-claude{margin:var(--space-2) 0 0;color:var(--muted)}
+.sk-share-said{margin:var(--space-2) 0 0;min-height:1.2em;font-size:13px;color:var(--accent-ink)}
+.sk-part-link{display:inline-flex;align-items:center;justify-content:center;width:1.4em;height:1.4em;margin-left:.35em;vertical-align:middle;font:500 .7em/1 var(--font-sans);color:var(--accent-strong);text-decoration:none;border-radius:var(--radius-sm);opacity:0;transition:opacity .15s}
+.sk-part-link::before{content:"#"}
+:is(h2,h3,summary):hover>.sk-part-link,.sk-part-link:focus-visible{opacity:1}
+.sk-part-link:hover{background:var(--accent-soft)}
+@media (hover:none){.sk-part-link{opacity:.6}}
+.sk-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;max-width:min(560px,calc(100vw - 32px));padding:10px 14px;background:var(--ink);color:var(--surface);border-radius:var(--radius-md);box-shadow:var(--shadow-pop);font:400 14px/1.4 var(--font-sans);opacity:0;pointer-events:none;transition:opacity .15s}
+.sk-toast.on{opacity:1;pointer-events:auto}
+.sk-toast-field{display:block;width:100%;margin-top:var(--space-2);font:12.5px/1.4 var(--font-mono);padding:6px 8px;border:0;border-radius:var(--radius-sm)}
+@media (max-width:640px){.sk-has-share{padding-right:0}.sk-has-share .sk-share{position:relative;display:flex;justify-content:flex-end;margin-bottom:var(--space-2)}}
+/* embed mode: a page in a frame of the knowledge base viewer (base.js, embed-head.js) */
+[data-sk-embed] .sk-top,[data-sk-embed] nav.toc{display:none!important}
+[data-sk-embed] .shell{grid-template-columns:minmax(0,1fr);max-width:1080px}
+@media print{.toc,.sk-top,.md-panel,.tabs,.sk-share,.sk-part-link,.sk-toast{display:none}.shell{display:block;padding:0}.sheet{border:0;box-shadow:none;padding:0}body{background:#fff}}
 
 /* PRD and ADR styles. `skillsaw prd build` and `skillsaw adr build` inline this file after base.css.
    It has only the parts that base.css does not have. Colour comes from the base variables, so the
@@ -365,7 +410,7 @@ table.interview td:first-child{color:var(--ink)}
 ul.assumptions li::marker{color:var(--accent-strong)}
 @media print{figure.uml .uml-bar,.uml-hint{display:none}}
 .decision .review[data-state="in-review"]::before{content:"In review";display:inline-block;font:600 11px/1.5 var(--font-sans);text-transform:uppercase;letter-spacing:.06em;background:var(--info-bg);color:var(--info);border-radius:var(--radius-pill);padding:0 8px;margin-right:var(--space-2)}
-</style><!-- /skillsaw:style --><!-- skillsaw:crumbs --><nav class="sk-crumbs" aria-label="Breadcrumb"><ol><li><a href="https://ember-workbench.dev/knowledge-base/">Ember Workbench</a></li><li><a href="https://claude.ai/artifact/MrX23DGr8TUYzK9MXrSrMf#group-plan">Plan</a></li><li><a href="https://claude.ai/artifact/5pkGbzzGBseC2ksr6XH6pU">Kiln: your pull requests as stacks, on the desktop and the phone</a></li><li><span aria-current="page">Kiln</span></li></ol></nav><style>.sk-crumbs{max-width:1180px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left,0px)) 0;font-size:13px;color:var(--muted)}.sk-crumbs ol{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0}.sk-crumbs li+li::before{content:"\203A";margin-right:4px;color:var(--muted)}.sk-crumbs a{color:var(--accent);text-decoration:none}.sk-crumbs a:hover{text-decoration:underline}.sk-crumbs [aria-current]{color:var(--muted)}</style><script type="application/json" class="sk-nav">{"here":"prd/2026-12-04-kiln-plan","kb":"https://claude.ai/artifact/MrX23DGr8TUYzK9MXrSrMf","groups":[{"title":"Plan","projects":[{"title":"Kiln: your pull requests as stacks, on the desktop and the phone","href":"https://claude.ai/artifact/MrX23DGr8TUYzK9MXrSrMf#p-one-pager-2026-12-04-kiln","docs":[{"key":"one-pager/2026-12-04-kiln","label":"One-pager","title":"Kiln: your pull requests as stacks, on the desktop and the phone","href":"https://claude.ai/artifact/5pkGbzzGBseC2ksr6XH6pU"},{"key":"prd/2026-12-04-kiln-plan","label":"PRD","title":"Kiln","href":"#"},{"key":"adr/0001-electron-desktop-shell","label":"ADR","title":"The Desktop App Runs in Electron","href":"https://claude.ai/artifact/8LYL9eCLtUX2FRwHcQbig3"},{"key":"adr/0002-host-interface","label":"ADR","title":"One Ember App Runs on Two Hosts through a Host Interface","href":"https://claude.ai/artifact/YRmWd1U1UZGYwWqFbH7ysM"},{"key":"adr/0003-pwa-sign-in","label":"ADR","title":"The PWA Signs In with the Kiln GitHub App and an Auth Worker","href":"https://claude.ai/artifact/H381Lv7e8fZhKVCNtJ7Qvq"},{"key":"adr/0004-auth-worker-on-vercel","label":"ADR","title":"The Auth Worker Runs on Vercel Functions","href":"https://claude.ai/artifact/XYKwHS6FqhduZCRBNfCsV3"},{"key":"adr/0005-desktop-device-flow","label":"ADR","title":"The Desktop App Signs In with the GitHub App by the Device Flow","href":"https://claude.ai/artifact/V18CPGkZrPPQkFcqhS33tU"}]},{"title":"Rebuild Kiln on the current Ember Workbench","href":"https://claude.ai/artifact/MrX23DGr8TUYzK9MXrSrMf#p-prd-2026-12-05-kiln-workbench-rebuild","docs":[{"key":"prd/2026-12-05-kiln-workbench-rebuild","label":"PRD","title":"Rebuild Kiln on the current Ember Workbench","href":"https://claude.ai/artifact/8nfgDQrMRA7BdF68zdLDua"},{"key":"adr/0006-workbench-tools-for-the-rebuild","label":"ADR","title":"Use Formwright, Marquetry, Scribe and Millwork in Kiln","href":"https://claude.ai/artifact/KW4Pd6dqZZUoJ18RGX2iSi"}]}]}]}</script><script type="application/json" class="sk-share">{"key":"prd/2026-12-04-kiln-plan","title":"Kiln","publicBase":"https://kiln.ember-workbench.dev","links":[{"kind":"public","url":"https://kiln.ember-workbench.dev/docs/prd/2026-12-04-kiln-plan/index.html"}]}</script><!-- /skillsaw:crumbs -->
+</style><!-- /skillsaw:style --><!-- skillsaw:crumbs --><nav class="sk-crumbs" aria-label="Breadcrumb"><ol><li><a href="https://ember-workbench.dev/knowledge-base/">Ember Workbench</a></li><li><a href="https://claude.ai/artifact/MrX23DGr8TUYzK9MXrSrMf#group-plan">Plan</a></li><li><a href="https://claude.ai/artifact/5pkGbzzGBseC2ksr6XH6pU">Kiln: your pull requests as stacks, on the desktop and the phone</a></li><li><span aria-current="page">Kiln</span></li></ol></nav><style>.sk-crumbs{max-width:1180px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-left,0px)) 0;font-size:13px;color:var(--muted)}.sk-crumbs ol{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0}.sk-crumbs li+li::before{content:"\203A";margin-right:4px;color:var(--muted)}.sk-crumbs a{color:var(--accent);text-decoration:none}.sk-crumbs a:hover{text-decoration:underline}.sk-crumbs [aria-current]{color:var(--muted)}</style><script type="application/json" class="sk-nav">{"here":"prd/2026-12-04-kiln-plan","kb":"https://claude.ai/artifact/MrX23DGr8TUYzK9MXrSrMf","groups":[{"title":"Plan","projects":[{"title":"Kiln: your pull requests as stacks, on the desktop and the phone","href":"https://claude.ai/artifact/MrX23DGr8TUYzK9MXrSrMf#p-one-pager-2026-12-04-kiln","docs":[{"key":"one-pager/2026-12-04-kiln","label":"One-pager","title":"Kiln: your pull requests as stacks, on the desktop and the phone","href":"https://claude.ai/artifact/5pkGbzzGBseC2ksr6XH6pU"},{"key":"prd/2026-12-04-kiln-plan","label":"PRD","title":"Kiln","href":"#"},{"key":"adr/0001-electron-desktop-shell","label":"ADR","title":"The Desktop App Runs in Electron","href":"https://claude.ai/artifact/8LYL9eCLtUX2FRwHcQbig3"},{"key":"adr/0002-host-interface","label":"ADR","title":"One Ember App Runs on Two Hosts through a Host Interface","href":"https://claude.ai/artifact/YRmWd1U1UZGYwWqFbH7ysM"},{"key":"adr/0003-pwa-sign-in","label":"ADR","title":"The PWA Signs In with the Kiln GitHub App and an Auth Worker","href":"https://claude.ai/artifact/H381Lv7e8fZhKVCNtJ7Qvq"},{"key":"adr/0004-auth-worker-on-vercel","label":"ADR","title":"The Auth Worker Runs on Vercel Functions","href":"https://claude.ai/artifact/XYKwHS6FqhduZCRBNfCsV3"},{"key":"adr/0005-desktop-device-flow","label":"ADR","title":"The Desktop App Signs In with the GitHub App by the Device Flow","href":"https://claude.ai/artifact/V18CPGkZrPPQkFcqhS33tU"},{"key":"adr/0007-macos-package","label":"ADR","title":"Package the macOS App with electron-builder","href":"https://kiln.ember-workbench.dev/docs/adr/0007-macos-package/index.html"}]},{"title":"Rebuild Kiln on the current Ember Workbench","href":"https://claude.ai/artifact/MrX23DGr8TUYzK9MXrSrMf#p-prd-2026-12-05-kiln-workbench-rebuild","docs":[{"key":"prd/2026-12-05-kiln-workbench-rebuild","label":"PRD","title":"Rebuild Kiln on the current Ember Workbench","href":"https://claude.ai/artifact/8nfgDQrMRA7BdF68zdLDua"},{"key":"adr/0006-workbench-tools-for-the-rebuild","label":"ADR","title":"Use Formwright, Marquetry, Scribe and Millwork in Kiln","href":"https://claude.ai/artifact/KW4Pd6dqZZUoJ18RGX2iSi"}]},{"title":"Kiln Tracker: plan the work in difficulty, and run the Workbench on it","href":"https://claude.ai/artifact/MrX23DGr8TUYzK9MXrSrMf#p-one-pager-2026-12-05-kiln-tracker","docs":[{"key":"one-pager/2026-12-05-kiln-tracker","label":"One-pager","title":"Kiln Tracker: plan the work in difficulty, and run the Workbench on it","href":"https://kiln.ember-workbench.dev/docs/one-pagers/2026-12-05-kiln-tracker/index.html"},{"key":"prd/2026-12-06-kiln-tracker","label":"PRD","title":"Kiln Tracker","href":"https://kiln.ember-workbench.dev/docs/prd/2026-12-06-kiln-tracker/index.html"}]}]}]}</script><script type="application/json" class="sk-share">{"key":"prd/2026-12-04-kiln-plan","title":"Kiln","publicBase":"https://kiln.ember-workbench.dev","links":[{"kind":"public","url":"https://kiln.ember-workbench.dev/docs/prd/2026-12-04-kiln-plan/index.html"}]}</script><!-- /skillsaw:crumbs -->
 
 <div class="shell">
 <nav class="toc" aria-label="Contents"></nav>
@@ -379,9 +424,9 @@ ul.assumptions li::marker{color:var(--accent-strong)}
     <div><dt>Status</dt><dd data-meta="status" data-status="in-review"><span class="tag">In review</span></dd></div>
     <div><dt>Owner</dt><dd data-meta="owner">Joe Gaudet</dd></div>
     <div><dt>Created</dt><dd data-meta="created"><time>2026-12-04</time></dd></div>
-    <div><dt>Updated</dt><dd data-meta="updated"><time>2026-12-04</time></dd></div>
+    <div><dt>Updated</dt><dd data-meta="updated"><time>2026-12-06</time></dd></div>
     <div><dt>One-pager</dt><dd data-meta="one-pager"><a href="../../one-pagers/2026-12-04-kiln/index.html">Kiln: your pull requests as stacks, on the desktop and the phone</a></dd></div>
-    <div><dt>Related</dt><dd data-meta="related">The PRD <a href="../2026-12-05-kiln-workbench-rebuild/index.html">Rebuild Kiln on the current Ember Workbench</a>, the steps before WI-4. The PRD "Kiln Links and Polish Reports" (<a href="https://claude.ai/artifact/LzPNqtW3k1ipHSWc6sZbdh"><code>skillsaw/docs/prd/2026-12-04-kiln-links-and-polish</code></a>), the skillsaw parts of Kiln. The PRD "The Knowledge Base as One Artifact" (<code>skillsaw/docs/prd/2026-12-04-kb-bundle</code>, Draft, on the branch <code>claude/admiring-tesla-fo1baq</code>). The repo <a href="https://github.com/joegaudet/kiln">joegaudet/kiln</a>. The ADRs of DEC-12 to DEC-15: <a href="../../adr/0001-electron-desktop-shell/index.html">ADR-0001</a> (the desktop shell) and <a href="../../adr/0002-host-interface/index.html">ADR-0002</a> (the Host interface). Also <a href="../../adr/0003-pwa-sign-in/index.html">ADR-0003</a> (the PWA sign-in) and <a href="../../adr/0004-auth-worker-on-vercel/index.html">ADR-0004</a> (the worker host). The ADR of DEC-25: <a href="../../adr/0005-desktop-device-flow/index.html">ADR-0005</a> (the desktop sign-in).</dd></div>
+    <div><dt>Related</dt><dd data-meta="related">The PRD <a href="../2026-12-05-kiln-workbench-rebuild/index.html">Rebuild Kiln on the current Ember Workbench</a>, the steps before WI-4. The PRD "Kiln Links and Polish Reports" (<a href="https://claude.ai/artifact/LzPNqtW3k1ipHSWc6sZbdh"><code>skillsaw/docs/prd/2026-12-04-kiln-links-and-polish</code></a>), the skillsaw parts of Kiln. The PRD "The Knowledge Base as One Artifact" (<code>skillsaw/docs/prd/2026-12-04-kb-bundle</code>, Draft, on the branch <code>claude/admiring-tesla-fo1baq</code>). The repo <a href="https://github.com/joegaudet/kiln">joegaudet/kiln</a>. The ADRs of DEC-12 to DEC-15: <a href="../../adr/0001-electron-desktop-shell/index.html">ADR-0001</a> (the desktop shell) and <a href="../../adr/0002-host-interface/index.html">ADR-0002</a> (the Host interface). Also <a href="../../adr/0003-pwa-sign-in/index.html">ADR-0003</a> (the PWA sign-in) and <a href="../../adr/0004-auth-worker-on-vercel/index.html">ADR-0004</a> (the worker host). The ADR of DEC-25: <a href="../../adr/0005-desktop-device-flow/index.html">ADR-0005</a> (the desktop sign-in)., <a href="../../adr/0007-macos-package/index.html">ADR-0007 Package the macOS App with electron-builder</a></dd></div>
   </dl>
 </header>
 
@@ -2082,7 +2127,7 @@ ul.assumptions li::marker{color:var(--accent-strong)}
 
   <article class="req" id="FR-4">
     <h3><span class="req-id">FR-4</span>The PWA installs, and its shell works offline</h3>
-    <p>GitHub Pages of <code>joegaudet/kiln</code> serves the PWA at <code>kiln.ember-workbench.dev</code>, a custom domain, with a web app manifest and a service worker. Until the owner sets the domain, GitHub Pages serves the PWA under <code>/kiln/</code> of the user site of the owner. That site has the domain <code>joegaudet.com</code>, so the PWA is at <code>https://joegaudet.com/kiln/</code>. Each URL of the PWA in this plan starts there. The build puts each path under <code>KILN_BASE</code>, and the check of the build refuses a path outside it. The knowledge base of the repo is under <code>docs/</code> of the PWA. The service worker caches the app shell only, and does not cache <code>docs/</code>. The data needs the network. Safari has no install prompt, so Kiln shows the steps on iOS.</p>
+    <p>GitHub Pages of <code>joegaudet/kiln</code> serves the PWA at <code>kiln.ember-workbench.dev</code>, a custom domain, with a web app manifest and a service worker. Until the owner sets the domain, GitHub Pages serves the site of Kiln under <code>/kiln/</code> of the user site of the owner, which has the domain <code>joegaudet.com</code>. <code>https://joegaudet.com/kiln/</code> is the page of Kiln, with the live demo. The PWA is at <code>https://joegaudet.com/kiln/app/</code>, and each URL of the PWA in this plan starts there. The demo is at <code>/kiln/demo/</code>: the PWA build on the recorded answers of the stories, with no sign-in and no call to GitHub. The guide is at <code>/kiln/guide/</code>, the Jig stories at <code>/kiln/stories/</code>, and the knowledge base of the repo at <code>/kiln/docs/</code>. The build puts each path under <code>KILN_BASE</code>, and the check of the build refuses a path outside it. The service worker caches the app shell only. A small worker at <code>/kiln/sw.js</code> removes the service worker of the old address <code>/kiln/</code>. The data needs the network. Safari has no install prompt, so Kiln shows the steps on iOS.</p>
     <ul class="ac">
       <li><b>Given</b> Safari on an iPhone, on <code>kiln.ember-workbench.dev</code><br><b>When</b> the user opens Install from the account menu<br><b>Then</b> Kiln shows the steps "Tap Share, then Add to Home Screen"<br></li>
       <li><b>Given</b> the PWA on the home screen, and no network<br><b>When</b> the user opens it<br><b>Then</b> the shell shows with the text "No network. Kiln shows your stacks when the network comes back."<br><b>And</b> it shows no pull request data from a cache<br></li>
@@ -3532,7 +3577,8 @@ node scripts/fw1.mjs --client-id &lt;client ID&gt; --outside &lt;owner/name of a
     <div class="table-wrap"><table>
       <thead><tr><th>Setting of Kiln (dev)</th><th>Value</th><th>Why</th></tr></thead>
       <tbody>
-      <tr><td>Homepage URL and Callback URL</td><td><code>https://joegaudet.com/kiln/</code></td><td>The PWA sends its root URL on its origin as the redirect URI (FR-3).</td></tr>
+      <tr><td>Homepage URL</td><td><code>https://joegaudet.com/kiln/</code></td><td>The page of Kiln (FR-4).</td></tr>
+      <tr><td>Callback URL</td><td><code>https://joegaudet.com/kiln/app/</code></td><td>The PWA sends its root URL on its origin as the redirect URI (FR-3). Keep <code>https://joegaudet.com/kiln/</code> as a second Callback URL until the PWA at <code>/kiln/app/</code> is live.</td></tr>
       <tr><td>Expire user authorization tokens</td><td>On</td><td>The PWA and the desktop refresh the token (FR-3). FW-1 records the lives.</td></tr>
       <tr><td>Request user authorization (OAuth) during installation</td><td>Off</td><td>Kiln signs in on its own screen.</td></tr>
       <tr><td>Enable Device Flow</td><td>On</td><td>The desktop signs in by the device flow (<a href="#DEC-25">DEC-25</a>).</td></tr>
@@ -3596,7 +3642,7 @@ node scripts/fw1.mjs --client-id &lt;client ID&gt; --outside &lt;owner/name of a
   <article class="future" id="FW-7" data-kind="spike" data-timebox="3d" data-reqs="FR-4 FR-24 FR-25 NFR-4">
     <h3><span class="future-id">FW-7</span>What is the CSS viewport of the iPhone Duo, and what does iOS keep for a home screen app?</h3>
     <p>The Apple spec page gives pixels and ppi, and no CSS viewport. On a device, read <code>devicePixelRatio</code>, <code>innerWidth</code> and <code>innerHeight</code> of each screen, and the events of a fold. Install the PWA from Safari, then check that IndexedDB and the service worker cache stay after 7 days and after a restart.</p>
-    <p><b>How it runs.</b> The PWA has a probe page at <code>https://joegaudet.com/kiln/#/fw7</code>. No page of Kiln links to it. On the iPhone Duo, add the PWA to the home screen from Safari, and open the probe from the home screen. The probe shows the CSS viewport, the device pixel ratio, the screen, the visual viewport, the posture and the layout that Kiln uses. It lists each resize, turn and fold. Open it on each screen, then fold and unfold the phone. Select Write the markers: the probe writes the time to IndexedDB and to the cache. Open the probe again after a restart and after 7 days. Each visit shows whether the markers stay, and their age. Select Copy the report each time, and add the reports to this spike.</p>
+    <p><b>How it runs.</b> The PWA has a probe page at <code>https://joegaudet.com/kiln/app/#/fw7</code>. No page of Kiln links to it. On the iPhone Duo, add the PWA to the home screen from Safari, and open the probe from the home screen. The probe shows the CSS viewport, the device pixel ratio, the screen, the visual viewport, the posture and the layout that Kiln uses. It lists each resize, turn and fold. Open it on each screen, then fold and unfold the phone. Select Write the markers: the probe writes the time to IndexedDB and to the cache. Open the probe again after a restart and after 7 days. Each visit shows whether the markers stay, and their age. Select Copy the report each time, and add the reports to this spike.</p>
     <p class="decides"><b>Decides:</b> The breakpoints of FR-24 and FR-25, and the store of the refresh token in NFR-4. Joe Gaudet decides, before WI-3.</p>
   </article>
   <article class="future" id="FW-8" data-kind="spike" data-timebox="2d" data-reqs="FR-3 NFR-3">
@@ -4004,7 +4050,8 @@ node scripts/fw1.mjs --client-id &lt;client ID&gt; --outside &lt;owner/name of a
     <li>Write the ADR for DEC-16 (the document isolation in each build). Joe Gaudet, before WI-5.</li>
     <li>Write the ADRs for DEC-24 (how a collapse lands the stack), after FW-5, and for DEC-17 (how Kiln runs Claude), after the answer of Anthropic. Joe Gaudet, before WI-6 and WI-7.</li>
     <li>Write the ADR for DEC-18 (the installation-token rules). Joe Gaudet, before WI-8.</li>
-    <li>Set the source of GitHub Pages to GitHub Actions. Later, set the custom domain <code>kiln.ember-workbench.dev</code> and the DNS of <code>kiln-auth.ember-workbench.dev</code>. Until then, the PWA is at <code>https://joegaudet.com/kiln/</code>. Joe Gaudet, before the release of WI-1.</li>
+    <li>Set the source of GitHub Pages to GitHub Actions. Later, set the custom domain <code>kiln.ember-workbench.dev</code> and the DNS of <code>kiln-auth.ember-workbench.dev</code>. Until then, the PWA is at <code>https://joegaudet.com/kiln/app/</code>. Joe Gaudet, before the release of WI-1.</li>
+    <li>Add <code>https://joegaudet.com/kiln/app/</code> as a Callback URL of the Kiln GitHub App. Else the PWA at its new address cannot sign in. Joe Gaudet, before the deploy that moves the PWA to <code>/kiln/app/</code>.</li>
     <li>How long do a user token and a refresh token of a GitHub App live, and does GitHub accept PKCE for an app? This PRD assumes 8 hours and 6 months. FW-1 checks, before WI-1.</li>
     <li>The GraphQL points of one list and one PR frame are Unknown. FW-1 measures them with <code>rateLimit(dryRun: true)</code> and a real account, before WI-1.</li>
   </ul>
@@ -4095,6 +4142,7 @@ node scripts/fw1.mjs --client-id &lt;client ID&gt; --outside &lt;owner/name of a
       <tr><td>The phone run of the diff scroll keeps 37.7 frames each second in the container. What next?</td><td>"Measure on a real phone". Kiln makes the scroll faster only if the phone keeps less than 50.</td><td>User</td></tr>
       <tr><td>What happens before WI-4?</td><td>"Look at the latest ember-workbench tools, plan to rebuild everything using that." Then "In place, base first, then WI-4". The PRD "Rebuild Kiln on the current Ember Workbench" has the steps.</td><td>User</td></tr>
       <tr><td>Plan DEC-9 or the polish ladder of skillsaw 0.5.0?</td><td>"Kiln's DEC-9: commit reports".</td><td>User</td></tr>
+      <tr><td>What is at <code>https://joegaudet.com/kiln/</code>?</td><td>"http://joegaudet.com/kiln/ shoud be the marketing page, and demo page, not the login page." Then "Marketing at /kiln/": the page of Kiln at <code>/kiln/</code>, the PWA at <code>/kiln/app/</code>, the demo at <code>/kiln/demo/</code> and the guide at <code>/kiln/guide/</code>.</td><td>User</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -4103,7 +4151,8 @@ node scripts/fw1.mjs --client-id &lt;client ID&gt; --outside &lt;owner/name of a
   <h2>Changelog</h2>
   <div class="table-wrap"><table>
     <thead><tr><th>Date</th><th>Author</th><th>Change</th></tr></thead>
-    <tbody><tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>Added the PRD "Rebuild Kiln on the current Ember Workbench", from a survey of the newest Workbench releases and the answers of the owner. Its base steps come before WI-4. The owner kept DEC-9 over the polish ladder of skillsaw 0.5.0. Added two rows to the interview record.</td></tr>
+    <tbody><tr><td class="num">2026-12-06</td><td>Joe Gaudet (agent)</td><td>Recorded the move of FR-4. <code>https://joegaudet.com/kiln/</code> is now the page of Kiln: review, the tracker, Lumberyard and the live demo. The PWA moved to <code>/kiln/app/</code>, and the demo, the guide and the stories have their own paths. The probe of FW-7 moved with the PWA. The Kiln GitHub App needs the new Callback URL before the deploy, so the settings of FW-1 and the open questions have it.</td></tr>
+    <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>Added the PRD "Rebuild Kiln on the current Ember Workbench", from a survey of the newest Workbench releases and the answers of the owner. Its base steps come before WI-4. The owner kept DEC-9 over the polish ladder of skillsaw 0.5.0. Added two rows to the interview record.</td></tr>
     <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>Recorded four answers of the owner. WI-4 builds DEC-21 as it is, because no repo in scope has a restack after a review, and FW-2 runs later. The PWA keeps the link to the log of a job. The gaps of Lattice get a fix in Lattice. The owner checks the diff scroll on a real phone. Kiln makes it faster only if the phone keeps less than 50 frames each second. Removed two open questions.</td></tr>
     <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>Built the performance test of NFR-5 and the probe of FW-7 in WI-3. Three Jig stories have the data of NFR-5, and <code>FakeHost</code> can wait for the 4G time of each answer. <code>scripts/perf.mjs</code> runs each story 20 times on the desktop and on a phone with a CPU 4 times slower. It is not in the gate. The diff now keeps the rows that stay on the screen, and its overscan is 6 rows. So the phone scroll went from 24.6 to 37.7 frames each second in the container of the agent, under the limit of 50. Recorded the method and the first runs in NFR-5. The probe at <code>#/fw7</code> reads the screens and the events of a fold, and checks what iOS keeps. Recorded how FW-7 runs.</td></tr>
     <tr><td class="num">2026-12-05</td><td>Joe Gaudet (agent)</td><td>Built FR-25 and NFR-6 in WI-3. From 600 to 1,023 CSS px, the PR frame shows the rail next to the pull request, and link chips. In Files changed, the file list is next to the diff, and the rail goes into a stack menu. The mock-up does not show this case. The route holds the account, the range, the file and the line, with <code>L</code> for a line of the base. A fold and an unfold keep the line in view and give it the focus. The bar of the list shows the GitHub points that remain. Under 100, the timer and the focus do not refresh. Added an open question on the Lattice calls that Files changed needs.</td></tr>
@@ -4137,7 +4186,8 @@ window.SKILLSAW={"brand":"\u003cspan class=\"brand-name\">Kiln\u003c/span>","nam
 <script>
 // skillsaw base runtime. `skillsaw <kind> build` inlines this file into each artifact.
 // It adds the top bar (logo, crumbs, search, the Markdown button, light / dark toggle), the
-// Markdown of the page, the tree or contents rail and the tabs.
+// Markdown of the page, the tree or contents rail and the tabs. In a frame of the knowledge base
+// viewer (?kb=1), embed mode hides the top bar and the contents, and talks to the viewer.
 // Data comes from window.SKILLSAW = { brand: "<html of the logo>", name: "<project name>" }.
 (() => {
   const root = document.documentElement;
@@ -4146,7 +4196,23 @@ window.SKILLSAW={"brand":"\u003cspan class=\"brand-name\">Kiln\u003c/span>","nam
   // ---------- theme ----------
   const KEY = 'skillsaw-theme';
   const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-  try { const t = localStorage.getItem(KEY); if (t === 'light' || t === 'dark') root.dataset.theme = t; } catch (e) {}
+  const setTheme = (t) => {
+    if (t === 'dark' || t === 'light') root.dataset.theme = t;
+    else delete root.dataset.theme;
+  };
+  // Embed mode: the page is in a frame of the knowledge base viewer. embed-head.js marks it in the
+  // head. The viewer owns the theme, so a stored theme does not apply.
+  const query = new URLSearchParams(location.search);
+  const embed = query.get('kb') === '1' && window.parent !== window;
+  if (embed) {
+    root.setAttribute('data-sk-embed', '');
+    setTheme(query.get('theme'));
+  } else {
+    try { const t = localStorage.getItem(KEY); if (t === 'light' || t === 'dark') root.dataset.theme = t; } catch (e) {}
+  }
+  // A message to the viewer. An opaque origin (a sandbox, a file) cannot name itself as the target.
+  const opaque = location.origin === 'null' || location.protocol === 'file:';
+  const tell = (msg) => parent.postMessage(Object.assign({ skillsawKb: 1 }, msg), opaque ? '*' : location.origin);
 
   function themeButton() {
     const btn = document.createElement('button');
@@ -4301,9 +4367,13 @@ window.SKILLSAW={"brand":"\u003cspan class=\"brand-name\">Kiln\u003c/span>","nam
         save.hidden = !downloads;
       }, () => {});
     };
-    ask();
-    btn.addEventListener('click', ask);
+    // In the viewer, the viewer saves the file and says the result: the page asks for nothing.
+    if (!embed) {
+      ask();
+      btn.addEventListener('click', ask);
+    }
     save.addEventListener('click', () => {
+      if (embed) return tell({ type: 'save', filename: mdName(), data: fresh() });
       if (downloads) {
         downloads.save({ filename: mdName(), data: fresh() }).then(
           () => say('Saved.'),
@@ -4321,8 +4391,10 @@ window.SKILLSAW={"brand":"\u003cspan class=\"brand-name\">Kiln\u003c/span>","nam
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
-    return { btn, panel };
+    return { btn, panel, say };
   }
+
+  let mdView = null; // { btn, panel, say } of the Markdown view, for embed mode
 
   // ---------- the frame: one top bar and the tree of pages ----------
   // `tree build` writes the crumbs and the tree (script.sk-nav) into each page. With them, the
@@ -4376,6 +4448,7 @@ window.SKILLSAW={"brand":"\u003cspan class=\"brand-name\">Kiln\u003c/span>","nam
     // The Markdown view of main.sheet: its button is in the top bar, its panel at the top of the sheet.
     const sheet = document.querySelector('main.sheet');
     const md = sheet ? markdownView(sheet) : null;
+    mdView = md;
     if (md) tools.append(md.btn);
     tools.append(themeButton());
     bar.append(tools);
@@ -4492,7 +4565,106 @@ window.SKILLSAW={"brand":"\u003cspan class=\"brand-name\">Kiln\u003c/span>","nam
     });
   }
 
-  const start = () => { contents(topBar()); tabs(); };
+  // ---------- embed mode: the page side of the knowledge base viewer ----------
+  // Each message has skillsawKb: 1. To the viewer: ready, nav, at, open, md and save. From the
+  // viewer: theme, go, share, markdown and said. A message counts only when it comes from the
+  // parent window, and from the origin of the page when that origin is not opaque.
+  const decode = (text) => { try { return decodeURIComponent(text); } catch (e) { return text; } };
+  const heads = () => [...document.querySelectorAll('main.sheet section[id] > h2')];
+  let quiet = false; // true while the page changes its hash for the viewer
+
+  // The section in view, for the tree of the viewer.
+  function spy() {
+    const list = heads().map((h) => h.parentElement);
+    if (!list.length || !('IntersectionObserver' in window)) return;
+    const seen = new Set();
+    let last = '';
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target);
+      const first = list.find((s) => seen.has(s));
+      const id = first ? first.id : last;
+      if (id !== last) tell({ type: 'at', id: (last = id) });
+    }, { rootMargin: '-10% 0px -60% 0px' });
+    list.forEach((s) => io.observe(s));
+  }
+
+  function onMessage(e) {
+    if (e.source !== parent || (!opaque && e.origin !== location.origin)) return;
+    const d = e.data;
+    if (!d || typeof d !== 'object' || d.skillsawKb !== 1) return;
+    if (d.theme === '' || d.theme === 'dark' || d.theme === 'light') {
+      setTheme(d.theme);
+      document.dispatchEvent(new CustomEvent('skillsaw:theme', { detail: isDark() ? 'dark' : 'light' }));
+    }
+    if (typeof d.go === 'string') {
+      // The hash of the page follows the viewer, so a script that reads the hash (the panes of the
+      // knowledge base page) shows the part. The viewer knows of the change: no nav goes back.
+      if (decode(location.hash.slice(1)) !== d.go) {
+        history.replaceState(history.state, '', d.go ? '#' + encodeURIComponent(d.go) : location.pathname + location.search);
+        quiet = true;
+        dispatchEvent(new HashChangeEvent('hashchange'));
+        quiet = false;
+      }
+      const el = d.go && document.getElementById(d.go);
+      const fold = el && el.closest('details');
+      if (fold) fold.open = true;
+      if (el) el.scrollIntoView({ block: 'start' });
+      else if (!d.go) scrollTo(0, 0);
+    }
+    if (d.share && typeof d.share === 'object' && window.SkillsawShare) window.SkillsawShare.render(d.share);
+    if (d.markdown === true && mdView) {
+      mdView.btn.click();
+      const open = mdView.btn.getAttribute('aria-expanded') === 'true';
+      tell({ type: 'md', open });
+      if (open) scrollTo(0, 0);
+    }
+    if (typeof d.said === 'string' && mdView) mdView.say(d.said);
+  }
+
+  // A link to another page goes to the viewer, which swaps the page. A link to another site opens
+  // in a new tab from the viewer: a page cannot leave the frame. A link to a part of this page also
+  // goes to the viewer: the viewer adds the history entry and sends go, so Back takes one press.
+  function onClick(e) {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (a.hasAttribute('download')) return;
+    let url;
+    try { url = new URL(a.getAttribute('href'), location.href); } catch (err) { return; }
+    if (/^https?:$/.test(url.protocol) && url.origin !== location.origin) {
+      e.preventDefault();
+      tell({ type: 'open', href: url.href });
+      return;
+    }
+    if (url.protocol !== location.protocol) return;
+    if (url.pathname === location.pathname && a.classList.contains('sk-part-link')) return; // share.js
+    if (url.pathname !== location.pathname && !/(\.html?|\/)$/i.test(url.pathname)) return; // a file, such as an image
+    e.preventDefault();
+    tell({ type: 'nav', path: decode(url.pathname), part: decode(url.hash.slice(1)) });
+  }
+
+  function embedMode() {
+    addEventListener('message', onMessage);
+    document.addEventListener('click', onClick, true);
+    addEventListener('hashchange', () => {
+      if (!quiet) tell({ type: 'nav', path: decode(location.pathname), part: decode(location.hash.slice(1)) });
+    });
+    // Ready when the fonts are in, so the viewer can show the page at once with no reflow.
+    const send = () => {
+      tell({ type: 'ready', path: decode(location.pathname), part: decode(location.hash.slice(1)),
+        title: document.title, sections: heads().map((h) => ({ id: h.parentElement.id, text: h.textContent.trim() })) });
+      spy();
+    };
+    const fonts = document.fonts && document.fonts.ready;
+    Promise.race([fonts || Promise.resolve(), new Promise((r) => setTimeout(r, 800))]).then(() => setTimeout(send, 0));
+  }
+
+  // In embed mode the top bar is there but hidden: the viewer uses its Markdown view.
+  const start = () => {
+    const search = topBar();
+    if (embed) embedMode();
+    else contents(search);
+    tabs();
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 })();
@@ -5807,6 +5979,247 @@ return { textOf, escapeText, dedent, toMarkdown };
     document.addEventListener('skillsaw:theme', rerender);
   }
 
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<script>
+// skillsaw share control. `skillsaw <kind> build` inlines this file into each document page, after
+// the scripts of the kind. It adds a Share button to the header of the page (or to the top bar of a
+// page with no header), and a link button to each section and each card with an id.
+// The links come from script.sk-share, which `tree build` writes: { key, title, publicBase, links }.
+// The knowledge base viewer gives a page in its frame other links with SkillsawShare.render(data).
+(() => {
+  const make = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text) el.textContent = text;
+    return el;
+  };
+
+  // The browser copy of withPart in src/share/links.ts: keep the two the same.
+  const withPart = (url, part) => {
+    if (!part) return url;
+    const at = url.indexOf('#');
+    if (at === -1) return url + '#' + part;
+    return at === url.length - 1 ? url + part : url + '--' + part;
+  };
+  const hostOf = (url) => {
+    try { return new URL(url).hostname; } catch (e) { return ''; }
+  };
+  const NAMES = { team: 'Team link', public: 'Public link' };
+  const WHO = {
+    team: 'For the people who can open the artifact on claude.ai.',
+    public: 'For anyone with the link.',
+  };
+  const PRESS = 'Press Ctrl+C or ⌘C to copy the selected link.';
+
+  const read = () => {
+    const el = document.querySelector('script.sk-share');
+    try { return el ? JSON.parse(el.textContent) : null; } catch (e) { return null; }
+  };
+  let data = read() || { title: document.title, links: [] };
+
+  // The link of the place where the reader is comes first: the public link on the public site.
+  const links = () => {
+    const all = (data.links || []).filter((l) => l && /^https?:\/\//.test(l.url));
+    const onPublic = data.publicBase && location.href.startsWith(data.publicBase + '/');
+    return onPublic ? all.filter((l) => l.kind === 'public').concat(all.filter((l) => l.kind !== 'public')) : all;
+  };
+
+  async function copy(text, field) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {
+      // No clipboard access (an old browser, or a frame with no permission): select the text.
+      if (field) {
+        field.hidden = false;
+        field.value = text;
+        field.focus();
+        field.select();
+      }
+      return false;
+    }
+  }
+
+  // ---------- the toast of a link button ----------
+  let toastEl = null;
+  let quiet = 0;
+  function toast(text, link) {
+    if (!toastEl) {
+      toastEl = make('div', 'sk-toast');
+      toastEl.setAttribute('role', 'status');
+      toastEl.dataset.md = 'skip';
+      document.body.append(toastEl);
+    }
+    toastEl.textContent = text;
+    clearTimeout(quiet);
+    if (link) {
+      const field = make('input', 'sk-toast-field');
+      field.readOnly = true;
+      field.setAttribute('aria-label', 'Link');
+      toastEl.append(field);
+      field.value = link;
+      field.focus();
+      field.select();
+    } else quiet = setTimeout(() => (toastEl.textContent = ''), 3000);
+    toastEl.classList.toggle('on', true);
+    if (!link) setTimeout(() => toastEl.classList.toggle('on', Boolean(toastEl.textContent)), 3100);
+  }
+
+  // ---------- the Share button and its panel ----------
+  const wrap = make('div', 'sk-share');
+  wrap.dataset.md = 'skip';
+  const btn = make('button', 'sk-share-btn', 'Share');
+  btn.type = 'button';
+  btn.setAttribute('aria-expanded', 'false');
+  btn.setAttribute('aria-controls', 'sk-share-panel');
+  const panel = make('div', 'sk-share-panel');
+  panel.id = 'sk-share-panel';
+  panel.hidden = true;
+  panel.setAttribute('role', 'group');
+  panel.setAttribute('aria-label', 'Share this page');
+  wrap.append(btn, panel);
+
+  let said;
+  let mdField;
+  function fill() {
+    panel.textContent = '';
+    const list = links();
+    panel.append(make('p', 'sk-share-title', 'Share “' + (data.title || document.title) + '”'));
+    list.forEach((l, i) => {
+      const id = 'sk-share-' + i;
+      const label = make('label', 'sk-share-label', NAMES[l.kind] + ' · ' + hostOf(l.url));
+      label.htmlFor = id;
+      const row = make('div', 'sk-share-row');
+      const field = make('input');
+      field.id = id;
+      field.readOnly = true;
+      field.value = l.url;
+      const go = make('button', '', 'Copy');
+      go.type = 'button';
+      go.dataset.copy = String(i);
+      go.setAttribute('aria-label', 'Copy the ' + NAMES[l.kind].toLowerCase());
+      row.append(field, go);
+      panel.append(label, make('p', 'sk-share-who', WHO[l.kind]), row);
+    });
+    // A page alone on claude.ai cannot know its own claude.ai link: the menu of claude.ai has it.
+    const inClaude = !!(window.claude && typeof window.claude.use === 'function');
+    if (inClaude && !list.some((l) => l.kind === 'team'))
+      panel.append(make('p', 'sk-share-claude',
+        'Team link: use Copy link in the claude.ai menu. It keeps the part of the page that you see.'));
+    if (!list.length && !inClaude)
+      panel.append(make('p', 'sk-share-none',
+        'This page has no link yet. Publish it to claude.ai, or set tracker.pagesUrl in the config of skillsaw.'));
+    const md = make('button', 'sk-share-md', 'Copy as Markdown link');
+    md.type = 'button';
+    md.hidden = !list.length;
+    mdField = make('input', 'sk-share-mdtext');
+    mdField.readOnly = true;
+    mdField.hidden = true;
+    mdField.setAttribute('aria-label', 'Markdown link');
+    said = make('p', 'sk-share-said');
+    said.setAttribute('role', 'status');
+    panel.append(md, mdField, said);
+  }
+
+  const say = (text) => {
+    said.textContent = text;
+  };
+  const markdownLink = (url) => '[' + String(data.title || document.title).replace(/([[\]])/g, '\\$1') + '](' + url + ')';
+
+  function show(open) {
+    if (open) fill();
+    panel.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    if (open) {
+      const first = panel.querySelector('[data-copy], .sk-share-none');
+      if (first && first.localName === 'button') first.focus();
+    }
+  }
+  btn.addEventListener('click', () => show(panel.hidden));
+  panel.addEventListener('click', async (e) => {
+    const go = e.target.closest('[data-copy]');
+    const list = links();
+    if (go) {
+      const l = list[Number(go.dataset.copy)];
+      if (!l) return;
+      const field = panel.querySelector('#sk-share-' + go.dataset.copy);
+      say((await copy(l.url, field)) ? NAMES[l.kind] + ' copied.' : PRESS);
+    } else if (e.target.closest('.sk-share-md') && list[0]) {
+      say((await copy(markdownLink(list[0].url), mdField)) ? 'Markdown link copied.' : PRESS);
+    }
+  });
+  wrap.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || panel.hidden) return;
+    show(false);
+    btn.focus();
+  });
+  document.addEventListener('click', (e) => {
+    if (!panel.hidden && !wrap.contains(e.target)) show(false);
+  });
+
+  function place() {
+    const header = document.querySelector('main.sheet > header');
+    if (header && !header.hidden && getComputedStyle(header).display !== 'none') {
+      header.classList.add('sk-has-share');
+      header.prepend(wrap);
+      return;
+    }
+    const tools = document.querySelector('.sk-top .sk-tools');
+    wrap.classList.add('in-bar');
+    if (tools) tools.prepend(wrap);
+    else (document.querySelector('main.sheet') || document.body).prepend(wrap);
+  }
+
+  // ---------- the link button of each section and card ----------
+  const nameOf = (h) => [...h.childNodes].map((n) => n.textContent.trim()).filter(Boolean).join(' ');
+  function partLinks() {
+    const sheet = document.querySelector('main.sheet');
+    if (!sheet) return;
+    const heads = sheet.querySelectorAll('section[id] > h2, article[id] > h3, details[id] > summary');
+    for (const h of heads) {
+      if (h.querySelector(':scope > .sk-part-link')) continue;
+      const id = h.parentElement.id;
+      const a = make('a', 'sk-part-link');
+      a.href = '#' + id;
+      a.dataset.md = 'skip';
+      a.setAttribute('aria-label', 'Copy the link to ' + (nameOf(h) || id));
+      h.append(a);
+    }
+    sheet.addEventListener('click', async (e) => {
+      const a = e.target.closest && e.target.closest('a.sk-part-link');
+      if (!a) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const id = a.getAttribute('href').slice(1);
+      const first = links()[0];
+      const name = nameOf(a.parentElement) || id;
+      const copied = first ? copy(withPart(first.url, id)) : Promise.resolve(null);
+      // In the viewer, replace: the viewer adds the history entry when it hears of the hashchange.
+      const inViewer = document.documentElement.hasAttribute('data-sk-embed');
+      if (location.hash !== '#' + id) inViewer ? location.replace('#' + id) : (location.hash = id);
+      const ok = await copied;
+      if (ok === null) toast('This page has no link yet. Open Share to see why.');
+      else if (ok) toast('The link to ' + name + ' is copied.');
+      else toast(PRESS + ' ', withPart(first.url, id));
+    });
+  }
+
+  // The viewer (or a test) gives the page its links again.
+  window.SkillsawShare = {
+    withPart,
+    render(next) {
+      if (next) data = next;
+      if (!panel.hidden) fill();
+    },
+  };
+
+  const start = () => {
+    place();
+    partLinks();
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 })();

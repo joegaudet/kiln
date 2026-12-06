@@ -115,8 +115,16 @@ describe('the base path of the PWA (FR-4)', () => {
     expect(() => basePath('//evil.example/')).toThrow('KILN_BASE must start with /')
   })
 
-  it('puts the shell under the base, and never its /docs/', () => {
-    const built = ['index.html', 'assets/app-3f2a.js', 'icons/icon-192.png', 'docs/index.html']
+  it('puts the shell under the base, and never its /docs/ or its /guide/', () => {
+    const built = [
+      'index.html',
+      'assets/app-3f2a.js',
+      'icons/icon-192.png',
+      'docs/index.html',
+      'guide/index.html',
+      'guide/assets/app-91bc.js',
+      'guide/logo.svg',
+    ]
 
     expect(shellFiles(built, '/kiln/')).toEqual([
       '/kiln/',

@@ -9,7 +9,7 @@ import { readFile, rename, writeFile } from 'node:fs/promises'
 import { delimiter, join } from 'node:path'
 import { promisify } from 'node:util'
 import { app, BrowserWindow, ipcMain, protocol, safeStorage, session, shell } from 'electron'
-import { APP_SCHEME, APP_URL } from '../src/app.ts'
+import { APP_SCHEME, APP_URL, appDir } from '../src/app.ts'
 import { AppAccounts, type VaultFile } from '../src/app-accounts.ts'
 import { desktopConfig } from '../src/config.ts'
 import { sleep } from '../src/device-flow.ts'
@@ -20,7 +20,7 @@ import { safeStorageVault } from '../src/vault.ts'
 import { allowNavigation, allowPermission, externalUrl, windowOptions } from '../src/window.ts'
 
 /** The build of the Ember app: the same files as the PWA (FR-1). */
-const APP_DIR = join(__dirname, '..', '..', 'app', 'dist')
+const APP_DIR = appDir(__dirname, app.isPackaged)
 
 // An app that starts from the Finder gets a short PATH, with no Homebrew. gh is often there.
 if (process.platform === 'darwin')

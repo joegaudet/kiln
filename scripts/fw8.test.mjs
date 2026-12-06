@@ -72,7 +72,7 @@ test('measures GET /health and the code exchange, each N times (FW-8)', async ()
   assert.equal(exchanges.length, 3)
   assert.deepEqual(JSON.parse(exchanges[0].body), {
     code: 'fw8-not-a-code',
-    redirectUri: 'https://joegaudet.com/kiln/',
+    redirectUri: 'https://joegaudet.com/kiln/app/',
   })
 })
 

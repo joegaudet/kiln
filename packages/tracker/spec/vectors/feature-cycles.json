@@ -1,0 +1,1256 @@
+{
+  "note": "The history of 40 Live features of one team, and a new feature at five points of its cycle (Kiln Tracker PRD FR-32 to FR-35, NFR-2). spec/gen-feature-cycles.mjs makes the history with a seed. The engine of packages/tracker gave the expected numbers. A day is a day from t0.",
+  "t0": "2026-01-05T00:00:00.000Z",
+  "options": { "runs": 2000, "seed": 7, "neighbours": 10 },
+  "features": [
+    {
+      "flag": "tracker.story-stick",
+      "issues": [
+        { "key": "KLN-100", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 13 } },
+        { "key": "KLN-101", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 3 } },
+        { "key": "KLN-102", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 13 } }
+      ],
+      "guards": 0,
+      "approval": true,
+      "events": [
+        { "kind": "started", "day": 0, "issue": "KLN-100" },
+        { "kind": "review", "day": 0.13, "issue": "KLN-100" },
+        { "kind": "merged", "day": 1.04, "issue": "KLN-100" },
+        { "kind": "started", "day": 0.91, "issue": "KLN-101" },
+        { "kind": "review", "day": 1.66, "issue": "KLN-101" },
+        { "kind": "merged", "day": 2.08, "issue": "KLN-101" },
+        { "kind": "started", "day": 1.82, "issue": "KLN-102" },
+        { "kind": "review", "day": 2.68, "issue": "KLN-102" },
+        { "kind": "merged", "day": 3.64, "issue": "KLN-102" },
+        { "kind": "step", "day": 7.39, "exposure": 0.05 },
+        { "kind": "step", "day": 8.11, "exposure": 0.25 },
+        { "kind": "step", "day": 9, "exposure": 1 },
+        { "kind": "completed", "day": 10.13 },
+        { "kind": "removed", "day": 25.51 }
+      ]
+    },
+    {
+      "flag": "tracker.issue-panel",
+      "issues": [
+        { "key": "KLN-110", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 3 } },
+        { "key": "KLN-111", "team": "Benchdog", "estimate": { "min": 5, "median": 8, "max": 21 } },
+        { "key": "KLN-112", "team": "Benchdog", "estimate": { "min": 2, "median": 3, "max": 8 } },
+        { "key": "KLN-113", "team": "Benchdog", "estimate": { "min": 3, "median": 5, "max": 13 } },
+        { "key": "KLN-114", "team": "Benchdog", "estimate": { "min": 2, "median": 3, "max": 5 } }
+      ],
+      "guards": 2,
+      "approval": true,
+      "events": [
+        { "kind": "started", "day": 2.9, "issue": "KLN-110" },
+        { "kind": "review", "day": 5.88, "issue": "KLN-110" },
+        { "kind": "merged", "day": 6.2, "issue": "KLN-110" },
+        { "kind": "started", "day": 5.92, "issue": "KLN-111" },
+        { "kind": "review", "day": 8.24, "issue": "KLN-111" },
+        { "kind": "merged", "day": 9.49, "issue": "KLN-111" },
+        { "kind": "started", "day": 8.94, "issue": "KLN-112" },
+        { "kind": "review", "day": 11.99, "issue": "KLN-112" },
+        { "kind": "merged", "day": 12.78, "issue": "KLN-112" },
+        { "kind": "started", "day": 11.96, "issue": "KLN-113" },
+        { "kind": "review", "day": 15.6, "issue": "KLN-113" },
+        { "kind": "merged", "day": 16.08, "issue": "KLN-113" },
+        { "kind": "started", "day": 14.98, "issue": "KLN-114" },
+        { "kind": "review", "day": 20.65, "issue": "KLN-114" },
+        { "kind": "merged", "day": 21.02, "issue": "KLN-114" },
+        { "kind": "step", "day": 23.3, "exposure": 0.05 },
+        { "kind": "step", "day": 23.98, "exposure": 0.25 },
+        { "kind": "halted", "day": 25.28, "exposure": 0 },
+        { "kind": "merged", "day": 28.82, "issue": "KLN-114" },
+        { "kind": "step", "day": 30.11, "exposure": 0.25 },
+        { "kind": "step", "day": 30.63, "exposure": 1 },
+        { "kind": "completed", "day": 31.81 },
+        { "kind": "removed", "day": 81 }
+      ]
+    },
+    {
+      "flag": "tracker.board",
+      "issues": [
+        { "key": "KLN-120", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 13 } },
+        { "key": "KLN-121", "team": "Dovetail", "estimate": { "min": 1, "median": 2, "max": 5 } },
+        { "key": "KLN-122", "team": "Dovetail", "estimate": { "min": 5, "median": 8, "max": 21 } },
+        { "key": "KLN-123", "team": "Dovetail", "estimate": { "min": 5, "median": 8, "max": 13 } },
+        { "key": "KLN-124", "team": "Dovetail", "estimate": { "min": 5, "median": 8, "max": 21 } }
+      ],
+      "guards": 1,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 6.76, "issue": "KLN-120" },
+        { "kind": "review", "day": 10.96, "issue": "KLN-120" },
+        { "kind": "merged", "day": 11.7, "issue": "KLN-120" },
+        { "kind": "started", "day": 11.29, "issue": "KLN-121" },
+        { "kind": "review", "day": 15.94, "issue": "KLN-121" },
+        { "kind": "merged", "day": 16.64, "issue": "KLN-121" },
+        { "kind": "started", "day": 15.82, "issue": "KLN-122" },
+        { "kind": "review", "day": 21.33, "issue": "KLN-122" },
+        { "kind": "merged", "day": 21.58, "issue": "KLN-122" },
+        { "kind": "started", "day": 20.35, "issue": "KLN-123" },
+        { "kind": "review", "day": 25.91, "issue": "KLN-123" },
+        { "kind": "merged", "day": 26.52, "issue": "KLN-123" },
+        { "kind": "started", "day": 24.88, "issue": "KLN-124" },
+        { "kind": "review", "day": 33.49, "issue": "KLN-124" },
+        { "kind": "merged", "day": 33.93, "issue": "KLN-124" },
+        { "kind": "step", "day": 34.45, "exposure": 0.05 },
+        { "kind": "step", "day": 34.93, "exposure": 0.25 },
+        { "kind": "halted", "day": 35.29, "exposure": 0 },
+        { "kind": "merged", "day": 36.39, "issue": "KLN-124" },
+        { "kind": "step", "day": 37.72, "exposure": 0.25 },
+        { "kind": "step", "day": 39.03, "exposure": 1 },
+        { "kind": "completed", "day": 40.08 },
+        { "kind": "removed", "day": 62.1 }
+      ]
+    },
+    {
+      "flag": "tracker.palette",
+      "issues": [
+        { "key": "KLN-130", "team": "Kiln", "estimate": { "min": 2, "median": 3, "max": 5 } },
+        { "key": "KLN-131", "team": "Kiln", "estimate": { "min": 2, "median": 3, "max": 5 } },
+        { "key": "KLN-132", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 3 } },
+        { "key": "KLN-133", "team": "Kiln", "estimate": { "min": 5, "median": 8, "max": 13 } }
+      ],
+      "guards": 2,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 11.27, "issue": "KLN-130" },
+        { "kind": "review", "day": 13.65, "issue": "KLN-130" },
+        { "kind": "merged", "day": 14.1, "issue": "KLN-130" },
+        { "kind": "started", "day": 13.81, "issue": "KLN-131" },
+        { "kind": "review", "day": 16.22, "issue": "KLN-131" },
+        { "kind": "merged", "day": 16.92, "issue": "KLN-131" },
+        { "kind": "started", "day": 16.36, "issue": "KLN-132" },
+        { "kind": "review", "day": 18.63, "issue": "KLN-132" },
+        { "kind": "merged", "day": 19.75, "issue": "KLN-132" },
+        { "kind": "started", "day": 18.9, "issue": "KLN-133" },
+        { "kind": "review", "day": 23.56, "issue": "KLN-133" },
+        { "kind": "merged", "day": 23.98, "issue": "KLN-133" },
+        { "kind": "step", "day": 24.37, "exposure": 0.05 },
+        { "kind": "step", "day": 24.93, "exposure": 0.25 },
+        { "kind": "step", "day": 25.6, "exposure": 1 },
+        { "kind": "completed", "day": 26.68 },
+        { "kind": "removed", "day": 33.37 }
+      ]
+    },
+    {
+      "flag": "tracker.search",
+      "issues": [
+        { "key": "KLN-140", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 3 } }
+      ],
+      "guards": 1,
+      "approval": true,
+      "events": [
+        { "kind": "started", "day": 13.64, "issue": "KLN-140" },
+        { "kind": "review", "day": 14.16, "issue": "KLN-140" },
+        { "kind": "merged", "day": 14.69, "issue": "KLN-140" },
+        { "kind": "step", "day": 18.67, "exposure": 0.05 },
+        { "kind": "step", "day": 19.89, "exposure": 0.25 },
+        { "kind": "step", "day": 20.66, "exposure": 1 },
+        { "kind": "completed", "day": 21.8 },
+        { "kind": "removed", "day": 47.05 }
+      ]
+    },
+    {
+      "flag": "tracker.cycles",
+      "issues": [
+        { "key": "KLN-150", "team": "Kiln", "estimate": { "min": 5, "median": 8, "max": 21 } },
+        { "key": "KLN-151", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 5 } },
+        { "key": "KLN-152", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 3 } }
+      ],
+      "guards": 1,
+      "approval": true,
+      "events": [
+        { "kind": "started", "day": 17.12, "issue": "KLN-150" },
+        { "kind": "review", "day": 19.82, "issue": "KLN-150" },
+        { "kind": "merged", "day": 20.93, "issue": "KLN-150" },
+        { "kind": "started", "day": 20.45, "issue": "KLN-151" },
+        { "kind": "review", "day": 24.31, "issue": "KLN-151" },
+        { "kind": "merged", "day": 24.75, "issue": "KLN-151" },
+        { "kind": "started", "day": 23.79, "issue": "KLN-152" },
+        { "kind": "review", "day": 30.2, "issue": "KLN-152" },
+        { "kind": "merged", "day": 30.47, "issue": "KLN-152" },
+        { "kind": "step", "day": 31.4, "exposure": 0.05 },
+        { "kind": "step", "day": 31.81, "exposure": 0.25 },
+        { "kind": "step", "day": 32.35, "exposure": 1 },
+        { "kind": "completed", "day": 33.6 },
+        { "kind": "removed", "day": 47 }
+      ]
+    },
+    {
+      "flag": "tracker.inbox",
+      "issues": [
+        { "key": "KLN-160", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 13 } },
+        { "key": "KLN-161", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 5 } },
+        { "key": "KLN-162", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 13 } },
+        { "key": "KLN-163", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 5 } }
+      ],
+      "guards": 1,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 21.54, "issue": "KLN-160" },
+        { "kind": "review", "day": 21.94, "issue": "KLN-160" },
+        { "kind": "merged", "day": 22.76, "issue": "KLN-160" },
+        { "kind": "started", "day": 22.64, "issue": "KLN-161" },
+        { "kind": "review", "day": 23.59, "issue": "KLN-161" },
+        { "kind": "merged", "day": 23.98, "issue": "KLN-161" },
+        { "kind": "started", "day": 23.74, "issue": "KLN-162" },
+        { "kind": "review", "day": 24.45, "issue": "KLN-162" },
+        { "kind": "merged", "day": 25.2, "issue": "KLN-162" },
+        { "kind": "started", "day": 24.84, "issue": "KLN-163" },
+        { "kind": "review", "day": 25.12, "issue": "KLN-163" },
+        { "kind": "merged", "day": 27.03, "issue": "KLN-163" },
+        { "kind": "step", "day": 27.55, "exposure": 0.05 },
+        { "kind": "step", "day": 28.86, "exposure": 0.25 },
+        { "kind": "step", "day": 29.8, "exposure": 1 },
+        { "kind": "completed", "day": 30.91 },
+        { "kind": "removed", "day": 37.58 }
+      ]
+    },
+    {
+      "flag": "tracker.triage",
+      "issues": [
+        { "key": "KLN-170", "team": "Kiln", "estimate": { "min": 2, "median": 3, "max": 5 } },
+        { "key": "KLN-171", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 13 } },
+        { "key": "KLN-172", "team": "Kiln", "estimate": { "min": 5, "median": 8, "max": 13 } }
+      ],
+      "guards": 1,
+      "approval": true,
+      "events": [
+        { "kind": "started", "day": 25.56, "issue": "KLN-170" },
+        { "kind": "review", "day": 28.41, "issue": "KLN-170" },
+        { "kind": "merged", "day": 28.88, "issue": "KLN-170" },
+        { "kind": "started", "day": 28.46, "issue": "KLN-171" },
+        { "kind": "review", "day": 31.79, "issue": "KLN-171" },
+        { "kind": "merged", "day": 32.2, "issue": "KLN-171" },
+        { "kind": "started", "day": 31.37, "issue": "KLN-172" },
+        { "kind": "review", "day": 36.63, "issue": "KLN-172" },
+        { "kind": "merged", "day": 37.19, "issue": "KLN-172" },
+        { "kind": "step", "day": 41.38, "exposure": 0.05 },
+        { "kind": "step", "day": 42.26, "exposure": 0.25 },
+        { "kind": "step", "day": 43.23, "exposure": 1 },
+        { "kind": "completed", "day": 44.4 },
+        { "kind": "removed", "day": 48.97 }
+      ]
+    },
+    {
+      "flag": "tracker.views",
+      "issues": [
+        { "key": "KLN-180", "team": "Kiln", "estimate": { "min": 5, "median": 8, "max": 21 } },
+        { "key": "KLN-181", "team": "Dovetail", "estimate": { "min": 2, "median": 3, "max": 8 } },
+        { "key": "KLN-182", "team": "Dovetail", "estimate": { "min": 1, "median": 2, "max": 3 } }
+      ],
+      "guards": 1,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 27.92, "issue": "KLN-180" },
+        { "kind": "review", "day": 30.83, "issue": "KLN-180" },
+        { "kind": "merged", "day": 31.21, "issue": "KLN-180" },
+        { "kind": "started", "day": 30.8, "issue": "KLN-181" },
+        { "kind": "review", "day": 33.92, "issue": "KLN-181" },
+        { "kind": "merged", "day": 34.5, "issue": "KLN-181" },
+        { "kind": "started", "day": 33.67, "issue": "KLN-182" },
+        { "kind": "review", "day": 39.04, "issue": "KLN-182" },
+        { "kind": "merged", "day": 39.43, "issue": "KLN-182" },
+        { "kind": "step", "day": 39.93, "exposure": 0.05 },
+        { "kind": "halted", "day": 40.58, "exposure": 0 },
+        { "kind": "merged", "day": 41.22, "issue": "KLN-182" },
+        { "kind": "step", "day": 42.31, "exposure": 0.05 },
+        { "kind": "step", "day": 44.05, "exposure": 0.25 },
+        { "kind": "step", "day": 44.9, "exposure": 1 },
+        { "kind": "completed", "day": 46.09 },
+        { "kind": "removed", "day": 50.5 }
+      ]
+    },
+    {
+      "flag": "tracker.sheet",
+      "issues": [
+        { "key": "KLN-190", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 5 } },
+        { "key": "KLN-191", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 13 } },
+        { "key": "KLN-192", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 13 } },
+        { "key": "KLN-193", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 8 } }
+      ],
+      "guards": 0,
+      "approval": true,
+      "events": [
+        { "kind": "started", "day": 32.6, "issue": "KLN-190" },
+        { "kind": "review", "day": 33.59, "issue": "KLN-190" },
+        { "kind": "merged", "day": 34.17, "issue": "KLN-190" },
+        { "kind": "started", "day": 34.01, "issue": "KLN-191" },
+        { "kind": "review", "day": 35.34, "issue": "KLN-191" },
+        { "kind": "merged", "day": 35.74, "issue": "KLN-191" },
+        { "kind": "started", "day": 35.43, "issue": "KLN-192" },
+        { "kind": "review", "day": 36.34, "issue": "KLN-192" },
+        { "kind": "merged", "day": 37.31, "issue": "KLN-192" },
+        { "kind": "started", "day": 36.84, "issue": "KLN-193" },
+        { "kind": "review", "day": 39.15, "issue": "KLN-193" },
+        { "kind": "merged", "day": 39.67, "issue": "KLN-193" },
+        { "kind": "step", "day": 40.87, "exposure": 0.05 },
+        { "kind": "step", "day": 41.69, "exposure": 0.25 },
+        { "kind": "halted", "day": 42.28, "exposure": 0 },
+        { "kind": "merged", "day": 44.27, "issue": "KLN-193" },
+        { "kind": "step", "day": 45.35, "exposure": 0.25 },
+        { "kind": "step", "day": 47.23, "exposure": 1 },
+        { "kind": "completed", "day": 48.31 },
+        { "kind": "removed", "day": 51.71 }
+      ]
+    },
+    {
+      "flag": "tracker.import",
+      "issues": [
+        { "key": "KLN-200", "team": "Kiln", "estimate": { "min": 2, "median": 3, "max": 8 } },
+        { "key": "KLN-201", "team": "Kiln", "estimate": { "min": 2, "median": 3, "max": 5 } },
+        { "key": "KLN-202", "team": "Kiln", "estimate": { "min": 2, "median": 3, "max": 5 } },
+        { "key": "KLN-203", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 8 } }
+      ],
+      "guards": 2,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 36.75, "issue": "KLN-200" },
+        { "kind": "review", "day": 38.02, "issue": "KLN-200" },
+        { "kind": "merged", "day": 38.29, "issue": "KLN-200" },
+        { "kind": "started", "day": 38.14, "issue": "KLN-201" },
+        { "kind": "review", "day": 39.36, "issue": "KLN-201" },
+        { "kind": "merged", "day": 39.83, "issue": "KLN-201" },
+        { "kind": "started", "day": 39.52, "issue": "KLN-202" },
+        { "kind": "review", "day": 40.74, "issue": "KLN-202" },
+        { "kind": "merged", "day": 41.37, "issue": "KLN-202" },
+        { "kind": "started", "day": 40.91, "issue": "KLN-203" },
+        { "kind": "review", "day": 43.43, "issue": "KLN-203" },
+        { "kind": "merged", "day": 43.68, "issue": "KLN-203" },
+        { "kind": "step", "day": 44.34, "exposure": 0.05 },
+        { "kind": "halted", "day": 44.89, "exposure": 0 },
+        { "kind": "merged", "day": 46.68, "issue": "KLN-203" },
+        { "kind": "step", "day": 47.78, "exposure": 0.05 },
+        { "kind": "step", "day": 48.93, "exposure": 0.25 },
+        { "kind": "step", "day": 49.83, "exposure": 1 },
+        { "kind": "completed", "day": 51.13 },
+        { "kind": "removed", "day": 62.16 }
+      ]
+    },
+    {
+      "flag": "tracker.export",
+      "issues": [
+        { "key": "KLN-210", "team": "Kiln", "estimate": { "min": 2, "median": 3, "max": 5 } }
+      ],
+      "guards": 1,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 40.98, "issue": "KLN-210" },
+        { "kind": "review", "day": 41.69, "issue": "KLN-210" },
+        { "kind": "merged", "day": 42.49, "issue": "KLN-210" },
+        { "kind": "step", "day": 42.9, "exposure": 0.05 },
+        { "kind": "step", "day": 44.04, "exposure": 0.25 },
+        { "kind": "step", "day": 45.27, "exposure": 1 },
+        { "kind": "completed", "day": 46.53 },
+        { "kind": "removed", "day": 68.87 }
+      ]
+    },
+    {
+      "flag": "tracker.presence",
+      "issues": [
+        { "key": "KLN-220", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 3 } },
+        { "key": "KLN-221", "team": "Lattice", "estimate": { "min": 1, "median": 2, "max": 5 } }
+      ],
+      "guards": 0,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 45.5, "issue": "KLN-220" },
+        { "kind": "review", "day": 46.56, "issue": "KLN-220" },
+        { "kind": "merged", "day": 47.1, "issue": "KLN-220" },
+        { "kind": "started", "day": 46.83, "issue": "KLN-221" },
+        { "kind": "review", "day": 48.91, "issue": "KLN-221" },
+        { "kind": "merged", "day": 49.49, "issue": "KLN-221" },
+        { "kind": "step", "day": 49.95, "exposure": 0.05 },
+        { "kind": "step", "day": 51.25, "exposure": 0.25 },
+        { "kind": "step", "day": 51.76, "exposure": 1 },
+        { "kind": "completed", "day": 52.87 },
+        { "kind": "removed", "day": 85.54 }
+      ]
+    },
+    {
+      "flag": "tracker.versions",
+      "issues": [
+        { "key": "KLN-230", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 3 } },
+        { "key": "KLN-231", "team": "Benchdog", "estimate": { "min": 2, "median": 3, "max": 5 } }
+      ],
+      "guards": 1,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 50.03, "issue": "KLN-230" },
+        { "kind": "review", "day": 51.72, "issue": "KLN-230" },
+        { "kind": "merged", "day": 52.13, "issue": "KLN-230" },
+        { "kind": "started", "day": 51.78, "issue": "KLN-231" },
+        { "kind": "review", "day": 54.53, "issue": "KLN-231" },
+        { "kind": "merged", "day": 55.28, "issue": "KLN-231" },
+        { "kind": "step", "day": 55.65, "exposure": 0.05 },
+        { "kind": "step", "day": 56.76, "exposure": 0.25 },
+        { "kind": "step", "day": 57.77, "exposure": 1 },
+        { "kind": "completed", "day": 58.95 },
+        { "kind": "removed", "day": 73.9 }
+      ]
+    },
+    {
+      "flag": "tracker.forecast",
+      "issues": [
+        { "key": "KLN-240", "team": "Kiln", "estimate": { "min": 5, "median": 8, "max": 21 } }
+      ],
+      "guards": 1,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 54.71, "issue": "KLN-240" },
+        { "kind": "review", "day": 59.88, "issue": "KLN-240" },
+        { "kind": "merged", "day": 60.48, "issue": "KLN-240" },
+        { "kind": "step", "day": 60.76, "exposure": 0.05 },
+        { "kind": "step", "day": 61.33, "exposure": 0.25 },
+        { "kind": "step", "day": 61.93, "exposure": 1 },
+        { "kind": "completed", "day": 63.03 },
+        { "kind": "removed", "day": 73.93 }
+      ]
+    },
+    {
+      "flag": "tracker.insights",
+      "issues": [
+        { "key": "KLN-250", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 5 } }
+      ],
+      "guards": 2,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 58.79, "issue": "KLN-250" },
+        { "kind": "review", "day": 59.77, "issue": "KLN-250" },
+        { "kind": "merged", "day": 60.25, "issue": "KLN-250" },
+        { "kind": "step", "day": 60.58, "exposure": 0.05 },
+        { "kind": "step", "day": 61.25, "exposure": 0.25 },
+        { "kind": "step", "day": 62.32, "exposure": 1 },
+        { "kind": "completed", "day": 63.61 },
+        { "kind": "removed", "day": 72.32 }
+      ]
+    },
+    {
+      "flag": "tracker.swimlanes",
+      "issues": [
+        { "key": "KLN-260", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 13 } },
+        { "key": "KLN-261", "team": "Kiln", "estimate": { "min": 5, "median": 8, "max": 21 } }
+      ],
+      "guards": 2,
+      "approval": true,
+      "events": [
+        { "kind": "started", "day": 61.02, "issue": "KLN-260" },
+        { "kind": "review", "day": 62.96, "issue": "KLN-260" },
+        { "kind": "merged", "day": 63.58, "issue": "KLN-260" },
+        { "kind": "started", "day": 63.15, "issue": "KLN-261" },
+        { "kind": "review", "day": 66.88, "issue": "KLN-261" },
+        { "kind": "merged", "day": 67.42, "issue": "KLN-261" },
+        { "kind": "step", "day": 69.2, "exposure": 0.05 },
+        { "kind": "step", "day": 69.9, "exposure": 0.25 },
+        { "kind": "step", "day": 71.32, "exposure": 1 },
+        { "kind": "completed", "day": 72.49 },
+        { "kind": "removed", "day": 83.73 }
+      ]
+    },
+    {
+      "flag": "tracker.templates",
+      "issues": [
+        { "key": "KLN-270", "team": "Kiln", "estimate": { "min": 5, "median": 8, "max": 13 } }
+      ],
+      "guards": 0,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 64.06, "issue": "KLN-270" },
+        { "kind": "review", "day": 66.15, "issue": "KLN-270" },
+        { "kind": "merged", "day": 66.87, "issue": "KLN-270" },
+        { "kind": "step", "day": 67.27, "exposure": 0.05 },
+        { "kind": "step", "day": 68.59, "exposure": 0.25 },
+        { "kind": "step", "day": 69.22, "exposure": 1 },
+        { "kind": "completed", "day": 70.39 },
+        { "kind": "removed", "day": 80.94 }
+      ]
+    },
+    {
+      "flag": "tracker.rules",
+      "issues": [
+        { "key": "KLN-280", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 5 } },
+        { "key": "KLN-281", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 8 } }
+      ],
+      "guards": 0,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 66.62, "issue": "KLN-280" },
+        { "kind": "review", "day": 69.38, "issue": "KLN-280" },
+        { "kind": "merged", "day": 69.95, "issue": "KLN-280" },
+        { "kind": "started", "day": 69.4, "issue": "KLN-281" },
+        { "kind": "review", "day": 74.28, "issue": "KLN-281" },
+        { "kind": "merged", "day": 74.96, "issue": "KLN-281" },
+        { "kind": "step", "day": 75.24, "exposure": 0.05 },
+        { "kind": "halted", "day": 76.63, "exposure": 0 },
+        { "kind": "merged", "day": 78.32, "issue": "KLN-281" },
+        { "kind": "step", "day": 79.1, "exposure": 0.05 },
+        { "kind": "step", "day": 81.34, "exposure": 0.25 },
+        { "kind": "step", "day": 82.15, "exposure": 1 },
+        { "kind": "completed", "day": 83.29 },
+        { "kind": "removed", "day": 90.13 }
+      ]
+    },
+    {
+      "flag": "tracker.webhooks",
+      "issues": [
+        { "key": "KLN-290", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 13 } }
+      ],
+      "guards": 2,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 69.34, "issue": "KLN-290" },
+        { "kind": "review", "day": 71.26, "issue": "KLN-290" },
+        { "kind": "merged", "day": 71.73, "issue": "KLN-290" },
+        { "kind": "step", "day": 72.02, "exposure": 0.05 },
+        { "kind": "step", "day": 72.73, "exposure": 0.25 },
+        { "kind": "halted", "day": 73.86, "exposure": 0 },
+        { "kind": "merged", "day": 74.58, "issue": "KLN-290" },
+        { "kind": "step", "day": 75.83, "exposure": 0.25 },
+        { "kind": "step", "day": 76.95, "exposure": 1 },
+        { "kind": "completed", "day": 78.05 },
+        { "kind": "removed", "day": 101.9 }
+      ]
+    },
+    {
+      "flag": "tracker.labels",
+      "issues": [
+        { "key": "KLN-300", "team": "Kiln", "estimate": { "min": 5, "median": 8, "max": 13 } },
+        { "key": "KLN-301", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 8 } }
+      ],
+      "guards": 1,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 73.56, "issue": "KLN-300" },
+        { "kind": "review", "day": 77.94, "issue": "KLN-300" },
+        { "kind": "merged", "day": 78.28, "issue": "KLN-300" },
+        { "kind": "started", "day": 77.49, "issue": "KLN-301" },
+        { "kind": "review", "day": 84.68, "issue": "KLN-301" },
+        { "kind": "merged", "day": 85.36, "issue": "KLN-301" },
+        { "kind": "step", "day": 85.81, "exposure": 0.05 },
+        { "kind": "halted", "day": 87.98, "exposure": 0 },
+        { "kind": "merged", "day": 88.95, "issue": "KLN-301" },
+        { "kind": "step", "day": 89.5, "exposure": 0.05 },
+        { "kind": "step", "day": 90.16, "exposure": 0.25 },
+        { "kind": "step", "day": 90.61, "exposure": 1 },
+        { "kind": "completed", "day": 91.78 },
+        { "kind": "removed", "day": 101.67 }
+      ]
+    },
+    {
+      "flag": "tracker.projects",
+      "issues": [
+        { "key": "KLN-310", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 3 } }
+      ],
+      "guards": 2,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 75.58, "issue": "KLN-310" },
+        { "kind": "review", "day": 76.28, "issue": "KLN-310" },
+        { "kind": "merged", "day": 76.97, "issue": "KLN-310" },
+        { "kind": "step", "day": 77.2, "exposure": 0.05 },
+        { "kind": "step", "day": 77.94, "exposure": 0.25 },
+        { "kind": "step", "day": 78.44, "exposure": 1 },
+        { "kind": "completed", "day": 79.5 },
+        { "kind": "removed", "day": 94.45 }
+      ]
+    },
+    {
+      "flag": "tracker.milestones",
+      "issues": [
+        { "key": "KLN-320", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 3 } },
+        { "key": "KLN-321", "team": "Kiln", "estimate": { "min": 5, "median": 8, "max": 13 } },
+        { "key": "KLN-322", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 5 } },
+        { "key": "KLN-323", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 3 } },
+        { "key": "KLN-324", "team": "Kiln", "estimate": { "min": 2, "median": 3, "max": 8 } }
+      ],
+      "guards": 0,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 80.33, "issue": "KLN-320" },
+        { "kind": "review", "day": 80.99, "issue": "KLN-320" },
+        { "kind": "merged", "day": 81.49, "issue": "KLN-320" },
+        { "kind": "started", "day": 81.39, "issue": "KLN-321" },
+        { "kind": "review", "day": 82.09, "issue": "KLN-321" },
+        { "kind": "merged", "day": 82.65, "issue": "KLN-321" },
+        { "kind": "started", "day": 82.45, "issue": "KLN-322" },
+        { "kind": "review", "day": 83.08, "issue": "KLN-322" },
+        { "kind": "merged", "day": 83.8, "issue": "KLN-322" },
+        { "kind": "started", "day": 83.52, "issue": "KLN-323" },
+        { "kind": "review", "day": 84.13, "issue": "KLN-323" },
+        { "kind": "merged", "day": 84.96, "issue": "KLN-323" },
+        { "kind": "started", "day": 84.58, "issue": "KLN-324" },
+        { "kind": "review", "day": 86.34, "issue": "KLN-324" },
+        { "kind": "merged", "day": 86.7, "issue": "KLN-324" },
+        { "kind": "step", "day": 87.3, "exposure": 0.05 },
+        { "kind": "halted", "day": 87.82, "exposure": 0 },
+        { "kind": "merged", "day": 88.88, "issue": "KLN-324" },
+        { "kind": "step", "day": 89.67, "exposure": 0.05 },
+        { "kind": "step", "day": 90.56, "exposure": 0.25 },
+        { "kind": "step", "day": 91.48, "exposure": 1 },
+        { "kind": "completed", "day": 92.62 },
+        { "kind": "removed", "day": 108.86 }
+      ]
+    },
+    {
+      "flag": "tracker.initiatives",
+      "issues": [
+        { "key": "KLN-330", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 3 } },
+        { "key": "KLN-331", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 13 } },
+        { "key": "KLN-332", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 8 } },
+        { "key": "KLN-333", "team": "Kiln", "estimate": { "min": 5, "median": 8, "max": 21 } }
+      ],
+      "guards": 0,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 84.4, "issue": "KLN-330" },
+        { "kind": "review", "day": 86.35, "issue": "KLN-330" },
+        { "kind": "merged", "day": 87.3, "issue": "KLN-330" },
+        { "kind": "started", "day": 87.01, "issue": "KLN-331" },
+        { "kind": "review", "day": 89.7, "issue": "KLN-331" },
+        { "kind": "merged", "day": 90.2, "issue": "KLN-331" },
+        { "kind": "started", "day": 89.62, "issue": "KLN-332" },
+        { "kind": "review", "day": 92.41, "issue": "KLN-332" },
+        { "kind": "merged", "day": 93.1, "issue": "KLN-332" },
+        { "kind": "started", "day": 92.23, "issue": "KLN-333" },
+        { "kind": "review", "day": 96.9, "issue": "KLN-333" },
+        { "kind": "merged", "day": 97.44, "issue": "KLN-333" },
+        { "kind": "step", "day": 97.72, "exposure": 0.05 },
+        { "kind": "halted", "day": 98.92, "exposure": 0 },
+        { "kind": "merged", "day": 100.71, "issue": "KLN-333" },
+        { "kind": "step", "day": 102.4, "exposure": 0.05 },
+        { "kind": "step", "day": 103.5, "exposure": 0.25 },
+        { "kind": "step", "day": 104.11, "exposure": 1 },
+        { "kind": "completed", "day": 105.35 },
+        { "kind": "removed", "day": 121.02 }
+      ]
+    },
+    {
+      "flag": "tracker.subscriptions",
+      "issues": [
+        { "key": "KLN-340", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 8 } },
+        { "key": "KLN-341", "team": "Lattice", "estimate": { "min": 3, "median": 5, "max": 8 } },
+        { "key": "KLN-342", "team": "Lattice", "estimate": { "min": 3, "median": 5, "max": 8 } }
+      ],
+      "guards": 1,
+      "approval": true,
+      "events": [
+        { "kind": "started", "day": 88.93, "issue": "KLN-340" },
+        { "kind": "review", "day": 91.02, "issue": "KLN-340" },
+        { "kind": "merged", "day": 91.43, "issue": "KLN-340" },
+        { "kind": "started", "day": 91.12, "issue": "KLN-341" },
+        { "kind": "review", "day": 93.53, "issue": "KLN-341" },
+        { "kind": "merged", "day": 93.94, "issue": "KLN-341" },
+        { "kind": "started", "day": 93.31, "issue": "KLN-342" },
+        { "kind": "review", "day": 96.78, "issue": "KLN-342" },
+        { "kind": "merged", "day": 97.7, "issue": "KLN-342" },
+        { "kind": "step", "day": 100.42, "exposure": 0.05 },
+        { "kind": "halted", "day": 101.58, "exposure": 0 },
+        { "kind": "merged", "day": 104.21, "issue": "KLN-342" },
+        { "kind": "step", "day": 105.37, "exposure": 0.05 },
+        { "kind": "step", "day": 106.4, "exposure": 0.25 },
+        { "kind": "step", "day": 107.76, "exposure": 1 },
+        { "kind": "completed", "day": 108.83 },
+        { "kind": "removed", "day": 120.35 }
+      ]
+    },
+    {
+      "flag": "tracker.attachments",
+      "issues": [
+        { "key": "KLN-350", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 8 } },
+        { "key": "KLN-351", "team": "Kiln", "estimate": { "min": 2, "median": 3, "max": 5 } },
+        { "key": "KLN-352", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 8 } }
+      ],
+      "guards": 0,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 93.71, "issue": "KLN-350" },
+        { "kind": "review", "day": 94.78, "issue": "KLN-350" },
+        { "kind": "merged", "day": 95.23, "issue": "KLN-350" },
+        { "kind": "started", "day": 95.04, "issue": "KLN-351" },
+        { "kind": "review", "day": 96.28, "issue": "KLN-351" },
+        { "kind": "merged", "day": 96.74, "issue": "KLN-351" },
+        { "kind": "started", "day": 96.36, "issue": "KLN-352" },
+        { "kind": "review", "day": 98.38, "issue": "KLN-352" },
+        { "kind": "merged", "day": 99.02, "issue": "KLN-352" },
+        { "kind": "step", "day": 99.29, "exposure": 0.05 },
+        { "kind": "step", "day": 100.24, "exposure": 0.25 },
+        { "kind": "step", "day": 100.77, "exposure": 1 },
+        { "kind": "completed", "day": 101.91 },
+        { "kind": "removed", "day": 117.69 }
+      ]
+    },
+    {
+      "flag": "tracker.agents",
+      "issues": [
+        { "key": "KLN-360", "team": "Kiln", "estimate": { "min": 5, "median": 8, "max": 21 } },
+        { "key": "KLN-361", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 5 } }
+      ],
+      "guards": 1,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 97.35, "issue": "KLN-360" },
+        { "kind": "review", "day": 98.81, "issue": "KLN-360" },
+        { "kind": "merged", "day": 99.69, "issue": "KLN-360" },
+        { "kind": "started", "day": 99.3, "issue": "KLN-361" },
+        { "kind": "review", "day": 102.79, "issue": "KLN-361" },
+        { "kind": "merged", "day": 103.2, "issue": "KLN-361" },
+        { "kind": "step", "day": 103.79, "exposure": 0.05 },
+        { "kind": "halted", "day": 104.94, "exposure": 0 },
+        { "kind": "merged", "day": 106.65, "issue": "KLN-361" },
+        { "kind": "step", "day": 107.8, "exposure": 0.05 },
+        { "kind": "step", "day": 109.32, "exposure": 0.25 },
+        { "kind": "step", "day": 110.11, "exposure": 1 },
+        { "kind": "completed", "day": 111.27 },
+        { "kind": "removed", "day": 125.04 }
+      ]
+    },
+    {
+      "flag": "tracker.linear",
+      "issues": [
+        { "key": "KLN-370", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 5 } },
+        { "key": "KLN-371", "team": "Kiln", "estimate": { "min": 2, "median": 3, "max": 5 } }
+      ],
+      "guards": 0,
+      "approval": true,
+      "events": [
+        { "kind": "started", "day": 100.5, "issue": "KLN-370" },
+        { "kind": "review", "day": 101.14, "issue": "KLN-370" },
+        { "kind": "merged", "day": 101.7, "issue": "KLN-370" },
+        { "kind": "started", "day": 101.5, "issue": "KLN-371" },
+        { "kind": "review", "day": 102.97, "issue": "KLN-371" },
+        { "kind": "merged", "day": 103.5, "issue": "KLN-371" },
+        { "kind": "step", "day": 105.33, "exposure": 0.05 },
+        { "kind": "step", "day": 105.7, "exposure": 0.25 },
+        { "kind": "step", "day": 106.44, "exposure": 1 },
+        { "kind": "completed", "day": 107.48 },
+        { "kind": "removed", "day": 127.19 }
+      ]
+    },
+    {
+      "flag": "tracker.jira",
+      "issues": [
+        { "key": "KLN-380", "team": "Kiln", "estimate": { "min": 2, "median": 3, "max": 5 } }
+      ],
+      "guards": 2,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 102.81, "issue": "KLN-380" },
+        { "kind": "review", "day": 104.88, "issue": "KLN-380" },
+        { "kind": "merged", "day": 105.5, "issue": "KLN-380" },
+        { "kind": "step", "day": 106.04, "exposure": 0.05 },
+        { "kind": "step", "day": 106.97, "exposure": 0.25 },
+        { "kind": "step", "day": 108.19, "exposure": 1 },
+        { "kind": "completed", "day": 109.27 },
+        { "kind": "removed", "day": 122.95 }
+      ]
+    },
+    {
+      "flag": "tracker.operate",
+      "issues": [
+        { "key": "KLN-390", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 3 } },
+        { "key": "KLN-391", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 13 } },
+        { "key": "KLN-392", "team": "Kiln", "estimate": { "min": 5, "median": 8, "max": 13 } },
+        { "key": "KLN-393", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 3 } },
+        { "key": "KLN-394", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 5 } }
+      ],
+      "guards": 2,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 107.66, "issue": "KLN-390" },
+        { "kind": "review", "day": 108.72, "issue": "KLN-390" },
+        { "kind": "merged", "day": 109.14, "issue": "KLN-390" },
+        { "kind": "started", "day": 109.01, "issue": "KLN-391" },
+        { "kind": "review", "day": 110.15, "issue": "KLN-391" },
+        { "kind": "merged", "day": 110.62, "issue": "KLN-391" },
+        { "kind": "started", "day": 110.37, "issue": "KLN-392" },
+        { "kind": "review", "day": 111.24, "issue": "KLN-392" },
+        { "kind": "merged", "day": 112.1, "issue": "KLN-392" },
+        { "kind": "started", "day": 111.73, "issue": "KLN-393" },
+        { "kind": "review", "day": 113, "issue": "KLN-393" },
+        { "kind": "merged", "day": 113.58, "issue": "KLN-393" },
+        { "kind": "started", "day": 113.09, "issue": "KLN-394" },
+        { "kind": "review", "day": 115.19, "issue": "KLN-394" },
+        { "kind": "merged", "day": 115.81, "issue": "KLN-394" },
+        { "kind": "step", "day": 115.91, "exposure": 0.05 },
+        { "kind": "step", "day": 116.8, "exposure": 0.25 },
+        { "kind": "halted", "day": 117.66, "exposure": 0 },
+        { "kind": "merged", "day": 118.66, "issue": "KLN-394" },
+        { "kind": "step", "day": 120.3, "exposure": 0.25 },
+        { "kind": "step", "day": 120.97, "exposure": 1 },
+        { "kind": "completed", "day": 122.22 },
+        { "kind": "removed", "day": 131.81 }
+      ]
+    },
+    {
+      "flag": "tracker.guards",
+      "issues": [
+        { "key": "KLN-400", "team": "Kiln", "estimate": { "min": 2, "median": 3, "max": 8 } },
+        { "key": "KLN-401", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 8 } },
+        { "key": "KLN-402", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 13 } },
+        { "key": "KLN-403", "team": "Kiln", "estimate": { "min": 5, "median": 8, "max": 21 } }
+      ],
+      "guards": 0,
+      "approval": true,
+      "events": [
+        { "kind": "started", "day": 110.42, "issue": "KLN-400" },
+        { "kind": "review", "day": 114.6, "issue": "KLN-400" },
+        { "kind": "merged", "day": 114.97, "issue": "KLN-400" },
+        { "kind": "started", "day": 114.52, "issue": "KLN-401" },
+        { "kind": "review", "day": 119, "issue": "KLN-401" },
+        { "kind": "merged", "day": 119.53, "issue": "KLN-401" },
+        { "kind": "started", "day": 118.62, "issue": "KLN-402" },
+        { "kind": "review", "day": 123.36, "issue": "KLN-402" },
+        { "kind": "merged", "day": 124.09, "issue": "KLN-402" },
+        { "kind": "started", "day": 122.72, "issue": "KLN-403" },
+        { "kind": "review", "day": 130.48, "issue": "KLN-403" },
+        { "kind": "merged", "day": 130.93, "issue": "KLN-403" },
+        { "kind": "step", "day": 133.82, "exposure": 0.05 },
+        { "kind": "step", "day": 135.15, "exposure": 0.25 },
+        { "kind": "halted", "day": 136.24, "exposure": 0 },
+        { "kind": "merged", "day": 138.52, "issue": "KLN-403" },
+        { "kind": "step", "day": 139.16, "exposure": 0.25 },
+        { "kind": "step", "day": 139.78, "exposure": 1 },
+        { "kind": "completed", "day": 140.99 }
+      ]
+    },
+    {
+      "flag": "tracker.metrics",
+      "issues": [
+        { "key": "KLN-410", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 13 } }
+      ],
+      "guards": 1,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 113.81, "issue": "KLN-410" },
+        { "kind": "review", "day": 116.93, "issue": "KLN-410" },
+        { "kind": "merged", "day": 117.52, "issue": "KLN-410" },
+        { "kind": "step", "day": 117.76, "exposure": 0.05 },
+        { "kind": "step", "day": 118.28, "exposure": 0.25 },
+        { "kind": "step", "day": 118.92, "exposure": 1 },
+        { "kind": "completed", "day": 120.13 }
+      ]
+    },
+    {
+      "flag": "tracker.health",
+      "issues": [
+        { "key": "KLN-420", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 5 } },
+        { "key": "KLN-421", "team": "Dovetail", "estimate": { "min": 5, "median": 8, "max": 13 } },
+        { "key": "KLN-422", "team": "Dovetail", "estimate": { "min": 5, "median": 8, "max": 13 } },
+        { "key": "KLN-423", "team": "Dovetail", "estimate": { "min": 1, "median": 2, "max": 5 } },
+        { "key": "KLN-424", "team": "Dovetail", "estimate": { "min": 1, "median": 2, "max": 5 } }
+      ],
+      "guards": 0,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 117.15, "issue": "KLN-420" },
+        { "kind": "review", "day": 119.34, "issue": "KLN-420" },
+        { "kind": "merged", "day": 119.69, "issue": "KLN-420" },
+        { "kind": "started", "day": 119.48, "issue": "KLN-421" },
+        { "kind": "review", "day": 121.79, "issue": "KLN-421" },
+        { "kind": "merged", "day": 122.23, "issue": "KLN-421" },
+        { "kind": "started", "day": 121.8, "issue": "KLN-422" },
+        { "kind": "review", "day": 123.41, "issue": "KLN-422" },
+        { "kind": "merged", "day": 124.76, "issue": "KLN-422" },
+        { "kind": "started", "day": 124.13, "issue": "KLN-423" },
+        { "kind": "review", "day": 126.62, "issue": "KLN-423" },
+        { "kind": "merged", "day": 127.3, "issue": "KLN-423" },
+        { "kind": "started", "day": 126.46, "issue": "KLN-424" },
+        { "kind": "review", "day": 130.58, "issue": "KLN-424" },
+        { "kind": "merged", "day": 131.11, "issue": "KLN-424" },
+        { "kind": "step", "day": 131.44, "exposure": 0.05 },
+        { "kind": "halted", "day": 132.3, "exposure": 0 },
+        { "kind": "merged", "day": 133.36, "issue": "KLN-424" },
+        { "kind": "step", "day": 134.16, "exposure": 0.05 },
+        { "kind": "step", "day": 135.27, "exposure": 0.25 },
+        { "kind": "step", "day": 136.13, "exposure": 1 },
+        { "kind": "completed", "day": 137.23 }
+      ]
+    },
+    {
+      "flag": "tracker.roles",
+      "issues": [
+        { "key": "KLN-430", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 5 } },
+        { "key": "KLN-431", "team": "Lattice", "estimate": { "min": 1, "median": 2, "max": 5 } },
+        { "key": "KLN-432", "team": "Lattice", "estimate": { "min": 1, "median": 2, "max": 3 } },
+        { "key": "KLN-433", "team": "Lattice", "estimate": { "min": 1, "median": 2, "max": 3 } },
+        { "key": "KLN-434", "team": "Lattice", "estimate": { "min": 3, "median": 5, "max": 13 } }
+      ],
+      "guards": 1,
+      "approval": true,
+      "events": [
+        { "kind": "started", "day": 121.76, "issue": "KLN-430" },
+        { "kind": "review", "day": 122.48, "issue": "KLN-430" },
+        { "kind": "merged", "day": 123.76, "issue": "KLN-430" },
+        { "kind": "started", "day": 123.59, "issue": "KLN-431" },
+        { "kind": "review", "day": 125.1, "issue": "KLN-431" },
+        { "kind": "merged", "day": 125.75, "issue": "KLN-431" },
+        { "kind": "started", "day": 125.42, "issue": "KLN-432" },
+        { "kind": "review", "day": 127.24, "issue": "KLN-432" },
+        { "kind": "merged", "day": 127.75, "issue": "KLN-432" },
+        { "kind": "started", "day": 127.25, "issue": "KLN-433" },
+        { "kind": "review", "day": 128.89, "issue": "KLN-433" },
+        { "kind": "merged", "day": 129.74, "issue": "KLN-433" },
+        { "kind": "started", "day": 129.08, "issue": "KLN-434" },
+        { "kind": "review", "day": 132.23, "issue": "KLN-434" },
+        { "kind": "merged", "day": 132.74, "issue": "KLN-434" },
+        { "kind": "step", "day": 134.21, "exposure": 0.05 },
+        { "kind": "step", "day": 134.65, "exposure": 0.25 },
+        { "kind": "step", "day": 135.08, "exposure": 1 },
+        { "kind": "completed", "day": 136.22 }
+      ]
+    },
+    {
+      "flag": "tracker.custom-fields",
+      "issues": [
+        { "key": "KLN-440", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 8 } },
+        { "key": "KLN-441", "team": "Benchdog", "estimate": { "min": 1, "median": 2, "max": 3 } },
+        { "key": "KLN-442", "team": "Benchdog", "estimate": { "min": 1, "median": 2, "max": 5 } },
+        { "key": "KLN-443", "team": "Benchdog", "estimate": { "min": 3, "median": 5, "max": 8 } }
+      ],
+      "guards": 2,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 125.74, "issue": "KLN-440" },
+        { "kind": "review", "day": 128.17, "issue": "KLN-440" },
+        { "kind": "merged", "day": 128.79, "issue": "KLN-440" },
+        { "kind": "started", "day": 128.49, "issue": "KLN-441" },
+        { "kind": "review", "day": 131.15, "issue": "KLN-441" },
+        { "kind": "merged", "day": 131.85, "issue": "KLN-441" },
+        { "kind": "started", "day": 131.24, "issue": "KLN-442" },
+        { "kind": "review", "day": 134.29, "issue": "KLN-442" },
+        { "kind": "merged", "day": 134.9, "issue": "KLN-442" },
+        { "kind": "started", "day": 133.98, "issue": "KLN-443" },
+        { "kind": "review", "day": 138.98, "issue": "KLN-443" },
+        { "kind": "merged", "day": 139.48, "issue": "KLN-443" },
+        { "kind": "step", "day": 139.78, "exposure": 0.05 },
+        { "kind": "step", "day": 140.78, "exposure": 0.25 },
+        { "kind": "step", "day": 141.29, "exposure": 1 },
+        { "kind": "completed", "day": 142.49 }
+      ]
+    },
+    {
+      "flag": "tracker.issue-types",
+      "issues": [
+        { "key": "KLN-450", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 13 } },
+        { "key": "KLN-451", "team": "Dovetail", "estimate": { "min": 1, "median": 2, "max": 3 } },
+        { "key": "KLN-452", "team": "Dovetail", "estimate": { "min": 2, "median": 3, "max": 8 } },
+        { "key": "KLN-453", "team": "Dovetail", "estimate": { "min": 3, "median": 5, "max": 13 } }
+      ],
+      "guards": 2,
+      "approval": true,
+      "events": [
+        { "kind": "started", "day": 130.04, "issue": "KLN-450" },
+        { "kind": "review", "day": 131.77, "issue": "KLN-450" },
+        { "kind": "merged", "day": 132.51, "issue": "KLN-450" },
+        { "kind": "started", "day": 132.27, "issue": "KLN-451" },
+        { "kind": "review", "day": 134.03, "issue": "KLN-451" },
+        { "kind": "merged", "day": 134.99, "issue": "KLN-451" },
+        { "kind": "started", "day": 134.49, "issue": "KLN-452" },
+        { "kind": "review", "day": 136.96, "issue": "KLN-452" },
+        { "kind": "merged", "day": 137.47, "issue": "KLN-452" },
+        { "kind": "started", "day": 136.72, "issue": "KLN-453" },
+        { "kind": "review", "day": 140.6, "issue": "KLN-453" },
+        { "kind": "merged", "day": 141.18, "issue": "KLN-453" },
+        { "kind": "step", "day": 143.78, "exposure": 0.05 },
+        { "kind": "step", "day": 144.48, "exposure": 0.25 },
+        { "kind": "step", "day": 144.94, "exposure": 1 },
+        { "kind": "completed", "day": 146.22 }
+      ]
+    },
+    {
+      "flag": "tracker.keys",
+      "issues": [
+        { "key": "KLN-460", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 5 } },
+        { "key": "KLN-461", "team": "Kiln", "estimate": { "min": 5, "median": 8, "max": 21 } },
+        { "key": "KLN-462", "team": "Kiln", "estimate": { "min": 2, "median": 3, "max": 8 } },
+        { "key": "KLN-463", "team": "Kiln", "estimate": { "min": 5, "median": 8, "max": 21 } }
+      ],
+      "guards": 1,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 132.75, "issue": "KLN-460" },
+        { "kind": "review", "day": 133.92, "issue": "KLN-460" },
+        { "kind": "merged", "day": 134.48, "issue": "KLN-460" },
+        { "kind": "started", "day": 134.31, "issue": "KLN-461" },
+        { "kind": "review", "day": 135.33, "issue": "KLN-461" },
+        { "kind": "merged", "day": 136.2, "issue": "KLN-461" },
+        { "kind": "started", "day": 135.86, "issue": "KLN-462" },
+        { "kind": "review", "day": 137.39, "issue": "KLN-462" },
+        { "kind": "merged", "day": 137.93, "issue": "KLN-462" },
+        { "kind": "started", "day": 137.41, "issue": "KLN-463" },
+        { "kind": "review", "day": 139.9, "issue": "KLN-463" },
+        { "kind": "merged", "day": 140.52, "issue": "KLN-463" },
+        { "kind": "step", "day": 140.8, "exposure": 0.05 },
+        { "kind": "step", "day": 141.22, "exposure": 0.25 },
+        { "kind": "halted", "day": 142.28, "exposure": 0 },
+        { "kind": "merged", "day": 144.84, "issue": "KLN-463" },
+        { "kind": "step", "day": 146.18, "exposure": 0.25 },
+        { "kind": "step", "day": 147.96, "exposure": 1 },
+        { "kind": "completed", "day": 149.16 }
+      ]
+    },
+    {
+      "flag": "tracker.relations",
+      "issues": [
+        { "key": "KLN-470", "team": "Kiln", "estimate": { "min": 2, "median": 3, "max": 5 } },
+        { "key": "KLN-471", "team": "Kiln", "estimate": { "min": 2, "median": 3, "max": 8 } },
+        { "key": "KLN-472", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 13 } },
+        { "key": "KLN-473", "team": "Kiln", "estimate": { "min": 2, "median": 3, "max": 5 } },
+        { "key": "KLN-474", "team": "Kiln", "estimate": { "min": 2, "median": 3, "max": 8 } }
+      ],
+      "guards": 2,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 135.67, "issue": "KLN-470" },
+        { "kind": "review", "day": 136.38, "issue": "KLN-470" },
+        { "kind": "merged", "day": 136.91, "issue": "KLN-470" },
+        { "kind": "started", "day": 136.81, "issue": "KLN-471" },
+        { "kind": "review", "day": 137.46, "issue": "KLN-471" },
+        { "kind": "merged", "day": 138.15, "issue": "KLN-471" },
+        { "kind": "started", "day": 137.95, "issue": "KLN-472" },
+        { "kind": "review", "day": 139.07, "issue": "KLN-472" },
+        { "kind": "merged", "day": 139.39, "issue": "KLN-472" },
+        { "kind": "started", "day": 139.08, "issue": "KLN-473" },
+        { "kind": "review", "day": 139.92, "issue": "KLN-473" },
+        { "kind": "merged", "day": 140.63, "issue": "KLN-473" },
+        { "kind": "started", "day": 140.22, "issue": "KLN-474" },
+        { "kind": "review", "day": 142.16, "issue": "KLN-474" },
+        { "kind": "merged", "day": 142.49, "issue": "KLN-474" },
+        { "kind": "step", "day": 142.75, "exposure": 0.05 },
+        { "kind": "step", "day": 143.81, "exposure": 0.25 },
+        { "kind": "halted", "day": 147.05, "exposure": 0 },
+        { "kind": "merged", "day": 147.78, "issue": "KLN-474" },
+        { "kind": "step", "day": 149.64, "exposure": 0.25 },
+        { "kind": "step", "day": 150.35, "exposure": 1 },
+        { "kind": "completed", "day": 151.42 }
+      ]
+    },
+    {
+      "flag": "tracker.comments",
+      "issues": [
+        { "key": "KLN-480", "team": "Kiln", "estimate": { "min": 2, "median": 3, "max": 5 } },
+        { "key": "KLN-481", "team": "Kiln", "estimate": { "min": 5, "median": 8, "max": 13 } },
+        { "key": "KLN-482", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 8 } },
+        { "key": "KLN-483", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 13 } }
+      ],
+      "guards": 2,
+      "approval": false,
+      "events": [
+        { "kind": "started", "day": 139.69, "issue": "KLN-480" },
+        { "kind": "review", "day": 142.05, "issue": "KLN-480" },
+        { "kind": "merged", "day": 143.27, "issue": "KLN-480" },
+        { "kind": "started", "day": 142.92, "issue": "KLN-481" },
+        { "kind": "review", "day": 146.48, "issue": "KLN-481" },
+        { "kind": "merged", "day": 146.86, "issue": "KLN-481" },
+        { "kind": "started", "day": 146.15, "issue": "KLN-482" },
+        { "kind": "review", "day": 149.94, "issue": "KLN-482" },
+        { "kind": "merged", "day": 150.45, "issue": "KLN-482" },
+        { "kind": "started", "day": 149.37, "issue": "KLN-483" },
+        { "kind": "review", "day": 154.01, "issue": "KLN-483" },
+        { "kind": "merged", "day": 155.83, "issue": "KLN-483" },
+        { "kind": "step", "day": 156.73, "exposure": 0.05 },
+        { "kind": "halted", "day": 157.18, "exposure": 0 },
+        { "kind": "merged", "day": 159.38, "issue": "KLN-483" },
+        { "kind": "step", "day": 160.07, "exposure": 0.05 },
+        { "kind": "step", "day": 160.84, "exposure": 0.25 },
+        { "kind": "step", "day": 162.09, "exposure": 1 },
+        { "kind": "completed", "day": 163.26 }
+      ]
+    },
+    {
+      "flag": "tracker.activity",
+      "issues": [
+        { "key": "KLN-490", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 8 } },
+        { "key": "KLN-491", "team": "Kiln", "estimate": { "min": 2, "median": 3, "max": 5 } },
+        { "key": "KLN-492", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 5 } },
+        { "key": "KLN-493", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 3 } }
+      ],
+      "guards": 0,
+      "approval": true,
+      "events": [
+        { "kind": "started", "day": 143.81, "issue": "KLN-490" },
+        { "kind": "review", "day": 145.42, "issue": "KLN-490" },
+        { "kind": "merged", "day": 145.79, "issue": "KLN-490" },
+        { "kind": "started", "day": 145.59, "issue": "KLN-491" },
+        { "kind": "review", "day": 147.32, "issue": "KLN-491" },
+        { "kind": "merged", "day": 147.76, "issue": "KLN-491" },
+        { "kind": "started", "day": 147.37, "issue": "KLN-492" },
+        { "kind": "review", "day": 149.08, "issue": "KLN-492" },
+        { "kind": "merged", "day": 149.74, "issue": "KLN-492" },
+        { "kind": "started", "day": 149.15, "issue": "KLN-493" },
+        { "kind": "review", "day": 152.15, "issue": "KLN-493" },
+        { "kind": "merged", "day": 152.71, "issue": "KLN-493" },
+        { "kind": "step", "day": 156.17, "exposure": 0.05 },
+        { "kind": "step", "day": 156.81, "exposure": 0.25 },
+        { "kind": "step", "day": 157.53, "exposure": 1 },
+        { "kind": "completed", "day": 158.83 }
+      ]
+    }
+  ],
+  "feature": {
+    "flag": "tracker.cycles-panel",
+    "issues": [
+      { "key": "KLN-900", "team": "Kiln", "estimate": { "min": 2, "median": 3, "max": 5 } },
+      { "key": "KLN-901", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 8 } },
+      { "key": "KLN-902", "team": "Kiln", "estimate": { "min": 3, "median": 5, "max": 13 } },
+      { "key": "KLN-903", "team": "Kiln", "estimate": { "min": 1, "median": 2, "max": 3 } }
+    ],
+    "guards": 1,
+    "approval": false
+  },
+  "current": [
+    {
+      "name": "planned",
+      "events": [],
+      "now": 150
+    },
+    {
+      "name": "building",
+      "events": [
+        { "kind": "started", "day": 150, "issue": "KLN-900" },
+        { "kind": "started", "day": 151, "issue": "KLN-901" },
+        { "kind": "merged", "day": 152, "issue": "KLN-900" }
+      ],
+      "now": 153
+    },
+    {
+      "name": "waiting",
+      "events": [
+        { "kind": "started", "day": 150, "issue": "KLN-900" },
+        { "kind": "started", "day": 151, "issue": "KLN-901" },
+        { "kind": "merged", "day": 152, "issue": "KLN-900" },
+        { "kind": "merged", "day": 155, "issue": "KLN-901" },
+        { "kind": "started", "day": 154, "issue": "KLN-902" },
+        { "kind": "started", "day": 155, "issue": "KLN-903" },
+        { "kind": "merged", "day": 157.5, "issue": "KLN-902" },
+        { "kind": "merged", "day": 158, "issue": "KLN-903" }
+      ],
+      "now": 158.25
+    },
+    {
+      "name": "rollout",
+      "events": [
+        { "kind": "started", "day": 150, "issue": "KLN-900" },
+        { "kind": "started", "day": 151, "issue": "KLN-901" },
+        { "kind": "merged", "day": 152, "issue": "KLN-900" },
+        { "kind": "merged", "day": 155, "issue": "KLN-901" },
+        { "kind": "started", "day": 154, "issue": "KLN-902" },
+        { "kind": "started", "day": 155, "issue": "KLN-903" },
+        { "kind": "merged", "day": 157.5, "issue": "KLN-902" },
+        { "kind": "merged", "day": 158, "issue": "KLN-903" },
+        { "kind": "step", "day": 158.5, "exposure": 0.05 }
+      ],
+      "now": 159.5
+    },
+    {
+      "name": "rolloutHalted",
+      "events": [
+        { "kind": "started", "day": 150, "issue": "KLN-900" },
+        { "kind": "started", "day": 151, "issue": "KLN-901" },
+        { "kind": "merged", "day": 152, "issue": "KLN-900" },
+        { "kind": "merged", "day": 155, "issue": "KLN-901" },
+        { "kind": "started", "day": 154, "issue": "KLN-902" },
+        { "kind": "started", "day": 155, "issue": "KLN-903" },
+        { "kind": "merged", "day": 157.5, "issue": "KLN-902" },
+        { "kind": "merged", "day": 158, "issue": "KLN-903" },
+        { "kind": "step", "day": 158.5, "exposure": 0.05 },
+        { "kind": "halted", "day": 159, "exposure": 0 }
+      ],
+      "now": 159.5
+    }
+  ],
+  "expected": {
+    "planned": {
+      "stage": "planned",
+      "p10": 11.153913930672232,
+      "p50": 15.510624645912227,
+      "p90": 22.213144247329147,
+      "neighbours": [
+        "tracker.milestones",
+        "tracker.import",
+        "tracker.operate",
+        "tracker.comments",
+        "tracker.relations",
+        "tracker.keys",
+        "tracker.initiatives",
+        "tracker.labels",
+        "tracker.palette",
+        "tracker.inbox"
+      ]
+    },
+    "building": {
+      "stage": "build",
+      "p10": 9.710951364547656,
+      "p50": 13.806866553308266,
+      "p90": 19.63814489818641,
+      "neighbours": [
+        "tracker.milestones",
+        "tracker.import",
+        "tracker.operate",
+        "tracker.comments",
+        "tracker.relations",
+        "tracker.keys",
+        "tracker.initiatives",
+        "tracker.labels",
+        "tracker.palette",
+        "tracker.inbox"
+      ]
+    },
+    "waiting": {
+      "stage": "wait",
+      "p10": 2.45,
+      "p50": 7.180000000000001,
+      "p90": 8.68,
+      "neighbours": [
+        "tracker.milestones",
+        "tracker.import",
+        "tracker.operate",
+        "tracker.comments",
+        "tracker.relations",
+        "tracker.keys",
+        "tracker.initiatives",
+        "tracker.labels",
+        "tracker.palette",
+        "tracker.inbox"
+      ]
+    },
+    "rollout": {
+      "stage": "rollout",
+      "p10": 1.6199999999999999,
+      "p50": 5.31,
+      "p90": 7.36,
+      "neighbours": [
+        "tracker.palette",
+        "tracker.inbox",
+        "tracker.attachments",
+        "tracker.triage",
+        "tracker.milestones",
+        "tracker.import",
+        "tracker.operate",
+        "tracker.comments",
+        "tracker.relations",
+        "tracker.keys"
+      ]
+    },
+    "rolloutHalted": {
+      "stage": "rollout",
+      "p10": 4.97,
+      "p50": 5.79,
+      "p90": 7.67,
+      "neighbours": [
+        "tracker.milestones",
+        "tracker.import",
+        "tracker.operate",
+        "tracker.comments",
+        "tracker.relations",
+        "tracker.keys",
+        "tracker.initiatives",
+        "tracker.labels",
+        "tracker.agents",
+        "tracker.rules"
+      ]
+    },
+    "backtest": { "count": 27, "inside": 24, "rate": 0.8888888888888888 }
+  }
+}

@@ -47,7 +47,7 @@ class WorkerEvent extends Event {
   }
 }
 
-function worker(version = 'v1') {
+function worker(version = 'v1', shell = SHELL) {
   const caches = new FakeCaches()
   const scope = Object.assign(new EventTarget(), {
     caches: caches as unknown as CacheStorage,
@@ -57,7 +57,7 @@ function worker(version = 'v1') {
     skipWaiting: async () => void scope.skipped++,
     clients: { claim: async () => void scope.claimed++ },
   })
-  installServiceWorker(scope as unknown as WorkerScope, { version, shell: SHELL })
+  installServiceWorker(scope as unknown as WorkerScope, { version, shell })
   const send = async (type: string, request?: Request, data?: unknown) => {
     const event = new WorkerEvent(type, request, data)
     scope.dispatchEvent(event)
@@ -104,6 +104,22 @@ describe('the service worker of the PWA (FR-4, NFR-4, NFR-8)', () => {
     ]) {
       expect((await send('fetch', get(url))).response, url).toBeNull()
     }
+  })
+
+  it('never answers or caches a page or a file of the guide at /kiln/guide/', async () => {
+    const { caches, send } = worker('v1', ['/kiln/', '/kiln/assets/app-3f2a.js'])
+    await send('install')
+
+    for (const path of [
+      '/kiln/guide/',
+      '/kiln/guide/install',
+      '/kiln/guide/assets/app-91bc.js',
+      '/kiln/guide/index.html',
+    ]) {
+      expect((await send('fetch', get(path))).response, path).toBeNull()
+    }
+    const cached = [...caches.stores.values()].flatMap(cache => [...cache.entries.keys()])
+    expect(cached.filter(url => url.startsWith('/kiln/guide/'))).toEqual([])
   })
 
   it('answers only GET', async () => {

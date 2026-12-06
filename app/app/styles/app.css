@@ -70,6 +70,38 @@ body {
   margin-block-end: 1rem;
 }
 
+/* The notice of the demo of the site: About Kiln and Open Kiln, side by side. */
+/*
+ * The notice of the demo. The Alert of Joinery keeps 72 px at its end for one action, but the
+ * notice has two links. So the links take their own place beside the text, and go under the text
+ * when the notice is narrow (the site shows the demo in a frame of about 340 CSS px on a phone).
+ */
+.kiln-demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-block-end: 1rem;
+  padding-inline-end: 0.625rem;
+}
+
+.kiln-demo-text {
+  display: grid;
+  gap: 0.125rem;
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.kiln-demo .jn-alert-action {
+  position: static;
+}
+
+.kiln-demo-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 /* The steps to install the PWA in Safari (FR-4). */
 .kiln-install-steps {
   margin: 0;
@@ -455,13 +487,42 @@ span.kiln-signal {
 }
 
 /*
- * The Tree on a phone: each row of a pull request has the height of its three lines. A group row
- * sticks under the header, and LatticeGrid gives it the height of --lt-row-height when the rows
- * are measured: the label and the merge line of a stack need 44 px.
+ * The Tree on a phone: each row of a pull request has the height of its three lines. A repo row
+ * and a stack row stick under the header, and LatticeGrid gives them the height of
+ * --lt-row-height when the rows are measured. So their text does not wrap: the label, the merge
+ * line and the plan line of a stack each take one line of the 64 px, and a line that is too long
+ * ends in an ellipsis. A line that wraps goes over the next row.
  */
 .kiln-list[data-layout='phone'] .kiln-tree .lt-grid {
-  --lt-row-height: 44px;
+  --lt-row-height: 64px;
   --lt-header-height: 32px;
+}
+
+.kiln-list[data-layout='phone'] .kiln-cell-group {
+  overflow: hidden;
+  line-height: 1.25;
+}
+
+.kiln-list[data-layout='phone'] .kiln-line-label,
+.kiln-list[data-layout='phone'] .kiln-line-merge > *,
+.kiln-list[data-layout='phone'] .kiln-cell-repo .kiln-muted {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.kiln-list[data-layout='phone'] .kiln-line-merge {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+}
+
+.kiln-list[data-layout='phone'] .kiln-cell-repo {
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .kiln-list[data-layout='phone'] .kiln-cell-pr {

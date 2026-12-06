@@ -1,6 +1,6 @@
 {
   "extends": "@ember/app-tsconfig",
-  "include": ["app", "tests", "jig"],
+  "include": ["app", "tests", "jig", "demo"],
   "compilerOptions": {
     "allowJs": true,
     "allowImportingTsExtensions": true,

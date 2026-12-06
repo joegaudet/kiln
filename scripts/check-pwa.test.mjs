@@ -174,6 +174,14 @@ test('under a base, the shell has no file of its /docs/ (NFR-8)', () => {
   ])
 })
 
+test('under a base, the shell has no file of its /guide/', () => {
+  const shell = JSON.stringify({ version: 'v1', shell: ['/kiln/', '/kiln/guide/index.html'] })
+  assert.deepEqual(
+    problemsUnder('/kiln/', { 'kiln-shell.json': shell, 'guide/index.html': 'guide' }),
+    ['kiln-shell.json: /kiln/guide/index.html is under /kiln/guide/'],
+  )
+})
+
 test('under a base, a file of the shell must be in the build', () => {
   assert.deepEqual(problemsUnder('/kiln/', { 'icons/icon-192.png': null }), [
     'manifest.webmanifest: no file icons/icon-192.png',

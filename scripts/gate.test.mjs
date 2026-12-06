@@ -2,10 +2,22 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { STEPS, stepsFrom, NODE_MAJOR } from './gate.mjs'
 
-test('the gate runs format, copies, build, pwa, lint, typecheck, unit and ember, in that order', () => {
+test('the gate runs each step in the order of CI', () => {
   assert.deepEqual(
     STEPS.map(([name]) => name),
-    ['format', 'copies', 'build', 'pwa', 'lint', 'typecheck', 'unit', 'ember'],
+    [
+      'format',
+      'copies',
+      'build',
+      'pwa',
+      'guide',
+      'site',
+      'lint',
+      'typecheck',
+      'unit',
+      'ember',
+      'guide-ember',
+    ],
   )
 })
 
@@ -23,10 +35,31 @@ test('the pwa step checks the PWA that the build step made', () => {
   )
 })
 
+test('the guide step checks the guide that the build step made', () => {
+  assert.deepEqual(
+    STEPS.find(([name]) => name === 'guide'),
+    ['guide', 'node scripts/check-guide.mjs docs-app/dist'],
+  )
+})
+
+test('the guide-ember step runs the Ember tests of the guide', () => {
+  assert.deepEqual(
+    STEPS.find(([name]) => name === 'guide-ember'),
+    ['guide-ember', 'pnpm test:guide'],
+  )
+})
+
+test('the site step builds and checks the site, before the ember step builds the tests into app/dist', () => {
+  assert.deepEqual(
+    STEPS.find(([name]) => name === 'site'),
+    ['site', 'pnpm site'],
+  )
+})
+
 test('--from starts at the named step', () => {
   assert.deepEqual(
     stepsFrom('typecheck').map(([name]) => name),
-    ['typecheck', 'unit', 'ember'],
+    ['typecheck', 'unit', 'ember', 'guide-ember'],
   )
 })
 

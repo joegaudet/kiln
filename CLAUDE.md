@@ -22,12 +22,27 @@ pnpm gate
 (`scripts/check-copies.mjs`: one version of `@switchyard-ts/ember` and of `@harnessed-ts/core` in
 the lockfile), build, the check of the PWA
 build (`scripts/check-pwa.mjs`: the policy, the manifest, the shell list, no `FakeHost`, and the
-scripts of the page at 435,639 bytes with gzip or less, rebuild NFR-1), lint,
-typecheck, the unit tests (Vitest) and the Ember tests (`app`, in headless Chrome). CI runs
-`pnpm gate` and nothing else. `pnpm gate --from <step>` starts at one step. `pages.yml` deploys
-the PWA to GitHub Pages under `/kiln/` (`https://joegaudet.com/kiln/`), with the knowledge base
-under `/kiln/docs/`. `KILN_BASE` sets the path of the site for the build and for the check. With
-no `KILN_BASE`, the path is `/`, as the desktop build needs.
+scripts of the page at 435,639 bytes with gzip or less, rebuild NFR-1), the check of the guide
+build (`scripts/check-guide.mjs`), lint,
+typecheck, the unit tests (Vitest) and the Ember tests (`app`, in headless Chrome), then the
+Ember tests of the guide (`docs-app`). CI runs
+`pnpm gate` and nothing else. `pnpm gate --from <step>` starts at one step.
+
+`pages.yml` deploys the site of Kiln to GitHub Pages under `/kiln/` (`https://joegaudet.com/kiln/`).
+`pnpm site` (`scripts/site.mjs`) copies the parts into `dist-site` and checks the links:
+
+- `/kiln/`: the page of Kiln, from `docs/site/`. It has no framework and the look of the BRAND.md
+  of the Workbench. Each card of a planned feature says what is built now.
+- `/kiln/app/`: the PWA. `KILN_BASE` sets the path of the PWA for the build and for the check
+  (`/kiln/app/` in `pages.yml`). With no `KILN_BASE`, the path is `/`, as the desktop build needs.
+- `/kiln/demo/`: the PWA on the recorded answers of the stories (`pnpm --filter kiln build:demo`).
+  It needs no sign-in and calls no network.
+- `/kiln/guide/`: the guide (`docs-app`). `/kiln/stories/`: the Jig stories. `/kiln/docs/`: the
+  knowledge base.
+
+`docs/site/sw.js` removes the service worker of the old address `/kiln/`. The share image
+`docs/site/og-image.png` comes from `docs/social-card.html`: run `node scripts/render-card.mjs`
+after a change. The Kiln GitHub App needs the Callback URL `https://joegaudet.com/kiln/app/`.
 
 The gate does not start Electron. The CI job `smoke-desktop` runs the smoke test of the desktop
 build in real Electron (NFR-1). To run it on your computer, run it after `pnpm build`. It uses a
@@ -36,6 +51,48 @@ fake gh and a fake GitHub on 127.0.0.1 for the device flow, so it calls no netwo
 
 ```bash
 xvfb-run -a pnpm smoke:desktop
+```
+
+## The macOS package and the versions
+
+electron-builder packages the desktop app (ADR-0007). Its config is the `build` key of
+`desktop/package.json`, and `desktop/tests/package.test.ts` checks it. Run this command on a Mac:
+
+```bash
+pnpm package:desktop
+```
+
+- The command runs `pnpm build`, then `electron-builder --mac --arm64 --publish never` in
+  `desktop/`.
+- It writes to `desktop/out/`: `Kiln-<version>-arm64.dmg`, `Kiln-<version>-arm64.zip`, a
+  `.blockmap` for each, and `latest-mac.yml`. A release uploads the four `Kiln-*` files.
+  `latest-mac.yml` goes up later, with the update feed.
+- The release: `release.yml` comes from the Workbench release kit (`release-kit.json`, the `app`
+  target). Do not edit it. A tag `v<version>` on `main` builds on `macos-latest`, attests each
+  file, and attaches it to the GitHub release. The tag must equal the version of
+  `app/package.json`. Run `node scripts/release-kit/release-kit.mjs --check` after a kit change.
+- The app is signed ad hoc, and Apple does not notarize it. The Developer ID signature comes when
+  the owner has an Apple Developer account.
+- The asar archive holds only `dist/*.cjs` and the Ember build in `web/`. So `desktop` has no
+  runtime dependency: esbuild bundles each one.
+- The CI job `package-desktop` packages the app on `macos-latest`. It opens the zip, checks the
+  signature, and runs the smoke test against the packaged app.
+
+Run the smoke test against a packaged app. A packaged app ignores `KILN_DEV_GITHUB_URL`, so the
+test does not start the device flow:
+
+```bash
+ditto -x -k desktop/out/Kiln-*-arm64.zip /tmp/kiln-packed
+KILN_SMOKE_APP=/tmp/kiln-packed/Kiln.app pnpm smoke:desktop
+```
+
+The product has one version: the version of `app/package.json`. Changesets
+(`.changeset/config.json`) keeps `kiln` and `@kiln/desktop` in one fixed group, so the two
+versions stay the same. Each package is private, so changesets makes no git tag. For a change
+that users can see, add a changeset:
+
+```bash
+pnpm changeset
 ```
 
 Two scripts run spikes of the plan against the real services: `scripts/fw1.mjs` (FW-1: the
@@ -80,6 +137,28 @@ The Electron binary downloads when it starts for the first time.
   again after 15 minutes), and the issue ID by the rules of Linear (`links.ts`). Only the keys of
   a links file count. `LinksFileValue` reads `links.json`: each link is https, and Kiln drops an
   item or a page with another link.
+- `packages/tracker`: the engine of the tracker (Kiln Tracker PRD,
+  `docs/prd/2026-12-06-kiln-tracker/index.html`). `schedule.ts` places the bars of the story
+  stick in points, `simulate.ts` gives the range of a plan, and `forecast.ts` gives the forecast
+  in calendar days and the check of the ranges. `cycles.ts` makes the cycle of a feature (one
+  Benchdog flag and its issues) from the changes of state, the merges and the Benchdog audit
+  log. `predict.ts` predicts a feature from the 10 most similar Live features. `keys.ts` has the
+  rules of issue keys: `MemoryKeyLedger` is the reference. Each key ledger runs the tests of
+  `src/testing.ts` (the export `@kiln/tracker/testing`, for tests only). Pure functions
+  with a seed. The vectors of the plan in `spec/vectors` come from the engine of the one-pager
+  mock-up. `spec/gen-feature-cycles.mjs` makes the history of the feature vectors. Each project
+  with the engine runs them (NFR-2 and NFR-9).
+- `packages/db`: the Postgres of the Kiln server (Kiln Tracker DEC-16, NFR-10 and WI-34).
+  - `config.ts` reads `KILN_DATABASE_URL` and finds the provider by the host: Neon, Supabase or
+    any Postgres. It sets the pool mode, the URL of the migrations and TLS. TLS checks the
+    certificate by default. Supabase needs its CA in `KILN_DATABASE_CA_FILE`. The comments name
+    the pages of Neon and Supabase that give each fact. Read them again before you change a rule.
+  - The code keeps no session state outside a transaction (no `SET`, `LISTEN` or session
+    advisory lock), because Neon and Supabase pool in transaction mode. Run the migrations with
+    `createDatabase(config, { migrations: true })`: the Kysely migrator needs a session.
+  - `PostgresKeyLedger` passes the tests of `MemoryKeyLedger`. The gate runs them on PGlite
+    (`tests/pglite.ts`). With `KILN_TEST_DATABASE_URL`, the unit step also runs them on that
+    Postgres server with a real pool. CI sets it to the Postgres service of the gate job.
 - `packages/host`: the `Host` interface, the capabilities of each build, `DesktopHost` (it calls
   `window.kiln.invoke` of the preload script), `FakeHost` and `fakeMainProcess`.
 - `packages/web`: the PWA: WebHost, the sign-in machine (Switchyard), the sealed token store on
@@ -101,6 +180,18 @@ The Electron binary downloads when it starts for the first time.
   - `KILN_CLIENT_ID` and `KILN_SERVER` set the app and the worker. A build that is not packaged
     also reads `KILN_DEV_GITHUB_URL` and `KILN_DEV_API_URL`: the smoke test sets them to its fake
     GitHub.
+- `docs-app`: the guide at `/kiln/guide/` (Ember, Joinery): the overview page and the guide
+  pages, one route each, in four groups: Start, Review, Plan and Connect (`app/pages.ts`). A
+  production build is for `/kiln/guide/`, and the gate step `guide` (`scripts/check-guide.mjs`)
+  checks it. The tests (`pnpm test:guide`) use `GuideBarHarness`, `GuideNavHarness` and
+  `GuidePageHarness`. See it: `pnpm --filter docs-app start`.
+  - A page of a feature that Kiln does not have yet starts with `<GuideStatus>`: Planned or In
+    progress, and what is built now. The test of the contents checks each status.
+  - The footer is the Ember Workbench footer kit (`workbench-footer.json`,
+    `scripts/workbench-footer/`). Do not edit the kit or the footer that it writes. Update them
+    with `node scripts/workbench-footer/footer.mjs --from <kit>`.
+  - Write the guide from the code, the PRD and the README. Do not describe a feature that Kiln
+    does not have.
 - `app`: the Ember app (Vite and Embroider). Its render and acceptance tests use the harnesses,
   and each one ends with `a11yAuditChecked()`. They check with `should`, never with `assert`, and
   they read no element with `querySelector`: the lint step refuses both. A value that is not on

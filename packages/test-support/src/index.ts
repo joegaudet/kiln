@@ -1,4 +1,5 @@
 export { AccountSwitchHarness } from './harnesses/account-switch'
+export { DemoNoticeHarness } from './harnesses/demo'
 export { GhSignInHarness } from './harnesses/gh-sign-in'
 export { AccountMenuHarness, SignInHarness } from './harnesses/sign-in'
 export { OfflineHarness, UpdatePromptHarness } from './harnesses/pwa'
@@ -24,3 +25,4 @@ export {
 export { DiffRowHarness, FilesHarness, TreeFileHarness } from './harnesses/pr-files'
 export { Fw7Harness } from './harnesses/fw7'
 export { RecordedHarness } from './harnesses/recorded'
+export { GuideBarHarness, GuideNavHarness, GuidePageHarness } from './harnesses/guide'

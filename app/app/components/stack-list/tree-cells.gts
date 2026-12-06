@@ -24,11 +24,11 @@ export const PrCell: TOC<{ Args: { row: TreeRow; withSignals?: boolean } }> = <t
     {{else if (isGroup row)}}
       {{#let (groupOf row) as |group|}}
         <span class='kiln-cell kiln-cell-group'>
-          <span class='kiln-line'>
+          <span class='kiln-line kiln-line-label'>
             <b class='kiln-group-label'>{{group.label}}</b>
             <span class='kiln-muted'>{{groupSummary group}}</span>
           </span>
-          <span class='kiln-line'>
+          <span class='kiln-line kiln-line-merge'>
             <span class='kiln-merge-line' data-ready={{if group.mergeLine 'true'}}>
               {{mergeLineText group}}
             </span>

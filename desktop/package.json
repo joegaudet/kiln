@@ -8,14 +8,59 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "electron .",
-    "smoke": "node smoke/smoke.mjs"
-  },
-  "dependencies": {
-    "@kiln/github": "workspace:*",
-    "@kiln/host": "workspace:*"
+    "smoke": "node smoke/smoke.mjs",
+    "package": "electron-builder --mac --arm64 --publish never"
   },
   "devDependencies": {
+    "@kiln/github": "workspace:*",
+    "@kiln/host": "workspace:*",
     "electron": "45.6.1",
+    "electron-builder": "26.18.0",
     "playwright-core": "1.63.0"
+  },
+  "build": {
+    "appId": "dev.ember-workbench.kiln",
+    "productName": "Kiln",
+    "artifactName": "${productName}-${version}-${arch}.${ext}",
+    "directories": {
+      "output": "out"
+    },
+    "files": [
+      "dist/*.cjs",
+      {
+        "from": "../app/dist",
+        "to": "web",
+        "filter": [
+          "**/*",
+          "!**/*.map"
+        ]
+      }
+    ],
+    "asar": true,
+    "npmRebuild": false,
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "joegaudet",
+      "repo": "kiln"
+    }
   }
 }

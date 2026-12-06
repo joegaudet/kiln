@@ -3,8 +3,8 @@
 // NFR-8). The page has the policy: scripts of 'self' only, and connect-src with GitHub and the
 // server only. The page has no inline script, which the policy would block. The manifest, its
 // icons and the service worker are there, and the shell lists only files of the build, never
-// /docs/ and never another origin. No script has the code of FakeHost: the stories and their data
-// stay out of the app.
+// /docs/, never /guide/ and never another origin. No script has the code of FakeHost: the stories
+// and their data stay out of the app.
 //
 // `KILN_BASE` is the path of the site that the build is for (`/kiln/` on GitHub Pages). Each path
 // of the page, of the manifest and of the shell must be under it, and the rootURL of the config
@@ -98,6 +98,8 @@ export function checkPwa(dir, server = HOSTED_SERVER, base = '/') {
     else if (!url.startsWith(base)) problems.push(`kiln-shell.json: ${url} is not under ${base}`)
     else if (url.startsWith(`${base}docs/`))
       problems.push(`kiln-shell.json: ${url} is under ${base}docs/`)
+    else if (url.startsWith(`${base}guide/`))
+      problems.push(`kiln-shell.json: ${url} is under ${base}guide/`)
     else if (!existsSync(join(dir, url === base ? 'index.html' : url.slice(base.length))))
       problems.push(`kiln-shell.json: ${url} is not in the build`)
   }
