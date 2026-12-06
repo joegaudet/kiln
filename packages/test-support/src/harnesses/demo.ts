@@ -27,4 +27,28 @@ export class DemoNoticeHarness extends ComponentHarness {
   async siteUrl(): Promise<string> {
     return (await this.elementBy(role('link', { name: 'About Kiln' })).attribute('href')) ?? ''
   }
+
+  /**
+   * True when the title or the text of the notice goes under one of its links. This reads the
+   * page: it works only with an in-page driver.
+   */
+  async textUnderLinks(): Promise<boolean> {
+    const notice = globalThis.document?.querySelector('[data-test-kiln-demo]')
+    if (!notice) return false
+    const texts = [
+      ...notice.querySelectorAll('[data-test-kiln-demo-title], [data-test-kiln-demo-description]'),
+    ]
+    const links = [...notice.querySelectorAll('a')]
+    const meet = (a: DOMRect, b: DOMRect) =>
+      a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+    // The rectangles of the lines of text, not of the boxes: a box can be wider than its text.
+    const linesOf = (text: Element) => {
+      const range = globalThis.document.createRange()
+      range.selectNodeContents(text)
+      return [...range.getClientRects()]
+    }
+    return texts.some(text =>
+      linesOf(text).some(line => links.some(link => meet(line, link.getBoundingClientRect()))),
+    )
+  }
 }

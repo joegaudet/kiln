@@ -13,10 +13,14 @@ export default class DemoNotice extends Component {
   <template>
     {{#if this.host.demo}}
       <Alert role='status' class='kiln-demo' data-test-kiln-demo as |alert|>
-        <alert.Title data-test-kiln-demo-title>This is a demo of Kiln</alert.Title>
-        <alert.Description data-test-kiln-demo-description>
-          It shows the recorded pull requests of one stack. It does not call GitHub.
-        </alert.Description>
+        {{! The title and the text in one box: the links go beside it, or under it when the
+          notice is narrow. }}
+        <div class='kiln-demo-text'>
+          <alert.Title data-test-kiln-demo-title>This is a demo of Kiln</alert.Title>
+          <alert.Description data-test-kiln-demo-description>
+            It shows the recorded pull requests of one stack. It does not call GitHub.
+          </alert.Description>
+        </div>
         <alert.Action>
           <div class='kiln-demo-links'>
             <Button @as='a' @variant='outline' @size='sm' href={{this.host.demo.siteUrl}}>

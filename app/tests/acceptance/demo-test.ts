@@ -8,7 +8,7 @@ import { DemoNoticeHarness, SignInHarness, StackListHarness } from '@kiln/test-s
 import type HostService from 'kiln/services/host'
 import type PreferencesService from 'kiln/services/preferences'
 import { siteDemo } from 'kiln/stories/seed'
-import { callsOf, startKiln } from 'kiln/tests/helpers/kiln'
+import { atWidth, callsOf, resetWidth, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
@@ -19,6 +19,7 @@ const hostOf = (owner: Owner) => owner.lookup('service:host') as HostService
 // sign-in. It calls no network.
 module('Acceptance | the demo of the site', function (hooks) {
   setupApplicationTest(hooks)
+  hooks.afterEach(() => resetWidth())
 
   test('the demo shows the recorded stack with no sign-in, and links to the app and the site', async function () {
     const demo = siteDemo()
@@ -41,6 +42,17 @@ module('Acceptance | the demo of the site', function (hooks) {
     ])
     await a11yAuditChecked()
   })
+
+  // The site shows the demo in a frame of about 340 CSS px on a phone.
+  for (const width of [340, 390, 1280]) {
+    test(`at ${width} CSS px, the text of the notice does not go under its links`, async function () {
+      await hostOf(this.owner).startDemo(siteDemo())
+      await visit('/')
+      await atWidth(width)
+
+      await new DemoNoticeHarness(ember()).textUnderLinks.should.be.false()
+    })
+  }
 
   test('the demo is the PWA: it has the capabilities of the PWA build', async function () {
     await hostOf(this.owner).startDemo(siteDemo())
