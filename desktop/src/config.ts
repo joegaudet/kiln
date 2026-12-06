@@ -8,7 +8,7 @@ export const HOSTED_SERVER = 'https://kiln-auth.ember-workbench.dev'
  * The client ID of the Kiln GitHub App. It is not a secret. FW-1 gives it when the owner makes
  * the app; until then, a build signs in with the app only with KILN_CLIENT_ID.
  */
-export const HOSTED_CLIENT_ID: string | null = null
+export const HOSTED_CLIENT_ID: string | null = 'Iv23li90RjebJMqZimsq'
 
 export interface DesktopConfig {
   clientId: string | null
