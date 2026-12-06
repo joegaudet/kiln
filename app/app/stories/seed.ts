@@ -9,6 +9,7 @@ import {
   FakeHost,
   fakeMainProcess,
   FOUR_G,
+  laddersAnswer,
   latticeDocs,
   latticeLinksV2,
   linksAnswer,
@@ -16,6 +17,8 @@ import {
   perfFiles,
   perfListNodes,
   perfPlanLinks,
+  polishRest,
+  polishTree,
   prAnswer,
   prRest,
   restackAnswer,
@@ -54,8 +57,24 @@ export function storyHost(
     .respond('KilnList', listAnswer(nodes))
     .respond('KilnRestack', restackAnswer({ 'virtual/port-tests': 2 }))
     .respond('KilnLinks', linksAnswer())
+    .respond('KilnLadders', laddersAnswer())
     .respond('KilnPr', prAnswer())
   for (const [operation, answer] of prRest()) host.respond(operation, answer)
+  return host
+}
+
+/**
+ * The story host with the polish ladders of stack #12 (FR-14, FR-15): #226 with 2 rounds, rebased
+ * after them, and #229 with one commit after its round.
+ */
+export function polishHost(): FakeHost {
+  const tree = JSON.stringify(polishTree())
+  const heads = [224, 226, 229, 231].map(n => `${n}`.padStart(40, '0'))
+  const host = storyHost().respond(
+    'KilnLadders',
+    laddersAnswer(Object.fromEntries(heads.map(head => [head, tree]))),
+  )
+  for (const [operation, answer] of polishRest()) host.respond(operation, answer)
   return host
 }
 
@@ -95,6 +114,7 @@ export function perfHost(network: NetworkProfile | null = networkOf(window.locat
     .respond('KilnList', listAnswer(perfListNodes()))
     .respond('KilnRestack', restackAnswer({}))
     .respond('KilnLinks', linksAnswer())
+    .respond('KilnLadders', laddersAnswer())
     .respond('KilnPr', prAnswer({ 226: { changedFiles: 40 } }))
   for (const [operation, answer] of prRest()) host.respond(operation, answer)
   host.respond(`GET ${REST.pullFiles.path('joegaudet', 'ember-lattice', 226, 1)}`, {

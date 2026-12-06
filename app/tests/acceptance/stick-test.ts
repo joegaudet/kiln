@@ -74,6 +74,7 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
       'KilnList joegaudet',
       'KilnRestack joegaudet',
       'KilnLinks joegaudet',
+      'KilnLadders joegaudet',
     ])
 
     await plans.open('The template is the configuration')

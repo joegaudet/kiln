@@ -51,7 +51,13 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
       'joegaudet wants to merge 4 commits into virtual/package from virtual/port-tests',
     )
     // The same signals as the row of the list: #226 is two commits behind #224.
-    await frame.signals.should.eql(['Approved', 'Checks pass', 'Needs restack', 'Ready'])
+    await frame.signals.should.eql([
+      'Approved',
+      'Checks pass',
+      'Needs restack',
+      'Ready',
+      'No rounds',
+    ])
     await frame.tabs.should.eql(['Conversation 2', 'Commits 4', 'Checks 4', 'Files changed 7'])
     await frame.selectedTab.should.equal('Conversation 2')
     await frame.rail.should.eql([

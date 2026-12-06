@@ -109,3 +109,62 @@ export function laddersAnswer(trees: Record<string, string> = {}) {
     return { data, rateLimit: { cost: 1, remaining: 4987, resetAt: '2026-12-04T21:00:00Z' } }
   }
 }
+
+/** A rung of the polish fixtures, with the health after the round. */
+function rung(round: number, rounds: number, head: string, health: [number, number]) {
+  return {
+    round,
+    rounds,
+    date: '2026-12-05',
+    author: 'Joe Gaudet (agent)',
+    url: `https://claude.ai/artifact/Round${round}`,
+    head,
+    health,
+    open: { Important: 1 },
+  }
+}
+
+/**
+ * tree.json of joegaudet/ember-lattice with the ladders of Stack #12 (FR-14 and FR-15 of the
+ * ladders and insights PRD): #226 has 2 rungs, health 72 and then 81, and #229 has 1 rung,
+ * health 74. #224 and #231 have no ladder.
+ */
+export function polishTree() {
+  return {
+    title: 'Ember Lattice',
+    owner: 'joegaudet',
+    groups: [],
+    place: {},
+    artifacts: {
+      'polish/virtual-port-tests': {
+        title: 'Port the virtualizer test file',
+        branch: 'virtual/port-tests',
+        pr: 226,
+        state: 'open',
+        rungs: [rung(1, 2, 'b226001', [64, 72]), rung(2, 2, 'b226002', [72, 81])],
+      },
+      'polish/virtual-measure': {
+        title: 'Measure rows with ResizeObserver',
+        branch: 'virtual/measure',
+        pr: 229,
+        state: 'open',
+        rungs: [rung(1, 1, 'b229001', [70, 74])],
+      },
+    },
+  }
+}
+
+/**
+ * The answers of the compare call (FR-15) for the ladders of polishTree, at the head commits of
+ * stack12Nodes: #226 was rebased onto a new base after its last round (diverged), and #229 has
+ * one commit after its last round (ahead). The fields are those of commit-comparison.
+ */
+export function polishRest(): Array<[string, { data: unknown }]> {
+  const head = (n: number) => `${n}`.padStart(40, '0')
+  const path = (rung: string, n: number) =>
+    `GET /repos/joegaudet/ember-lattice/compare/${rung}...${head(n)}?per_page=1`
+  return [
+    [path('b226002', 226), { data: { status: 'diverged', ahead_by: 0, behind_by: 1 } }],
+    [path('b229001', 229), { data: { status: 'ahead', ahead_by: 1, behind_by: 0 } }],
+  ]
+}

@@ -47,6 +47,7 @@ module('Acceptance | the demo of the site', function (hooks) {
       'KilnList joegaudet',
       'KilnRestack joegaudet',
       'KilnLinks joegaudet',
+      'KilnLadders joegaudet',
     ])
     await a11yAuditChecked()
   })
@@ -76,6 +77,7 @@ module('Acceptance | the demo of the site', function (hooks) {
       'KilnList joegaudet',
       'KilnRestack joegaudet',
       'KilnLinks joegaudet',
+      'KilnLadders joegaudet',
     ])
   })
 

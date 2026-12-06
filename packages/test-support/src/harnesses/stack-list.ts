@@ -1,4 +1,5 @@
 import { ChildHarness, ComponentHarness, Harness, role, testId } from '@harnessed-ts/core'
+import { LadderStripHarness, type LadderStripSummary } from './ladder-strip'
 
 /** The names of the three views of the list (FR-6). */
 export type ViewName = 'Tree' | 'Cards' | 'Graph'
@@ -11,9 +12,22 @@ export class PrItemHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-pr-number')).text()).trim()
   }
 
-  /** The words of the four signals: review, checks, restack and state. */
+  /** The words of the four signals: review, checks, restack and state, with flat white space. */
   async signals(): Promise<string[]> {
-    return (await this.elementBy(testId('kiln-signal')).texts()).map(t => t.trim())
+    return (await this.elementBy(testId('kiln-signal')).texts()).map(t =>
+      t.replace(/\s+/g, ' ').trim(),
+    )
+  }
+
+  /** The ladder strip of the card (FR-14, FR-15). */
+  get ladderStrip(): LadderStripHarness {
+    return this.childHarness(LadderStripHarness)
+  }
+
+  /** What the ladder strip shows, or null when the pull request has no ladder (FR-13). */
+  async ladder(): Promise<LadderStripSummary | null> {
+    if ((await this.elementBy(testId('kiln-ladder-strip')).count()) === 0) return null
+    return this.ladderStrip.summary()
   }
 
   /** The texts of the link chips, for example `['LAT-42', 'WI-8', 'ADR-0003']` (FR-7). */
@@ -78,6 +92,14 @@ abstract class GroupHarness extends ComponentHarness {
   /** The words of the signals of one pull request: review, checks, restack and state. */
   async signals(number: number): Promise<string[]> {
     return (await prOf(this.prs, number)).signals()
+  }
+
+  /**
+   * What the ladder strip of one pull request shows, or null with no ladder (FR-14, FR-15). For
+   * example `{ marks: 2, health: '72 → 81', mark: 'Restacked', due: false }`.
+   */
+  async ladder(number: number): Promise<LadderStripSummary | null> {
+    return (await prOf(this.prs, number)).ladder()
   }
 
   /** The texts of the link chips of one pull request (FR-7). */

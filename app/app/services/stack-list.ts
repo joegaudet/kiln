@@ -3,21 +3,26 @@ import { tracked } from '@glimmer/tracking'
 import { waitForPromise } from '@ember/test-waiters'
 import type RouterService from '@ember/routing/router-service'
 import {
+  CompareCache,
+  LaddersCache,
   createRefresher,
   knownKeys,
   LinksCache,
   loadLinks,
   loadList,
+  loadPolish,
   planLines,
   prLinks,
   type Group,
   type LoadedList,
   type Member,
   type PlanLine,
+  type PolishSignal,
   type PrLinks,
   type PullRequest,
   type Refresher,
   type RepoLinks,
+  withPolish,
 } from '@kiln/stacks'
 import type ClockService from 'kiln/services/clock'
 import type HostService from 'kiln/services/host'
@@ -26,7 +31,7 @@ import type HostService from 'kiln/services/host'
  * The Created list of the account, and its refresh (FR-5): when the window gets the focus, each
  * 60 seconds while the page is visible, and with Refresh. A read that fails keeps the last list.
  * After the list, the links of its repos (FR-7): a repo is read again after 15 minutes, or with
- * Refresh (NFR-6).
+ * Refresh (NFR-6). After the links, the polish ladders of the pull requests (FR-14, FR-15).
  */
 export default class StackListService extends Service {
   @service declare host: HostService
@@ -47,6 +52,10 @@ export default class StackListService extends Service {
   #refresher: Refresher | null = null
   #unlisten: (() => void) | null = null
   #links = new LinksCache()
+  #ladders = new LaddersCache()
+  #compares = new CompareCache()
+  /** The polish signal of each pull request, by node id. */
+  #polish = new Map<string, PolishSignal>()
   /** Refresh reads the links again, with the list. */
   #forceLinks = false
 
@@ -58,7 +67,8 @@ export default class StackListService extends Service {
     try {
       const list = await waitForPromise(loadList(this.host.graphql, 'created'))
       if (account !== this.host.account) return
-      this.list = list
+      // The last polish signals stay on the rows until the next read of the ladders.
+      this.list = { ...list, groups: withPolish(list.groups, this.#polish) }
       this.error = null
       this.updatedAt = this.clock.clock.now()
     } catch (error) {
@@ -67,6 +77,36 @@ export default class StackListService extends Service {
       return
     }
     await waitForPromise(this.#readLinks(account, forceLinks))
+    await waitForPromise(this.#readPolish(account))
+  }
+
+  /**
+   * The polish signal of each pull request of a repo with a knowledge base (FR-14, FR-15): one
+   * ladders query, then one compare call for each ladder. The caches keep each head commit.
+   * shortcut: a repo with no links.json on its default branch gets no ladder read; read each repo
+   * when a ladder can come before the knowledge base.
+   */
+  async #readPolish(account: string | null): Promise<void> {
+    const list = this.list
+    if (list === null) return
+    const folders = new Map<string, string>()
+    for (const [repo, links] of this.repoLinks)
+      if (links.state === 'ok') folders.set(repo, links.docs.folder)
+    const prs = list.groups
+      .flatMap(group => group.members.map(member => member.pr))
+      .filter(pr => folders.has(pr.repo))
+    if (prs.length === 0) return
+    const polish = await loadPolish(
+      this.host.graphql,
+      this.host.rest,
+      prs,
+      this.#ladders,
+      this.#compares,
+      repo => folders.get(repo)!,
+    )
+    if (account !== this.host.account || this.list === null) return
+    this.#polish = polish
+    this.list = { ...this.list, groups: withPolish(this.list.groups, polish) }
   }
 
   /** Reads the links of the repos that are new, old, or failed. A failed read shows no chip. */
@@ -140,6 +180,9 @@ export default class StackListService extends Service {
 
   #forgetLinks(): void {
     this.#links.clear()
+    this.#ladders.clear()
+    this.#compares.clear()
+    this.#polish = new Map()
     this.repoLinks = new Map()
     this.linksOpen = null
   }

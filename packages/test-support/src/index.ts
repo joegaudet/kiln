@@ -14,6 +14,8 @@ export {
   type ViewName,
 } from './harnesses/stack-list'
 export { PrFrameHarness } from './harnesses/pr-frame'
+export { PolishHarness } from './harnesses/polish'
+export { LadderStripHarness, type LadderStripSummary } from './harnesses/ladder-strip'
 export {
   CheckGroupHarness,
   CheckJobHarness,

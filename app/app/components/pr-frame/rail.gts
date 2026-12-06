@@ -6,7 +6,8 @@ import { Badge, Collapsible } from '@ember-joinery/ember'
 import type { PrFrame } from '@kiln/pr'
 import type StackListService from 'kiln/services/stack-list'
 import { positionOf, prModels } from 'kiln/components/stack-list/text'
-import { GroupKind } from '@kiln/stacks'
+import { GroupKind, type Member } from '@kiln/stacks'
+import Signal from 'kiln/components/stack-list/signal'
 import type { Tab } from 'kiln/enums'
 
 /** One pull request of the stack rail. */
@@ -16,6 +17,8 @@ interface RailItem {
   position: string
   current: boolean
   models: [string, string, number, string]
+  /** The member of the list, for the polish signal (FR-14), or null when the list has none. */
+  member: Member | null
 }
 
 /** The list of the rail: a link for each pull request of the stack. */
@@ -24,7 +27,7 @@ const RailNav: TOC<{ Args: { label: string; items: RailItem[] } }> = <template>
     <h2 class='kiln-rail-title'>{{@label}}</h2>
     <ol class='kiln-rail-list'>
       {{#each @items key='number' as |item|}}
-        <li>
+        <li class='kiln-rail-item' data-test-kiln-rail-item>
           <LinkTo
             @route='pr'
             @models={{item.models}}
@@ -35,6 +38,9 @@ const RailNav: TOC<{ Args: { label: string; items: RailItem[] } }> = <template>
             <Badge @variant='secondary' class='kiln-pos'>{{item.position}}</Badge>
             <span class='kiln-rail-text'>#{{item.number}} {{item.title}}</span>
           </LinkTo>
+          {{#if item.member}}
+            <Signal @member={{item.member}} @kind='polish' />
+          {{/if}}
         </li>
       {{/each}}
     </ol>
@@ -70,6 +76,7 @@ export default class StackRail extends Component<{
         position: `${entry.position}/${size}`,
         current: entry.number === frame.pr.number,
         models: prModels({ ...repo, number: entry.number }, tab),
+        member: this.stackList.memberOf(frame.pr.repo, entry.number)?.member ?? null,
       }))
     }
     const found = this.stackList.memberOf(frame.pr.repo, frame.pr.number)
@@ -81,6 +88,7 @@ export default class StackRail extends Component<{
       position: positionOf(member, group),
       current: member.pr.number === frame.pr.number,
       models: prModels(member.pr, tab),
+      member,
     }))
   }
 

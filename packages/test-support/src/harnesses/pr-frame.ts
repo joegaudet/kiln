@@ -1,6 +1,31 @@
 import { ComponentHarness, Harness, role, testId } from '@harnessed-ts/core'
+import { PolishHarness } from './polish'
 
 const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
+
+/** The signals of the header of the PR frame. The rail has signals too, so this scopes them. */
+@Harness({ host: testId('kiln-pr-frame-signals') })
+class FrameSignalsHarness extends ComponentHarness {
+  async words(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-signal')).texts()).map(flat)
+  }
+
+  get polish(): PolishHarness {
+    return this.childHarness(PolishHarness)
+  }
+}
+
+/** One pull request of the stack rail: its link and its polish signal (FR-14). */
+@Harness({ host: testId('kiln-rail-item') })
+class RailItemHarness extends ComponentHarness {
+  async number(): Promise<string> {
+    return /#\d+/.exec(await this.elementBy(testId('kiln-rail-pr')).text())?.[0] ?? ''
+  }
+
+  get polish(): PolishHarness {
+    return this.childHarness(PolishHarness)
+  }
+}
 
 /**
  * The PR frame (FR-9): the header of one pull request, its tabs, the stack rail and the plan
@@ -35,9 +60,26 @@ export class PrFrameHarness extends ComponentHarness {
     return flat(await this.elementBy(testId('kiln-pr-frame-branches')).text())
   }
 
-  /** The words of the four signals: review, checks, restack and state. */
+  /**
+   * The words of the five signals of the header: review, checks, restack, state and polish. The
+   * polish signal has its count of rounds in it, for example "Polish 81, 2 rounds".
+   */
   async signals(): Promise<string[]> {
-    return (await this.elementBy(testId('kiln-signal')).texts()).map(flat)
+    return this.childHarness(FrameSignalsHarness).words()
+  }
+
+  /** The polish signal of the header (FR-14). */
+  get polish(): PolishHarness {
+    return this.childHarness(FrameSignalsHarness).polish
+  }
+
+  /** The polish word of one pull request of the stack rail, for example "Polish 81" (FR-14). */
+  async railPolish(number: number): Promise<string> {
+    const items = await this.childHarness(RailItemHarness).filter(
+      async item => (await item.number()) === `#${number}`,
+    )
+    if (items.length !== 1) throw new Error(`The rail has ${items.length} items #${number}`)
+    return items[0]!.polish.word()
   }
 
   /** Each tab with its count, for example "Commits 4". */
