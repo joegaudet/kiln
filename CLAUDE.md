@@ -80,6 +80,28 @@ The Electron binary downloads when it starts for the first time.
   again after 15 minutes), and the issue ID by the rules of Linear (`links.ts`). Only the keys of
   a links file count. `LinksFileValue` reads `links.json`: each link is https, and Kiln drops an
   item or a page with another link.
+- `packages/tracker`: the engine of the tracker (Kiln Tracker PRD,
+  `docs/prd/2026-12-06-kiln-tracker/index.html`). `schedule.ts` places the bars of the story
+  stick in points, `simulate.ts` gives the range of a plan, and `forecast.ts` gives the forecast
+  in calendar days and the check of the ranges. `cycles.ts` makes the cycle of a feature (one
+  Benchdog flag and its issues) from the changes of state, the merges and the Benchdog audit
+  log. `predict.ts` predicts a feature from the 10 most similar Live features. `keys.ts` has the
+  rules of issue keys: `MemoryKeyLedger` is the reference. Each key ledger runs the tests of
+  `src/testing.ts` (the export `@kiln/tracker/testing`, for tests only). Pure functions
+  with a seed. The vectors of the plan in `spec/vectors` come from the engine of the one-pager
+  mock-up. `spec/gen-feature-cycles.mjs` makes the history of the feature vectors. Each project
+  with the engine runs them (NFR-2 and NFR-9).
+- `packages/db`: the Postgres of the Kiln server (Kiln Tracker DEC-16, NFR-10 and WI-34).
+  - `config.ts` reads `KILN_DATABASE_URL` and finds the provider by the host: Neon, Supabase or
+    any Postgres. It sets the pool mode, the URL of the migrations and TLS. TLS checks the
+    certificate by default. Supabase needs its CA in `KILN_DATABASE_CA_FILE`. The comments name
+    the pages of Neon and Supabase that give each fact. Read them again before you change a rule.
+  - The code keeps no session state outside a transaction (no `SET`, `LISTEN` or session
+    advisory lock), because Neon and Supabase pool in transaction mode. Run the migrations with
+    `createDatabase(config, { migrations: true })`: the Kysely migrator needs a session.
+  - `PostgresKeyLedger` passes the tests of `MemoryKeyLedger`. The gate runs them on PGlite
+    (`tests/pglite.ts`). With `KILN_TEST_DATABASE_URL`, the unit step also runs them on that
+    Postgres server with a real pool. CI sets it to the Postgres service of the gate job.
 - `packages/host`: the `Host` interface, the capabilities of each build, `DesktopHost` (it calls
   `window.kiln.invoke` of the preload script), `FakeHost` and `fakeMainProcess`.
 - `packages/web`: the PWA: WebHost, the sign-in machine (Switchyard), the sealed token store on
