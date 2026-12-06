@@ -8,3 +8,8 @@ docs/
 .skillsaw/
 app/dist/
 app/dist-jig/
+dist-tests/
+# The copy of the Ember Workbench footer kit and what it writes: the kit check needs them as they are.
+scripts/workbench-footer/
+docs-app/app/components/workbench-footer.gts
+docs-app/app/styles/workbench-footer.css
