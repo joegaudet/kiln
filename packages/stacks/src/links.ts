@@ -60,6 +60,24 @@ export interface LinkedPage {
   tracker: { kind: string; url: string } | null
 }
 
+/** The counts of one side of a recurrence: [pull requests in the group, polished pull requests]. */
+export interface InsightRecurrence {
+  before: number[]
+  after: number[]
+}
+
+/** A Coder insights group of links.json (FR-11), by its ID. Each link is https. */
+export interface LinkedInsight {
+  title: string
+  kind: string
+  state: string
+  /** The URL of the insight pull request, or null. */
+  pr: string | null
+  /** The numbers of the evidence pull requests. */
+  evidence: number[]
+  recurrence: InsightRecurrence | null
+}
+
 /** links.json of a knowledge base, as Kiln reads it: version 1 or version 2. */
 export interface LinksFile {
   version: LinksVersion
@@ -67,6 +85,8 @@ export interface LinksFile {
   issues: Record<string, string[]>
   items: Record<string, LinkedItem>
   pages: Record<string, LinkedPage>
+  /** The Coder insights groups. A file with no insights key has none (FR-11). */
+  insights: Record<string, LinkedInsight>
 }
 
 /** A work item on the wire, version 1. */
@@ -88,10 +108,17 @@ interface ItemWireV2 extends ItemWire {
   state: string | null
 }
 
+/** An insight on the wire: skillsaw leaves out pr and recurrence when they have no value. */
+interface InsightWire extends Omit<LinkedInsight, 'pr' | 'recurrence'> {
+  pr: string | undefined
+  recurrence: InsightRecurrence | undefined
+}
+
 /** links.json on the wire, with the items of its version. */
-interface FileWire<Item> extends Omit<LinksFile, 'version' | 'items'> {
+interface FileWire<Item> extends Omit<LinksFile, 'version' | 'items' | 'insights'> {
   version: number
   items: Record<string, Item>
+  insights: Record<string, InsightWire> | undefined
 }
 
 const itemFields = {
@@ -129,6 +156,22 @@ const PageValue = defineValue<LinkedPage>('linked-page', {
   ),
 })
 
+const InsightValue = defineValue<InsightWire>('linked-insight', {
+  title: text(),
+  kind: text(),
+  state: text(),
+  pr: orMissing(httpsUrl()),
+  evidence: list(num()),
+  recurrence: orMissing(
+    one(
+      defineValue<InsightRecurrence>('insight-recurrence', {
+        before: list(num()),
+        after: list(num()),
+      }),
+    ),
+  ),
+})
+
 function fileValue<Item>(type: string, item: ValueClass<Item>): ValueClass<FileWire<Item>> {
   return defineValue<FileWire<Item>>(type, {
     version: num(),
@@ -136,6 +179,7 @@ function fileValue<Item>(type: string, item: ValueClass<Item>): ValueClass<FileW
     issues: entries(list(text())),
     items: entries(one(item)),
     pages: entries(one(PageValue)),
+    insights: orMissing(entries(one(InsightValue))),
   })
 }
 
@@ -216,7 +260,17 @@ function readFile<Item>(
   const items: Record<string, Read<LinkedItem>> = {}
   for (const [key, entry] of Object.entries(file.items as Record<string, Read<Item>>))
     items[key] = item(entry)
-  return { version, tracker: file.tracker, issues: file.issues, items, pages: file.pages }
+  const insights: Record<string, Read<LinkedInsight>> = {}
+  for (const [key, entry] of Object.entries(file.insights ?? {}))
+    insights[key] = {
+      title: entry.title,
+      kind: entry.kind,
+      state: entry.state,
+      pr: entry.pr ?? null,
+      evidence: entry.evidence,
+      recurrence: entry.recurrence ?? null,
+    }
+  return { version, tracker: file.tracker, issues: file.issues, items, pages: file.pages, insights }
 }
 
 /** Reads links.json, version 1 or 2. It refuses a file of another version (FR-7). */
