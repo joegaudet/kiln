@@ -7,8 +7,8 @@
 // POST /login/oauth/access_token with Accept: application/json. GitHub answers an error with
 // HTTP 200 and the fields error and error_description.
 // https://docs.github.com/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app
-import { appJwt } from './app.ts'
-import { ConfigError, readConfig, type WorkerConfig } from './config.ts'
+import { appJwt } from './app.js'
+import { ConfigError, readConfig, type WorkerConfig } from './config.js'
 
 /** The version of the API of the worker. Kiln reads it in GET /health. */
 export const API_VERSION = '1.0.0'
