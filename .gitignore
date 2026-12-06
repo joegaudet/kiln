@@ -13,6 +13,7 @@ out/
 # skillsaw: the portable copy of a page (prd build --inline), not for a commit
 docs/**/index.inline.html
 dist-jig/
+dist-tests/
 
 # The reports of the spike scripts (FW-1, FW-8). They have no token.
 fw1-report.json

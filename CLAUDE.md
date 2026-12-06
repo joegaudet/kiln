@@ -22,11 +22,13 @@ pnpm gate
 (`scripts/check-copies.mjs`: one version of `@switchyard-ts/ember` and of `@harnessed-ts/core` in
 the lockfile), build, the check of the PWA
 build (`scripts/check-pwa.mjs`: the policy, the manifest, the shell list, no `FakeHost`, and the
-scripts of the page at 435,639 bytes with gzip or less, rebuild NFR-1), lint,
-typecheck, the unit tests (Vitest) and the Ember tests (`app`, in headless Chrome). CI runs
+scripts of the page at 435,639 bytes with gzip or less, rebuild NFR-1), the check of the guide
+build (`scripts/check-guide.mjs`), lint,
+typecheck, the unit tests (Vitest) and the Ember tests (`app`, in headless Chrome), then the
+Ember tests of the guide (`docs-app`). CI runs
 `pnpm gate` and nothing else. `pnpm gate --from <step>` starts at one step. `pages.yml` deploys
 the PWA to GitHub Pages under `/kiln/` (`https://joegaudet.com/kiln/`), with the knowledge base
-under `/kiln/docs/`. `KILN_BASE` sets the path of the site for the build and for the check. With
+under `/kiln/docs/` and the guide under `/kiln/guide/`. `KILN_BASE` sets the path of the site for the build and for the check. With
 no `KILN_BASE`, the path is `/`, as the desktop build needs.
 
 The gate does not start Electron. The CI job `smoke-desktop` runs the smoke test of the desktop
@@ -143,6 +145,15 @@ The Electron binary downloads when it starts for the first time.
   - `KILN_CLIENT_ID` and `KILN_SERVER` set the app and the worker. A build that is not packaged
     also reads `KILN_DEV_GITHUB_URL` and `KILN_DEV_API_URL`: the smoke test sets them to its fake
     GitHub.
+- `docs-app`: the guide at `/kiln/guide/` (Ember, Joinery): the overview page and the guide
+  pages, one route each (`app/pages.ts`). A production build is for `/kiln/guide/`, and the gate
+  step `guide` (`scripts/check-guide.mjs`) checks it. The tests (`pnpm test:guide`) use
+  `GuideNavHarness` and `GuidePageHarness`. See it: `pnpm --filter docs-app start`.
+  - The footer is the Ember Workbench footer kit (`workbench-footer.json`,
+    `scripts/workbench-footer/`). Do not edit the kit or the footer that it writes. Update them
+    with `node scripts/workbench-footer/footer.mjs --from <kit>`.
+  - Write the guide from the code, the PRD and the README. Do not describe a feature that Kiln
+    does not have.
 - `app`: the Ember app (Vite and Embroider). Its render and acceptance tests use the harnesses,
   and each one ends with `a11yAuditChecked()`. They check with `should`, never with `assert`, and
   they read no element with `querySelector`: the lint step refuses both. A value that is not on

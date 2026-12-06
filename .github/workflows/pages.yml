@@ -4,8 +4,8 @@ name: pages
 # manifest, its service worker and its content security policy (app/vite-pwa.mjs). KILN_BASE puts
 # each path of the build under /kiln/. The user site of the owner has the domain joegaudet.com, so
 # Pages serves this project site at joegaudet.com/kiln/, as it serves the other project sites of
-# the owner. The skillsaw knowledge base of the plan goes under /kiln/docs/. The service worker
-# never caches it.
+# the owner. The skillsaw knowledge base of the plan goes under /kiln/docs/, and the guide (built
+# from docs-app) under /kiln/guide/. The service worker never caches them.
 #
 # It deploys only once the repository's Pages source is set to "GitHub Actions" (Settings,
 # Pages). That is a repository setting, so the maintainer sets it. The domain
@@ -15,12 +15,14 @@ on:
     branches: [main]
     paths:
       - 'app/**'
+      - 'docs-app/**'
       - 'packages/*/src/**'
       - 'docs/adr/**'
       - 'docs/prd/**'
       - 'docs/one-pagers/**'
       - 'docs/index.html'
       - 'scripts/check-pwa.mjs'
+      - 'scripts/check-guide.mjs'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -54,6 +56,9 @@ jobs:
       - run: pnpm build
       # The skillsaw knowledge base (the plan, the one-pager and the ADRs) at /docs/.
       - run: mkdir -p app/dist/docs && cp -R docs/adr docs/prd docs/one-pagers docs/index.html app/dist/docs/
+      # The guide at /guide/: its rootURL and each file that its page loads are under /kiln/guide/.
+      - run: node scripts/check-guide.mjs docs-app/dist
+      - run: cp -R docs-app/dist app/dist/guide
       # The policy, the manifest and the shell list, as the gate checks them (NFR-4, NFR-8).
       - run: node scripts/check-pwa.mjs app/dist
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
