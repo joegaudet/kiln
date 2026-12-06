@@ -43,11 +43,13 @@ module('Acceptance | the stack list', function (hooks) {
     await tree().cell(2, 'state').text.should.contain('Draft')
     await tree().cell(5, 'state').text.should.contain('Ready')
     await a11yAuditChecked()
-    // One account, three queries: the list, the restack need and the links. This reads the fake.
+    // One account, four queries: the list, the restack need, the links and the ladders. This reads
+    // the fake.
     await value(() => callsOf(fake)).should.eql([
       'KilnList joegaudet',
       'KilnRestack joegaudet',
       'KilnLinks joegaudet',
+      'KilnLadders joegaudet',
     ])
   })
 
@@ -67,7 +69,7 @@ module('Acceptance | the stack list', function (hooks) {
     await list.cards.numbers.should.eql(['#231', '#229', '#226', '#224'])
     await list.cards
       .signals(229)
-      .should.eql(['Review required', 'Checks fail', 'Up to date', 'Ready'])
+      .should.eql(['Review required', 'Checks fail', 'Up to date', 'Ready', 'No rounds'])
     // The router state, not the page.
     await value(currentURL).should.equal('/?view=cards')
     await a11yAuditChecked()
@@ -96,7 +98,9 @@ module('Acceptance | the stack list', function (hooks) {
     await list.lanes.label.should.equal('Stack #12')
     await list.lanes.numbers.should.eql(['#231', '#229', '#226', '#224'])
     await list.lanes.nodeCount.should.equal(4)
-    await list.lanes.signals(226).should.eql(['Approved', 'Checks pass', 'Needs restack', 'Ready'])
+    await list.lanes
+      .signals(226)
+      .should.eql(['Approved', 'Checks pass', 'Needs restack', 'Ready', 'No rounds'])
     await a11yAuditChecked()
   })
 

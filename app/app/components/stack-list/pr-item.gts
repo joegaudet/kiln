@@ -11,7 +11,7 @@ const inStack = (group: Group) => group.kind !== GroupKind.Single
 
 /**
  * One pull request of a group in the Cards and the Graph views: its position, its title, its
- * number and head branch, the link chips (FR-7), and the four signals. The title opens the pull
+ * number and head branch, the link chips (FR-7), and the five signals. The title opens the pull
  * request in the PR frame (FR-9).
  */
 const PrItem: TOC<{ Args: { member: Member; group: Group }; Element: HTMLLIElement }> = <template>
@@ -45,6 +45,7 @@ const PrItem: TOC<{ Args: { member: Member; group: Group }; Element: HTMLLIEleme
       <Signal @member={{@member}} @kind='checks' />
       <Signal @member={{@member}} @kind='restack' />
       <Signal @member={{@member}} @kind='state' />
+      <Signal @member={{@member}} @kind='polish' />
     </span>
   </li>
 </template>

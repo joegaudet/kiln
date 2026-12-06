@@ -4,9 +4,12 @@ import {
   FakeClock,
   FakeHost,
   fakeMainProcess,
+  laddersAnswer,
   linksAnswer,
   listAnswer,
   prAnswer,
+  polishRest,
+  polishTree,
   prRest,
   restackAnswer,
   stack12Nodes,
@@ -30,8 +33,25 @@ export function fakeHost(nodes: ListNode[] = stack12Nodes(), logins = ['joegaude
     new FakeHost({ accounts: logins.map(login => ({ login, source: 'gh' as const })) })
       .respond('KilnList', listAnswer(nodes))
       .respond('KilnRestack', restackAnswer({ 'virtual/port-tests': 2 }))
-      .respond('KilnLinks', linksAnswer()),
+      .respond('KilnLinks', linksAnswer())
+      // ember-lattice has a knowledge base, so the list reads the ladders. These heads have none.
+      .respond('KilnLadders', laddersAnswer()),
   )
+}
+
+/**
+ * The ladders of Stack #12 (FR-14, FR-15): #226 with 2 rounds, rebased after them, and #229 with
+ * one commit after its round. `rest` gives the answers of the compare calls.
+ */
+export function withPolish(
+  host: FakeHost,
+  rest: ReadonlyArray<readonly [string, { data: unknown } | Error]> = polishRest(),
+): FakeHost {
+  const tree = JSON.stringify(polishTree())
+  const heads = [224, 226, 229, 231].map(n => `${n}`.padStart(40, '0'))
+  host.respond('KilnLadders', laddersAnswer(Object.fromEntries(heads.map(h => [h, tree]))))
+  for (const [operation, answer] of rest) host.respond(operation, answer)
+  return host
 }
 
 /** The answers of the PR frame of Stack #12 (WI-3): the PR query, the files and the log. */

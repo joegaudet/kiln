@@ -8,7 +8,7 @@ import { Alert, Badge, Button, Empty, Icon, Skeleton, Tabs } from '@ember-joiner
 import { ArrowLeft } from 'lucide'
 import { lineParam, parseLine, unreadableText, type Place, type PrFrame } from '@kiln/pr'
 import { PullRequestState } from '@kiln/github'
-import { GroupKind, isGreen, signalsOf, type Group, type Member } from '@kiln/stacks'
+import { GroupKind, PolishSignal, isGreen, signalsOf, type Group, type Member } from '@kiln/stacks'
 import type RouterService from '@ember/routing/router-service'
 import type HostService from 'kiln/services/host'
 import type NavigationService from 'kiln/services/navigation'
@@ -57,7 +57,7 @@ const stateWord = (frame: PrFrame) =>
 
 /**
  * The PR frame (FR-9): one pull request in place, in the same window. The header has the title,
- * the number, the head and base, the state, the place in the stack and the four signals. The
+ * the number, the head and base, the state, the place in the stack and the five signals. The
  * tabs of WI-3 are Conversation, Commits, Checks and Files changed: each tab is a link of the
  * route, so Back and a reload keep it. On the desktop, the stack rail and the plan panel are next
  * to the page. In two panes (FR-25), the rail is next to the page, and link chips take the place
@@ -88,13 +88,17 @@ export default class PrFrameView extends Component<{
     return this.prFrame.frame
   }
 
-  /** The four signals, on the pull request of the answer with the restack need of the list. */
+  /**
+   * The five signals, on the pull request of the answer with the restack need of the list. The
+   * polish signal comes from the list (FR-14): No rounds when the list does not have the PR.
+   */
   get member(): Member | null {
     const frame = this.frame
     if (frame === null) return null
+    const listed = this.stackList.memberOf(frame.pr.repo, frame.pr.number)?.member
     return {
       pr: frame.pr,
-      signals: signalsOf(frame.pr),
+      signals: { ...signalsOf(frame.pr), polish: listed?.signals.polish ?? PolishSignal.None },
       green: isGreen(frame.pr),
       depth: 0,
       parent: null,
@@ -280,11 +284,12 @@ export default class PrFrameView extends Component<{
                 {{/if}}
               {{/let}}
               {{#if this.member}}
-                <span class='kiln-signals'>
+                <span class='kiln-signals' data-test-kiln-pr-frame-signals>
                   <Signal @member={{this.member}} @kind='review' />
                   <Signal @member={{this.member}} @kind='checks' />
                   <Signal @member={{this.member}} @kind='restack' />
                   <Signal @member={{this.member}} @kind='state' />
+                  <Signal @member={{this.member}} @kind='polish' />
                 </span>
                 {{#if this.group}}
                   {{#unless this.showPlan}}
