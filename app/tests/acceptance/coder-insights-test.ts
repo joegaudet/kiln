@@ -4,6 +4,7 @@ import { currentURL, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
 import {
   FakeHost,
+  insightStatesAnswer,
   laddersAnswer,
   linksAnswer,
   listAnswer,
@@ -12,10 +13,16 @@ import {
   restackAnswer,
   stack12Nodes,
 } from '@kiln/host'
-import { CoderInsightsHarness, StackListHarness, TreeHarness } from '@kiln/test-support'
+import {
+  AccountSwitchHarness,
+  CoderInsightsHarness,
+  StackListHarness,
+  TreeHarness,
+} from '@kiln/test-support'
 import { atWidth, fakeHost, resetWidth, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
+import type PreferencesService from 'kiln/services/preferences'
 
 const SCREEN = '/repo/joegaudet/ember-lattice/insights'
 
@@ -28,6 +35,10 @@ const withInsightPr = () => [
     headRefName: 'insights/raw-colors-in-css',
   }),
 ]
+
+/** The desktop host, with this live state of #241, the recorded open pull request of links.json. */
+const with241 = (state: 'OPEN' | 'CLOSED' | 'MERGED') =>
+  fakeHost().respond('KilnInsightStates', insightStatesAnswer({ 241: state }))
 
 module('Acceptance | the Coder insights screen (FR-23, FR-25, NFR-8)', function (hooks) {
   setupApplicationTest(hooks)
@@ -78,10 +89,63 @@ module('Acceptance | the Coder insights screen (FR-23, FR-25, NFR-8)', function 
   })
 
   test('#241 merged, and links.json still says Open: the group shows Merged (FR-23)', async function () {
-    await startKiln(this.owner)
+    await startKiln(this.owner, with241('MERGED'))
     await visit(SCREEN)
     const screen = new CoderInsightsHarness(ember())
 
+    await screen.stateOf('A console.log stays in src').should.equal('Merged')
+    await a11yAuditChecked()
+  })
+
+  test('#241 closed with no merge, and links.json still says Open: the group shows Dismissed (FR-23)', async function () {
+    await startKiln(this.owner, with241('CLOSED'))
+    await visit(SCREEN)
+
+    await new CoderInsightsHarness(ember())
+      .stateOf('A console.log stays in src')
+      .should.equal('Dismissed')
+    await a11yAuditChecked()
+  })
+
+  test('#241 is open and not in the list that shows: the group shows Open, not Merged (FR-23)', async function () {
+    await startKiln(this.owner, with241('OPEN'))
+    await visit(SCREEN)
+
+    await new CoderInsightsHarness(ember())
+      .stateOf('A console.log stays in src')
+      .should.equal('Open')
+    await a11yAuditChecked()
+  })
+
+  test('the read of the live state fails: the group keeps the recorded Open (FR-23)', async function () {
+    await startKiln(
+      this.owner,
+      fakeHost().respond('KilnInsightStates', new Error('GitHub is not available')),
+    )
+    await visit(SCREEN)
+
+    await new CoderInsightsHarness(ember())
+      .stateOf('A console.log stays in src')
+      .should.equal('Open')
+    await a11yAuditChecked()
+  })
+
+  test('the user selects another account on the screen: the screen keeps the groups of the repo (FR-23)', async function () {
+    const host = fakeHost(stack12Nodes(), ['joegaudet', 'jg-review']).respond(
+      'KilnList',
+      listAnswer([listNode({ number: 7, repository: { nameWithOwner: 'joegaudet/other' } })], {
+        login: 'jg-review',
+      }),
+      'jg-review',
+    )
+    await startKiln(this.owner, host)
+    await visit(SCREEN)
+
+    await new AccountSwitchHarness(ember()).select('jg-review')
+
+    const screen = new CoderInsightsHarness(ember())
+    await screen.message.should.equal('')
+    await screen.groups.count.should.equal(4)
     await screen.stateOf('A console.log stays in src').should.equal('Merged')
     await a11yAuditChecked()
   })
@@ -102,7 +166,8 @@ module('Acceptance | the Coder insights screen (FR-23, FR-25, NFR-8)', function 
         .respond('KilnList', listAnswer(stack12Nodes()))
         .respond('KilnRestack', restackAnswer())
         .respond('KilnLinks', linksAnswer())
-        .respond('KilnLadders', laddersAnswer()),
+        .respond('KilnLadders', laddersAnswer())
+        .respond('KilnInsightStates', insightStatesAnswer({ 241: 'MERGED' })),
     )
     await visit(SCREEN)
     const screen = new CoderInsightsHarness(ember())
@@ -148,6 +213,37 @@ module('Acceptance | the Coder insights screen (FR-23, FR-25, NFR-8)', function 
     await new StackListHarness(ember()).insightBadges.should.eql(['1 insight'])
     await value(() => tree.overflowingRows()).should.eql([])
     await value(() => tree.cutLines()).should.eql([])
+    await a11yAuditChecked()
+  })
+
+  test('in the Tree, Tab reaches the badge link of the repo row, and the link opens the screen (FR-25, NFR-8)', async function () {
+    await startKiln(this.owner, fakeHost(withInsightPr()))
+    await visit('/')
+    const list = new StackListHarness(ember())
+
+    // Enter on a repo row expands or collapses it in Lattice, so the badge link is a tab stop.
+    await list.insightLinksInTabOrder.should.eql([true])
+    await list.openInsights()
+    await value(currentURL).should.equal(SCREEN)
+    await a11yAuditChecked()
+  })
+
+  test('the user saw #250, and #251 is new since the last visit: the repo has the badge "1 insight" (FR-25)', async function () {
+    const nodes = [
+      ...withInsightPr(),
+      listNode({
+        number: 251,
+        title: 'Coder insights: A TODO stays in the tests',
+        headRefName: 'insights/todo-in-tests',
+      }),
+    ]
+    await startKiln(this.owner, fakeHost(nodes))
+    ;(this.owner.lookup('service:preferences') as PreferencesService).markInsightsSeen([
+      'https://github.com/joegaudet/ember-lattice/pull/250',
+    ])
+    await visit('/')
+
+    await new StackListHarness(ember()).insightBadges.should.eql(['1 insight'])
     await a11yAuditChecked()
   })
 

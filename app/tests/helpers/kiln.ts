@@ -4,6 +4,7 @@ import {
   FakeClock,
   FakeHost,
   fakeMainProcess,
+  insightStatesAnswer,
   laddersAnswer,
   linksAnswer,
   pageAnswer,
@@ -38,7 +39,9 @@ export function fakeHost(nodes: ListNode[] = stack12Nodes(), logins = ['joegaude
       .respond('KilnLinks', linksAnswer())
       .respond('KilnPage', pageAnswer())
       // ember-lattice has a knowledge base, so the list reads the ladders. These heads have none.
-      .respond('KilnLadders', laddersAnswer()),
+      .respond('KilnLadders', laddersAnswer())
+      // #241, the recorded open pull request of the Coder insights of ember-lattice, merged (FR-23).
+      .respond('KilnInsightStates', insightStatesAnswer({ 241: 'MERGED' })),
   )
 }
 

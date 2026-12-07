@@ -32,12 +32,12 @@ export default class InsightsLink extends Component<{ Args: { repo: string; inGr
 
   <template>
     {{#if this.shown}}
-      {{! In the Tree the grid has the focus, so the link is not a tab stop (FR-9). }}
+      {{! In the Tree the link is a tab stop, unlike the chips: Enter on a repo row expands or
+        collapses it, and no other screen has this link (NFR-8). It shows only with the badge. }}
       <LinkTo
         @route='insights'
         @models={{this.models}}
         class='kiln-insights-link'
-        tabindex={{if @inGrid '-1'}}
         data-test-kiln-insights-link
       >
         <span class={{if @inGrid 'kiln-sr-only'}} data-test-kiln-insights-link-label>Coder insights</span>

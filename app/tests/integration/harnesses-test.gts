@@ -560,7 +560,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
               data-test-kiln-insights-link-label
             >Coder insights</span>
             <span data-test-kiln-insight-badge>1 insight</span></a>
-          <a href='#/repo/a/c/insights' data-test-kiln-insights-link><span
+          <a href='#/repo/a/c/insights' tabindex='-1' data-test-kiln-insights-link><span
               data-test-kiln-insights-link-label
             >Coder insights</span></a>
         </div>
@@ -570,6 +570,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
 
     await list.insightBadges.should.eql(['1 insight'])
     await list.insightLinks.should.eql(['Coder insights', 'Coder insights'])
+    await list.insightLinksInTabOrder.should.eql([true, false])
     await list.openInsights()
     await value(() => opened).should.equal(1)
     await a11yAuditChecked()

@@ -17,7 +17,8 @@ interface Params {
 
 /**
  * The Coder insights screen of one repo (FR-23 of the ladders and insights PRD). The route reads
- * the list when it has none, and the links of the repo. Then it marks the insight pull requests
+ * the list when it has none, the links of the repo and the live state of its recorded open
+ * insight pull requests. Then it marks the insight pull requests
  * as seen, so the stack list shows no badge for them (FR-25). With no account, it shows the list.
  */
 export default class InsightsRoute extends Route<InsightsModel | null> {
@@ -35,6 +36,7 @@ export default class InsightsRoute extends Route<InsightsModel | null> {
     const repo = `${params.owner}/${params.repo}`
     if (this.stackList.list === null) await this.stackList.load()
     await this.stackList.ensureLinks(repo)
+    await this.stackList.readInsightStates(repo)
     this.preferences.markInsightsSeen(
       this.stackList.insightsOf(repo).flatMap(row => (row.pr ? [row.pr] : [])),
     )

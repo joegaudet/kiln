@@ -4,12 +4,14 @@ import {
   LIST_QUERY,
   PR_QUERY,
   PR_HISTORY_QUERY,
+  insightStatesQuery,
   laddersQuery,
   linksQuery,
   pageQuery,
   readPage,
   listSearch,
   readLadders,
+  readInsightStates,
   readLinks,
   restackQuery,
   readRestack,
@@ -45,6 +47,11 @@ describe('the queries are valid against the GitHub schema', () => {
       { key: 'b', owner: 'joegaudet', repo: 'kiln', oid: 'b'.repeat(40), folder: 'docs' },
       { key: 'c', owner: 'joegaudet', repo: 'kiln', oid: 'c'.repeat(40), folder: 'kb' },
     ])
+    expect(validate(query).map(e => e.message)).toEqual([])
+  })
+
+  it('the insight states query for two pull requests (FR-23)', () => {
+    const { query } = insightStatesQuery('joegaudet/ember-lattice', [241, 250])
     expect(validate(query).map(e => e.message)).toEqual([])
   })
 
@@ -270,5 +277,25 @@ describe('readLadders', () => {
         ['c', null],
       ]),
     )
+  })
+})
+
+describe('insightStatesQuery (FR-23)', () => {
+  it('passes the repo and each number as a variable', () => {
+    const { query, variables } = insightStatesQuery('joegaudet/ember-lattice', [241, 250])
+    expect(query).toContain('query KilnInsightStates(')
+    expect(query).not.toContain('241')
+    expect(variables).toEqual({ owner: 'joegaudet', name: 'ember-lattice', p0: 241, p1: 250 })
+  })
+
+  it('gives the live state of each pull request, and leaves out one that GitHub did not give', () => {
+    const states = readInsightStates([241, 250, 260], {
+      repository: { p0: { state: 'MERGED' }, p1: { state: 'CLOSED' }, p2: null },
+    })
+    expect([...states]).toEqual([
+      [241, 'MERGED'],
+      [250, 'CLOSED'],
+    ])
+    expect([...readInsightStates([241], { repository: null })]).toEqual([])
   })
 })

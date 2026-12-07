@@ -19,12 +19,16 @@ export interface InsightRow {
   evidence: number[]
   /** The recurrence text, or null with no recurrence. */
   recurrence: string | null
+  /** True when the state comes from GitHub: the list, or the live read of the pull request. */
+  live: boolean
 }
 
 const PREFIX = 'Coder insights:'
 const HEAD = 'insights/'
 /** The order of the pane of skillsaw: open, listed, merged, measured, dismissed. */
 const ORDER = ['open', 'listed', 'merged', 'measured', 'dismissed']
+/** The state of a group for each live state of its pull request (FR-8 of the PRD). */
+const LIVE: Record<string, string> = { OPEN: 'open', MERGED: 'merged', CLOSED: 'dismissed' }
 const rank = (state: string) => (ORDER.includes(state) ? ORDER.indexOf(state) : ORDER.length)
 
 /** True for an insight pull request: the title prefix "Coder insights:" and the head insights/*. */
@@ -52,18 +56,18 @@ export function recurrenceText(
 }
 
 /**
- * The groups of one repo, with the live state (DEC-13). An open insight pull request of the list
- * sets its group to open, by its head insights/<id>, and an open pull request with no group gets
- * a row of its own. links.json is on the default branch, and the insight pull request carries the
- * record of its group. So a recorded open with no open pull request means the pull request merged.
- * shortcut: only the pull requests of the list that shows feed the live state. On Review requests,
- * or with more than one page, an open insight pull request with no record is not shown; read the
- * insight pull requests of the repo when the owner wants them there.
+ * The groups of one repo, with the live state (FR-23, DEC-13). An open insight pull request of the
+ * list sets its group to open, by its head insights/<id>, and an open pull request with no group
+ * gets a row of its own. `states` has the live state of the recorded open pull requests: a live
+ * merged or closed state wins over the recorded Open. With no live state, the recorded Open stays.
+ * shortcut: an open insight pull request with no record shows only when it is in the list that
+ * shows; read the insight pull requests of the repo when the owner wants them on Review requests.
  */
 export function insightRows(
   repo: string,
   links: Read<LinksFile> | null,
   prs: readonly PullRequest[],
+  states: ReadonlyMap<number, string> = new Map(),
 ): InsightRow[] {
   const open = new Map(
     prs
@@ -73,7 +77,9 @@ export function insightRows(
   const rows: InsightRow[] = Object.entries(links?.insights ?? {}).map(([id, group]) => {
     const live = open.get(id)
     open.delete(id)
-    const state = live ? 'open' : group.state === 'open' ? 'merged' : group.state
+    const number = numberOf(group.pr)
+    const read = group.state === 'open' && number !== null ? states.get(number) : undefined
+    const state = live ? 'open' : read ? (LIVE[read] ?? group.state) : group.state
     const pr = live?.url ?? group.pr
     return {
       id,
@@ -81,9 +87,10 @@ export function insightRows(
       kind: group.kind,
       state,
       pr,
-      prNumber: live?.number ?? numberOf(group.pr),
+      prNumber: live?.number ?? number,
       evidence: [...group.evidence],
       recurrence: recurrenceText(group.recurrence),
+      live: live !== undefined || read !== undefined,
     }
   })
   for (const [id, pr] of open)
@@ -96,13 +103,19 @@ export function insightRows(
       prNumber: pr.number,
       evidence: [],
       recurrence: null,
+      live: true,
     })
   return rows.sort((a, b) => rank(a.state) - rank(b.state))
 }
 
-/** The URLs of the open insight pull requests that the user did not see (FR-25). */
+/**
+ * The URLs of the open insight pull requests that the user did not see (FR-25). Only a live open
+ * counts: a recorded Open with no live state can be a pull request that merged.
+ */
 export const newInsights = (rows: readonly InsightRow[], seen: ReadonlySet<string>): string[] =>
-  rows.flatMap(row => (row.state === 'open' && row.pr && !seen.has(row.pr) ? [row.pr] : []))
+  rows.flatMap(row =>
+    row.state === 'open' && row.live && row.pr && !seen.has(row.pr) ? [row.pr] : [],
+  )
 
 /** The text of the badge, for example "1 insight" (FR-25). */
 export const insightBadge = (count: number): string =>

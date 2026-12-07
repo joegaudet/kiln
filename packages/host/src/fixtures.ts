@@ -430,6 +430,25 @@ export function linksAnswer(repos: Record<string, Record<string, string>> = {}) 
 }
 
 /**
+ * The answer of the insight states query (FR-23): the live state of each pull request, by number.
+ * A number with no state gives null, as GitHub does for a pull request that is not there.
+ */
+export function insightStatesAnswer(states: Record<number, 'OPEN' | 'CLOSED' | 'MERGED'>) {
+  return (variables: Record<string, unknown>): GraphQLAnswer<unknown> => {
+    const repository: Record<string, unknown> = {}
+    for (const [name, number] of Object.entries(variables))
+      if (/^p\d+$/.test(name)) {
+        const state = states[Number(number)]
+        repository[name] = state ? { state } : null
+      }
+    return {
+      data: { repository },
+      rateLimit: { cost: 1, remaining: 4987, resetAt: '2026-12-04T21:00:00Z' },
+    }
+  }
+}
+
+/**
  * The PRD page of the Lattice plan, in the markup of skillsaw prd build: a card `article.req` for
  * each requirement, a card `article.work` for each work item (FR-18 of the ladders and insights
  * PRD) and a card `article.decision` for each decision (FR-19). The script shows that Kiln reads only the text of the page.

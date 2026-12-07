@@ -256,6 +256,17 @@ export class StackListHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-insights-link-label')).texts()).map(flat)
   }
 
+  /**
+   * For each Coder insights link of the list, true when Tab reaches it: it has no tabindex -1
+   * (NFR-8).
+   */
+  async insightLinksInTabOrder(): Promise<boolean[]> {
+    const out: boolean[] = []
+    for (const link of await this.elementBy(testId('kiln-insights-link')).all())
+      out.push((await link.attribute('tabindex')) !== '-1')
+    return out
+  }
+
   /** Opens the Coder insights screen with the first Coder insights link of the list (FR-23). */
   async openInsights(): Promise<void> {
     await this.elementBy(testId('kiln-insights-link')).first().click()
