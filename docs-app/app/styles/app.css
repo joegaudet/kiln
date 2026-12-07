@@ -115,6 +115,32 @@ body .site-nav :focus-visible {
   }
 }
 
+/* The Scribe palette (guide-palette.gts): its search button sits on the dark bar. */
+body .site-nav .guide-search {
+  gap: 0.75rem;
+  border-color: rgb(255 255 255 / 0.2);
+  background: transparent;
+  color: #cbd5e1;
+}
+
+body .site-nav .guide-search:hover {
+  background: rgb(255 255 255 / 0.08);
+  color: #f8fafc;
+}
+
+.guide-search-keys {
+  display: inline-flex;
+  gap: 0.15rem;
+}
+
+/* A phone has no keyboard shortcut to show. */
+@media (max-width: 760px) {
+  .guide-search-keys,
+  .guide-search-more {
+    display: none;
+  }
+}
+
 .guide-layout {
   display: grid;
   grid-template-columns: 15rem minmax(0, 1fr);
