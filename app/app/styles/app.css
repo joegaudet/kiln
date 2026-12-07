@@ -49,6 +49,10 @@ body {
   --kiln-bar-ink: #f8fafc;
   --kiln-bar-muted: #cbd5e1;
   --kiln-bar-line: rgb(255 255 255 / 12%);
+  /* The tan tints of the boards for bars that are not the newest: a mix of amber is too pink. */
+  --kiln-tan: #d6a46c;
+  --kiln-tan-light: #e8c9a4;
+  --kiln-tan-faint: #efe1cf;
 }
 
 :root:not(.dark) {
@@ -67,6 +71,9 @@ body {
 .dark {
   --kiln-amber: #f59e0b;
   --kiln-amber-hover: #fbbf24;
+  --kiln-tan: color-mix(in srgb, var(--kiln-amber) 55%, var(--card));
+  --kiln-tan-light: color-mix(in srgb, var(--kiln-amber) 35%, var(--card));
+  --kiln-tan-faint: color-mix(in srgb, var(--kiln-amber) 15%, var(--card));
   --primary: var(--kiln-amber);
   --primary-foreground: #1c1917;
   --ring: var(--kiln-amber);
@@ -1137,7 +1144,7 @@ span.kiln-signal {
   display: block;
   inline-size: 36px;
   border-radius: 5px 5px 0 0;
-  background: color-mix(in srgb, var(--kiln-amber) 35%, var(--card));
+  background: var(--kiln-tan-light);
 }
 
 .kiln-rung[data-last='true'] .kiln-rung-bar {
@@ -1271,6 +1278,45 @@ span.kiln-signal {
 
 .kiln-pr-tabs .kiln-count {
   margin-inline-start: 0.375rem;
+}
+
+/*
+ * The board PullRequest shows each tab as a button with its count, and the selected tab in amber.
+ * Joinery Tabs has the variants default (a segmented bar) and line, so Kiln draws the buttons on
+ * the line variant.
+ */
+.kiln-pr-tabs {
+  gap: 6px;
+  height: auto;
+  padding-block-end: 8px;
+  border-block-end: 1px solid var(--border);
+}
+
+.kiln-pr-tabs .jn-tabs-trigger {
+  flex: none;
+  height: auto;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  font-weight: 600;
+}
+
+.kiln-pr-tabs .jn-tabs-trigger::after {
+  display: none;
+}
+
+.kiln-pr-tabs .jn-tabs-trigger[aria-selected='true'] {
+  border-color: var(--kiln-amber);
+  background: color-mix(in srgb, var(--kiln-amber) 8%, var(--card));
+  color: var(--kiln-amber-hover);
+}
+
+.kiln-pr-tabs .kiln-count {
+  padding: 0;
+  background: none;
+  color: var(--muted-foreground);
+  font-size: 12px;
 }
 
 .kiln-pr-panel {
@@ -2181,7 +2227,7 @@ span.kiln-signal {
   flex-direction: column;
   gap: 10px;
   padding: 10px 14px;
-  border-inline: 4px solid color-mix(in oklab, var(--kiln-amber) 35%, var(--border));
+  border-inline: 4px solid var(--kiln-tan-light);
 }
 
 .kiln-round {
@@ -2247,7 +2293,7 @@ span.kiln-signal {
 .kiln-round-bar > span {
   display: block;
   height: 100%;
-  background: color-mix(in oklab, var(--kiln-amber) 45%, var(--card));
+  background: var(--kiln-tan);
 }
 
 .kiln-round[aria-selected='true'] .kiln-round-bar > span {
@@ -2991,11 +3037,11 @@ span.kiln-signal {
 
 .kiln-runs-bin {
   flex: 1;
-  background: color-mix(in oklab, var(--kiln-amber) 55%, var(--card));
+  background: var(--kiln-tan);
 }
 
 .kiln-runs-bin[data-outside='true'] {
-  background: color-mix(in oklab, var(--kiln-amber) 15%, var(--card));
+  background: var(--kiln-tan-faint);
 }
 
 .kiln-runs-mark {
