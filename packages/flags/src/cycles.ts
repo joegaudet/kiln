@@ -88,6 +88,8 @@ export interface CurrentWire {
   exposure: number
   /** True when a halt or a kill stopped the rollout, and no step came after it. */
   halted: boolean
+  /** True when the stop was a kill of a person, not a halt of a guard. */
+  killed: boolean
   /** The days of each stage that is over. */
   row: CycleRow
   signals: SignalsWire
@@ -181,6 +183,7 @@ const CurrentValue = defineValue<CurrentWire>('cycle-current', {
   elapsed: num(),
   exposure: num(),
   halted: bool(),
+  killed: bool(),
   row: one(RowValue),
   signals: one(SignalsValue),
   prediction: one(PredictionValue),

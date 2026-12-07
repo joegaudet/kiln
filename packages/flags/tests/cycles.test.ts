@@ -277,6 +277,21 @@ describe('the feature cycles of a team (WI-32)', () => {
     )
     const current = cyclesOf({ ...input, histories }).current
     expect([current?.exposure, current?.halted, current?.row.halts]).toEqual([0.25, true, 1])
+    expect(current?.killed).toBe(false)
+  })
+
+  it('tells a kill of a person from a halt of a guard', () => {
+    const input = smallTeam()
+    const histories = input.histories.map(history =>
+      history.key === 'driver.playwright'
+        ? {
+            ...history,
+            events: [...history.events, { kind: CycleEventKind.Killed, at: at(11), exposure: 0 }],
+          }
+        : history,
+    )
+    const current = cyclesOf({ ...input, histories }).current
+    expect([current?.halted, current?.killed]).toEqual([true, true])
   })
 
   it('needs 10 Live features for a prediction', () => {

@@ -135,6 +135,7 @@ export function cyclesAnswer(options: Options = {}): Record<string, unknown> {
       elapsed: 1,
       exposure: 0.25,
       halted,
+      killed: false,
       row: {
         flag: 'driver.playwright',
         source: 'benchdog',

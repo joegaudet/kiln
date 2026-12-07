@@ -94,7 +94,10 @@ export function stagesOf(current: CurrentWire): StageChip[] {
   const rollout: StageChip =
     stage === CycleStage.Rollout
       ? current.halted
-        ? { text: `Halted at ${pct} by a guard`, state: 'halted' }
+        ? {
+            text: current.killed ? `Killed at ${pct}` : `Halted at ${pct} by a guard`,
+            state: 'halted',
+          }
         : { text: `Rollout ${pct}, ${dayWord(current.elapsed)} so far`, state: 'now' }
       : chip(CycleStage.Rollout, 'Rollout', current.row.rollout, 'Rollout')
   return [
@@ -140,7 +143,8 @@ export function noteOf(answer: CyclesAnswer, current: CurrentWire): string {
     const took = restore
       ? ` Halted features of ${answer.team} took ${dayWord(restore.p50)} to restore.`
       : ''
-    return `A guard halted the rollout at ${percent(current.exposure)}.${took} Kiln now compares the halts too.`
+    const who = current.killed ? 'A person killed' : 'A guard halted'
+    return `${who} the rollout at ${percent(current.exposure)}.${took} Kiln now compares the halts too.`
   }
   const stage = CycleStage.valueFor(current.stage) ?? CycleStage.Planned
   const parts: string[] = []
