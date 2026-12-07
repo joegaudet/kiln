@@ -94,6 +94,20 @@ module(
       await a11yAuditChecked()
     })
 
+    test('a person who picks a median of 5 sees the build times of the 5-point issues (FR-25)', async function () {
+      await open(this.owner, '/issues')
+      await new IssuesHarness(ember()).open('HAR-67')
+      const panel = new IssuePanelHarness(ember())
+      await panel.hint.should.equal('Set an estimate to put this issue in the forecast.')
+
+      await panel.startEstimate()
+      await panel.setEstimate('Median', 5)
+      await panel.hint.should.equal(
+        '5-point issues of HAR took 2 to 8 days to merge, most likely 4 (13 Live issues). 3 of the 13 went over their maximum.',
+      )
+      await a11yAuditChecked()
+    })
+
     test('the stick of a project gives the forecast in weeks', async function () {
       await open(this.owner, '/issues/stick?project=Playwright%20driver')
 

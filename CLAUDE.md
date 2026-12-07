@@ -389,8 +389,8 @@ stages with marks. `cyclesAnswer` of `@kiln/host` is the recorded answer of the 
 
 ## Forecasts, the range check and the insights of the estimates
 
-The flag `tracker.forecast` (Tracker WI-23, FR-24 to FR-26) turns on the forecast in time. With
-it off, the forecast panel of the stick shows only where the plan ends in points.
+The flag `tracker.forecast` (Tracker WI-23, FR-24 to FR-26) gives the forecast in time. When the
+flag is off, the forecast panel of the stick shows only where the plan ends in points.
 
 - The issues page gets the Ranges card, the Plan card (the forecast of the first started project
   with points left) and the link **Insights**. The issue panel gets the hint of a size, in the
