@@ -20,6 +20,7 @@
     "@benchdog-ts/client": "0.5.0",
     "@ember-lattice/core": "^1.1.0",
     "@ember-lattice/theme": "^1.1.0",
+    "@kiln/flags": "workspace:*",
     "@kiln/github": "workspace:*",
     "@kiln/host": "workspace:*",
     "@kiln/pr": "workspace:*",

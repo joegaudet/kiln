@@ -45,7 +45,12 @@ const PAGES: [name: string, heading: string, status: string][] = [
   [
     'Rollouts and the Live state',
     'Rollouts and the Live state',
-    'Planned. Kiln does not read Benchdog yet.',
+    'Planned. Kiln reads the Benchdog flags in Operate. The guards and the Live state are not built.',
+  ],
+  [
+    'Operate and the flag sources',
+    'Operate and the flag sources',
+    'In progress. Operate and the flag sources are built, behind the flag tracker.operate. The guard metrics and the issues of Benchdog are not built.',
   ],
   [
     'Feature cycles and predictions',

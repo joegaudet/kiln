@@ -7,11 +7,19 @@ import {
   type BrowserClient,
   type ClientPayload,
 } from '@benchdog-ts/client'
+import { bool, defineValue, entries, one, readValue } from '@kiln/github'
+import type { Host } from '@kiln/host'
 import type { Flag } from 'kiln/enums'
 
 /** The flags of Kiln, as Benchdog declares them. Each value of the `Flag` enum is here. */
 export const KILN_FLAGS = defineFlags({
   'tracker.story-stick': { type: 'boolean' },
+  'tracker.operate': { type: 'boolean' },
+})
+
+/** The part of a Benchdog client payload (GET /flags of the Kiln server) that Kiln reads. */
+const PayloadValue = defineValue<{ flags: Record<string, { value: boolean }> }>('flags-payload', {
+  flags: entries(one(defineValue<{ value: boolean }>('flag-value', { value: bool() }))),
 })
 
 type KilnFlags = typeof KILN_FLAGS
@@ -29,11 +37,10 @@ function payloadOf(values: Readonly<Record<string, boolean>>): ClientPayload {
 }
 
 /**
- * The Benchdog flags of Kiln (Kiln Tracker FR-2), on the Benchdog browser client. WI-9 comes
- * before WI-6 (the Tracker plan records it), so no Kiln server gives a payload yet: the client
- * has a fixed payload, and it never calls the network. Each flag is off in the app, and the demo
- * of the site turns the story stick on (`siteDemo()`). WI-6 gives the client the server and
- * replaces this service with `@benchdog-ts/ember`, when Benchdog accepts Harnessed 0.11.
+ * The Benchdog flags of Kiln (Kiln Tracker FR-2), on the Benchdog browser client. The Kiln
+ * server gives the payload of Benchdog for the user (`loadFrom`, WI-6). With no server, each
+ * flag is off, and the demo of the site turns the story stick on (`siteDemo()`). The service
+ * moves to `@benchdog-ts/ember` when a release of it accepts Harnessed 0.11 (the PRD records it).
  */
 export default class FlagsService extends Service {
   /** A new payload: each read of a flag renders again. */
@@ -45,6 +52,22 @@ export default class FlagsService extends Service {
     this.#client.close()
     this.#client = createClient({ flags: KILN_FLAGS, payload: payloadOf(values) })
     this.revision++
+  }
+
+  /**
+   * Uses the flags of the user from GET /flags of the Kiln server. A build with no server, or an
+   * answer that Kiln cannot read, keeps the flags as they are.
+   */
+  async loadFrom(host: Host): Promise<void> {
+    if (!host.kilnServer) return
+    try {
+      const answer = await host.kilnServer.request('GET', '/flags')
+      if (answer.status !== 200) return
+      const { flags } = readValue(PayloadValue, answer.body).value
+      this.use(Object.fromEntries(Object.entries(flags).map(([key, flag]) => [key, flag.value])))
+    } catch {
+      // No network, or a payload of another shape: the flags stay as they are.
+    }
   }
 
   /** True when the flag is on. */

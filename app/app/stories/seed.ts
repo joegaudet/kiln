@@ -4,6 +4,8 @@
 // the PWA build refuses a build with the code of FakeHost.
 import type Owner from '@ember/owner'
 import {
+  OPERATE_NOW,
+  operateAnswer,
   DESKTOP,
   FakeClock,
   FakeHost,
@@ -34,6 +36,7 @@ import { memoryStorage, type default as PreferencesService } from 'kiln/services
 import type PrFrameService from 'kiln/services/pr-frame'
 import type { PrRef } from 'kiln/services/pr-frame'
 import type StackListService from 'kiln/services/stack-list'
+import type OperateService from 'kiln/services/operate'
 
 /** 14:02 UTC on the day of the plan. */
 export const START = Date.UTC(2026, 11, 4, 14, 2)
@@ -189,5 +192,28 @@ export function withDesktop(host: () => FakeHost, platform = 'darwin') {
       invoke: fakeMainProcess(host()).invoke,
       platform,
     })
+  }
+}
+
+/**
+ * A story setup of Operate (Kiln Tracker FR-3, WI-6): the Kiln server gives the answer of the
+ * Operate board, with the rollout of driver.playwright at 25% or halted, or a 403 for a user who
+ * is not an owner.
+ */
+export function withOperate(scenario: 'running' | 'halted' | 'not-owner' = 'running') {
+  return async ({ owner }: StorySetupContext): Promise<void> => {
+    lookup<ClockService>(owner, 'service:clock').use(new FakeClock(OPERATE_NOW))
+    lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
+    const host = storyHost()
+    if (scenario === 'not-owner') host.serve('GET', '/operate', 403, { error: 'Owners only' })
+    else
+      host.serve(
+        'GET',
+        '/operate',
+        200,
+        operateAnswer({ scenario: scenario === 'halted' ? 'halted' : 'running' }),
+      )
+    await lookup<HostService>(owner, 'service:host').use(host)
+    await lookup<OperateService>(owner, 'service:operate').load()
   }
 }

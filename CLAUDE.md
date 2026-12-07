@@ -160,7 +160,9 @@ The Electron binary downloads when it starts for the first time.
     (`tests/pglite.ts`). With `KILN_TEST_DATABASE_URL`, the unit step also runs them on that
     Postgres server with a real pool. CI sets it to the Postgres service of the gate job.
 - `packages/host`: the `Host` interface, the capabilities of each build, `DesktopHost` (it calls
-  `window.kiln.invoke` of the preload script), `FakeHost` and `fakeMainProcess`.
+  `window.kiln.invoke` of the preload script), `FakeHost` and `fakeMainProcess`. The optional
+  `kilnServer` port calls the Kiln server with a session. `WebHost` has it when the build sets
+  `KILN_TRACKER_SERVER`. `FakeHost.serve` records its answers. `DesktopHost` has none yet.
 - `packages/web`: the PWA: WebHost, the sign-in machine (Switchyard), the sealed token store on
   IndexedDB, the server check, and the page side of the service worker. Its `./build` entry has
   the build parts: the policy, the manifest, the shell list and the service worker itself
@@ -179,6 +181,18 @@ The Electron binary downloads when it starts for the first time.
     the migrations on the direct URL, never on a pooler in transaction mode. Only `startRooms`
     (the Dovetail function) opens the LISTEN of the bus, also on the direct URL.
   - `POST /session` reads its body as a Millwork value (`defineValue` of `@kiln/github`).
+  - Operate (Tracker FR-3, WI-6): `GET /operate` and `POST /operate/flags/{key}/{step|halt|restart}`
+    are for the owners of `KILN_OWNERS` only (401 with no session, 403 for another user). The
+    server reads the flag sources of `configuredSources(readFlagEnv(env))` of `@kiln/flags`.
+    Benchdog is the admin API at `KILN_BENCHDOG_URL` (`src/benchdog.ts`): step and start again
+    are a PUT of the flag with `If-Match`, and halt is the kill. The answer is the Millwork value
+    `OperateAnswerValue` of `@kiln/flags`, and it never holds a token or a database URL.
+  - `GET /flags` gives the client payload of Benchdog for the login of the session (FR-2). The
+    group `owners` is `KILN_OWNERS`. With no Benchdog, the payload is empty.
+  - `GET /cron/flags` is the Vercel cron job of `vercel.json` (every 5 minutes, the Pro plan). It
+    needs `Bearer <CRON_SECRET>`. It polls Waffle, LaunchDarkly, Statsig and GrowthBook, and
+    keeps each `SnapshotHistory` in `kiln_flag_snapshots`, with the row locked from the read to
+    the write.
   - The gate step `migrations` runs `server/tests/migrations.test.ts` on PGlite. A PGlite takes
     seconds to start, so each test file starts one and empties it for each test.
 - `desktop`: the Electron main process (esbuild, CommonJS): the window, the preload script, the

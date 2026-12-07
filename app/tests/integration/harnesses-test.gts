@@ -6,6 +6,7 @@ import { ember } from '@harnessed-ts/ember'
 import {
   DemoNoticeHarness,
   FilesHarness,
+  OperateHarness,
   PrFrameHarness,
   ShellHarness,
   StickPlansHarness,
@@ -158,6 +159,28 @@ module('Integration | the Kiln harnesses', function (hooks) {
       'One bar at a time in each lane',
       'What is left',
     ])
+    await a11yAuditChecked()
+  })
+
+  test('OperateHarness reads the state of each step, the links and an empty eyebrow', async function () {
+    await render(
+      <template>
+        <section data-test-kiln-operate style='color: #111; background: #fff'>
+          <ol aria-label='The rollout'>
+            <li data-test-kiln-operate-step data-state='done'>5%</li>
+            <li data-test-kiln-operate-step data-state='halted'>Halted at 25%</li>
+          </ol>
+          <a href='https://example.com/admin/waffle/flag/' data-test-kiln-operate-provider-link>Open
+            in Django admin</a>
+        </section>
+      </template>,
+    )
+    const page = new OperateHarness(ember())
+
+    await page.steps.should.eql(['5% (done)', 'Halted at 25% (halted)'])
+    await page.providerLinks.should.eql(['https://example.com/admin/waffle/flag/'])
+    await page.eyebrow.should.equal('')
+    await page.controls.should.eql([])
     await a11yAuditChecked()
   })
 

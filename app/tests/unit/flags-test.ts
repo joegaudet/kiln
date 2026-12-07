@@ -4,16 +4,18 @@ import { Flag } from 'kiln/enums'
 import { KILN_FLAGS, type default as FlagsService } from 'kiln/services/flags'
 import type HostService from 'kiln/services/host'
 import { siteDemo } from 'kiln/stories/seed'
+import { FakeHost } from '@kiln/host'
 
-// The Benchdog flags of Kiln (Kiln Tracker FR-2). WI-9 comes before WI-6, so no server gives the
-// flags yet: the app has each flag off, and the demo of the site turns the story stick on.
-module('Unit | the flags of Kiln (Tracker FR-2, WI-9)', function (hooks) {
+// The Benchdog flags of Kiln (Kiln Tracker FR-2). The Kiln server gives the payload of Benchdog
+// for the user (WI-6). With no server, each flag keeps its default (off), and the demo of the
+// site turns the story stick on.
+module('Unit | the flags of Kiln (Tracker FR-2, WI-6)', function (hooks) {
   setupTest(hooks)
 
   test('has the flag of the story stick', function (assert) {
     assert.deepEqual(
       Flag.values.map(flag => flag.value),
-      ['tracker.story-stick'],
+      ['tracker.story-stick', 'tracker.operate'],
     )
   })
 
@@ -38,6 +40,36 @@ module('Unit | the flags of Kiln (Tracker FR-2, WI-9)', function (hooks) {
 
     flags.use({})
     assert.false(flags.on(Flag.StoryStick))
+  })
+
+  test('reads the flags of the user from the Kiln server', async function (assert) {
+    const flags = this.owner.lookup('service:flags') as FlagsService
+    const host = new FakeHost().serve('GET', '/flags', 200, {
+      generatedAt: '2026-12-06T21:00:00Z',
+      flags: {
+        'tracker.operate': { value: true, variation: 'on' },
+        'tracker.story-stick': { value: false, variation: 'off' },
+        'a.flag.of.another.version': { value: true, variation: 'on' },
+      },
+    })
+
+    await flags.loadFrom(host)
+
+    assert.true(flags.on(Flag.Operate))
+    assert.false(flags.on(Flag.StoryStick))
+    assert.deepEqual(host.serverCalls, ['GET /flags'])
+  })
+
+  test('keeps each flag when the build has no Kiln server, or when the server fails', async function (assert) {
+    const flags = this.owner.lookup('service:flags') as FlagsService
+    flags.use({ [Flag.StoryStick.value]: true })
+
+    await flags.loadFrom(new FakeHost())
+    await flags.loadFrom(new FakeHost().serve('GET', '/flags', 502, { error: 'down' }))
+    await flags.loadFrom(new FakeHost().serve('GET', '/flags', 200, { flags: 'none' }))
+
+    assert.true(flags.on(Flag.StoryStick))
+    assert.false(flags.on(Flag.Operate))
   })
 
   test('the demo of the site turns the story stick on', async function (assert) {

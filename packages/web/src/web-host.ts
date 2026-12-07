@@ -2,8 +2,16 @@
 // the user token of the sign-in (FR-3). The PWA has one account for each sign-in, and no restack,
 // no Claude panel and no MCP endpoint (FR-1).
 import { createGitHubClient, GitHubError, type GitHubClient, GitHubErrorKind } from '@kiln/github'
-import { PWA, Unsupported, type Account, type Capabilities, type Host } from '@kiln/host'
-import { checkServer } from './server.ts'
+import {
+  PWA,
+  Unsupported,
+  type Account,
+  type Capabilities,
+  type Host,
+  type KilnServerAnswer,
+  type KilnServerPort,
+} from '@kiln/host'
+import { checkServer, serverUrl } from './server.ts'
 
 /** What WebHost reads from the sign-in: the SignIn machine in the app. */
 export interface WebSession {
@@ -19,10 +27,62 @@ export class WebHost implements Host {
   readonly #fetch: typeof globalThis.fetch
   #installUrl: Promise<string | null> | null = null
 
-  constructor(session: WebSession, fetch: typeof globalThis.fetch) {
+  constructor(
+    session: WebSession,
+    fetch: typeof globalThis.fetch,
+    options: { trackerServer?: string } = {},
+  ) {
     this.#session = session
     this.#fetch = fetch
     this.#client = createGitHubClient({ fetch, token: () => session.token ?? '' })
+    if (options.trackerServer) this.kilnServer = this.#kilnServer(serverUrl(options.trackerServer))
+  }
+
+  /** The Kiln server of the tracker (WI-4), when the build has one. */
+  kilnServer?: KilnServerPort
+
+  /**
+   * POST /session with the GitHub token of the sign-in, then each request with the session. The
+   * session lasts one day, so a 401 gets a new session once.
+   */
+  #kilnServer(base: string): KilnServerPort {
+    let session: Promise<string | KilnServerAnswer> | null = null
+    const answerOf = async (response: Response): Promise<KilnServerAnswer> => ({
+      status: response.status,
+      body: await response.json().catch(() => null),
+    })
+    const start = async (): Promise<string | KilnServerAnswer> => {
+      const response = await this.#fetch(`${base}/session`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ token: this.#session.token ?? '' }),
+      })
+      const answer = await answerOf(response)
+      const given = (answer.body as { session?: unknown } | null)?.session
+      return response.ok && typeof given === 'string' ? given : answer
+    }
+    const send = async (
+      method: string,
+      path: string,
+      again: boolean,
+    ): Promise<KilnServerAnswer> => {
+      session ??= start()
+      const current = await session
+      if (typeof current !== 'string') {
+        session = null
+        return current
+      }
+      const response = await this.#fetch(`${base}${path}`, {
+        method,
+        headers: { authorization: `Bearer ${current}`, accept: 'application/json' },
+      })
+      if (response.status === 401 && again) {
+        session = null
+        return send(method, path, false)
+      }
+      return answerOf(response)
+    }
+    return { request: (method, path) => send(method, path, true) }
   }
 
   /**

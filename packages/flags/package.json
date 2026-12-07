@@ -5,7 +5,8 @@
   "type": "module",
   "description": "The flag sources of Kiln: the cycle events of each feature from Benchdog, Waffle, other flag providers or the deployments of GitHub.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./operate": "./src/operate.ts"
   },
   "dependencies": {
     "@kiln/github": "workspace:*",

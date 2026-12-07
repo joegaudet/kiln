@@ -1,6 +1,7 @@
 // The Operate area (Kiln Tracker FR-3, WI-6): the answer of GET /operate of the Kiln server. The
 // server writes it from the flag sources, and the app reads it as a Millwork value. The answer
-// has no token and no URL of a database.
+// has no token and no URL of a database. The app imports `@kiln/flags/operate`, so its bundle
+// does not get the readers of each provider (NFR-1).
 import { Enum } from '@real-enums/core'
 import {
   UnreadableAnswer,
@@ -13,6 +14,8 @@ import {
   readValue,
   text,
 } from '@kiln/github'
+
+export { FlagSourceKind, FlagSourceLevel } from './source.ts'
 
 /** The steps of a guarded rollout, in percent. After 100%, the bake of 24 hours gives Live. */
 export const ROLLOUT_STEPS = [5, 25, 50, 100] as const

@@ -1,0 +1,81 @@
+// The Kiln server of the tracker in the PWA (Kiln Tracker FR-1, WI-6): WebHost gets a session
+// with the GitHub token of the sign-in, then calls the server with the session. The GitHub token
+// goes only to POST /session.
+import { describe, expect, it } from 'vitest'
+import { WebHost } from '@kiln/web'
+
+const SERVER = 'https://kiln-server.example.com'
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+
+function setup(answers: Response[]) {
+  const sent: { method: string; url: string; authorization: string | null; body: unknown }[] = []
+  const fetch = async (input: string | URL | Request, init: RequestInit = {}) => {
+    sent.push({
+      method: init.method ?? 'GET',
+      url: String(input),
+      authorization: new Headers(init.headers).get('authorization'),
+      body: typeof init.body === 'string' ? JSON.parse(init.body) : null,
+    })
+    const answer = answers.shift()
+    if (!answer) throw new Error('no answer left')
+    return answer
+  }
+  const host = new WebHost(
+    { token: 'ghu_1', login: 'joegaudet' },
+    fetch as typeof globalThis.fetch,
+    {
+      trackerServer: SERVER,
+    },
+  )
+  return { host, sent }
+}
+
+describe('WebHost: the Kiln server of the tracker', () => {
+  it('has no port when the build has no Kiln server', () => {
+    const host = new WebHost({ token: 'ghu_1', login: 'joegaudet' }, globalThis.fetch)
+    expect(host.kilnServer).toBeUndefined()
+  })
+
+  it('gets a session once, then calls the server with it', async () => {
+    const { host, sent } = setup([
+      json({ session: 's_1', login: 'joegaudet', expires: 86400 }),
+      json({ flags: {} }),
+      json({ environment: 'production' }),
+    ])
+    expect(await host.kilnServer!.request('GET', '/flags')).toEqual({
+      status: 200,
+      body: { flags: {} },
+    })
+    await host.kilnServer!.request('POST', '/operate/flags/a/step')
+    expect(sent).toEqual([
+      { method: 'POST', url: `${SERVER}/session`, authorization: null, body: { token: 'ghu_1' } },
+      { method: 'GET', url: `${SERVER}/flags`, authorization: 'Bearer s_1', body: null },
+      {
+        method: 'POST',
+        url: `${SERVER}/operate/flags/a/step`,
+        authorization: 'Bearer s_1',
+        body: null,
+      },
+    ])
+  })
+
+  it('gets a new session once when the server answers 401', async () => {
+    const { host, sent } = setup([
+      json({ session: 's_1', login: 'joegaudet', expires: 86400 }),
+      json({ error: 'Sign in first' }, 401),
+      json({ session: 's_2', login: 'joegaudet', expires: 86400 }),
+      json({ flags: {} }),
+    ])
+    expect((await host.kilnServer!.request('GET', '/flags')).status).toBe(200)
+    expect(sent.map(call => call.authorization)).toEqual([null, 'Bearer s_1', null, 'Bearer s_2'])
+  })
+
+  it('gives the status of the server when it refuses the session', async () => {
+    const { host } = setup([json({ error: 'Bad credentials' }, 401)])
+    expect(await host.kilnServer!.request('GET', '/operate')).toEqual({
+      status: 401,
+      body: { error: 'Bad credentials' },
+    })
+  })
+})
