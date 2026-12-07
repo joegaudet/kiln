@@ -7,11 +7,13 @@ import { DiffView } from '@kiln/pr'
 import { TimelineHarness } from '@ember-lattice/test-support'
 import {
   DemoNoticeHarness,
+  PlanPageHarness,
   ShellHarness,
   SignInHarness,
   StackListHarness,
   StickPlansHarness,
   StoryStickHarness,
+  TreeHarness,
 } from '@kiln/test-support'
 import type HostService from 'kiln/services/host'
 import type PreferencesService from 'kiln/services/preferences'
@@ -22,6 +24,22 @@ import { value } from 'kiln/tests/helpers/value'
 
 const hostOf = (owner: Owner) => owner.lookup('service:host') as HostService
 
+/** The calls of the list of the demo: the list, and the commits after the last round of each ladder. */
+const LIST_CALLS = [
+  'KilnList joegaudet',
+  'KilnRestack joegaudet',
+  'KilnLinks joegaudet',
+  'KilnLadders joegaudet',
+  ...[
+    ['a1c9e02', 144],
+    ['c142a01', 142],
+    ['7d20b1e', 141],
+  ].map(
+    ([round, n]) =>
+      `GET /repos/joegaudet/harnessed/compare/${round}...${`${n}`.padStart(40, '0')}?per_page=1 joegaudet`,
+  ),
+]
+
 // The demo of the site (`/kiln/demo/`): the page of the PWA on the recorded answers of the
 // stories. demo/main.ts gives it as `window.kilnDemo`, and the host starts it in the place of the
 // sign-in. It calls no network.
@@ -29,12 +47,17 @@ module('Acceptance | the demo of the site', function (hooks) {
   setupApplicationTest(hooks)
   hooks.afterEach(() => resetWidth())
 
+  // The demo shows the data set of the design canvas: Stack #5 of joegaudet/harnessed.
   test('the demo shows the recorded stack with no sign-in, and links to the app and the site', async function () {
     const demo = siteDemo()
     await hostOf(this.owner).startDemo(demo)
     await visit('/?view=cards')
 
-    await new StackListHarness(ember()).cards.label.should.equal('Stack #12')
+    await value(() => new StackListHarness(ember()).chipsOf(144)).should.eql([
+      'HAR-62',
+      'WI-3',
+      'ADR-0011',
+    ])
     await new SignInHarness(ember()).should.be.absent()
     const notice = new DemoNoticeHarness(ember())
     await notice.title.should.equal('This is a demo of Kiln')
@@ -43,42 +66,52 @@ module('Acceptance | the demo of the site', function (hooks) {
     )
     await notice.appUrl.should.equal('../app/')
     await notice.siteUrl.should.equal('../')
-    await value(() => callsOf(demo.host)).should.eql([
-      'KilnList joegaudet',
-      'KilnRestack joegaudet',
-      'KilnLinks joegaudet',
-      'KilnLadders joegaudet',
-    ])
+    await value(() => callsOf(demo.host)).should.eql(LIST_CALLS)
     await a11yAuditChecked()
   })
 
-  test('the demo turns the story stick on, and draws the template plan of Lattice', async function () {
+  // A stack row of the Tree has the one row height of the grid: its plan line must not wrap.
+  test('at 1440 CSS px, each row of the Tree of the demo holds its text', async function () {
+    await hostOf(this.owner).startDemo(siteDemo())
+    await visit('/')
+    await atWidth(1440)
+
+    await value(() => new TreeHarness(ember()).overflowingRows()).should.eql([])
+    await a11yAuditChecked()
+  })
+
+  test('the demo gives the forecast of the plan from the history of the team HAR', async function () {
+    await hostOf(this.owner).startDemo(siteDemo())
+    await visit('/plan/joegaudet/harnessed/prd/2026-12-01-playwright-driver')
+
+    await new PlanPageHarness(ember()).forecast.should.equal(
+      'What is left lands in 1 to 3 weeks, most likely 1.5.',
+    )
+    await a11yAuditChecked()
+  })
+
+  test('the demo turns the story stick on, and draws the plan of Stack #5', async function () {
     const demo = siteDemo()
     await hostOf(this.owner).startDemo(demo)
     await visit('/')
     const shell = new ShellHarness(ember())
-    await shell.nav.should.eql(['Stacks', 'Plans', 'Review requests', 'Story stick'])
+    await shell.nav.should.eql(['Stacks', 'Review requests', 'Plans', 'Insights', 'Story stick'])
 
     await shell.openNav('Story stick')
-    await new StickPlansHarness(ember()).open('The template is the configuration')
+    await new StickPlansHarness(ember()).open('Playwright driver')
 
     await new StoryStickHarness(ember()).stats.should.eql([
-      'Span 30 to 53 points, median 38',
-      'The medians alone 34 points',
-      'Work 55 points · done 18 · left 37',
+      'Span 13 to 28 points, median 18',
+      'The medians alone 16 points',
+      'Work 18 points · done 3 · left 15',
     ])
     await TimelineHarness.named(
       ember(),
-      'The story stick of The template is the configuration',
-    ).barCount.should.equal(11)
+      'The story stick of Playwright driver',
+    ).barCount.should.equal(5)
     await a11yAuditChecked()
     // The stick reads the links that the list read.
-    await value(() => callsOf(demo.host)).should.eql([
-      'KilnList joegaudet',
-      'KilnRestack joegaudet',
-      'KilnLinks joegaudet',
-      'KilnLadders joegaudet',
-    ])
+    await value(() => callsOf(demo.host)).should.eql(LIST_CALLS)
   })
 
   // The site shows the demo in a frame of about 340 CSS px on a phone.

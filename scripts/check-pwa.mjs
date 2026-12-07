@@ -2,7 +2,8 @@
 // `node scripts/check-pwa.mjs app/dist`: checks the PWA that `pnpm build` made (FR-4, NFR-4,
 // NFR-8). The page has the policy: scripts of 'self' only, and connect-src with GitHub and the
 // server only. The page has no inline script, which the policy would block. The manifest, its
-// icons and the service worker are there, and the shell lists only files of the build, never
+// icons and the service worker are there, and the shell lists each script of assets/ (the split
+// routes too, for offline) and only files of the build, never
 // /docs/, never /guide/ and never another origin. No script has the code of FakeHost: the stories
 // and their data stay out of the app.
 //
@@ -116,6 +117,16 @@ export function checkPwa(dir, server = HOSTED_SERVER, base = '/') {
     problems.push(
       `the scripts of the page are ${size.toLocaleString('en')} bytes with gzip, more than ${MAX_SCRIPTS_GZIP.toLocaleString('en')} (NFR-1)`,
     )
+
+  // The page loads a split route when it opens (splitAtRoutes), so its script must be in the shell.
+  if (existsSync(join(dir, 'assets')))
+    for (const name of readdirSync(join(dir, 'assets'))
+      .filter(name => name.endsWith('.js'))
+      .sort())
+      if (!shell.includes(`${base}assets/${name}`))
+        problems.push(
+          `kiln-shell.json: no ${base}assets/${name}, so the screen does not open offline`,
+        )
 
   const scripts = readdirSync(dir, { recursive: true }).filter(path => String(path).endsWith('.js'))
   for (const path of scripts.map(String).sort())

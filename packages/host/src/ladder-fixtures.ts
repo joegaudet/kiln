@@ -123,7 +123,8 @@ function finding(
 }
 
 /** The findings of each round of #226 (FR-16). #229 has an older rung, with no findings. */
-const FINDINGS_226 = [
+// A function, not a constant: a call at the top of the module stays in the PWA bundle.
+const findings226 = () => [
   [
     finding(
       'Important',
@@ -192,8 +193,8 @@ export function polishTree() {
         pr: 226,
         state: 'open',
         rungs: [
-          rung(1, 2, 'b226001', [64, 72], FINDINGS_226[0]),
-          rung(2, 2, 'b226002', [72, 81], FINDINGS_226[1]),
+          rung(1, 2, 'b226001', [64, 72], findings226()[0]),
+          rung(2, 2, 'b226002', [72, 81], findings226()[1]),
         ],
       },
       'polish/virtual-measure': {
@@ -219,5 +220,200 @@ export function polishRest(): Array<[string, { data: unknown }]> {
   return [
     [path('b226002', 226), { data: { status: 'diverged', ahead_by: 0, behind_by: 1 } }],
     [path('b229001', 229), { data: { status: 'ahead', ahead_by: 1, behind_by: 0 } }],
+  ]
+}
+
+/** A rung of Stack #5 of joegaudet/harnessed: the health before and after, and the open findings. */
+function harnessedRung(
+  round: number,
+  rounds: number,
+  head: string,
+  health: [number, number],
+  open: Record<string, number>,
+  report: { date?: string; url?: string; findings?: unknown[] } = {},
+) {
+  return {
+    ...(report.findings === undefined ? {} : { findings: report.findings }),
+    round,
+    rounds,
+    date: report.date ?? '2026-12-03',
+    author: report.url ? 'kiln[bot]' : 'Joe Gaudet (agent)',
+    url: report.url ?? `https://claude.ai/artifact/Har${head}`,
+    head,
+    health,
+    open,
+  }
+}
+
+const DRIVER = 'packages/playwright/src/driver.ts'
+const LAUNCH = 'packages/playwright/src/launch.ts'
+const TRACE = 'packages/playwright/src/trace.ts'
+const VIEWPORT = 'packages/playwright/src/viewport.ts'
+
+/**
+ * The rounds of #144 on the board PullRequest of the design canvas: the head, the date, the page
+ * key of the report in the quality folder (`report=repo`), and the findings of each round.
+ */
+export const harnessedRounds144 = () =>
+  [
+    {
+      head: '5c1d2aa',
+      date: '2026-12-04',
+      findings: [
+        finding(
+          'Important',
+          'code-review',
+          'fixed',
+          'The driver starts a browser for each test. Start one for each worker.',
+          DRIVER,
+          48,
+        ),
+        finding(
+          'Important',
+          'code-quality',
+          'not-fixed',
+          'CQ-CC: launch has a complexity of 14. The limit is 10.',
+          LAUNCH,
+          12,
+        ),
+        finding(
+          'Important',
+          'security',
+          'not-fixed',
+          'The trace path comes from an environment variable with no check.',
+          TRACE,
+          21,
+        ),
+        finding(
+          'Nit',
+          'simplify',
+          'not-fixed',
+          'Two helpers build the same viewport. Keep one.',
+          VIEWPORT,
+          9,
+        ),
+      ],
+    },
+    {
+      head: '8e04b71',
+      date: '2026-12-05',
+      findings: [
+        finding(
+          'Important',
+          'code-quality',
+          'fixed',
+          'CQ-CC: launch has a complexity of 14. The limit is 10.',
+          LAUNCH,
+          12,
+        ),
+        finding(
+          'Important',
+          'security',
+          'fixed',
+          'The trace path comes from an environment variable with no check.',
+          TRACE,
+          21,
+        ),
+        finding(
+          'Nit',
+          'simplify',
+          'accepted',
+          'Two helpers build the same viewport. Keep one.',
+          VIEWPORT,
+          9,
+        ),
+        finding(
+          'Nit',
+          'code-quality',
+          'not-fixed',
+          'The timeout 30000 has no name. Use DEFAULT_TIMEOUT.',
+          DRIVER,
+          77,
+        ),
+      ],
+    },
+    {
+      head: 'a1c9e02',
+      date: '2026-12-06',
+      findings: [
+        finding(
+          'Nit',
+          'code-quality',
+          'fixed',
+          'The timeout 30000 has no name. Use DEFAULT_TIMEOUT.',
+          DRIVER,
+          77,
+        ),
+        finding(
+          'Nit',
+          'code-review',
+          'fixed',
+          'close does not wait for the trace to flush.',
+          DRIVER,
+          103,
+        ),
+      ],
+    },
+  ].map(round => ({ ...round, url: `quality/${round.date}-feat-playwright-driver` }))
+
+/**
+ * tree.json of joegaudet/harnessed with the ladders of Stack #5, the data set of the design
+ * canvas (FR-14, FR-15), on the 0 to 100 scale of skillsaw: #141 has 2 rounds (71 → 86), #142 has 1
+ * round (79 → 84) and 2 commits after it, and #144 has 3 rounds (36 → 100), each with its findings
+ * and a report page in the quality folder (FR-16). The health of #144 is the health of its report
+ * pages (report-fixtures.ts). #145 has no ladder. The compare answers are in
+ * `harnessedPolishRest`.
+ */
+export function harnessedPolishTree() {
+  const ROUNDS = harnessedRounds144()
+  const ladder = (title: string, branch: string, pr: number, rungs: unknown[]) => ({
+    title,
+    branch,
+    pr,
+    state: 'open',
+    rungs,
+  })
+  return {
+    title: 'Harnessed',
+    owner: 'joegaudet',
+    groups: [],
+    place: {},
+    artifacts: {
+      'polish/feat-extract-runner': ladder('Extract the runner', 'feat/extract-runner', 141, [
+        harnessedRung(1, 2, 'e141a01', [71, 80], { Important: 1 }),
+        harnessedRung(2, 2, '7d20b1e', [80, 86], {}),
+      ]),
+      'polish/feat-driver-interface': ladder(
+        'Add the driver interface',
+        'feat/driver-interface',
+        142,
+        [harnessedRung(1, 1, 'c142a01', [79, 84], { Important: 1 })],
+      ),
+      'polish/feat-playwright-driver': ladder(
+        'Add the Playwright driver',
+        'feat/playwright-driver',
+        144,
+        [
+          harnessedRung(1, 3, '5c1d2aa', [36, 52], { Important: 2, Nit: 1 }, ROUNDS[0]),
+          harnessedRung(2, 3, '8e04b71', [52, 89], { Nit: 1 }, ROUNDS[1]),
+          harnessedRung(3, 3, 'a1c9e02', [89, 100], {}, ROUNDS[2]),
+        ],
+      ),
+    },
+  }
+}
+
+/**
+ * The compare answers (FR-15) for the ladders of harnessedPolishTree at the heads of stack5Nodes:
+ * #141 and #144 are at the head of their last round, and #142 has 2 commits after its round.
+ */
+export function harnessedPolishRest(): Array<[string, { data: unknown }]> {
+  const head = (n: number) => `${n}`.padStart(40, '0')
+  const path = (rung: string, n: number) =>
+    `GET /repos/joegaudet/harnessed/compare/${rung}...${head(n)}?per_page=1`
+  return [
+    [path('7d20b1e', 141), { data: { status: 'identical', ahead_by: 0, behind_by: 0 } }],
+    [path('c142a01', 142), { data: { status: 'ahead', ahead_by: 2, behind_by: 0 } }],
+    [path('a1c9e02', 144), { data: { status: 'identical', ahead_by: 0, behind_by: 0 } }],
   ]
 }

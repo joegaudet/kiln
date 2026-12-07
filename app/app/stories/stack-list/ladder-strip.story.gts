@@ -1,30 +1,45 @@
 import type { PlayContext } from '@jig-ts/harnessed'
 import { StackListHarness } from '@kiln/test-support'
-import { polishHost, withList } from 'kiln/stories/seed'
+import { stack5Host, withList } from 'kiln/stories/seed'
 import ListStage from './list-stage.gts'
 import { View } from 'kiln/enums'
 
 /**
- * FR-14 and FR-15: the ladder strip of each card of stack #12. #226 has 2 rounds and moved onto a
- * new base, #229 has one commit after its round, and #224 and #231 have no ladder.
+ * FR-14 and FR-15: the ladder strip of each card of Stack #5 of joegaudet/harnessed, as board Main
+ * of the design canvas draws it. #144 is up to date after 3 rounds, #142 has 2 commits after its
+ * round, and #145 has no round.
  */
 export const story = {
   name: 'Kiln/StackList/Ladder strip',
-  setup: withList(() => polishHost()),
+  setup: withList(() => stack5Host()),
   play: async ({ env, step }: PlayContext) => {
-    const list = new StackListHarness(env)
-    await step('A stale ladder has the mark Stale and a due round', async () => {
-      await list.cards
-        .ladder(229)
-        .should.eql({ marks: 1, health: '70 → 74', mark: 'Stale', due: true })
+    const cards = new StackListHarness(env).cards
+    await step('An up-to-date ladder has a bar for each round and "Open the ladder"', async () => {
+      await cards.ladder(144).should.eql({
+        rounds: '3 rounds',
+        status: 'Up to date at a1c9e02',
+        bars: ['52 Round 1 3 open', '89 Round 2 1 open', '100 Round 3 None open'],
+        health: 'Health 36 → 100 +64',
+        open: '0 open',
+        action: 'Open the ladder',
+      })
     })
-    await step('A restacked ladder has the mark Restacked and no due round', async () => {
-      await list.cards
-        .ladder(226)
-        .should.eql({ marks: 2, health: '72 → 81', mark: 'Restacked', due: false })
+    await step('A stale ladder says Stale, has a due round and "Run round 2"', async () => {
+      await cards.ladder(142).should.eql({
+        rounds: '1 round',
+        status: 'Stale: 2 commits after round 1',
+        bars: ['84 Round 1 1 open', '? Round 2 Due'],
+        health: 'Health 79 → 84 +5',
+        open: '1 open',
+        action: 'Run round 2',
+      })
     })
-    await step('A branch with no ladder has no strip', async () => {
-      await list.cards.ladder(231).should.equal(null)
+    await step('A branch with no round has the box with the command', async () => {
+      await cards
+        .noRounds(145)
+        .should.equal(
+          'No rounds yet. Run polish-once on feat/playwright-fixtures to start the ladder.',
+        )
     })
   },
 }

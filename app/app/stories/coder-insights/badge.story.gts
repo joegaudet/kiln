@@ -6,8 +6,8 @@ import { withList } from 'kiln/stories/seed'
 import { insightsHost } from './hosts.ts'
 
 /**
- * FR-25: ember-lattice has the new insight pull request #250, so the head of each group of the
- * repo has the link to the Coder insights screen with the badge "1 insight".
+ * FR-25: harnessed has the new draft insight pull request #147, so the head of each group of the
+ * repo has the link to the Coder insights screen with the badge "1 insight" (board InsightsCoder).
  */
 export const story = {
   name: 'Kiln/CoderInsights/Badge in the list',

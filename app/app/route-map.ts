@@ -10,6 +10,9 @@ interface RouterDsl {
 export function kilnRoutes(this: RouterDsl): void {
   // The PR frame (FR-9, DEC-22): #/pr/joegaudet/ember-lattice/226/conversation.
   this.route('pr', { path: '/pr/:owner/:repo/:number/:tab' })
+  // The polish report of one round of a pull request (FR-16 of the ladders and insights PRD, board
+  // PolishReport): #/pr/joegaudet/harnessed/144/polish/3.
+  this.route('polish-report', { path: '/pr/:owner/:repo/:number/polish/:round' })
   // The stack page (FR-17 of the ladders and insights PRD): #/stack/joegaudet/ember-lattice/12.
   this.route('stack', { path: '/stack/:owner/:repo/:number' })
   // The plans of the repos of the list, and the Plan page of one plan (FR-19 of the ladders and

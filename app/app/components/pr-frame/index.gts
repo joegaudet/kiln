@@ -22,6 +22,7 @@ import Signal from 'kiln/components/stack-list/signal'
 import { frameLayoutFor, watchWidth } from 'kiln/components/stack-list/layout'
 import { FrameLayout, Tab } from 'kiln/enums'
 import { prModels } from 'kiln/components/stack-list/text'
+import { stackModels } from 'kiln/components/stack-list/group-head'
 import Checks from './checks.gts'
 import Commits from './commits.gts'
 import Conversation from './conversation.gts'
@@ -127,6 +128,20 @@ export default class PrFrameView extends Component<{
     }
   }
 
+  /**
+   * The link to the stack page over the frame (board PullRequest): "Stack #5 · Playwright driver"
+   * with the one plan of the stack, else "Stack #5". Null for a pull request in no GitHub stack.
+   */
+  get stackLink(): { text: string; models: [string, string, string] } | null {
+    const frame = this.frame
+    const group = frame ? this.stackList.memberOf(frame.pr.repo, frame.pr.number)?.group : null
+    const models = group ? stackModels(group) : null
+    if (!group || !models) return null
+    const [line, ...more] = this.stackList.planOf(group)
+    const stack = `Stack #${models[2]}`
+    return { text: line && more.length === 0 ? `${stack} · ${line.prd.title}` : stack, models }
+  }
+
   /** The rail is next to the page on the desktop, and in two panes except in Files changed. */
   get showRail(): boolean {
     if (this.layout === FrameLayout.Desktop) return true
@@ -208,6 +223,15 @@ export default class PrFrameView extends Component<{
           data-test-kiln-pr-frame-back
           {{on 'click' this.navigation.back}}
         ><Icon @icon={{ArrowLeft}} />Back</Button>
+        {{! Back stays: the desktop app has no back button of a browser. }}
+        {{#if this.stackLink}}
+          <LinkTo
+            @route='stack'
+            @models={{this.stackLink.models}}
+            class='kiln-pr-stack-link'
+            data-test-kiln-pr-frame-stack
+          ><Icon @icon={{ArrowLeft}} />{{this.stackLink.text}}</LinkTo>
+        {{/if}}
       </div>
       {{#if this.frame}}
         {{#unless this.showRail}}

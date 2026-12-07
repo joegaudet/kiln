@@ -66,7 +66,37 @@ export interface InsightRecurrence {
   after: number[]
 }
 
-/** A Coder insights group of links.json (FR-11), by its ID. Each link is https. */
+/** One evidence finding of a group: the finding of a polish round of an evidence pull request. */
+export interface InsightFinding {
+  pr: number
+  round: number
+  branch: string
+  /** The date of the round, as YYYY-MM-DD. */
+  date: string
+  text: string
+  /** The file and the line, for example "packages/core/src/config.ts:88". */
+  path: string
+  /** fixed, accepted or open. */
+  state: string
+}
+
+/** The replay of a check: the evidence lines that it flags, and its new hits on main. */
+export interface InsightReplay {
+  flagged: number
+  newHits: number
+}
+
+/** Why the team dismissed a group, and when (YYYY-MM-DD). */
+export interface InsightDismissal {
+  on: string
+  reason: string
+}
+
+/**
+ * A Coder insights group of links.json (FR-11), by its ID. Each link is https. The board
+ * InsightsCoder of the design canvas also shows why, the findings, the replay and the dismissal.
+ * They are optional, because FR-11 does not list them and skillsaw does not write them yet.
+ */
 export interface LinkedInsight {
   title: string
   kind: string
@@ -76,6 +106,11 @@ export interface LinkedInsight {
   /** The numbers of the evidence pull requests. */
   evidence: number[]
   recurrence: InsightRecurrence | null
+  /** Why this kind of fix, or null. */
+  why: string | null
+  findings: InsightFinding[]
+  replay: InsightReplay | null
+  dismissed: InsightDismissal | null
 }
 
 /** links.json of a knowledge base, as Kiln reads it: version 1 or version 2. */
@@ -108,10 +143,17 @@ interface ItemWireV2 extends ItemWire {
   state: string | null
 }
 
-/** An insight on the wire: skillsaw leaves out pr and recurrence when they have no value. */
-interface InsightWire extends Omit<LinkedInsight, 'pr' | 'recurrence'> {
+/** An insight on the wire: skillsaw leaves out each part that has no value. */
+interface InsightWire extends Omit<
+  LinkedInsight,
+  'pr' | 'recurrence' | 'why' | 'findings' | 'replay' | 'dismissed'
+> {
   pr: string | undefined
   recurrence: InsightRecurrence | undefined
+  why: string | undefined
+  findings: InsightFinding[] | undefined
+  replay: InsightReplay | undefined
+  dismissed: InsightDismissal | undefined
 }
 
 /** links.json on the wire, with the items of its version. */
@@ -169,6 +211,29 @@ const InsightValue = defineValue<InsightWire>('linked-insight', {
         after: list(num()),
       }),
     ),
+  ),
+  why: orMissing(text()),
+  // Strict: a bad finding leaves out its group only, because the insights are forgiving entries.
+  findings: orMissing(
+    list(
+      one(
+        defineValue<InsightFinding>('insight-finding', {
+          pr: num(),
+          round: num(),
+          branch: text(),
+          date: text(),
+          text: text(),
+          path: text(),
+          state: text(),
+        }),
+      ),
+    ),
+  ),
+  replay: orMissing(
+    one(defineValue<InsightReplay>('insight-replay', { flagged: num(), newHits: num() })),
+  ),
+  dismissed: orMissing(
+    one(defineValue<InsightDismissal>('insight-dismissal', { on: text(), reason: text() })),
   ),
 })
 
@@ -269,6 +334,23 @@ function readFile<Item>(
       pr: entry.pr ?? null,
       evidence: entry.evidence,
       recurrence: entry.recurrence ?? null,
+      why: entry.why ?? null,
+      // Plain objects, as the other parts of the file: the page compares and copies them.
+      findings: (entry.findings ?? []).map(({ pr, round, branch, date, text, path, state }) => ({
+        pr,
+        round,
+        branch,
+        date,
+        text,
+        path,
+        state,
+      })),
+      replay: entry.replay
+        ? { flagged: entry.replay.flagged, newHits: entry.replay.newHits }
+        : null,
+      dismissed: entry.dismissed
+        ? { on: entry.dismissed.on, reason: entry.dismissed.reason }
+        : null,
     }
   return { version, tracker: file.tracker, issues: file.issues, items, pages: file.pages, insights }
 }
@@ -366,6 +448,32 @@ export function pageUrl(docs: RepoDocs, key: string, anchor?: string): string | 
   const path = docs.links.pages[key]?.path
   if (docs.pagesUrl && path) return `${docs.pagesUrl.replace(/\/$/, '')}/${path}${hash}`
   return null
+}
+
+/** The report page of a polish round in the knowledge base (FR-16). */
+export interface ReportPage {
+  /** The page key: `quality/<folder>`. */
+  key: string
+  /** The path of the page in the repo. */
+  path: string
+  /** The address of the page under pagesUrl, or null. */
+  url: string | null
+}
+
+// One folder name under quality/, with no "..", no ":" and no "/": the key comes from tree.json at
+// the head of the pull request, so Kiln reads no other file with it.
+const REPORT_KEY = /^quality\/(?!\.\.?$)[A-Za-z0-9._-]+$/
+
+/**
+ * The report page of a rung, from the `url` of the rung: a page key in the quality folder
+ * (`report=repo` of skillsaw). Null for a claude.ai link or another key.
+ */
+export function reportPage(docs: RepoDocs, url: string): ReportPage | null {
+  if (!REPORT_KEY.test(url) || url.includes('..')) return null
+  const path = `${docs.folder}/${url}/index.html`
+  const published = docs.published[url]
+  const base = docs.pagesUrl?.replace(/\/$/, '')
+  return { key: url, path, url: published ?? (base ? `${base}/${path}` : null) }
 }
 
 const KEY = /^[A-Z][A-Z0-9_]*$/

@@ -6,6 +6,29 @@ import type { GraphQLAnswer, ListData, ListNode } from '@kiln/github'
 
 let nextId = 1
 
+type Rollup = NonNullable<ListNode['statusCheckRollup']>
+
+/**
+ * The check rollup of a head with `runs` check runs, of which `failing` failed, and no commit
+ * status. A running rollup has its runs in progress.
+ */
+export function rollup(state: Rollup['state'], runs = 4, failing = 0): Rollup {
+  const done = state === 'PENDING' ? 'IN_PROGRESS' : 'SUCCESS'
+  const byState = [
+    { state: done, count: runs - failing },
+    { state: 'FAILURE', count: failing },
+  ].filter(entry => entry.count > 0)
+  return {
+    state,
+    contexts: {
+      checkRunCount: runs,
+      checkRunCountsByState: byState,
+      statusContextCount: 0,
+      statusContextCountsByState: [],
+    },
+  }
+}
+
 /** An open, green pull request of joegaudet/ember-lattice, with the fields that a test changes. */
 export function listNode(fields: Partial<ListNode> & { number: number }): ListNode {
   const repo = fields.repository?.nameWithOwner ?? 'joegaudet/ember-lattice'
@@ -20,15 +43,18 @@ export function listNode(fields: Partial<ListNode> & { number: number }): ListNo
     author: { login: 'joegaudet' },
     repository: { nameWithOwner: repo },
     baseRefName: 'main',
+    baseRefOid: '3e9f0c2'.padEnd(40, '0'),
     headRefName: `branch-${fields.number}`,
     headRefOid: `${fields.number}`.padStart(40, '0'),
     isCrossRepository: false,
+    additions: 10,
+    deletions: 2,
     reviewDecision: 'APPROVED',
     mergeable: 'MERGEABLE',
     mergeStateStatus: 'CLEAN',
     stack: null,
     stackEntry: null,
-    statusCheckRollup: { state: 'SUCCESS' },
+    statusCheckRollup: rollup('SUCCESS'),
     ...fields,
   }
 }
@@ -56,7 +82,7 @@ export function stack12Nodes(): ListNode[] {
       {
         body: 'Part of LAT-42',
         reviewDecision: 'REVIEW_REQUIRED',
-        statusCheckRollup: { state: 'FAILURE' },
+        statusCheckRollup: rollup('FAILURE', 4, 1),
         mergeStateStatus: 'BLOCKED',
       },
     ],
@@ -67,7 +93,7 @@ export function stack12Nodes(): ListNode[] {
       {
         isDraft: true,
         reviewDecision: 'REVIEW_REQUIRED',
-        statusCheckRollup: { state: 'PENDING' },
+        statusCheckRollup: rollup('PENDING'),
         mergeStateStatus: 'DRAFT',
       },
     ],
@@ -77,6 +103,91 @@ export function stack12Nodes(): ListNode[] {
       listNode({
         number,
         title,
+        headRefName: head,
+        baseRefName: i === 0 ? 'main' : rows[i - 1]![2],
+        stack,
+        stackEntry: { position: i + 1 },
+        ...fields,
+      }),
+    )
+    .reverse()
+}
+
+/**
+ * Stack #5 of joegaudet/harnessed, the data set of the design canvas: #141 to #145 of the plan
+ * "Playwright driver" of the team HAR, top first. #141 is approved and green, #142 has a failing
+ * check and waits for a new review after a change request, #144 waits for a review, and #145 is a
+ * draft. There is no #143. The lines, the checks and the times are those of the board Main, at
+ * START of the stories (2026-12-04 14:02 UTC): #145 is 40 min old, #141 is 1 d old.
+ */
+export function stack5Nodes(): ListNode[] {
+  const stack = { number: 5, size: 4, baseRefName: 'main' }
+  const repository = { nameWithOwner: 'joegaudet/harnessed' }
+  const author = { login: 'dokafor' }
+  const rows: Array<[number, string, string, Partial<ListNode>]> = [
+    [
+      141,
+      'Extract the runner',
+      'feat/extract-runner',
+      {
+        body: 'Fixes HAR-60',
+        additions: 164,
+        deletions: 210,
+        statusCheckRollup: rollup('SUCCESS', 11),
+        updatedAt: '2026-12-03T14:02:00Z',
+      },
+    ],
+    [
+      142,
+      'Add the driver interface',
+      'feat/driver-interface',
+      {
+        body: 'Fixes HAR-61',
+        additions: 236,
+        deletions: 71,
+        reviewDecision: 'CHANGES_REQUESTED',
+        statusCheckRollup: rollup('FAILURE', 12, 1),
+        updatedAt: '2026-12-03T19:02:00Z',
+        mergeStateStatus: 'BLOCKED',
+      },
+    ],
+    [
+      144,
+      'Add the Playwright driver',
+      'feat/playwright-driver',
+      {
+        body: 'Fixes HAR-62',
+        additions: 412,
+        deletions: 38,
+        reviewDecision: 'REVIEW_REQUIRED',
+        statusCheckRollup: rollup('SUCCESS', 12),
+        mergeStateStatus: 'BLOCKED',
+        updatedAt: '2026-12-04T12:02:00Z',
+      },
+    ],
+    [
+      145,
+      'Add the Playwright fixtures',
+      'feat/playwright-fixtures',
+      {
+        body: 'Fixes HAR-63',
+        additions: 188,
+        deletions: 4,
+        isDraft: true,
+        updatedAt: '2026-12-04T13:22:00Z',
+        reviewDecision: 'REVIEW_REQUIRED',
+        statusCheckRollup: rollup('PENDING'),
+        mergeStateStatus: 'DRAFT',
+      },
+    ],
+  ]
+  return rows
+    .map(([number, title, head, fields], i) =>
+      listNode({
+        number,
+        title,
+        repository,
+        author,
         headRefName: head,
         baseRefName: i === 0 ? 'main' : rows[i - 1]![2],
         stack,
@@ -399,6 +510,86 @@ export function latticeDocs(links: object = latticeLinks()): Record<string, stri
   }
 }
 
+const HAR_PRD = 'prd/2026-12-01-playwright-driver'
+const HAR_ADR = 'adr/0011-drivers-implement-one-interface'
+
+/**
+ * links.json of joegaudet/harnessed (version 2), the data set of the design canvas: HAR-60 to
+ * HAR-64 are WI-1 to WI-5 of the plan "Playwright driver" of the team HAR, with the estimates and
+ * the states of the design spec. WI-2 and WI-3 have ADR-0011, and WI-1 and WI-2 have DEC-2.
+ */
+export function harnessedLinks() {
+  const item = (
+    n: number,
+    title: string,
+    estimate: [number, number, number],
+    state: string | null,
+    reqs: string[],
+    links: { adrs?: string[]; decisions?: string[] } = {},
+  ) => ({
+    ...itemV2(
+      title,
+      estimate,
+      'HAR',
+      state,
+      { reqs, adrs: links.adrs ?? [], decisions: links.decisions ?? [] },
+      `https://linear.app/workbench/issue/HAR-${59 + n}`,
+    ),
+    depends: n === 1 ? [] : [`WI-${n === 5 ? 3 : n - 1}`],
+  })
+  return {
+    version: 2,
+    tracker: { kind: 'linear', space: 'HAR', issueUrl: 'https://linear.app/workbench/issue/{id}' },
+    issues: Object.fromEntries([1, 2, 3, 4, 5].map(n => [`HAR-${59 + n}`, [`${HAR_PRD}#WI-${n}`]])),
+    items: {
+      [`${HAR_PRD}#WI-1`]: item(1, 'The runner, on its own', [2, 3, 5], 'done', ['FR-1', 'NFR-1'], {
+        decisions: ['DEC-2'],
+      }),
+      [`${HAR_PRD}#WI-2`]: item(2, 'The driver interface', [3, 5, 8], 'review', ['FR-2', 'FR-5'], {
+        adrs: [HAR_ADR],
+        decisions: ['DEC-2'],
+      }),
+      [`${HAR_PRD}#WI-3`]: item(
+        3,
+        'The Playwright driver',
+        [3, 5, 13],
+        'review',
+        ['FR-3', 'FR-4', 'FR-6', 'NFR-2'],
+        { adrs: [HAR_ADR] },
+      ),
+      [`${HAR_PRD}#WI-4`]: item(4, 'The fixtures', [2, 3, 8], 'started', ['FR-7', 'NFR-3']),
+      [`${HAR_PRD}#WI-5`]: item(5, 'The guide of the driver', [1, 2, 5], null, ['FR-8', 'FR-9']),
+    },
+    pages: {
+      [HAR_PRD]: {
+        title: 'Playwright driver',
+        kind: 'prd',
+        path: 'docs/prd/2026-12-01-playwright-driver/index.html',
+        onePager: null,
+        tracker: { kind: 'epic', url: 'https://linear.app/workbench/issue/HAR-58' },
+      },
+      [HAR_ADR]: {
+        title: 'Drivers implement one interface',
+        kind: 'adr',
+        path: 'docs/adr/0011-drivers-implement-one-interface/index.html',
+        onePager: null,
+        tracker: null,
+      },
+    },
+  }
+}
+
+/** The files of the knowledge base of joegaudet/harnessed, by path. */
+export function harnessedDocs(): Record<string, string> {
+  return {
+    '.skillsaw/config.json': JSON.stringify({
+      tracker: { pagesUrl: 'https://joegaudet.com/harnessed/' },
+    }),
+    'docs/links.json': JSON.stringify(harnessedLinks()),
+    'docs/tree.json': JSON.stringify({ title: 'Harnessed knowledge base' }),
+  }
+}
+
 /**
  * The answer of the links query (KilnLinks), from its variables: the files of each repo by path.
  * A repo that is not in `repos` has no file. ember-lattice has the Lattice knowledge base unless
@@ -483,8 +674,112 @@ export function latticePlanPage(): string {
 }
 
 /**
+ * The PRD page of the plan "Playwright driver" of joegaudet/harnessed, the data set of the design
+ * canvas: FR-1 to FR-9, NFR-1 to NFR-3, WI-1 to WI-5, and the decisions DEC-1 and DEC-2.
+ */
+export function harnessedPlanPage(): string {
+  // The criteria of skillsaw prd build: a `ul.ac` item for each criterion, with a <br> after each part.
+  const ac = (...criteria: string[][]) =>
+    criteria.length === 0
+      ? ''
+      : `\n    <ul class="ac">${criteria
+          .map(
+            parts =>
+              `<li>${parts.map(part => part.replace(/^(\w+)/, '<b>$1</b>')).join('<br>')}<br></li>`,
+          )
+          .join('')}</ul>`
+  const req = (id: string, title: string, text: string, ...criteria: string[][]) =>
+    `  <article class="req" id="${id}">\n    <h3><span class="req-id">${id}</span>${title}</h3>\n    <p>${text}</p>${ac(...criteria)}\n  </article>`
+  const work = (id: string, reqs: string, title: string) =>
+    `  <article class="work" id="${id}" data-reqs="${reqs}" data-team="HAR">\n    <h3><span class="work-id">${id}</span>${title}</h3>\n    <p>The work of ${id}.</p>\n  </article>`
+  const decision = (id: string, reqs: string, title: string, text: string) =>
+    `  <article class="decision" id="${id}" data-reqs="${reqs}">\n    <h3><span class="decision-id">${id}</span>${title}</h3>\n    <p>${text}</p>\n  </article>`
+  return [
+    '<!doctype html><html><head><title>Playwright driver</title></head><body>',
+    '<section id="requirements">',
+    req(
+      'FR-1',
+      'One browser for a suite',
+      'The runner starts one browser for a suite and stops it when the suite ends.',
+    ),
+    req(
+      'FR-2',
+      'One driver interface',
+      'A driver implements the one driver interface of the harness.',
+    ),
+    req(
+      'FR-3',
+      'Three browsers',
+      'A suite runs in Chromium, Firefox and WebKit with no change to its tests.',
+      [
+        'Given a suite',
+        'When it runs',
+        'Then it runs in Chromium, Firefox and WebKit with the same tests',
+      ],
+    ),
+    req(
+      'FR-4',
+      'A trace for a failed test',
+      'A failed test keeps its Playwright trace and a screenshot.',
+      [
+        'Given a test that fails',
+        'When the suite ends',
+        'Then the output folder has its trace and a screenshot',
+      ],
+    ),
+    req('FR-5', 'No Playwright type', 'The driver interface has no Playwright type in it.'),
+    req(
+      'FR-6',
+      'The options of a suite',
+      'The driver reads the browser, the viewport and the time limit from the suite.',
+      [
+        'Given a suite with an option that is not correct',
+        'When the suite starts',
+        'Then the run stops and names the option',
+      ],
+    ),
+    req('FR-7', 'Fixtures', 'Fixtures give each test a fresh page and a signed-in user.'),
+    req('FR-8', 'A first suite', 'The guide shows a first suite with the driver in five steps.'),
+    req(
+      'FR-9',
+      'The options in the guide',
+      'The guide lists each option of the driver with its default.',
+    ),
+    req('NFR-1', 'A fast start', 'A suite of 200 tests starts its first test in 3 s or less.'),
+    req('NFR-2', 'No shared context', 'No two tests share a browser context.', [
+      'Given two tests',
+      'When they run',
+      'Then each test has its own browser context',
+    ]),
+    req('NFR-3', 'No new dependency', 'The fixtures add no runtime dependency to the harness.'),
+    '</section>',
+    '<section id="work">',
+    work('WI-1', 'FR-1 NFR-1', 'The runner, on its own'),
+    work('WI-2', 'FR-2 FR-5', 'The driver interface'),
+    work('WI-3', 'FR-3 FR-4 FR-6 NFR-2', 'The Playwright driver'),
+    work('WI-4', 'FR-7 NFR-3', 'The fixtures'),
+    work('WI-5', 'FR-8 FR-9', 'The guide of the driver'),
+    '</section>',
+    '<section id="decisions">',
+    decision(
+      'DEC-1',
+      'FR-3',
+      'Three browsers from the first release',
+      'The first release runs Chromium, Firefox and WebKit.',
+    ),
+    decision(
+      'DEC-2',
+      'FR-1 FR-2',
+      'The runner owns the browser',
+      'The runner owns the browser, and the driver only drives it.',
+    ),
+    '</section></body></html>',
+  ].join('\n')
+}
+
+/**
  * The answer of the page query (KilnPage), from its variables: the text of each page by
- * `owner/name:path`. A page that is not in `pages` is not there. A page with `truncated` comes
+ * `owner/name:path`, at any commit. A page that is not in `pages` is not there. A page with `truncated` comes
  * back cut, as GitHub cuts a blob over 512,000 bytes (spike FW-4).
  */
 export function pageAnswer(
@@ -493,7 +788,7 @@ export function pageAnswer(
   },
 ) {
   return (variables: Record<string, unknown>): GraphQLAnswer<unknown> => {
-    const key = `${String(variables.owner)}/${String(variables.name)}:${String(variables.expression).replace(/^HEAD:/, '')}`
+    const key = `${String(variables.owner)}/${String(variables.name)}:${String(variables.expression).replace(/^[^:]*:/, '')}`
     const page = pages[key]
     const object =
       page === undefined

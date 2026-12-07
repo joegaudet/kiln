@@ -3,7 +3,12 @@ export { DemoNoticeHarness } from './harnesses/demo'
 export { GhSignInHarness } from './harnesses/gh-sign-in'
 export { AccountMenuHarness, SignInHarness } from './harnesses/sign-in'
 export { OfflineHarness, UpdatePromptHarness } from './harnesses/pwa'
-export { ShellHarness, WorkbenchFooterHarness, type BrandColors } from './harnesses/shell'
+export {
+  NavSheetHarness,
+  ShellHarness,
+  WorkbenchFooterHarness,
+  type BrandColors,
+} from './harnesses/shell'
 export {
   LinksDialogHarness,
   PrItemHarness,
@@ -16,12 +21,22 @@ export {
 export { PrFrameHarness } from './harnesses/pr-frame'
 export { PolishHarness } from './harnesses/polish'
 export { PolishTabHarness } from './harnesses/polish-tab'
+export { PolishReportHarness } from './harnesses/polish-report'
 export { StackPageHarness } from './harnesses/stack-page'
-export { PlanItemHarness, PlanPageHarness, type PlanItemSummary } from './harnesses/plan-page'
+export {
+  PlanItemHarness,
+  PlanLadderRowHarness,
+  PlanPageHarness,
+  type PlanItemSummary,
+  type PlanLadderRow,
+} from './harnesses/plan-page'
 export {
   CoderInsightsHarness,
   InsightRowHarness,
+  type InsightFindingSummary,
+  type InsightRecurrenceSummary,
   type InsightRowSummary,
+  type InsightTileSummary,
 } from './harnesses/coder-insights'
 export { LadderStripHarness, type LadderStripSummary } from './harnesses/ladder-strip'
 export {

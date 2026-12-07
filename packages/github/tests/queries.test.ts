@@ -61,6 +61,13 @@ describe('the queries are valid against the GitHub schema', () => {
     )
   })
 
+  it('the page query reads a page at a commit: the report page of a round (FR-16)', () => {
+    expect(pageQuery('o/r', 'docs/quality/x/index.html', 'abc123').variables.expression).toBe(
+      'abc123:docs/quality/x/index.html',
+    )
+    expect(pageQuery('o/r', 'p').variables.expression).toBe('HEAD:p')
+  })
+
   it('the query of the PR frame', () => {
     expect(validate(PR_QUERY).map(e => e.message)).toEqual([])
   })
@@ -71,6 +78,17 @@ describe('the queries are valid against the GitHub schema', () => {
 
   it('the list query reads the description, for the magic words of FR-7', () => {
     expect(LIST_QUERY).toMatch(/\n\s+body\n/)
+  })
+
+  it('the list query reads the header of a card: the lines, the counts of checks, the base (board Main)', () => {
+    const flat = LIST_QUERY.replace(/\s+/g, ' ')
+    for (const field of ['additions', 'deletions', 'baseRefOid', 'updatedAt', 'reviewDecision'])
+      expect(LIST_QUERY).toContain(`\n          ${field}\n`)
+    expect(flat).toContain('author { login }')
+    // Only the counts of the connection: one node keeps the cost of the list low (NFR-6).
+    expect(flat).toContain(
+      'contexts(first: 1) { checkRunCount checkRunCountsByState { state count } statusContextCount statusContextCountsByState { state count } }',
+    )
   })
 
   it('each query asks for the cost and the rest of the points', () => {
@@ -90,6 +108,8 @@ describe('the queries are valid against the GitHub schema', () => {
 describe('the PR frame query (FR-9 to FR-12)', () => {
   it('asks for the fields of the list, so the header has the same signals', () => {
     for (const field of ['reviewDecision', 'mergeable', 'mergeStateStatus', 'isCrossRepository'])
+      expect(PR_QUERY).toContain(field)
+    for (const field of ['checkRunCountsByState', 'statusContextCountsByState'])
       expect(PR_QUERY).toContain(field)
   })
 

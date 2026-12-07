@@ -13,6 +13,8 @@ export interface PrdCard {
   text: string
   /** The requirements of a work item or a decision (data-reqs). A requirement has none. */
   reqs: string[]
+  /** The Given/When/Then criteria of a requirement (`ul.ac`), one text each. Other cards have none. */
+  criteria: string[]
 }
 
 export interface PrdCards {
@@ -22,6 +24,13 @@ export interface PrdCards {
 }
 
 const flat = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim()
+
+/** The text of a criterion: a <br> between the parts adds no text, so each one gives a space. */
+function criterionText(item: Element): string {
+  const copy = item.cloneNode(true) as Element
+  for (const br of copy.querySelectorAll('br')) br.replaceWith(' ')
+  return flat(copy.textContent)
+}
 
 function cardsOf(page: Document, kind: 'req' | 'work' | 'decision'): Map<string, PrdCard> {
   const cards = new Map<string, PrdCard>()
@@ -33,6 +42,7 @@ function cardsOf(page: Document, kind: 'req' | 'work' | 'decision'): Map<string,
       title: flat(heading?.textContent),
       text: flat(card.querySelector('p')?.textContent),
       reqs: flat(card.getAttribute('data-reqs')).split(' ').filter(Boolean),
+      criteria: [...card.querySelectorAll(':scope > ul.ac > li')].map(criterionText),
     })
   }
   return cards

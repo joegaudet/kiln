@@ -117,14 +117,26 @@ module('Acceptance | the guide', function (hooks) {
     await page.linksOut().should.include(`Knowledge base → ${SITE}docs/`)
   })
 
-  test('the demo page links to the demo, to its story stick and to the four screens of the tracker plan', async function () {
+  test('the demo page links to the demo, to each screen of Stack #5, to its story stick and to the four screens of the tracker plan', async function () {
     await visit('/demo')
     const page = new GuidePageHarness(ember())
     await page.linksOut().should.include(`Open the demo → ${SITE}demo/`)
+    await page.linksOut().should.include(`Stack #5 → ${SITE}demo/#/stack/joegaudet/harnessed/5`)
     await page
       .linksOut()
       .should.include(
-        `Open the story stick → ${SITE}demo/#/stick/joegaudet/ember-lattice/2026-12-04-template-configuration`,
+        `The plan Playwright driver → ${SITE}demo/#/plan/joegaudet/harnessed/prd/2026-12-01-playwright-driver`,
+      )
+    await page
+      .linksOut()
+      .should.include(`the polish ladder of #144 → ${SITE}demo/#/pr/joegaudet/harnessed/144/polish`)
+    await page
+      .linksOut()
+      .should.include(`Coder insights → ${SITE}demo/#/repo/joegaudet/harnessed/insights`)
+    await page
+      .linksOut()
+      .should.include(
+        `Open the story stick → ${SITE}demo/#/stick/joegaudet/harnessed/2026-12-01-playwright-driver`,
       )
     await page.linksOut().should.include(`The issue list → ${MOCKUPS}issues.html`)
     await page.linksOut().should.include(`The story stick → ${MOCKUPS}story-stick.html`)

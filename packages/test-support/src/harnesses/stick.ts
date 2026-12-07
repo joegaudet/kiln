@@ -86,6 +86,22 @@ export class StoryStickHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-stick-key')).texts()).map(flat)
   }
 
+  /** The three estimates of the selected bar, for example `['Minimum 3', 'Median 5', 'Maximum 13']`. */
+  async estimates(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-stick-estimate')).texts()).map(flat)
+  }
+
+  /** The link of the selected bar to its issue, for example "Open HAR-62", or an empty text. */
+  async issueLink(): Promise<string> {
+    const link = this.elementBy(testId('kiln-stick-issue'))
+    return (await link.count()) === 0 ? '' : flat(await link.text())
+  }
+
+  /** Clears the selected bar. */
+  async clearSelection(): Promise<void> {
+    await this.elementBy(role('button', { name: 'Clear the selection' })).click()
+  }
+
   /** The panel of the selected bar: its title, then each line. */
   async reasons(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-stick-reason')).texts()).map(flat)

@@ -12,11 +12,12 @@ import {
   plansOf,
   prLinks,
   repoDocs,
+  reportPage,
   treeFolder,
   workItemsOf,
   type RepoLinks,
 } from '@kiln/stacks'
-import { latticeLinks, latticeLinksV2, latticeTree } from '@kiln/host'
+import { harnessedLinksWithInsights, latticeLinks, latticeLinksV2, latticeTree } from '@kiln/host'
 import { pr, stack12 } from './fixtures.ts'
 
 const PRD = 'prd/2026-12-01-lattice-plan'
@@ -113,6 +114,10 @@ describe('parseLinks', () => {
       pr: 'https://github.com/joegaudet/ember-lattice/pull/241',
       evidence: [212, 219, 223, 230],
       recurrence: null,
+      why: null,
+      findings: [],
+      replay: null,
+      dismissed: null,
     })
     expect(links.insights['dialog-focus-return']).toMatchObject({
       state: 'measured',
@@ -143,6 +148,61 @@ describe('parseLinks', () => {
     const links = parseLinks(JSON.stringify(file))
 
     expect(Object.keys(links.insights)).toEqual(['skipped-a11y-audit'])
+  })
+
+  it('reads the optional why, findings, replay and dismissed note of a group (board InsightsCoder)', () => {
+    const links = parseLinks(JSON.stringify(harnessedLinksWithInsights()))
+
+    expect(Object.keys(links.insights)).toEqual([
+      'console-log-in-src',
+      'state-label-cq-cc',
+      'dialog-focus-return',
+      'github-query-schema-test',
+    ])
+    const check = links.insights['console-log-in-src']!
+    expect(check.why).toBe(
+      'ESLint finds it on each push, so no person must see it. The fix adds no-console for src/.',
+    )
+    expect(check.findings[0]).toEqual({
+      pr: 131,
+      round: 2,
+      branch: 'feat/worker-pool',
+      date: '2026-11-18',
+      text: 'A console.log prints each worker start. Use the logger or remove it.',
+      path: 'packages/runner/src/pool.ts:57',
+      state: 'fixed',
+    })
+    expect(check.replay).toEqual({ flagged: 4, newHits: 0 })
+    expect(check.dismissed).toBeNull()
+    expect(links.insights['github-query-schema-test']!.dismissed).toEqual({
+      on: '2026-11-20',
+      reason: 'The team writes these by hand.',
+    })
+  })
+
+  it('reads a group of FR-11 with no optional part as no why, no findings, no replay and no note', () => {
+    const insight = parseLinks(JSON.stringify(latticeLinksV2())).insights['console-log-in-src']!
+
+    expect([insight.why, insight.findings, insight.replay, insight.dismissed]).toEqual([
+      null,
+      [],
+      null,
+      null,
+    ])
+  })
+
+  it('leaves out only the group with a bad finding, and keeps the links of the file', () => {
+    const file = harnessedLinksWithInsights()
+    ;(file.insights['console-log-in-src'].findings[0] as Record<string, unknown>).pr = '#131'
+
+    const links = parseLinks(JSON.stringify(file))
+
+    expect(Object.keys(links.insights)).toEqual([
+      'state-label-cq-cc',
+      'dialog-focus-return',
+      'github-query-schema-test',
+    ])
+    expect(Object.keys(links.items)).toHaveLength(5)
   })
 
   it('refuses a links.json of an unknown version (FR-7)', () => {
@@ -387,6 +447,32 @@ describe('pageUrl', () => {
     )
     expect(pageUrl({ ...docs, pagesUrl: null }, 'adr/0003-port-tests-first')).toBeNull()
     expect(pageUrl(docs, 'prd/unknown')).toBeNull()
+  })
+})
+
+describe('reportPage: the report page of a polish round (FR-16)', () => {
+  const docs = repoDocs({
+    folder: 'docs',
+    links: parseLinks(JSON.stringify(latticeLinks())),
+    tree: JSON.stringify(latticeTree()),
+    config: '{"tracker":{"pagesUrl":"https://joegaudet.com/ember-lattice/"}}',
+  })
+
+  it('gives the path of the page key in the quality folder, and its address under pagesUrl', () => {
+    expect(reportPage(docs, 'quality/2026-12-06-feat-playwright-driver')).toEqual({
+      key: 'quality/2026-12-06-feat-playwright-driver',
+      path: 'docs/quality/2026-12-06-feat-playwright-driver/index.html',
+      url: 'https://joegaudet.com/ember-lattice/docs/quality/2026-12-06-feat-playwright-driver/index.html',
+    })
+    expect(reportPage({ ...docs, pagesUrl: null }, 'quality/a')?.url).toBeNull()
+  })
+
+  it('refuses a claude.ai link and a key that leaves the quality folder: tree.json is untrusted', () => {
+    expect(reportPage(docs, 'https://claude.ai/artifact/Round2')).toBeNull()
+    expect(reportPage(docs, 'quality/../prd/x')).toBeNull()
+    expect(reportPage(docs, 'quality/a:b')).toBeNull()
+    expect(reportPage(docs, 'prd/2026-12-01-lattice-plan')).toBeNull()
+    expect(reportPage(docs, 'quality/')).toBeNull()
   })
 })
 

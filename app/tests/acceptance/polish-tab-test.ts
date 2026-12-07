@@ -65,7 +65,7 @@ module('Acceptance | the Polish tab of the PR frame (FR-16, FR-24, NFR-8)', func
     await a11yAuditChecked()
   })
 
-  test('#226 with 2 rungs lists round 2 and round 1, and round 2 shows its findings by pass, severity and state (FR-16)', async function () {
+  test('#226 with 2 rungs lists round 2 and round 1, and round 2 shows its findings by severity, pass and state (FR-16)', async function () {
     await usePolish(this.owner)
     await visit(`${PR}/226/polish`)
     const tab = new PrFrameHarness(ember()).polishTab
@@ -73,10 +73,10 @@ module('Acceptance | the Polish tab of the PR frame (FR-16, FR-24, NFR-8)', func
     await tab.rounds.should.eql(['Round 2', 'Round 1'])
     await tab.selectedRound.should.equal('Round 2')
     await tab.heading.should.equal('Round 2 of 2')
-    await tab.health.should.equal('72 → 81')
+    await tab.health.should.equal('72 → 81 +9')
     await tab.findings.should.eql([
-      'Nit · code-quality · Fixed The name m is short. packages/virtual/src/measure.ts:12 Show in the diff',
-      'Important · code-review · Not fixed The test does not wait for the observer. packages/virtual/tests/measure.test.ts Show in the diff',
+      'Nit Code quality The name m is short. packages/virtual/src/measure.ts:12 Fixed in b226002 Fixed Show in the diff',
+      'Important Code review The test does not wait for the observer. packages/virtual/tests/measure.test.ts Not fixed Show in the diff',
     ])
     await tab.reportLink.should.equal('https://claude.ai/artifact/Round2')
     await a11yAuditChecked()
@@ -90,9 +90,9 @@ module('Acceptance | the Polish tab of the PR frame (FR-16, FR-24, NFR-8)', func
     await tab.openRound(1)
 
     await tab.selectedRound.should.equal('Round 1')
-    await tab.health.should.equal('64 → 72')
+    await tab.health.should.equal('64 → 72 +8')
     await tab.findings.should.eql([
-      'Important · code-quality · Fixed measure() reads the layout in a loop. packages/virtual/src/measure.ts:40 Show in the diff',
+      'Important Code quality measure() reads the layout in a loop. packages/virtual/src/measure.ts:40 Fixed in b226001 Fixed Show in the diff',
     ])
     await a11yAuditChecked()
   })

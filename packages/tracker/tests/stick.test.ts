@@ -217,6 +217,7 @@ describe('the band of the stick: where the plan ends (FR-6)', () => {
       p50: 15.6,
       p90: 21.3,
       share: {},
+      bins: [],
     })
 
     expect(band).toEqual({
@@ -241,6 +242,7 @@ describe('the band, drawn to a tenth of a point', () => {
       p50: 37.668153511982396,
       p90: 52.62719135320417,
       share: {},
+      bins: [],
     })
 
     expect([band.from, band.to]).toEqual([30.3, 52.6])
@@ -333,7 +335,7 @@ describe('the words of the stick: the stats line and the loop', () => {
   it('gives the span, the medians alone, the work, and the items with no estimate', () => {
     const stick = stickOf(items(), blockers)
 
-    expect(statsOf(stick, { p10: 13.2, p50: 15.6, p90: 21.3, share: {} })).toEqual([
+    expect(statsOf(stick, { p10: 13.2, p50: 15.6, p90: 21.3, share: {}, bins: [] })).toEqual([
       'Span 13 to 21 points, median 16',
       'The medians alone 13 points',
       'Work 18 points · done 5 · left 13',

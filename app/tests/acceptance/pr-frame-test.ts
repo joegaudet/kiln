@@ -82,8 +82,12 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
       ['Project', 'https://linear.app/workbench/project/lattice'],
     ])
     await a11yAuditChecked()
-    // One query for the frame (NFR-6). The list had read the links of the repo.
-    await value(() => callsOf(host).slice(-1)).should.eql(['KilnPr joegaudet'])
+    // One query for the frame (NFR-6), then the PRD page of its plan for the acceptance criteria
+    // of the plan panel, once in the session. The list had read the links of the repo.
+    await value(() => callsOf(host).slice(-2)).should.eql([
+      'KilnPr joegaudet',
+      'KilnPage joegaudet',
+    ])
   })
 
   test('the frame tells how many parts of the pull request Kiln cannot read (rebuild WI-6)', async function () {

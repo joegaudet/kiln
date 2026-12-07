@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { insightBadge, insightRows, newInsights, parseLinks } from '@kiln/stacks'
-import { latticeLinks } from '@kiln/host'
+import { harnessedLinksWithInsights, latticeLinks } from '@kiln/host'
+import { StatusState } from '@kiln/github'
 import { pr } from './fixtures.ts'
 
 const REPO = 'joegaudet/ember-lattice'
@@ -30,7 +31,15 @@ describe('insightRows', () => {
       prNumber: 210,
       evidence: [188, 195, 201, 226],
       recurrence: '3 of the 10 polished pull requests before, 1 of the 10 after (−67%)',
+      counts: { before: [3, 10], after: [1, 10] },
       live: false,
+      draft: false,
+      checks: null,
+      prTitle: null,
+      why: null,
+      findings: [],
+      replay: null,
+      dismissed: null,
     })
     expect(rows.find(row => row.id === 'raw-colors-in-css')).toMatchObject({
       state: 'listed',
@@ -99,7 +108,15 @@ describe('insightRows', () => {
         prNumber: 250,
         evidence: [205, 214, 221],
         recurrence: null,
+        counts: null,
         live: true,
+        draft: false,
+        checks: StatusState.Success,
+        prTitle: 'Coder insights: A raw color in the CSS',
+        why: null,
+        findings: [],
+        replay: null,
+        dismissed: null,
       },
       {
         id: 'todo-in-tests',
@@ -110,7 +127,15 @@ describe('insightRows', () => {
         prNumber: 251,
         evidence: [],
         recurrence: null,
+        counts: null,
         live: true,
+        draft: false,
+        checks: StatusState.Success,
+        prTitle: 'Coder insights: A TODO stays in the tests',
+        why: null,
+        findings: [],
+        replay: null,
+        dismissed: null,
       },
     ])
     expect(rows).toHaveLength(5)
@@ -131,6 +156,57 @@ describe('insightRows', () => {
       row => row.id === 'console-log-in-src',
     )
     expect(row?.recurrence).toBe('0 of the 10 polished pull requests before, 1 of 6 so far')
+  })
+})
+
+describe('insightRows of the board InsightsCoder', () => {
+  const HAR = 'joegaudet/harnessed'
+  const harnessed = () => parseLinks(JSON.stringify(harnessedLinksWithInsights()))
+
+  it('gives each group its why, findings, replay and dismissal from links.json', () => {
+    const rows = insightRows(HAR, harnessed(), [])
+    expect(rows.map(row => row.id)).toEqual([
+      'console-log-in-src',
+      'state-label-cq-cc',
+      'dialog-focus-return',
+      'github-query-schema-test',
+    ])
+    expect(rows[0]).toMatchObject({
+      why: 'ESLint finds it on each push, so no person must see it. The fix adds no-console for src/.',
+      replay: { flagged: 4, newHits: 0 },
+      counts: { before: [4, 10], after: [0, 0] },
+    })
+    expect(rows[0]!.findings.map(finding => `#${finding.pr} round ${finding.round}`)).toEqual([
+      '#131 round 2',
+      '#134 round 1',
+      '#138 round 1',
+      '#141 round 1',
+    ])
+    expect(rows[3]!.dismissed).toEqual({
+      on: '2026-11-20',
+      reason: 'The team writes these by hand.',
+    })
+  })
+
+  it('takes the draft, the checks and the title of the insight pull request from the list', () => {
+    const draft = {
+      ...pr({ number: 147, repo: HAR, head: 'insights/console-log-in-src' }),
+      title: 'Coder insights: no console.log in src',
+      isDraft: true,
+    }
+    const row = insightRows(HAR, harnessed(), [draft])[0]!
+    expect([row.state, row.draft, row.checks, row.prTitle, row.live]).toEqual([
+      'open',
+      true,
+      StatusState.Success,
+      'Coder insights: no console.log in src',
+      true,
+    ])
+  })
+
+  it('writes a recurrence with no pull request after the merge as "none after yet"', () => {
+    const row = insightRows(HAR, harnessed(), [])[0]!
+    expect(row.recurrence).toBe('4 of the 10 polished pull requests before, none after yet')
   })
 })
 

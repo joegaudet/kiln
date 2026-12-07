@@ -37,24 +37,30 @@ export {
   type Wait,
 } from './schedule.ts'
 export {
+  BIN_POINTS,
   DEFAULT_RUNS,
   DEFAULT_SEED,
+  histogramOf,
   percentilesOf,
   runPlan,
   simulate,
   type Percentiles,
   type RunOptions,
   type SimulateOptions,
+  type SpanBin,
   type SpanRange,
 } from './simulate.ts'
 export {
   FORECAST_MIN_LIVE,
   RANGE_TARGET,
   buildTimes,
+  chanceWithin,
   describeDuration,
   forecast,
   rangeCheck,
   sayDuration,
+  sayRangeCheck,
+  spanDriver,
   teamHistory,
   type Duration,
   type Forecast,
@@ -62,6 +68,7 @@ export {
   type RangeCheck,
   type RangeTally,
   type SizeCheck,
+  type SpanDriver,
   type TeamHistory,
 } from './forecast.ts'
 export {

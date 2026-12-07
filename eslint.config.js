@@ -18,6 +18,8 @@ export default tseslint.config(
       '**/dist-demo/**',
       'dist-site/**',
       '**/*.d.ts',
+      // The report pages that skillsaw wrote (packages/host/src/report-fixtures.ts).
+      'packages/host/src/report-pages.ts',
       'docs/**',
       '.skillsaw/**',
       '**/*.cjs',

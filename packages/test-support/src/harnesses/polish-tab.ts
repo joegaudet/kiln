@@ -22,6 +22,46 @@ export class PolishTabHarness extends ComponentHarness {
     return /Round \d+/.exec(flat(await selected[0]!.text()))?.[0] ?? ''
   }
 
+  /** The line under the title of the ladder, for example "3 rounds · Up to date at a1c9e02 · posted by kiln[bot]". */
+  async summary(): Promise<string> {
+    return this.#text('kiln-polish-summary')
+  }
+
+  /** The text of each round card, newest first: "Round 3 2026-12-06 8.7 from 8.4 +0.3 None open a1c9e02". */
+  async roundCards(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-round')).texts()).map(flat)
+  }
+
+  /** The line under the round cards, for example "Start: health 6.8, before round 1.". */
+  async start(): Promise<string> {
+    return this.#text('kiln-polish-start')
+  }
+
+  /** The findings of the round as fixed · accepted · not fixed, for example "2 · 0 · 0". */
+  async tally(): Promise<string> {
+    return this.#text('kiln-round-tally')
+  }
+
+  /** The line that says where the report of the round is, or an empty text. */
+  async reportNote(): Promise<string> {
+    return this.#text('kiln-round-report-note')
+  }
+
+  /** Clicks "Open the report" of the selected round. */
+  async openReport(): Promise<void> {
+    await this.elementBy(testId('kiln-round-report')).click()
+  }
+
+  /** Clicks "Copy the team link" of the selected round. */
+  async copyTeamLink(): Promise<void> {
+    await this.elementBy(testId('kiln-round-team-link')).click()
+  }
+
+  async #text(id: string): Promise<string> {
+    const element = this.elementBy(testId(id))
+    return (await element.count()) === 0 ? '' : flat(await element.text())
+  }
+
   /** Selects a round by its number. */
   async openRound(round: number): Promise<void> {
     const found = await this.elementBy(testId('kiln-round')).filter(async item =>
@@ -37,15 +77,25 @@ export class PolishTabHarness extends ComponentHarness {
     return (await heading.count()) === 0 ? '' : flat(await heading.text())
   }
 
-  /** The health of the round detail, for example "72 → 81". */
+  /**
+   * The Gates tile of the round detail (board PullRequest), from the marker review of the round,
+   * for example "Gates 3 ran pnpm lint · pnpm typecheck · pnpm test", or an empty text.
+   */
+  async gates(): Promise<string> {
+    const gates = this.elementBy(testId('kiln-round-gates'))
+    return (await gates.count()) === 0 ? '' : flat(await gates.text())
+  }
+
+  /** The health of the round detail, for example "8.4 → 8.7 +0.3". */
   async health(): Promise<string> {
     const health = this.elementBy(testId('kiln-round-health'))
     return (await health.count()) === 0 ? '' : flat(await health.text())
   }
 
   /**
-   * Each finding of the round: the severity, the pass, the state, the text, the place and the
-   * link, for example "Nit · code-quality · Fixed The name is short. src/a.ts:12 Show in the diff".
+   * Each finding of the round: the severity, the pass, the text, the place, the note, the state
+   * and the link, for example "Nit Code quality The name is short. src/a.ts:12 Fixed in a1c9e02
+   * Fixed Show in the diff".
    */
   async findings(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-finding')).texts()).map(flat)
@@ -80,7 +130,7 @@ export class PolishTabHarness extends ComponentHarness {
     return (await empty.count()) === 0 ? '' : flat(await empty.text())
   }
 
-  /** The address of "Open the report", or null when the round has no https report link. */
+  /** The address of "Open the report", or null when the round has no report. */
   async reportLink(): Promise<string | null> {
     const link = this.elementBy(testId('kiln-round-report'))
     return (await link.count()) === 0 ? null : link.attribute('href')

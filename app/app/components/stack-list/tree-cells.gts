@@ -69,7 +69,6 @@ export const PrCell: TOC<{ Args: { row: TreeRow; withSignals?: boolean } }> = <t
               <Signal @member={{member}} @kind='checks' />
               <Signal @member={{member}} @kind='restack' />
               <Signal @member={{member}} @kind='state' />
-              <Signal @member={{member}} @kind='polish' />
             </span>
           {{/if}}
         </span>
@@ -78,7 +77,8 @@ export const PrCell: TOC<{ Args: { row: TreeRow; withSignals?: boolean } }> = <t
   {{/let}}
 </template>
 
-/** A cell of a signal column: review, checks, restack, state or polish. A repo or a group has none. */
+/** A cell of a signal column: review, checks, restack or state. The ladder of a pull
+ * request is on its card (FR-14), not in a column. A repo or a group has none. */
 export const SignalCell: TOC<{ Args: { row: TreeRow; kind: SignalKind } }> = <template>
   {{#let (memberOf @row) as |member|}}
     {{#if member}}
