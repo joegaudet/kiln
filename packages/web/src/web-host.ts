@@ -1,7 +1,15 @@
 // WebHost: the host of the PWA (DEC-13, ADR-0002). It calls api.github.com from the browser with
 // the user token of the sign-in (FR-3). The PWA has one account for each sign-in, and no restack,
 // no Claude panel and no MCP endpoint (FR-1).
-import { createGitHubClient, GitHubError, type GitHubClient, GitHubErrorKind } from '@kiln/github'
+import {
+  createGitHubClient,
+  defineValue,
+  GitHubError,
+  readValue,
+  text,
+  type GitHubClient,
+  GitHubErrorKind,
+} from '@kiln/github'
 import {
   PWA,
   Unsupported,
@@ -12,6 +20,9 @@ import {
   type KilnServerPort,
 } from '@kiln/host'
 import { checkServer, serverUrl } from './server.ts'
+
+/** The part of the answer of POST /session of the Kiln server that Kiln reads. */
+const SessionValue = defineValue<{ session: string }>('kiln-session', { session: text() })
 
 /** What WebHost reads from the sign-in: the SignIn machine in the app. */
 export interface WebSession {
@@ -58,8 +69,12 @@ export class WebHost implements Host {
         body: JSON.stringify({ token: this.#session.token ?? '' }),
       })
       const answer = await answerOf(response)
-      const given = (answer.body as { session?: unknown } | null)?.session
-      return response.ok && typeof given === 'string' ? given : answer
+      if (!response.ok) return answer
+      try {
+        return readValue(SessionValue, answer.body).value.session
+      } catch {
+        return { status: 502, body: { error: 'Kiln cannot read the session of the Kiln server' } }
+      }
     }
     const send = async (
       method: string,

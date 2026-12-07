@@ -264,6 +264,54 @@ describe('Operate on the Kiln server', () => {
     )
   })
 
+  it('reads the answers of Benchdog as Millwork values, and names a bad field', async () => {
+    const { providers } = server()
+    const fetch = providers.fetch
+    const { deps } = serverDeps(db, [], FLAG_ENV)
+    deps.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
+      String(input).includes('/audit')
+        ? json({ entries: [{ action: 'flag.update', at: 7, environment: 'production' }] })
+        : fetch(input, init)) as typeof globalThis.fetch
+    const body = (await (await createApp(deps).fetch(get('/operate', owner))).json()) as {
+      sources: { kind: string; connected: boolean; error: string | null }[]
+    }
+    expect(body.sources[0]).toEqual(expect.objectContaining({ kind: 'benchdog', connected: false }))
+    expect(body.sources[0]?.error).toMatch(/^Kiln cannot read the answer of Benchdog: .*at/)
+  })
+
+  it('keeps each field of the flag that Kiln does not read when it steps a rollout', async () => {
+    const { app, providers } = server()
+    providers.flags.flags['tracker.story-stick'] = {
+      ...providers.flags.flags['tracker.story-stick'],
+      variations: [
+        { key: 'off', value: false },
+        { key: 'on', value: true },
+      ],
+      rules: [
+        { id: 'staff', expression: { eq: [{ attr: 'staff' }, true] }, serve: { variation: 'on' } },
+      ],
+      owner: 'joegaudet',
+    }
+    await app.fetch(post('/operate/flags/tracker.story-stick/step', owner))
+    const put = providers.calls.find(call => call.method === 'PUT')
+    expect((put?.body as { flag: Record<string, unknown> }).flag).toEqual(
+      expect.objectContaining({
+        variations: [
+          { key: 'off', value: false },
+          { key: 'on', value: true },
+        ],
+        rules: [
+          {
+            id: 'staff',
+            expression: { eq: [{ attr: 'staff' }, true] },
+            serve: { variation: 'on' },
+          },
+        ],
+        owner: 'joegaudet',
+      }),
+    )
+  })
+
   it('steps a Benchdog rollout to the next step, with the login of the owner in the reason', async () => {
     const { app, providers } = server()
     const res = await app.fetch(post('/operate/flags/tracker.story-stick/step', owner))

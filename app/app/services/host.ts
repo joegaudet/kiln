@@ -83,8 +83,9 @@ export default class HostService extends Service {
     this.host = host
     this.accounts = accounts
     this.account = accounts[0]?.login ?? null
-    // The flags of the user from the Kiln server (FR-2). With no server, they stay as they are.
-    await waitForPromise(this.flags.loadFrom(host))
+    // The flags of the user from the Kiln server (FR-2). Kiln does not wait for them: a slow
+    // server must not stop the start. With no server, the flags stay as they are.
+    void waitForPromise(this.flags.loadFrom(host))
   }
 
   /**

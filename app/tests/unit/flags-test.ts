@@ -72,6 +72,19 @@ module('Unit | the flags of Kiln (Tracker FR-2, WI-6)', function (hooks) {
     assert.false(flags.on(Flag.Operate))
   })
 
+  test('Kiln starts without a wait for the Kiln server', async function (assert) {
+    let answer: (value: { status: number; body: unknown }) => void = () => {}
+    const host = new FakeHost()
+    host.kilnServer = { request: () => new Promise(resolve => (answer = resolve)) }
+    const service = this.owner.lookup('service:host') as HostService
+
+    await service.use(host)
+
+    assert.strictEqual(service.host, host)
+    // The server answers later, after the start.
+    answer({ status: 503, body: null })
+  })
+
   test('the demo of the site turns the story stick on', async function (assert) {
     await (this.owner.lookup('service:host') as HostService).startDemo(siteDemo())
 

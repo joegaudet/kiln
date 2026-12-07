@@ -18,6 +18,8 @@ export default class StickRoute extends Route<StackListService | null> {
   @service('stack-list') declare stackList: StackListService
 
   override async model(): Promise<StackListService | null> {
+    // The flags of the user from the Kiln server, when a link opens this page at the start.
+    await this.flags.loading
     if (!this.flags.on(Flag.StoryStick) || !this.host.ready) {
       void this.router.replaceWith('index')
       return null

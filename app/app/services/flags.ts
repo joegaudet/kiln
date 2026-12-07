@@ -58,7 +58,15 @@ export default class FlagsService extends Service {
    * Uses the flags of the user from GET /flags of the Kiln server. A build with no server, or an
    * answer that Kiln cannot read, keeps the flags as they are.
    */
-  async loadFrom(host: Host): Promise<void> {
+  loadFrom(host: Host): Promise<void> {
+    this.loading = this.#load(host)
+    return this.loading
+  }
+
+  /** The read of GET /flags that runs now. A route behind a flag waits for it. */
+  loading: Promise<void> = Promise.resolve()
+
+  async #load(host: Host): Promise<void> {
     if (!host.kilnServer) return
     try {
       const answer = await host.kilnServer.request('GET', '/flags')

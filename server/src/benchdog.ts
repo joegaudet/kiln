@@ -3,6 +3,115 @@
 // (packages/admin-api/src/index.ts of joegaudet/benchdog): GET /environments, GET and PUT
 // /environments/{env}/flags/{key}, POST .../kill and GET /environments/{env}/audit.
 import type { AuditEntry, Flag, FlagSet } from '@benchdog-ts/core'
+import { defineCodec } from '@millwork-ts/core'
+import {
+  UnreadableAnswer,
+  bool,
+  defineValue,
+  entries,
+  list,
+  num,
+  one,
+  orMissing,
+  orNullOrMissing,
+  readValue,
+  text,
+  type Field,
+  type ValueClass,
+} from '@kiln/github'
+
+/** A JSON object that Kiln keeps as it is, such as the flag in an audit entry. */
+const OBJECT = defineCodec<object, object>({
+  name: 'object',
+  isValue: (raw): raw is object => typeof raw === 'object' && raw !== null && !Array.isArray(raw),
+  parse(raw: unknown) {
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw))
+      throw new TypeError('not an object')
+    return raw
+  },
+  format: raw => raw,
+})
+const object = (): Field<object> => ({ codec: OBJECT as Field<object>['codec'], optional: false })
+
+// Millwork values of the fields that Kiln reads. Kiln checks each answer with them, and keeps the
+// raw flag, so a PUT sends back each field that Kiln does not read.
+const EnvironmentsValue = defineValue<{ environments: { name: string }[] }>(
+  'benchdog-environments',
+  {
+    environments: list(
+      one(defineValue<{ name: string }>('benchdog-environment', { name: text() })),
+    ),
+  },
+)
+const GatesValue = defineValue<{
+  boolean?: boolean
+  percentageOfActors?: number
+  groups?: string[]
+  actors?: string[]
+}>('benchdog-gates', {
+  boolean: orMissing(bool()),
+  percentageOfActors: orMissing(num()),
+  groups: orMissing(list(text())),
+  actors: orMissing(list(text())),
+})
+const FlagValue = defineValue<{
+  key: string
+  enabled?: boolean
+  offVariation?: string
+  gates?: object
+  fallthrough?: object
+}>('benchdog-flag', {
+  key: text(),
+  enabled: orMissing(bool()),
+  offVariation: orMissing(text()),
+  gates: orMissing(one(GatesValue)) as unknown as Field<object | undefined>,
+  fallthrough: orMissing(object()),
+})
+const FlagSetValue = defineValue<{ flags: Record<string, object> }>('benchdog-flag-set', {
+  flags: entries(one(FlagValue)) as unknown as Field<Readonly<Record<string, object>>>,
+})
+interface AuditEntryWire {
+  action: string
+  at: string
+  environment: string
+  flag?: string
+  reason?: string
+  actor: { id: string; name?: string }
+  before?: object | null
+  after?: object | null
+}
+const AuditValue = defineValue<{ entries: AuditEntryWire[] }>('benchdog-audit', {
+  entries: list(
+    one(
+      defineValue<AuditEntryWire>('benchdog-audit-entry', {
+        action: text(),
+        at: text(),
+        environment: text(),
+        flag: orMissing(text()),
+        reason: orMissing(text()),
+        actor: one(
+          defineValue<{ id: string; name?: string }>('benchdog-actor', {
+            id: text(),
+            name: orMissing(text()),
+          }),
+        ),
+        before: orNullOrMissing(object()),
+        after: orNullOrMissing(object()),
+      }),
+    ),
+  ),
+})
+
+/** Checks a raw answer with its value, or throws a 502 that names the bad field. */
+function check<W>(cls: ValueClass<W>, raw: unknown) {
+  try {
+    return readValue(cls, raw).value
+  } catch (error) {
+    if (error instanceof UnreadableAnswer)
+      throw new BenchdogError(`Kiln cannot read the answer of Benchdog: ${error.reason}`, 502)
+    throw error
+  }
+}
 
 export class BenchdogError extends Error {
   override name = 'BenchdogError'
@@ -53,27 +162,45 @@ export function benchdogAdmin(options: BenchdogAdminOptions) {
     return response
   }
 
-  const read = async <T>(response: Response) => (await response.json()) as T
+  /** The raw JSON of an answer, after the check of its value. */
+  const read = async <T>(response: Response, cls: ValueClass<never>): Promise<T> => {
+    const raw: unknown = await response.json().catch(() => null)
+    check(cls as ValueClass<unknown>, raw)
+    return raw as T
+  }
 
   return {
     async environments(): Promise<string[]> {
       const body = await read<{ environments: { name: string }[] }>(
         await call('GET', '/environments'),
+        EnvironmentsValue as never,
       )
       return body.environments.map(environment => environment.name)
     },
     async flags(env: string): Promise<FlagSet> {
-      return read<FlagSet>(await call('GET', `/environments/${path(env)}/flags`))
+      const response = await call('GET', `/environments/${path(env)}/flags`)
+      const raw: unknown = await response.json().catch(() => null)
+      // A flag that Kiln cannot read is dropped from the set, as a bad node of a GitHub list.
+      const read = check(FlagSetValue, raw) as { flags: Readonly<Record<string, object>> }
+      const flags = (raw as FlagSet).flags
+      return {
+        ...(raw as FlagSet),
+        flags: Object.fromEntries(Object.keys(read.flags).map(key => [key, flags[key]!])),
+      }
     },
     /** The flag, and the ETag of its flag set for the If-Match of a change. */
     async flag(env: string, key: string): Promise<{ flag: Flag; etag: string | null }> {
       const response = await call('GET', `/environments/${path(env)}/flags/${path(key)}`)
-      return { flag: await read<Flag>(response), etag: response.headers.get('etag') }
+      return {
+        flag: await read<Flag>(response, FlagValue as never),
+        etag: response.headers.get('etag'),
+      }
     },
     /** The last entries of the audit log, newest first. */
     async audit(env: string, limit = 500): Promise<AuditEntry[]> {
       const body = await read<{ entries: AuditEntry[] }>(
         await call('GET', `/environments/${path(env)}/audit?limit=${limit}`),
+        AuditValue as never,
       )
       return body.entries
     },

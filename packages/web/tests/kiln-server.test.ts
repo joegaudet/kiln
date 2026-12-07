@@ -78,4 +78,13 @@ describe('WebHost: the Kiln server of the tracker', () => {
       body: { error: 'Bad credentials' },
     })
   })
+
+  it('reads the answer of POST /session as a Millwork value, and refuses a bad one', async () => {
+    const { host, sent } = setup([json({ session: 7, login: 'joegaudet', expires: 86400 })])
+    expect(await host.kilnServer!.request('GET', '/flags')).toEqual({
+      status: 502,
+      body: { error: 'Kiln cannot read the session of the Kiln server' },
+    })
+    expect(sent).toHaveLength(1)
+  })
 })

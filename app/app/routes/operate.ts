@@ -24,6 +24,8 @@ export default class OperateRoute extends Route<OperateModel | null> {
   @service declare router: RouterService
 
   override async model(): Promise<OperateModel | null> {
+    // The flags of the user from the Kiln server, when a link opens this page at the start.
+    await this.flags.loading
     if (!this.flags.on(Flag.Operate) || !this.host.ready) {
       void this.router.replaceWith('index')
       return null
