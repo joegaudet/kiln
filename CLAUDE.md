@@ -175,8 +175,10 @@ The Electron binary downloads when it starts for the first time.
   - `GET /dovetail/ws` (`api/dovetail.ts`) is the Dovetail server of `nodeServer`, with the
     Postgres stores and the Postgres bus of `@dovetail-ts/server/postgres` (Dovetail ADR 0028).
     A session joins the room `team:<KEY>` only when its login is in `kiln_team_members`.
-  - `src/config.ts` has the Till manifest of the settings. `startServer` runs the migrations and
-    the LISTEN of the bus on the direct URL, never on a pooler in transaction mode.
+  - `src/config.ts` has the Till manifest of the settings. The first start of an instance runs
+    the migrations on the direct URL, never on a pooler in transaction mode. Only `startRooms`
+    (the Dovetail function) opens the LISTEN of the bus, also on the direct URL.
+  - `POST /session` reads its body as a Millwork value (`defineValue` of `@kiln/github`).
   - The gate step `migrations` runs `server/tests/migrations.test.ts` on PGlite. A PGlite takes
     seconds to start, so each test file starts one and empties it for each test.
 - `desktop`: the Electron main process (esbuild, CommonJS): the window, the preload script, the
