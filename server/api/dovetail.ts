@@ -2,6 +2,6 @@
 // HTTP server of `nodeServer`, with the WebSocket upgrade (Dovetail ADR 0028). A WebSocket
 // closes at `maxDuration`; the client connects again and loads its rooms.
 import { nodeServer } from '@dovetail-ts/server'
-import { startServer } from '../src/start.ts'
+import { startRooms } from '../src/start.ts'
 
-export default nodeServer((await startServer()).rooms, { path: '/dovetail' })
+export default nodeServer(await startRooms(), { path: '/dovetail' })

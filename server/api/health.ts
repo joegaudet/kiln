@@ -2,7 +2,7 @@
 import { startServer } from '../src/start.ts'
 import { withoutApiPrefix } from '../src/vercel.ts'
 
-const handler = async (request: Request) => withoutApiPrefix((await startServer()).app)(request)
+const handler = async (request: Request) => withoutApiPrefix(await startServer())(request)
 
 export const GET = handler
 export const OPTIONS = handler

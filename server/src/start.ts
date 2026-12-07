@@ -1,34 +1,42 @@
-// The start of the server on a Vercel instance. It runs once for each instance: it reads the
-// settings, runs the migrations on a session of their own, and makes the pool, the routes and
-// the rooms. Spike FW-1 checks this on a real Vercel account with Neon.
+// The start of the server on a Vercel instance. Each part starts once for each instance: the
+// settings, the migrations and the pool first, then the routes or the rooms. Only the function
+// of the rooms opens the LISTEN of the bus. Spike FW-1 checks this on Vercel with Neon.
 import { pgListener } from '@dovetail-ts/server/postgres'
 import type { DovetailServer } from '@dovetail-ts/server'
 import type { Hono } from 'hono'
 import pg from 'pg'
-import { databaseConfig, databaseOn, poolConfig } from '@kiln/db'
+import { databaseConfig, databaseOn, poolConfig, type KilnDatabase } from '@kiln/db'
 import { createApp } from './app.ts'
-import { readServerEnv } from './config.ts'
+import { readServerEnv, type ServerEnv } from './config.ts'
 import { migrateServer } from './migrate.ts'
 import { createRooms } from './rooms.ts'
 import type { KilnUser } from './sessions.ts'
 
-export interface KilnServer {
-  app: Hono
-  rooms: DovetailServer<KilnUser>
+type Source = Record<string, string | undefined>
+
+interface Database {
+  env: ServerEnv
+  db: KilnDatabase
+  pool: pg.Pool
+  /** The config of a session of its own: the migrations and the LISTEN. */
+  direct: pg.PoolConfig
 }
 
-let started: Promise<KilnServer> | undefined
-
-/** The server of this instance. The first call starts it. */
-export function startServer(source: Record<string, string | undefined> = process.env) {
-  return (started ??= boot(source))
+/** Runs `start` once. A start that fails runs again at the next call. */
+function once<T>(start: (source: Source) => Promise<T>): (source?: Source) => Promise<T> {
+  let started: Promise<T> | undefined
+  return (source = process.env) =>
+    (started ??= start(source).catch((error: unknown) => {
+      started = undefined
+      throw error
+    }))
 }
 
-async function boot(source: Record<string, string | undefined>): Promise<KilnServer> {
+const startDatabase = once(async (source): Promise<Database> => {
   const env = readServerEnv(source)
   const config = databaseConfig(env)
   // The migrations and the LISTEN need a session: the direct URL, never a pooler in
-  // transaction mode (ADR 0028, and DEC-16 of the tracker PRD).
+  // transaction mode (Dovetail ADR 0028, and DEC-16 of the tracker PRD).
   const direct = poolConfig(config, { migrations: true })
   const migrations = new pg.Pool(direct)
   try {
@@ -40,21 +48,28 @@ async function boot(source: Record<string, string | undefined>): Promise<KilnSer
   pool.on('error', error =>
     console.error(`kiln server: an idle connection failed: ${error.message}`),
   )
-  const db = databaseOn(pool)
-  const now = () => Date.now()
+  return { env, db: databaseOn(pool), pool, direct }
+})
+
+/** The HTTP routes of this instance: GET /health and POST /session. */
+export const startServer = once(async (source): Promise<Hono> => {
+  const { env, db } = await startDatabase(source)
+  return createApp({
+    db,
+    env,
+    fetch: (input, init) => globalThis.fetch(input, init),
+    now: () => Date.now(),
+    log: line => console.log(line),
+  })
+})
+
+/** The Dovetail rooms of this instance, with the Postgres bus. */
+export const startRooms = once(async (source): Promise<DovetailServer<KilnUser>> => {
+  const { db, pool, direct } = await startDatabase(source)
   const listener = pgListener(async () => {
     const client = new pg.Client(direct)
     await client.connect()
     return client
   })
-  return {
-    app: createApp({
-      db,
-      env,
-      fetch: (input, init) => globalThis.fetch(input, init),
-      now,
-      log: line => console.log(line),
-    }),
-    rooms: await createRooms({ db, stores: pool, listener, now }),
-  }
-}
+  return createRooms({ db, stores: pool, listener, now: () => Date.now() })
+})

@@ -4,5 +4,5 @@ export { allowedOrigins, readServerEnv, serverManifest, type ServerEnv } from '.
 export { migrateServer } from './migrate.ts'
 export { createRooms, roomHooks, type RoomsOptions } from './rooms.ts'
 export { createSession, findSession, SESSION_SECONDS, type KilnUser } from './sessions.ts'
-export { startServer, type KilnServer } from './start.ts'
+export { startRooms, startServer } from './start.ts'
 export { withoutApiPrefix } from './vercel.ts'
