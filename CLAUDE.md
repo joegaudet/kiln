@@ -20,7 +20,7 @@ pnpm gate
 
 `pnpm gate` runs each check that CI runs, in the same order: format, the copies check
 (`scripts/check-copies.mjs`: one version of `@switchyard-ts/ember` and of `@harnessed-ts/core` in
-the lockfile), build, the check of the PWA
+the lockfile), the migration check of the server (`server/tests/migrations.test.ts` on PGlite), build, the check of the PWA
 build (`scripts/check-pwa.mjs`: the policy, the manifest, the shell list, no `FakeHost`, and the
 scripts of the page at 435,639 bytes with gzip or less, rebuild NFR-1), the check of the guide
 build (`scripts/check-guide.mjs`), lint,
@@ -168,6 +168,17 @@ The Electron binary downloads when it starts for the first time.
 - `packages/test-support`: the Harnessed harnesses of the Kiln components. It is built (tsup and
   tsc), because the harnesses use the TC39 decorators and the app compiles legacy ones.
 - `worker`: the auth worker, as Vercel functions.
+- `server`: the Kiln server of the tracker (Kiln Tracker WI-4), as Vercel functions with Hono on
+  the Postgres of `packages/db`.
+  - `POST /session` checks the GitHub token of the app with `GET /user` and gives a session for
+    one day. The database keeps the SHA-256 of the session token, and never the GitHub token.
+  - `GET /dovetail/ws` (`api/dovetail.ts`) is the Dovetail server of `nodeServer`, with the
+    Postgres stores and the Postgres bus of `@dovetail-ts/server/postgres` (Dovetail ADR 0028).
+    A session joins the room `team:<KEY>` only when its login is in `kiln_team_members`.
+  - `src/config.ts` has the Till manifest of the settings. `startServer` runs the migrations and
+    the LISTEN of the bus on the direct URL, never on a pooler in transaction mode.
+  - The gate step `migrations` runs `server/tests/migrations.test.ts` on PGlite. A PGlite takes
+    seconds to start, so each test file starts one and empties it for each test.
 - `desktop`: the Electron main process (esbuild, CommonJS): the window, the preload script, the
   IPC router, the gh accounts, the scheme `kiln://app`, and the sign-in with the Kiln GitHub App
   by the device flow (DEC-25, ADR-0005). The logic is in `desktop/src` with Vitest tests.

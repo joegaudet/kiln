@@ -5,6 +5,7 @@ import { sql } from 'kysely'
 import { NO_MIGRATIONS } from 'kysely/migration'
 import { describeLedger } from '@kiln/tracker/testing'
 import {
+  MIGRATIONS,
   PostgresKeyLedger,
   createDatabase,
   databaseConfig,
@@ -27,13 +28,16 @@ async function keyTables(db: KilnDatabase) {
 
 describe('the migrations (WI-34)', () => {
   let db: KilnDatabase
-  beforeAll(() => {
-    db = databaseOn(pglitePool(new PGlite()))
-  })
+  // A PGlite takes seconds to start when other test files start one too.
+  beforeAll(async () => {
+    const pglite = new PGlite()
+    await pglite.waitReady
+    db = databaseOn(pglitePool(pglite))
+  }, 30_000)
   afterAll(() => db.destroy())
 
   it('make the tables of the key ledger once', async () => {
-    expect(await migrateToLatest(db)).toEqual(['2026-12-06-01-key-ledger'])
+    expect(await migrateToLatest(db)).toEqual(Object.keys(MIGRATIONS))
     expect(await migrateToLatest(db)).toEqual([])
     expect(await keyTables(db)).toEqual([
       'key_aliases',
@@ -48,7 +52,7 @@ describe('the migrations (WI-34)', () => {
   it('keep their own table of migrations, apart from Benchdog', async () => {
     const { rows } = await sql<{ name: string }>`select name from kiln_migration`.execute(db)
 
-    expect(rows.map(row => row.name)).toEqual(['2026-12-06-01-key-ledger'])
+    expect(rows.map(row => row.name)).toEqual(Object.keys(MIGRATIONS))
   })
 
   it('go down to no table', async () => {
@@ -64,7 +68,7 @@ describe('the key ledger on PGlite (WI-34)', () => {
   beforeAll(async () => {
     db = databaseOn(pglitePool(new PGlite()))
     await migrateToLatest(db)
-  })
+  }, 30_000)
   afterAll(() => db.destroy())
 
   // Each test gets a workspace of its own, so the tests share the tables.

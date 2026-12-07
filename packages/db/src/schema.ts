@@ -45,6 +45,21 @@ export interface KeyAliasesTable {
   prefix: string | null
 }
 
+/** A session of the Kiln server (FR-1): the SHA-256 of its token, the GitHub user and the end. */
+export interface KilnSessionsTable {
+  digest: string
+  login: string
+  /** The node ID of the GitHub user: a login can change, the node ID does not. */
+  node_id: string
+  expires_at: Date
+}
+
+/** The GitHub logins that may join the room of a team. */
+export interface KilnTeamMembersTable {
+  team: string
+  login: string
+}
+
 export interface KilnTables {
   key_workspaces: KeyWorkspacesTable
   key_teams: KeyTeamsTable
@@ -52,4 +67,6 @@ export interface KilnTables {
   key_numbers: KeyNumbersTable
   key_issues: KeyIssuesTable
   key_aliases: KeyAliasesTable
+  kiln_sessions: KilnSessionsTable
+  kiln_team_members: KilnTeamMembersTable
 }

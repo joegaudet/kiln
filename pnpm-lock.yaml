@@ -555,6 +555,43 @@ importers:
         specifier: 0.8.0
         version: 0.8.0(@real-enums/core@2.3.1)
 
+  server:
+    dependencies:
+      '@dovetail-ts/server':
+        specifier: 1.1.1
+        version: 1.1.1
+      '@kiln/db':
+        specifier: workspace:*
+        version: link:../packages/db
+      '@kiln/github':
+        specifier: workspace:*
+        version: link:../packages/github
+      '@kiln/tracker':
+        specifier: workspace:*
+        version: link:../packages/tracker
+      '@till-ts/core':
+        specifier: 0.1.0
+        version: 0.1.0
+      hono:
+        specifier: ^4.13.23
+        version: 4.13.23
+      kysely:
+        specifier: 0.29.9
+        version: 0.29.9
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
+    devDependencies:
+      '@electric-sql/pglite':
+        specifier: 0.6.1
+        version: 0.6.1
+      '@types/pg':
+        specifier: 8.23.1
+        version: 8.23.1
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.11)(jsdom@26.1.0(supports-color@7.2.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.27.7)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
+
   worker: {}
 
 packages:
@@ -1214,6 +1251,14 @@ packages:
     resolution: {integrity: sha512-Vd/9EVDiu6PPJt9yAh6roZP6El1xHrdvIVGjyBsHR0RYwNHgL7FJPyIIW4fANJNG6FtyZfvlRPpFI4ZM/lubvw==}
     engines: {node: '>=18'}
 
+  '@dovetail-ts/protocol@1.1.1':
+    resolution: {integrity: sha512-4rPUoX4v10gVr3qOFNwRGCgCa9gnArt/KVAQA/k1C43KnpY3GXLnDWLbDHU9rikPUlwOt8+Ri3e5T0lo3aABlg==}
+    engines: {node: '>=22.12.0'}
+
+  '@dovetail-ts/server@1.1.1':
+    resolution: {integrity: sha512-msVryyu02O5rbZ6UWtF5mEzSLzPTpfcRalHdhM7LsTVHFPdRDdq0klaiY9lDhh8jGKKD8gfvDZfnj1r7jM/Gxg==}
+    engines: {node: '>=22.12.0'}
+
   '@electric-sql/pglite@0.6.1':
     resolution: {integrity: sha512-vdKk6mgzw8uqouCyPa20eNhPafF1OI5LXTvdWBj2plJhDHT2j5ohDdVdZUClJrWwU5MZZB018z68qZec/JmjRw==}
 
@@ -1754,6 +1799,12 @@ packages:
   '@harnessed-ts/should@0.11.0':
     resolution: {integrity: sha512-F9xM/sCBP368d99DGfo0nqyWm1yCc7ju2FeK46LVt3dxu9gLvto1xnDvIoppItBnaz8JYdoJRiG3am39viH1PA==}
     engines: {node: '>=22.12.0'}
+
+  '@hono/node-server@2.1.11':
+    resolution: {integrity: sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      hono: ^4 || ^5.0.0-0
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -4551,6 +4602,10 @@ packages:
   homedir-polyfill@1.0.3:
     resolution: {integrity: sha512-eSmmWE5bZTK2Nou4g0AI3zZ9rswp7GRKoKXS1BLUkvPviOqs4YTN1djQIqrXy9k5gEtdLPy86JjRwsNM9tnDcA==}
     engines: {node: '>=0.10.0'}
+
+  hono@4.13.23:
+    resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
+    engines: {node: '>=16.9.0'}
 
   hookified@1.15.1:
     resolution: {integrity: sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg==}
@@ -7833,6 +7888,18 @@ snapshots:
 
   '@csstools/css-tokenizer@3.0.4': {}
 
+  '@dovetail-ts/protocol@1.1.1': {}
+
+  '@dovetail-ts/server@1.1.1':
+    dependencies:
+      '@dovetail-ts/protocol': 1.1.1
+      '@hono/node-server': 2.1.11(hono@4.13.23)
+      hono: 4.13.23
+      ws: 8.23.1
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
+
   '@electric-sql/pglite@0.6.1': {}
 
   '@electron-internal/extract-zip@1.0.11': {}
@@ -8639,6 +8706,10 @@ snapshots:
       - '@babel/plugin-transform-typescript'
       - esbuild
       - typescript
+
+  '@hono/node-server@2.1.11(hono@4.13.23)':
+    dependencies:
+      hono: 4.13.23
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -11810,6 +11881,8 @@ snapshots:
   homedir-polyfill@1.0.3:
     dependencies:
       parse-passwd: 1.0.0
+
+  hono@4.13.23: {}
 
   hookified@1.15.1: {}
 

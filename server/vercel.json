@@ -1,0 +1,21 @@
+{
+  "functions": {
+    "api/dovetail.ts": {
+      "maxDuration": 800
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/session",
+      "destination": "/api/session"
+    },
+    {
+      "source": "/health",
+      "destination": "/api/health"
+    },
+    {
+      "source": "/dovetail/:path*",
+      "destination": "/api/dovetail"
+    }
+  ]
+}

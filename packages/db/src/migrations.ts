@@ -93,6 +93,36 @@ export const MIGRATIONS: Readonly<Record<string, Migration>> = {
         await db.schema.dropTable(table).execute()
     },
   },
+  /**
+   * The sessions of POST /session (FR-1) and the members of each team (the rooms of WI-4). A
+   * session keeps the SHA-256 of its token, never the token, and never the GitHub token.
+   */
+  '2026-12-06-02-sessions': {
+    async up(db: Kysely<unknown>) {
+      await db.schema
+        .createTable('kiln_sessions')
+        .addColumn('digest', 'text', column => column.primaryKey())
+        .addColumn('login', 'text', column => column.notNull())
+        .addColumn('node_id', 'text', column => column.notNull())
+        .addColumn('expires_at', 'timestamptz', column => column.notNull())
+        .execute()
+      await db.schema
+        .createIndex('kiln_sessions_expires')
+        .on('kiln_sessions')
+        .column('expires_at')
+        .execute()
+      await db.schema
+        .createTable('kiln_team_members')
+        .addColumn('team', 'text', column => column.notNull())
+        .addColumn('login', 'text', column => column.notNull())
+        .addPrimaryKeyConstraint('kiln_team_members_pk', ['team', 'login'])
+        .execute()
+    },
+    async down(db: Kysely<unknown>) {
+      await db.schema.dropTable('kiln_team_members').execute()
+      await db.schema.dropTable('kiln_sessions').execute()
+    },
+  },
 }
 
 /** The Migrator of Kysely on the list, with tables of its own: Benchdog can share the database. */
