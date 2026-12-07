@@ -48,7 +48,7 @@ const NAMESPACE = 'b5a8f3a2-6f1d-4c7e-9a43-2d0c5e8b7f11'
 const importOf = (plan: string, item: string) => `${plan}#${item}`
 
 /** The UUID version 5 (RFC 9562, section 5.5) of `name` in the namespace of Kiln. */
-async function uuid5(name: string): Promise<string> {
+export async function uuid5(name: string): Promise<string> {
   const space = Uint8Array.from(NAMESPACE.replaceAll('-', '').match(/../g)!, h => parseInt(h, 16))
   const bytes = new Uint8Array([...space, ...new TextEncoder().encode(name)])
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-1', bytes)).slice(0, 16)
