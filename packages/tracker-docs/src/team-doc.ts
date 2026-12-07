@@ -204,6 +204,16 @@ export class TeamDoc {
     return this.issues().issues.find(issue => issue.id === id) ?? null
   }
 
+  /** The old keys of each issue, by issue ID, in the order of the keys (FR-37). */
+  aliases(): Map<string, string[]> {
+    const byIssue = new Map<string, string[]>()
+    for (const [alias, id] of [...this.doc.map('aliases').entries()].sort(([a], [b]) =>
+      a < b ? -1 : 1,
+    ))
+      if (typeof id === 'string') byIssue.set(id, [...(byIssue.get(id) ?? []), alias])
+    return byIssue
+  }
+
   /** The key that Kiln shows: KLN-new for an issue that has not synced (FR-9). */
   displayKey(id: string): string {
     return displayKey(this.issue(id)?.key ?? null, this.team().key ?? 'Issue')

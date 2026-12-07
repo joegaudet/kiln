@@ -2107,6 +2107,23 @@ span.kiln-signal {
   gap: 0.625rem;
 }
 
+/* The button of the palette, as the Issues board has it (Tracker WI-21). */
+.kiln-palette-button {
+  min-inline-size: 16.25rem;
+  justify-content: flex-start;
+  color: var(--muted-foreground);
+}
+
+/* The muted text of a Joinery Kbd on the muted ground is under 4.5:1 at 12px. */
+.kiln-palette-kbd {
+  color: var(--foreground);
+}
+
+.kiln-palette-words {
+  flex: 1;
+  text-align: start;
+}
+
 .kiln-tone[data-tone='review'] {
   color: var(--primary);
 }

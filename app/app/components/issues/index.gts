@@ -9,13 +9,17 @@ import {
   Avatar,
   Badge,
   Breadcrumb,
+  Button,
   Card,
   Empty,
   Icon,
+  Kbd,
   ToggleGroup,
 } from '@ember-joinery/ember'
+import { modifier } from 'ember-modifier'
+import { CommandPalette, keyLabels, PaletteMachine } from '@scribe-ts/palette'
 import { LatticeBoard, LatticeList } from '@ember-lattice/ember'
-import { WifiOff } from 'lucide'
+import { Search, WifiOff } from 'lucide'
 import { RANGE_TARGET, StateCategory } from '@kiln/tracker'
 import {
   filterRows,
@@ -35,10 +39,19 @@ import {
 import { Flag, IssuesView, SyncState } from 'kiln/enums'
 import type ClockService from 'kiln/services/clock'
 import type FlagsService from 'kiln/services/flags'
+import type HostService from 'kiln/services/host'
 import type TrackerService from 'kiln/services/tracker'
 import IssuePanel from './panel.gts'
 import IssueTable from './issue-table.gts'
 import ViewTools from './view-tools.gts'
+import {
+  hitLabel,
+  ISSUE_INDEX,
+  IssueSearch,
+  issueCommands,
+  remoteSearch,
+  type IssueDoc,
+} from './palette.ts'
 import { ViewState } from './view-state.ts'
 import {
   eyebrow,
@@ -76,6 +89,7 @@ const BOARD_LANES: readonly StateCategory[] = [
 ]
 
 const ROW_HEIGHT = 48
+const isMacKeys = () => keyLabels('Mod+K')[0] === '⌘'
 const eq = (a: unknown, b: unknown) => a === b
 const idOf = (row: IssueRow) => row.id
 const keyOf = (row: IssueRow) => `${row.display} ${row.title}`
@@ -143,6 +157,7 @@ export default class IssuesPage extends Component {
   @service declare tracker: TrackerService
   @service declare clock: ClockService
   @service declare flags: FlagsService
+  @service declare host: HostService
 
   /** The view now: the surface, the filters, the groups, the swimlanes and the columns. */
   viewState = new ViewState()
@@ -350,6 +365,67 @@ export default class IssuesPage extends Component {
     if (id) this.tracker.select(id)
   }
 
+  /* The palette (Tracker WI-21, FR-22) ---------------------------------------------------- */
+
+  get paletteOn(): boolean {
+    return this.flags.on(Flag.Palette)
+  }
+
+  /** The assignees of the team and the user, for the command Assign. */
+  get people(): string[] {
+    return [...new Set([this.login, ...this.rows.flatMap(row => row.assignee ?? [])])]
+      .filter(Boolean)
+      .sort()
+  }
+
+  #button: HTMLElement | null = null
+  keepButton = modifier((element: HTMLElement) => {
+    this.#button = element
+  })
+
+  /** The palette of the page. Its commands are for the issue of the panel now. */
+  palette = this.#makePalette()
+
+  #makePalette(): PaletteMachine {
+    const commands = () => issueCommands(this.tracker, this.selectedRow, this.workflow, this.people)
+    return new PaletteMachine({
+      // A getter: the palette reads it each time, so each title names the issue now.
+      get commands() {
+        return commands()
+      },
+      // The palette closes after a run with the focus nowhere, so Mod+Z on the page would not
+      // reach the page. The button of the palette takes the focus again.
+      onResult: () => this.#button?.focus(),
+      search: {
+        provider: new IssueSearch(this.tracker, remoteSearch(this.host.host?.kilnServer)),
+        index: ISSUE_INDEX,
+        label: hitLabel,
+        onSelect: hit => {
+          // shortcut: the app opens one team room, so a hit of another team only shows. Open
+          // its team when the app opens more than one team room.
+          if ((hit.document as unknown as IssueDoc).team === this.teamKey)
+            this.tracker.select(hit.id)
+        },
+      },
+    })
+  }
+
+  /** ⌘K on macOS, Ctrl+K elsewhere, as the board shows it. */
+  paletteKey = keyLabels('Mod+K').join(isMacKeys() ? '' : '+')
+
+  /**
+   * The button sends the open key of the palette: the palette then keeps the button, and gives
+   * it the focus again when it closes. So Mod+Z on the page works after a command.
+   */
+  openPalette = (event: MouseEvent) => {
+    const button = event.currentTarget as HTMLElement
+    button.focus()
+    const mac = isMacKeys()
+    button.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'k', metaKey: mac, ctrlKey: !mac, bubbles: true }),
+    )
+  }
+
   /* The actions -------------------------------------------------------------------------- */
 
   pickView = (value: string | string[]) => {
@@ -417,6 +493,24 @@ export default class IssuesPage extends Component {
                 <g.Item @value={{IssuesView.Sheet.value}}>Sheet</g.Item>
               {{/if}}
             </ToggleGroup>
+            {{#if this.paletteOn}}
+              <Button
+                @variant='outline'
+                class='kiln-palette-button'
+                {{on 'click' this.openPalette}}
+                {{this.keepButton}}
+                data-test-kiln-palette-button
+              >
+                <Icon @icon={{Search}} @size={{16}} />
+                <span class='kiln-palette-words'>Search or run a command</span>
+                <Kbd class='kiln-palette-kbd'>{{this.paletteKey}}</Kbd>
+              </Button>
+              <CommandPalette
+                @palette={{this.palette}}
+                @label='Search or run a command'
+                @placeholder='Search or run a command'
+              />
+            {{/if}}
             <Badge
               @variant='outline'
               class='kiln-tone'

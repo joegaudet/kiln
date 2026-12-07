@@ -1,9 +1,9 @@
 // The parts of the server tests: a migrated PGlite, a fake fetch with recorded answers, and a
 // fixed clock. No test calls the network.
 import { readFileSync } from 'node:fs'
-import { PGlite } from '@electric-sql/pglite'
+import type { PGlite } from '@electric-sql/pglite'
 import { databaseOn, type KilnDatabase } from '@kiln/db'
-import { pglitePool } from '../../packages/db/tests/pglite.ts'
+import { newPGlite, pglitePool } from '../../packages/db/tests/pglite.ts'
 import { readFlagEnv } from '@kiln/flags'
 import { readServerEnv } from '../src/config.ts'
 import { migrateServer } from '../src/migrate.ts'
@@ -31,7 +31,7 @@ let shared: PGlite | undefined
 
 /** An empty PGlite, as Kysely and as the queryable of the Dovetail stores. */
 export async function emptyDatabase(): Promise<{ db: KilnDatabase; pglite: PGlite }> {
-  shared ??= new PGlite()
+  shared ??= newPGlite()
   await shared.exec('drop schema public cascade; create schema public;')
   // The pool of the test ends the PGlite at `db.destroy()`, so the tests do not destroy it.
   return { db: databaseOn(pglitePool(shared)), pglite: shared }
