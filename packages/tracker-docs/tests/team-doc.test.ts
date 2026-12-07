@@ -10,6 +10,7 @@ import {
   DocRefused,
   Priority,
   RelationKind,
+  SERVER_ACTOR,
   TeamDoc,
   TEAM_DOC,
   issueTextDoc,
@@ -220,7 +221,7 @@ describe('checkUpdate, for validateUpdate of the server', () => {
     const doc = team()
     const id = doc.createIssue({ title: 'A' }, ana)
     const update = updateOf(doc.doc, d => d.set(id, 'title', 'B', bo))
-    expect(checkUpdate(doc.doc, update, ActorKind.Person)).toEqual([])
+    expect(checkUpdate(doc.doc, update, ana.actor)).toEqual([])
   })
 
   it('refuses a key or an alias from a client, and lets the server write them', () => {
@@ -230,10 +231,8 @@ describe('checkUpdate, for validateUpdate of the server', () => {
     const alias = updateOf(doc.doc, d => d.addAlias('OLD-1', id))
     const teamKey = updateOf(doc.doc, d => d.giveTeamKey('KLN'))
     for (const update of [key, alias, teamKey]) {
-      expect(problems(checkUpdate(doc.doc, update, ActorKind.Person))).toEqual([
-        DocProblem.ServerOnly,
-      ])
-      expect(checkUpdate(doc.doc, update, ActorKind.Server)).toEqual([])
+      expect(problems(checkUpdate(doc.doc, update, ana.actor))).toEqual([DocProblem.ServerOnly])
+      expect(checkUpdate(doc.doc, update, SERVER_ACTOR)).toEqual([])
     }
   })
 
@@ -248,7 +247,7 @@ describe('checkUpdate, for validateUpdate of the server', () => {
     )
     const deleted = updateOf(doc.doc, d => d.doc.map('events').delete(event![0]))
     for (const update of [changed, deleted])
-      expect(problems(checkUpdate(doc.doc, update, ActorKind.Server))).toEqual([
+      expect(problems(checkUpdate(doc.doc, update, SERVER_ACTOR))).toEqual([
         DocProblem.HistoryChanged,
       ])
   })
@@ -257,7 +256,7 @@ describe('checkUpdate, for validateUpdate of the server', () => {
     const doc = team()
     const id = doc.createIssue({ title: 'A' }, ana)
     const update = updateOf(doc.doc, d => d.doc.map('issues').set(`${id}/state`, 'todo'))
-    expect(problems(checkUpdate(doc.doc, update, ActorKind.Person))).toEqual([DocProblem.Estimate])
+    expect(problems(checkUpdate(doc.doc, update, ana.actor))).toEqual([DocProblem.Estimate])
   })
 
   it('refuses a relation or an event that points at a key, and a bad value', () => {
@@ -274,9 +273,9 @@ describe('checkUpdate, for validateUpdate of the server', () => {
       }),
     )
     const value = updateOf(doc.doc, d => d.doc.map('issues').set(`${ID_A}/labels`, 'bug'))
-    expect(problems(checkUpdate(doc.doc, relation, ActorKind.Person))).toEqual([DocProblem.NotAnId])
-    expect(problems(checkUpdate(doc.doc, event, ActorKind.Person))).toEqual([DocProblem.NotAnId])
-    expect(problems(checkUpdate(doc.doc, value, ActorKind.Person))).toEqual([DocProblem.BadValue])
+    expect(problems(checkUpdate(doc.doc, relation, ana.actor))).toEqual([DocProblem.NotAnId])
+    expect(problems(checkUpdate(doc.doc, event, ana.actor))).toEqual([DocProblem.NotAnId])
+    expect(problems(checkUpdate(doc.doc, value, ana.actor))).toEqual([DocProblem.BadValue])
   })
 
   it('leaves the document as it was', () => {
@@ -286,9 +285,43 @@ describe('checkUpdate, for validateUpdate of the server', () => {
     checkUpdate(
       doc.doc,
       updateOf(doc.doc, d => d.giveKey(id, 'KLN-1')),
-      ActorKind.Person,
+      ana.actor,
     )
     expect(doc.doc.snapshot()).toEqual(before)
+  })
+})
+
+describe('the actor of a change', () => {
+  it('refuses an event, a relation or an issue in the name of another actor', () => {
+    const doc = team()
+    const id = doc.createIssue({ title: 'A' }, ana)
+    doc.createIssue({ id: ID_B, title: 'B' }, ana)
+    const benchdog = updateOf(doc.doc, d =>
+      d.doc.map('events').set(`${id}/${ID_C}`, {
+        from: 'triage',
+        to: 'backlog',
+        at: 1,
+        actor: { kind: 'benchdog', id: 'benchdog' },
+      }),
+    )
+    const relation = updateOf(doc.doc, d => d.relate(ID_B, RelationKind.Blocks, id, bo))
+    const issue = updateOf(doc.doc, d => d.createIssue({ title: 'C' }, bo))
+    for (const update of [benchdog, relation, issue])
+      expect(problems(checkUpdate(doc.doc, update, ana.actor))).toEqual([DocProblem.NotYou])
+    expect(checkUpdate(doc.doc, benchdog, SERVER_ACTOR)).toEqual([])
+    expect(checkUpdate(doc.doc, relation, bo.actor)).toEqual([])
+  })
+
+  it('refuses a move to Done by an agent (FR-28)', () => {
+    const doc = team()
+    const id = doc.createIssue({ title: 'A' }, ana)
+    doc.set(id, 'estimate', { min: 1, median: 2, max: 3 }, ana)
+    doc.move(id, 'review', ana)
+    expect(() => doc.move(id, 'done', agent)).toThrow(DocRefused)
+    const update = updateOf(doc.doc, d => d.move(id, 'done', ana))
+    expect(checkUpdate(doc.doc, update, ana.actor)).toEqual([])
+    doc.move(id, 'started', agent)
+    expect(doc.issue(id)!.state).toBe('started')
   })
 })
 

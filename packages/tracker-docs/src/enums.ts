@@ -48,6 +48,11 @@ export class DocProblem extends Enum {
     'unknown-state',
     'The workflow of the team has no such state.',
   )
+  static NotYou = DocProblem.of(
+    'not-you',
+    'A change names the person or the agent that makes it, and nobody else.',
+  )
+  static AgentDone = DocProblem.of('agent-done', 'An agent cannot move an issue to Done.')
   static Estimate = DocProblem.of(
     'estimate',
     'Give all three numbers on the scale of the team before the issue leaves Triage.',

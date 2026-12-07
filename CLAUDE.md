@@ -158,6 +158,8 @@ The Electron binary downloads when it starts for the first time.
   - `checkChange` is the one check of a change. The writers of `TeamDoc` and `checkUpdate` (for
     `validateUpdate` of the server) both use it.
   - Only the server writes keys and aliases. Nobody changes or deletes an entry of `events`.
+  - A client writes events, relations and issues only in its own name (`Actor`). Only the
+    server writes as GitHub or Benchdog. An agent cannot move an issue to Done (FR-28).
   - The history entries have the origin `HISTORY_ORIGIN`, so an undo keeps them.
 - `packages/db`: the Postgres of the Kiln server (Kiln Tracker DEC-16, NFR-10 and WI-34).
   - `config.ts` reads `KILN_DATABASE_URL` and finds the provider by the host: Neon, Supabase or

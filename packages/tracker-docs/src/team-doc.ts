@@ -1,7 +1,7 @@
 // The typed readers and writers of a team document (Kiln Tracker WI-11). They use only the
 // DocEngine interface of Dovetail, so a change of the engine is a setting (DEC-12).
 import type { DocHandle, JsonValue } from '@dovetail-ts/crdt'
-import { DEFAULT_SCALE, type EstimateInput } from '@kiln/tracker'
+import { DEFAULT_SCALE, displayKey, type EstimateInput } from '@kiln/tracker'
 import { ActorKind, DocProblem, Priority, RelationKind } from './enums.ts'
 import { rankBetween } from './rank.ts'
 import {
@@ -15,18 +15,15 @@ import {
   readScale,
   readWorkflow,
   RelationValue,
+  SERVER_ACTOR,
   workflowWire,
+  type Actor,
   type Change,
   type IssueField,
   type MapName,
   type Refusal,
   type WorkflowState,
 } from './schema.ts'
-
-export interface Actor {
-  kind: ActorKind
-  id: string
-}
 
 /** Who writes, when, and the origin of the write for the undo of that person (FR-31). */
 export interface Author {
@@ -41,7 +38,7 @@ export const HISTORY_ORIGIN = 'kiln:history'
 export const SERVER_ORIGIN = 'kiln:server'
 
 const SERVER: Author = {
-  actor: { kind: ActorKind.Server, id: 'kiln' },
+  actor: SERVER_ACTOR,
   at: 0,
   origin: SERVER_ORIGIN,
 }
@@ -181,7 +178,7 @@ export class TeamDoc {
 
   /** The key that Kiln shows: KLN-new for an issue that has not synced (FR-9). */
   displayKey(id: string): string {
-    return this.issue(id)?.key ?? `${this.team().key ?? 'new'}-new`
+    return displayKey(this.issue(id)?.key ?? null, this.team().key ?? 'Issue')
   }
 
   /** The relations of all issues, or of the issue `id` at one end or the other. */
@@ -332,7 +329,7 @@ export class TeamDoc {
     const problems = checkAll(
       writes.map(([map, key, after]) => ({ map, key, before: this.doc.map(map).get(key), after })),
       view,
-      author.actor.kind,
+      author.actor,
     )
     if (problems.length > 0) throw new DocRefused(problems)
     for (const [map, key, value, origin] of writes) {
@@ -351,7 +348,7 @@ const estimateWire = (estimate: EstimateInput): JsonValue => ({
 function checkAll(
   changes: Change[],
   view: (map: MapName, key: string) => JsonValue | undefined,
-  actor: ActorKind,
+  actor: Actor,
 ): Refusal[] {
   return changes.flatMap(change => {
     const problem = checkChange(change, view, actor)
@@ -362,10 +359,10 @@ function checkAll(
 /**
  * The problems of a client update to the team document, for `validateUpdate` of the server
  * (WI-12). It applies the update to a copy of `current`, so `current` does not change. No
- * problem: the server stores and relays the update. `actor` is `Server` for the writes of the
- * server only.
+ * problem: the server stores and relays the update. `actor` is the user of the session, or
+ * `SERVER_ACTOR` for the writes of the server only.
  */
-export function checkUpdate(current: DocHandle, update: Uint8Array, actor: ActorKind): Refusal[] {
+export function checkUpdate(current: DocHandle, update: Uint8Array, actor: Actor): Refusal[] {
   const copy = current.engine.load(current.snapshot())
   try {
     const changed = new Map<string, [MapName, string]>()

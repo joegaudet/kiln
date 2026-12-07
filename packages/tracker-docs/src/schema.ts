@@ -214,9 +214,18 @@ const TEAM_FIELDS: Record<string, (raw: unknown) => boolean> = {
   workflow: raw => readWorkflow(raw) !== undefined,
 }
 
+/** Who sends a change: the user of the session, or the server. */
+export interface Actor {
+  kind: ActorKind
+  id: string
+}
+
+/** The actor of the writes of the server. Only the server writes as another actor. */
+export const SERVER_ACTOR: Actor = { kind: ActorKind.Server, id: 'kiln' }
+
 /** The problem of one change, or null. `actor` is who sends it. */
-export function checkChange(change: Change, view: View, actor: ActorKind): DocProblem | null {
-  const server = actor === ActorKind.Server
+export function checkChange(change: Change, view: View, actor: Actor): DocProblem | null {
+  const server = actor.kind === ActorKind.Server
   const { map, key, before, after } = change
   switch (map) {
     case 'team': {
@@ -238,7 +247,8 @@ export function checkChange(change: Change, view: View, actor: ActorKind): DocPr
       if (rest.length > 0 || !isField(field)) return DocProblem.BadValue
       if (after === undefined) return null
       if (!FIELDS[field](after)) return DocProblem.BadValue
-      if (field === 'state') return checkState(id, before, after as string, view)
+      if (field === 'createdBy' && !server && after !== actor.id) return DocProblem.NotYou
+      if (field === 'state') return checkState(id, before, after as string, view, actor)
       return null
     }
     case 'relations': {
@@ -246,7 +256,10 @@ export function checkChange(change: Change, view: View, actor: ActorKind): DocPr
       if (!isId(from) || !isId(to)) return DocProblem.NotAnId
       if (rest.length > 0 || from === to || RelationKind.valueFor(kind) === undefined)
         return DocProblem.BadValue
-      return after === undefined || readOr(RelationValue, after) ? null : DocProblem.BadValue
+      if (after === undefined) return null
+      const read = readOr(RelationValue, after)
+      if (!read) return DocProblem.BadValue
+      return server || read.by === actor.id ? null : DocProblem.NotYou
     }
     case 'events': {
       // The history only grows (FR-11): nobody changes or deletes a change of state.
@@ -255,17 +268,28 @@ export function checkChange(change: Change, view: View, actor: ActorKind): DocPr
       if (!isId(id)) return DocProblem.NotAnId
       if (rest.length > 0 || !isText(event)) return DocProblem.BadValue
       const read = readOr(EventValue, after)
-      return read && ActorKind.valueFor(read.actor.kind) ? null : DocProblem.BadValue
+      if (!read || !ActorKind.valueFor(read.actor.kind)) return DocProblem.BadValue
+      // GitHub and Benchdog events come from the server; a client writes only its own events.
+      const self = read.actor.kind === actor.kind.value && read.actor.id === actor.id
+      return server || self ? null : DocProblem.NotYou
     }
   }
 }
 
 /** A state of the workflow; a move out of Triage needs a full estimate (FR-9). */
-function checkState(id: string, before: JsonValue | undefined, after: string, view: View) {
+function checkState(
+  id: string,
+  before: JsonValue | undefined,
+  after: string,
+  view: View,
+  actor: Actor,
+) {
   const workflow = readWorkflow(view('team', 'workflow')) ?? DEFAULT_WORKFLOW
   const categoryOf = (state: unknown) => workflow.find(s => s.id === state)?.category
   const to = categoryOf(after)
   if (!to) return DocProblem.UnknownState
+  // An agent cannot move an issue to Done (FR-28).
+  if (to === StateCategory.Done && actor.kind === ActorKind.Agent) return DocProblem.AgentDone
   // A new issue, or an issue in a state that the workflow lost, counts as in Triage.
   const from = categoryOf(before) ?? StateCategory.Triage
   if (to === StateCategory.Triage || from !== StateCategory.Triage) return null
