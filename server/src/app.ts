@@ -12,6 +12,7 @@ import { defineValue, readValue, text } from '@kiln/github'
 import { allowedOrigins, owners, type ServerEnv } from './config.ts'
 import { exportWorkspace } from './export.ts'
 import { githubUser } from './github.ts'
+import { benchdogHook } from './benchdog-hook.ts'
 import { pullRequestMove, signatureOk } from './hooks.ts'
 import { ControlError, kilnFlags, operateAnswer, runControl } from './operate.ts'
 import { cronAllowed, pollFlags } from './poll.ts'
@@ -43,8 +44,11 @@ export interface ServerDeps {
   /** A read-only query on the database of Waffle, when KILN_WAFFLE_DATABASE_URL is set. */
   waffleQuery?: (sql: string) => Promise<unknown[]>
   fetch: typeof globalThis.fetch
-  /** The tracker of the rooms: the GitHub hook writes its moves through it (FR-15). */
-  tracker?: Pick<Tracker, 'movePullRequest'>
+  /**
+   * The tracker of the rooms: the GitHub hook (FR-15) and the Benchdog hook (FR-19, FR-20) write
+   * their moves and issues through it.
+   */
+  tracker?: Pick<Tracker, 'movePullRequest' | 'releaseFlag' | 'fileOps'>
   now: () => number
   log: (line: string) => void
 }
@@ -170,6 +174,21 @@ export function createApp(deps: ServerDeps): Hono {
     }
     const what = `${event} ${move.action} ${move.pr.repo}#${move.pr.number}`
     return done(what, move.step ? await deps.tracker.movePullRequest(move) : { moved: [] })
+  })
+
+  // FR-19 and FR-20: the audit sink of Benchdog posts each entry of its audit log.
+  app.post('/hooks/benchdog', async c => {
+    const body = await c.req.text()
+    if (
+      !signatureOk(
+        body,
+        c.req.header('x-benchdog-signature'),
+        deps.env.KILN_BENCHDOG_WEBHOOK_SECRET,
+      )
+    )
+      return c.json({ error: 'The signature of Benchdog is wrong' }, 401)
+    const result = await benchdogHook(body, { ...deps, owners: operate.owners })
+    return result ? c.json(result) : c.json({ error: 'Kiln cannot read the audit entry' }, 400)
   })
 
   app.notFound(c => c.json({ error: 'No such route' }, 404))

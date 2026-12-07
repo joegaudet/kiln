@@ -72,7 +72,8 @@ const FlagValue = defineValue<{
 const FlagSetValue = defineValue<{ flags: Record<string, object> }>('benchdog-flag-set', {
   flags: entries(one(FlagValue)) as unknown as Field<Readonly<Record<string, object>>>,
 })
-interface AuditEntryWire {
+export interface AuditEntryWire {
+  seq?: number
   action: string
   at: string
   environment: string
@@ -82,26 +83,25 @@ interface AuditEntryWire {
   before?: object | null
   after?: object | null
 }
-const AuditValue = defineValue<{ entries: AuditEntryWire[] }>('benchdog-audit', {
-  entries: list(
-    one(
-      defineValue<AuditEntryWire>('benchdog-audit-entry', {
-        action: text(),
-        at: text(),
-        environment: text(),
-        flag: orMissing(text()),
-        reason: orMissing(text()),
-        actor: one(
-          defineValue<{ id: string; name?: string }>('benchdog-actor', {
-            id: text(),
-            name: orMissing(text()),
-          }),
-        ),
-        before: orNullOrMissing(object()),
-        after: orNullOrMissing(object()),
-      }),
-    ),
+/** One entry of the audit log, from GET .../audit or from the webhook sink (WI-18). */
+export const AuditEntryValue = defineValue<AuditEntryWire>('benchdog-audit-entry', {
+  seq: orMissing(num()),
+  action: text(),
+  at: text(),
+  environment: text(),
+  flag: orMissing(text()),
+  reason: orMissing(text()),
+  actor: one(
+    defineValue<{ id: string; name?: string }>('benchdog-actor', {
+      id: text(),
+      name: orMissing(text()),
+    }),
   ),
+  before: orNullOrMissing(object()),
+  after: orNullOrMissing(object()),
+})
+const AuditValue = defineValue<{ entries: AuditEntryWire[] }>('benchdog-audit', {
+  entries: list(one(AuditEntryValue)),
 })
 
 /** Checks a raw answer with its value, or throws a 502 that names the bad field. */

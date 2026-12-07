@@ -95,8 +95,7 @@ export async function fileOpsIssue(
 ): Promise<{ id: string; filed: boolean }> {
   if (doc.team().name === '') doc.createTeam({ name: OPS_TEAM_NAME }, author)
   const workflow = doc.team().workflow.length > 0 ? doc.team().workflow : DEFAULT_WORKFLOW
-  const finished = (state: string) =>
-    workflow.find(s => s.id === state)?.category.finished ?? false
+  const finished = (state: string) => workflow.find(s => s.id === state)?.category.finished ?? false
   const open = doc
     .issues()
     .issues.find(
