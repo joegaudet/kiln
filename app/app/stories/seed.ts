@@ -129,12 +129,15 @@ export function stack5Host(capabilities: Capabilities = DESKTOP): FakeHost {
 
 /**
  * Stack #5 of joegaudet/harnessed, the draft insight pull request #147, and links.json with the
- * Coder insights of the board InsightsCoder (FR-23). Only the insights screens use it: the boards
- * Main and PullRequest show no insights.
+ * Coder insights of the board InsightsCoder (FR-23). The insights screens use it: the boards
+ * Main and PullRequest show no insights. The demo gives the nodes of the stack only, without #147.
  */
-export function harnessedInsightsHost(capabilities: Capabilities = DESKTOP): FakeHost {
+export function harnessedInsightsHost(
+  capabilities: Capabilities = DESKTOP,
+  nodes: ListNode[] = harnessedInsightNodes(),
+): FakeHost {
   return stack5Host(capabilities)
-    .respond('KilnList', listAnswer(harnessedInsightNodes()))
+    .respond('KilnList', listAnswer(nodes))
     .respond(
       'KilnLinks',
       linksAnswer({
@@ -196,8 +199,11 @@ export function withStack5() {
  */
 export function siteDemo() {
   return {
-    // links.json version 2: the template plan of Lattice with sample estimates, teams and states.
-    host: withPlanLinks(storyHost(stack12Nodes(), gh('joegaudet'), PWA), latticeLinksV2()),
+    // The data set of the design canvas: Stack #5 of joegaudet/harnessed, its plan, its polish
+    // rounds, the Coder insights and the history of the team HAR.
+    // The list has no #147, as the board Main shows only the stack.
+    host: harnessedInsightsHost(PWA, stack5Nodes()),
+    teams: { HAR: { history: HAR_HISTORY, live: HAR_LIVE } },
     clock: new FakeClock(START),
     appUrl: '../app/',
     siteUrl: '../',
