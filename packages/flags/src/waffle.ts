@@ -2,16 +2,29 @@
 // so Kiln polls the three tables and makes the events from the changes (`SnapshotHistory`).
 // The fields are those of `waffle/models.py` in django-waffle
 // (https://github.com/django-waffle/django-waffle/blob/master/waffle/models.py).
+import { defineCodec } from '@millwork-ts/core'
+import {
+  UnreadableAnswer,
+  bool,
+  defineValue,
+  list,
+  one,
+  orNull,
+  readValue,
+  text,
+  type Field,
+} from '@kiln/github'
 import { snapshotSource, type PolledSource } from './polled.ts'
 import { FlagSourceKind } from './source.ts'
 import type { Exposures } from './snapshots.ts'
 
-/** A row of `waffle_flag`. `percent` is a Django DecimalField, so it can come as a string. */
+/** A row of `waffle_flag`. */
 export interface WaffleFlagRow {
   name: string
   /** Yes: on for all. No: off for all. Null (Unknown): the other fields decide. */
   everyone: boolean | null
-  percent: string | number | null
+  /** From 0 to 100, or null. */
+  percent: number | null
 }
 
 export interface WaffleSwitchRow {
@@ -21,7 +34,7 @@ export interface WaffleSwitchRow {
 
 export interface WaffleSampleRow {
   name: string
-  percent: string | number
+  percent: number
 }
 
 export interface WaffleTables {
@@ -30,8 +43,52 @@ export interface WaffleTables {
   samples: WaffleSampleRow[]
 }
 
-const share = (percent: string | number | null) =>
-  percent === null ? 0 : Math.min(1, Math.max(0, Number(percent) / 100))
+/** A Django DecimalField: Postgres and JSON send it as a string, such as "25.0", or a number. */
+const DECIMAL = defineCodec<string | number, number>({
+  name: 'decimal number',
+  isValue: (raw): raw is number => typeof raw === 'number',
+  parse(raw: unknown) {
+    const number = typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : raw
+    if (typeof number !== 'number' || !Number.isFinite(number)) throw new TypeError('not a number')
+    return number
+  },
+  format: number => number,
+})
+const decimal = (): Field<number> => ({ codec: DECIMAL as Field<number>['codec'], optional: false })
+
+// Millwork values: each row and each table is checked, as Kiln checks the answers of GitHub.
+const FlagRowValue = defineValue<WaffleFlagRow>('waffle-flag', {
+  name: text(),
+  everyone: orNull(bool()),
+  percent: orNull(decimal()),
+})
+const SwitchRowValue = defineValue<WaffleSwitchRow>('waffle-switch', {
+  name: text(),
+  active: bool(),
+})
+const SampleRowValue = defineValue<WaffleSampleRow>('waffle-sample', {
+  name: text(),
+  percent: decimal(),
+})
+const TablesValue = defineValue<WaffleTables>('waffle-tables', {
+  flags: list(one(FlagRowValue)),
+  switches: list(one(SwitchRowValue)),
+  samples: list(one(SampleRowValue)),
+})
+
+/** Reads the raw tables as Millwork values, or throws with the field that Waffle sent wrong. */
+export function readWaffleTables(raw: unknown): WaffleTables {
+  try {
+    return readValue(TablesValue, raw).value as WaffleTables
+  } catch (error) {
+    if (error instanceof UnreadableAnswer)
+      throw new Error(`Kiln cannot read the answer of Waffle: ${error.reason}.`, { cause: error })
+    throw error
+  }
+}
+
+const share = (percent: number | null) =>
+  percent === null ? 0 : Math.min(1, Math.max(0, percent / 100))
 
 /**
  * The exposure of each flag, switch and sample, keyed `flag:`, `switch:` and `sample:`, because
@@ -71,17 +128,12 @@ export function wafflePostgres(options: WafflePostgresOptions): () => Promise<Wa
   for (const name of Object.values(names)) {
     if (!IDENTIFIER.test(name)) throw new Error(`Not a table name: ${name}`)
   }
-  return async () => ({
-    flags: (await options.query(
-      `select name, everyone, percent from ${names.flags}`,
-    )) as WaffleFlagRow[],
-    switches: (await options.query(
-      `select name, active from ${names.switches}`,
-    )) as WaffleSwitchRow[],
-    samples: (await options.query(
-      `select name, percent from ${names.samples}`,
-    )) as WaffleSampleRow[],
-  })
+  return async () =>
+    readWaffleTables({
+      flags: await options.query(`select name, everyone, percent from ${names.flags}`),
+      switches: await options.query(`select name, active from ${names.switches}`),
+      samples: await options.query(`select name, percent from ${names.samples}`),
+    })
 }
 
 export interface WaffleHttpOptions {
@@ -99,8 +151,7 @@ export function waffleHttp(options: WaffleHttpOptions): () => Promise<WaffleTabl
       headers: { authorization: `Bearer ${options.token}`, accept: 'application/json' },
     })
     if (!response.ok) throw new Error(`The Waffle view answered ${response.status}`)
-    const body = (await response.json()) as Partial<WaffleTables>
-    return { flags: body.flags ?? [], switches: body.switches ?? [], samples: body.samples ?? [] }
+    return readWaffleTables(await response.json())
   }
 }
 
