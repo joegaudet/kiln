@@ -7,7 +7,7 @@ import {
   type BrowserClient,
   type ClientPayload,
 } from '@benchdog-ts/client'
-import { bool, defineValue, entries, one, readValue } from '@kiln/github'
+import { bool, defineValue, entries, one, orNullOrMissing, readValue, text } from '@kiln/github'
 import type { Host } from '@kiln/host'
 import type { Flag } from 'kiln/enums'
 
@@ -21,8 +21,15 @@ export const KILN_FLAGS = defineFlags({
 })
 
 /** The part of a Benchdog client payload (GET /flags of the Kiln server) that Kiln reads. */
-const PayloadValue = defineValue<{ flags: Record<string, { value: boolean }> }>('flags-payload', {
-  flags: entries(one(defineValue<{ value: boolean }>('flag-value', { value: bool() }))),
+interface FlagWire {
+  value: boolean
+  /** The variation of the user, for the metrics of the guards (FR-18). */
+  variation?: string | null
+}
+const PayloadValue = defineValue<{ flags: Record<string, FlagWire> }>('flags-payload', {
+  flags: entries(
+    one(defineValue<FlagWire>('flag-value', { value: bool(), variation: orNullOrMissing(text()) })),
+  ),
 })
 
 type KilnFlags = typeof KILN_FLAGS
@@ -66,6 +73,9 @@ export default class FlagsService extends Service {
     return this.loading
   }
 
+  /** The variation of each flag of the user, from GET /flags. The metrics use it (FR-18). */
+  variations: ReadonlyMap<string, string> = new Map()
+
   /** The read of GET /flags that runs now. A route behind a flag waits for it. */
   loading: Promise<void> = Promise.resolve()
 
@@ -76,6 +86,11 @@ export default class FlagsService extends Service {
       if (answer.status !== 200) return
       const { flags } = readValue(PayloadValue, answer.body).value
       this.use(Object.fromEntries(Object.entries(flags).map(([key, flag]) => [key, flag.value])))
+      this.variations = new Map(
+        Object.entries(flags).flatMap(([key, flag]) =>
+          flag.variation ? [[key, flag.variation] as const] : [],
+        ),
+      )
     } catch {
       // No network, or a payload of another shape: the flags stay as they are.
     }

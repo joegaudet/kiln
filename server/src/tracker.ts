@@ -12,8 +12,13 @@ import {
   ActorKind,
   checkUpdate,
   DocRefused,
+  fileOpsIssue,
   isId,
   moveByPullRequest,
+  moveFlagIssues,
+  type Author,
+  type OpsIssue,
+  type ReleaseStep,
   TeamDoc,
   TEAM_DOC,
   workflowWire,
@@ -32,6 +37,16 @@ export const ENGINE = yjsEngine()
 const BUS_ID = 'kiln-tracker'
 /** The origin of the writes of the server, as `SERVER_ORIGIN` of Dovetail WI-27. */
 const SERVER_ORIGIN = 'server'
+
+/** The team where Benchdog files the halts and the stale flags (FR-19). */
+export const OPS_TEAM = 'OPS'
+
+/** The author of the writes of Benchdog: the issues that it files, and the release moves. */
+const benchdogAt = (at: number): Author => ({
+  actor: { kind: ActorKind.Benchdog, id: 'benchdog' },
+  at,
+  origin: SERVER_ORIGIN,
+})
 
 const TEAM_ROOM = /^team:(.+)$/
 const ISSUE_TEXT = /^issue:(.+)$/
@@ -125,23 +140,11 @@ export class Tracker {
       .where('issue', '=', resolved.issue)
       .executeTakeFirst()
     if (!row) return { moved: [] }
-    const room = `team:${row.team}`
     const pr = `${move.pr.repo}#${move.pr.number}`
-    const state = await this.#options.db.transaction().execute(async trx => {
-      await sql`select pg_advisory_xact_lock(hashtext(${`tracker:${WORKSPACE}:${row.team}`}))`.execute(
-        trx,
-      )
-      const handle = await this.#load(room)
+    const author = { actor: { kind: ActorKind.GitHub, id: pr }, at: move.at, origin: SERVER_ORIGIN }
+    const state = await this.#change(row.team, doc => {
       try {
-        const before = handle.encodeStateVector()
-        const author = {
-          actor: { kind: ActorKind.GitHub, id: pr },
-          at: move.at,
-          origin: SERVER_ORIGIN,
-        }
-        const target = moveByPullRequest(new TeamDoc(handle), resolved.issue, step, author)
-        if (target) await this.#write(room, handle.encodeUpdate(before))
-        return target
+        return moveByPullRequest(doc, resolved.issue, step, author)
       } catch (error) {
         // A refusal is a rule of the team, not a failure of the server: log it and answer 200.
         // GitHub does not send a failed delivery again by itself
@@ -150,15 +153,86 @@ export class Tracker {
         const problems = error.problems.map(p => p.problem.value).join(', ')
         this.#options.log(`github hook: ${resolved.key} stays: ${problems}`)
         return null
-      } finally {
-        handle.destroy()
       }
     })
     if (!state) return { moved: [] }
     this.#options.log(`github hook: ${move.action} ${pr} moved ${resolved.key} to ${state.id}`)
-    this.#schedule(room)
-    await this.idle()
     return { moved: [resolved.key], state: state.id }
+  }
+
+  /**
+   * Moves the issues of the flag `flag` in each team forward to In release or Live (FR-20), as
+   * Benchdog, at the time of the flag event. Gives the keys that moved.
+   */
+  async releaseFlag(flag: string, step: ReleaseStep, at: number): Promise<{ moved: string[] }> {
+    const rows = await this.#options.db
+      .selectFrom('tracker_issues')
+      .select('team')
+      .distinct()
+      .where('workspace', '=', WORKSPACE)
+      .where('flag', '=', flag)
+      .orderBy('team')
+      .execute()
+    const moved: string[] = []
+    for (const { team } of rows) {
+      const keys = await this.#change(team, doc =>
+        moveFlagIssues(doc, flag, step, benchdogAt(at)).map(id => doc.displayKey(id)),
+      )
+      moved.push(...keys)
+    }
+    return { moved }
+  }
+
+  /**
+   * Files an issue in the team OPS (FR-19), and lets the owners into its room. Gives the key of
+   * a new issue, or null when an open issue of the same kind and flag has it already.
+   */
+  async fileOps(issue: OpsIssue, at: number, owners: readonly string[]): Promise<string | null> {
+    const { id, filed } = await this.#change(OPS_TEAM, doc =>
+      fileOpsIssue(doc, issue, benchdogAt(at)),
+    )
+    if (owners.length > 0)
+      await this.#options.db
+        .insertInto('kiln_team_members')
+        .values(owners.map(login => ({ team: OPS_TEAM, login })))
+        .onConflict(conflict => conflict.columns(['team', 'login']).doNothing())
+        .execute()
+    if (!filed) return null
+    const row = await this.#options.db
+      .selectFrom('tracker_issues')
+      .select('key')
+      .where('workspace', '=', WORKSPACE)
+      .where('issue', '=', id)
+      .executeTakeFirst()
+    return row?.key ?? null
+  }
+
+  /**
+   * Runs `change` on the team document in the lock of the team, stores and relays what it
+   * wrote, then runs the pass. So two deliveries at one time write one event.
+   */
+  async #change<T>(team: string, change: (doc: TeamDoc) => T | Promise<T>): Promise<T> {
+    const room = `team:${team}`
+    const { result, changed } = await this.#options.db.transaction().execute(async trx => {
+      await sql`select pg_advisory_xact_lock(hashtext(${`tracker:${WORKSPACE}:${team}`}))`.execute(
+        trx,
+      )
+      const handle = await this.#load(room)
+      try {
+        const before = handle.encodeStateVector()
+        const result = await change(new TeamDoc(handle))
+        const changed = !sameState(before, handle.encodeStateVector())
+        if (changed) await this.#write(room, handle.encodeUpdate(before))
+        return { result, changed }
+      } finally {
+        handle.destroy()
+      }
+    })
+    if (changed) {
+      this.#schedule(room)
+      await this.idle()
+    }
+    return result
   }
 
   /** Resolves when each pass that started has ended. For the tests and for a clean stop. */

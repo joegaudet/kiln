@@ -5,6 +5,7 @@
 // The calls are by hand because Benchdog 0.5.0 ships no client for its admin API
 // (`@benchdog-ts/client` reads only the client payload). Millwork values check each answer.
 import type { AuditEntry, Flag, FlagSet } from '@benchdog-ts/core'
+import type { MetricSample } from '@kiln/flags/metrics'
 import { defineCodec } from '@millwork-ts/core'
 import {
   UnreadableAnswer,
@@ -72,7 +73,8 @@ const FlagValue = defineValue<{
 const FlagSetValue = defineValue<{ flags: Record<string, object> }>('benchdog-flag-set', {
   flags: entries(one(FlagValue)) as unknown as Field<Readonly<Record<string, object>>>,
 })
-interface AuditEntryWire {
+export interface AuditEntryWire {
+  seq?: number
   action: string
   at: string
   environment: string
@@ -82,26 +84,25 @@ interface AuditEntryWire {
   before?: object | null
   after?: object | null
 }
-const AuditValue = defineValue<{ entries: AuditEntryWire[] }>('benchdog-audit', {
-  entries: list(
-    one(
-      defineValue<AuditEntryWire>('benchdog-audit-entry', {
-        action: text(),
-        at: text(),
-        environment: text(),
-        flag: orMissing(text()),
-        reason: orMissing(text()),
-        actor: one(
-          defineValue<{ id: string; name?: string }>('benchdog-actor', {
-            id: text(),
-            name: orMissing(text()),
-          }),
-        ),
-        before: orNullOrMissing(object()),
-        after: orNullOrMissing(object()),
-      }),
-    ),
+/** One entry of the audit log, from GET .../audit or from the webhook sink (WI-18). */
+export const AuditEntryValue = defineValue<AuditEntryWire>('benchdog-audit-entry', {
+  seq: orMissing(num()),
+  action: text(),
+  at: text(),
+  environment: text(),
+  flag: orMissing(text()),
+  reason: orMissing(text()),
+  actor: one(
+    defineValue<{ id: string; name?: string }>('benchdog-actor', {
+      id: text(),
+      name: orMissing(text()),
+    }),
   ),
+  before: orNullOrMissing(object()),
+  after: orNullOrMissing(object()),
+})
+const AuditValue = defineValue<{ entries: AuditEntryWire[] }>('benchdog-audit', {
+  entries: list(one(AuditEntryValue)),
 })
 
 /** Checks a raw answer with its value, or throws a 502 that names the bad field. */
@@ -213,6 +214,10 @@ export function benchdogAdmin(options: BenchdogAdminOptions) {
         { flag, reason },
         etag ? { 'if-match': etag } : {},
       )
+    },
+    /** POST /metrics (Benchdog PR #136): the samples of the guards of the rollouts. */
+    async metrics(environment: string, samples: readonly MetricSample[]): Promise<void> {
+      await call('POST', '/metrics', { environment, samples })
     },
     async kill(env: string, key: string, reason: string): Promise<void> {
       await call('POST', `/environments/${path(env)}/flags/${path(key)}/kill`, { reason })

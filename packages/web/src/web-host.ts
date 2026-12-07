@@ -142,6 +142,7 @@ export class WebHost implements Host {
     const send = async (
       method: string,
       path: string,
+      body: unknown,
       again: boolean,
     ): Promise<KilnServerAnswer> => {
       // A start that throws (no network) is not kept, so the next request tries again.
@@ -156,11 +157,16 @@ export class WebHost implements Host {
       }
       const response = await this.#fetch(`${base}${path}`, {
         method,
-        headers: { authorization: `Bearer ${current}`, accept: 'application/json' },
+        headers: {
+          authorization: `Bearer ${current}`,
+          accept: 'application/json',
+          ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       })
       if (response.status === 401 && again) {
         session = null
-        return send(method, path, false)
+        return send(method, path, body, false)
       }
       return answerOf(response)
     }
@@ -171,7 +177,7 @@ export class WebHost implements Host {
       session = null
       return null
     }
-    return { request: (method, path) => send(method, path, true) }
+    return { request: (method, path, body) => send(method, path, body, true) }
   }
 
   /**

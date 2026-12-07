@@ -94,9 +94,47 @@ export function operateAnswer(options: Options = {}): Record<string, unknown> {
     entry('flag.create', 'driver.webkit', 'Joe Gaudet', 2 * DAY, null, 0, 'For the group owners'),
     entry('flag.update', 'runner.split', 'Joe Gaudet', 4 * DAY, 0.5, 1, 'All guards held'),
   ]
+  const ops = (
+    n: number,
+    title: string,
+    state: string,
+    category: string,
+    priority: string,
+    kind: string,
+    points: number | null,
+    ago: number,
+  ) => ({
+    key: `OPS-${n}`,
+    team: 'OPS',
+    title,
+    state,
+    category,
+    priority,
+    kind,
+    points,
+    at: at(ago),
+  })
+  const filed = [
+    ...(halted
+      ? [
+          ops(
+            7,
+            'The rollout of driver.playwright halted: flake rate 3.1%',
+            'Triage',
+            'triage',
+            'urgent',
+            'rollout-halted',
+            null,
+            10 * 60_000,
+          ),
+        ]
+      : []),
+    ops(4, 'Remove the flag reporter.html', 'Backlog', 'backlog', 'low', 'stale-flag', 1, 3 * DAY),
+  ]
   return {
     environment,
     environments: ['development', 'beta', 'production'],
+    filed,
     flags,
     audit: production ? audit : [],
     sources: [

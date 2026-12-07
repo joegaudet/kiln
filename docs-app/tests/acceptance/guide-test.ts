@@ -55,7 +55,7 @@ const PAGES: [name: string, heading: string, status: string][] = [
   [
     'Rollouts and the Live state',
     'Rollouts and the Live state',
-    'Planned. Kiln reads the Benchdog flags in Operate. The guards and the Live state are not built.',
+    'In progress. The server moves issues to In release and Live, files OPS issues, and sends the metrics of each variation. It waits for the guards of Benchdog, and it is not deployed.',
   ],
   [
     'Operate and the flag sources',

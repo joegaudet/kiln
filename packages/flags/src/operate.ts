@@ -97,12 +97,33 @@ export interface OperateSource {
   error: string | null
 }
 
+/** An open issue that Benchdog filed in OPS (FR-19, WI-18): a halt or a stale flag. */
+export interface OperateFiled {
+  /** The key of the issue, or null before the server gave it. */
+  key: string | null
+  team: string
+  title: string
+  /** The name of the state in the workflow of the team. */
+  state: string
+  /** The value of the `StateCategory` of the state. */
+  category: string
+  /** The value of its `Priority`. */
+  priority: string
+  /** The label of its `OpsKind` (`rollout-halted` or `stale-flag`), or null. */
+  kind: string | null
+  /** The median estimate in points, or null. */
+  points: number | null
+  /** When Benchdog filed it. */
+  at: string
+}
+
 export interface OperateAnswer {
   environment: string
   environments: readonly string[]
   flags: readonly OperateFlag[]
   audit: readonly OperateAuditEntry[]
   sources: readonly OperateSource[]
+  filed: readonly OperateFiled[]
 }
 
 const FlagValue = defineValue<OperateFlag>('operate-flag', {
@@ -132,12 +153,25 @@ const SourceValue = defineValue<OperateSource>('operate-source', {
   error: orNull(text()),
 })
 
+const FiledValue = defineValue<OperateFiled>('operate-filed', {
+  key: orNull(text()),
+  team: text(),
+  title: text(),
+  state: text(),
+  category: text(),
+  priority: text(),
+  kind: orNull(text()),
+  points: orNull(num()),
+  at: text(),
+})
+
 export const OperateAnswerValue = defineValue<OperateAnswer>('operate-answer', {
   environment: text(),
   environments: list(text()),
   flags: list(one(FlagValue)),
   audit: list(one(AuditValue)),
   sources: list(one(SourceValue)),
+  filed: list(one(FiledValue)),
 })
 
 /** Reads the answer of GET /operate, or throws with the field that the server sent wrong. */

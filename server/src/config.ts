@@ -40,6 +40,11 @@ export const serverManifest = defineManifest({
    * With no secret, the server refuses each event.
    */
   KILN_GITHUB_WEBHOOK_SECRET: secret(string, undefined, optional),
+  /**
+   * The secret of the webhook channel of Benchdog: its audit sink posts each entry to
+   * POST /hooks/benchdog (FR-19, FR-20). With no secret, the server refuses each entry.
+   */
+  KILN_BENCHDOG_WEBHOOK_SECRET: secret(string, undefined, optional),
 })
 
 export type ServerEnv = ReturnType<typeof readServerEnv>

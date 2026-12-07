@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { FlagSourceKind, SnapshotHistory } from '@kiln/flags'
+import { DEFAULT_WORKFLOW, workflowWire, type OpsIssue, type ReleaseStep } from '@kiln/tracker-docs'
 import type { KilnDatabase } from '@kiln/db'
 import { createApp } from '../src/app.ts'
 import { createSession } from '../src/sessions.ts'
@@ -233,6 +234,77 @@ describe('Operate on the Kiln server', () => {
     const text = JSON.stringify(body)
     for (const secret of [BENCHDOG_TOKEN, WAFFLE_TOKEN, CRON_SECRET])
       expect(text).not.toContain(secret)
+  })
+
+  it('shows the open issues that Benchdog filed, from the projection (FR-19)', async () => {
+    const row = (key: string, title: string, state: string, labels: string[], at: number) => ({
+      workspace: 'kiln',
+      team: 'OPS',
+      issue: `00000000-0000-4000-8000-00000000000${key.at(-1)}`,
+      key,
+      title,
+      state,
+      priority: labels[0] === 'rollout-halted' ? 'urgent' : 'low',
+      estimate_min: labels[0] === 'stale-flag' ? 1 : null,
+      estimate_median: labels[0] === 'stale-flag' ? 1 : null,
+      estimate_max: labels[0] === 'stale-flag' ? 1 : null,
+      assignee: null,
+      labels: JSON.stringify(labels),
+      parent: null,
+      project: null,
+      cycle: null,
+      due: null,
+      flag: 'x',
+      rank: 'a0',
+      created_at: new Date(at),
+      created_by: 'benchdog',
+    })
+    await db
+      .insertInto('tracker_teams')
+      .values({
+        workspace: 'kiln',
+        team: 'OPS',
+        key: 'OPS',
+        name: 'Operations',
+        scale: JSON.stringify([1, 2, 3]),
+        workflow: JSON.stringify(workflowWire(DEFAULT_WORKFLOW)),
+        projected_at: new Date(T0),
+      })
+      .execute()
+    await db
+      .insertInto('tracker_issues')
+      .values([
+        row('OPS-4', 'Remove the flag pr.claude-panel', 'backlog', ['stale-flag'], T0 - 9e6),
+        row('OPS-6', 'The rollout of list.dense halted: errors', 'triage', ['rollout-halted'], T0),
+        row('OPS-5', 'An old halt', 'done', ['rollout-halted'], T0 - 5e6),
+      ])
+      .execute()
+    const { app } = server()
+    const body = (await (await app.fetch(get('/operate', owner))).json()) as { filed: unknown }
+    expect(body.filed).toEqual([
+      {
+        key: 'OPS-6',
+        team: 'OPS',
+        title: 'The rollout of list.dense halted: errors',
+        state: 'Triage',
+        category: 'triage',
+        priority: 'urgent',
+        kind: 'rollout-halted',
+        points: null,
+        at: new Date(T0).toISOString(),
+      },
+      {
+        key: 'OPS-4',
+        team: 'OPS',
+        title: 'Remove the flag pr.claude-panel',
+        state: 'Backlog',
+        category: 'backlog',
+        priority: 'low',
+        kind: 'stale-flag',
+        points: 1,
+        at: new Date(T0 - 9e6).toISOString(),
+      },
+    ])
   })
 
   it('shows the read-only flags only in the environment of the flag sources', async () => {
@@ -472,6 +544,75 @@ describe('the poll of the flag sources (a Vercel cron job)', () => {
       [T0 + 300_000, 0.5],
     ])
     expect(row.polled_at.getTime()).toBe(T0 + 300_000)
+  })
+
+  /** A fake tracker that keeps each call of the cron job. */
+  function fakeTracker() {
+    const calls: unknown[][] = []
+    return {
+      calls,
+      tracker: {
+        movePullRequest: async () => ({ moved: [] }),
+        releaseFlag: async (flag: string, step: ReleaseStep, at: number) => {
+          calls.push(['release', flag, step.value, at])
+          return { moved: [`KLN-${calls.length}`] }
+        },
+        fileOps: async (issue: OpsIssue, at: number, owners: readonly string[]) => {
+          calls.push(['file', issue.kind.value, issue.flag, issue.title, issue.dedupe, at, owners])
+          return 'OPS-1'
+        },
+      },
+    }
+  }
+
+  it('files an OPS issue for each stale flag, through the flag sources of Operate (FR-19)', async () => {
+    const providers = fakeProviders()
+    const { deps } = serverDeps(db, [], FLAG_ENV)
+    const { calls, tracker } = fakeTracker()
+    const res = await createApp({ ...deps, fetch: providers.fetch, tracker }).fetch(
+      cron(CRON_SECRET),
+    )
+    expect(calls.filter(call => call[0] === 'file')).toEqual([
+      [
+        'file',
+        'stale-flag',
+        'pr.claude-panel',
+        'Remove the flag pr.claude-panel',
+        'stale/benchdog/pr.claude-panel',
+        T0,
+        ['joegaudet', 'monalisa'],
+      ],
+    ])
+    expect(await res.json()).toEqual(expect.objectContaining({ filed: ['OPS-1'] }))
+  })
+
+  it('moves the issues of Benchdog flags too, so a lost delivery of the sink moves them later', async () => {
+    const providers = fakeProviders()
+    const { deps } = serverDeps(db, [], FLAG_ENV)
+    const { calls, tracker } = fakeTracker()
+    await createApp({ ...deps, fetch: providers.fetch, tracker }).fetch(cron(CRON_SECRET))
+    expect(calls).toContainEqual(['release', 'tracker.story-stick', 'release', expect.any(Number)])
+  })
+
+  it('moves the issues of a read-only flag to In release, then Live after 24 hours at 100%', async () => {
+    const providers = fakeProviders()
+    const { deps, later } = serverDeps(db, [], FLAG_ENV)
+    const { calls, tracker } = fakeTracker()
+    const app = createApp({ ...deps, fetch: providers.fetch, tracker })
+    await app.fetch(cron(CRON_SECRET))
+    later(300_000)
+    providers.waffleNow({
+      flags: [{ name: 'checkout.v2', everyone: true, percent: null }],
+      switches: [],
+      samples: [],
+    })
+    await app.fetch(cron(CRON_SECRET))
+    later(24 * 3_600_000)
+    await app.fetch(cron(CRON_SECRET))
+    const moves = calls.filter(call => call[0] === 'release' && call[1] === 'flag:checkout.v2')
+    // Each run sends the moves again; a move only goes forward, so the tracker writes each once.
+    expect(moves.at(-1)).toEqual(['release', 'flag:checkout.v2', 'live', T0 + 300_000 + 86_400_000])
+    expect(moves[0]).toEqual(['release', 'flag:checkout.v2', 'release', T0])
   })
 
   it('gives the source that failed, and keeps the saved history', async () => {

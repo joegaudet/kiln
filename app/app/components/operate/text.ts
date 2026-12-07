@@ -9,6 +9,7 @@ import {
   nextStep,
   type OperateAnswer,
   type OperateAuditEntry,
+  type OperateFiled,
   type OperateFlag,
   type OperateSource,
 } from '@kiln/flags/operate'
@@ -151,4 +152,21 @@ export function sourceDetail(source: OperateSource, now: number): string {
   if (kind === FlagSourceKind.Waffle)
     return `${source.via === 'database' ? 'By a read-only database role' : 'By the Kiln JSON view'}, ${poll}`
   return `Read only, ${poll}`
+}
+
+/** The line under the title of a filed issue, as the Operate board says it (FR-19). */
+export function filedMeta(item: OperateFiled, when: string): string {
+  const team = `Team ${item.team}`
+  if (item.kind === 'stale-flag')
+    return `${team} · ${item.points ?? 1} point${item.points === 1 ? '' : 's'} · filed by the stale-flag report`
+  // The words of the priorities of the issues page; Operate does not load @kiln/tracker-docs.
+  const name =
+    item.priority === 'none' ? '' : item.priority[0]!.toUpperCase() + item.priority.slice(1)
+  return `${team} · ${name ? `priority ${name} · ` : ''}filed ${when}`
+}
+
+/** The tone of the state of a filed issue: a halt in Triage is red, work in progress is blue. */
+export function filedTone(item: OperateFiled): 'fail' | 'info' | 'neutral' {
+  if (item.category === 'triage') return 'fail'
+  return item.category === 'started' || item.category === 'review' ? 'info' : 'neutral'
 }

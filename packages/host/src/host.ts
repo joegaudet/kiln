@@ -87,7 +87,8 @@ export interface KilnServerAnswer {
  * The host gets the session with its GitHub token, so the page never has the token.
  */
 export interface KilnServerPort {
-  request(method: 'GET' | 'POST', path: string): Promise<KilnServerAnswer>
+  /** Calls the server. A `body` goes as JSON. */
+  request(method: 'GET' | 'POST', path: string, body?: unknown): Promise<KilnServerAnswer>
 }
 
 /**

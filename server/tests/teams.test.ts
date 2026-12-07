@@ -17,6 +17,8 @@ describe('GET /teams', () => {
         { team: 'OPS', login: 'ana' },
         { team: 'KLN', login: 'ana' },
         { team: 'HAR', login: 'bo' },
+        { team: 'OPS', login: 'joe' },
+        { team: 'WEB', login: 'joe' },
       ])
       .execute()
   }, 30_000)
@@ -38,5 +40,9 @@ describe('GET /teams', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ teams: ['KLN', 'OPS'] })
     expect(await (await get('cy')).json()).toEqual({ teams: [] })
+  })
+
+  it('gives OPS last: the app opens the first team, and OPS is the team of Benchdog (WI-18)', async () => {
+    expect(await (await get('joe')).json()).toEqual({ teams: ['WEB', 'OPS'] })
   })
 })

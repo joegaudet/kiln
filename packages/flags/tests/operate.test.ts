@@ -37,6 +37,19 @@ const answer = {
       error: null,
     },
   ],
+  filed: [
+    {
+      key: 'OPS-1',
+      team: 'OPS',
+      title: 'The rollout of tracker.story-stick halted: client errors 2.6%',
+      state: 'Triage',
+      category: 'triage',
+      priority: 'urgent',
+      kind: 'rollout-halted',
+      points: null,
+      at: '2026-12-06T20:50:00Z',
+    },
+  ],
 }
 
 describe('the answer of Operate', () => {
@@ -49,6 +62,9 @@ describe('the answer of Operate', () => {
     expect(read.sources.map(source => [source.kind, source.via])).toEqual([
       ['benchdog', null],
       ['waffle', 'database'],
+    ])
+    expect(read.filed.map(issue => [issue.key, issue.state, issue.kind])).toEqual([
+      ['OPS-1', 'Triage', 'rollout-halted'],
     ])
   })
 

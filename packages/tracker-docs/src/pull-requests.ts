@@ -36,6 +36,12 @@ export class PullRequestStep extends Enum {
   ])
 }
 
+/** A move that only goes forward: the target category and the categories that it moves from. */
+export interface MoveStep {
+  readonly category: StateCategory
+  readonly from: readonly StateCategory[]
+}
+
 /**
  * Moves the issue `id` to the first state of the category of `step`, and gives that state. Gives
  * null when the issue is not in the document, the workflow has no such state, or the issue is
@@ -45,7 +51,7 @@ export class PullRequestStep extends Enum {
 export function moveByPullRequest(
   doc: TeamDoc,
   id: string,
-  step: PullRequestStep,
+  step: MoveStep,
   author: Author,
 ): WorkflowState | null {
   const issue = doc.issue(id)

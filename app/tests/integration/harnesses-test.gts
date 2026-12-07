@@ -224,6 +224,11 @@ module('Integration | the Kiln harnesses', function (hooks) {
           </ol>
           <a href='https://example.com/admin/waffle/flag/' data-test-kiln-operate-provider-link>Open
             in Django admin</a>
+          <span data-test-kiln-operate-filed-count>1 open</span>
+          <ul aria-label='Filed'>
+            <li data-test-kiln-operate-filed><span>OPS-4</span>
+              <span>Remove the flag</span></li>
+          </ul>
         </section>
       </template>,
     )
@@ -233,6 +238,8 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await page.providerLinks.should.eql(['https://example.com/admin/waffle/flag/'])
     await page.eyebrow.should.equal('')
     await page.controls.should.eql([])
+    await page.filedCount.should.equal('1 open')
+    await page.filed.should.eql(['OPS-4 Remove the flag'])
     await a11yAuditChecked()
   })
 

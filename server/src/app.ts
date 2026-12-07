@@ -2,6 +2,7 @@
 // flags of Kiln (FR-2), Operate (FR-3, WI-6), the export (FR-13, WI-12) and the poll of the flag
 // sources (a cron job).
 // It logs the method, the path, the status and the time, and never a token or a body.
+import { verifyWebhookSignature } from '@benchdog-ts/core'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { HTTPException } from 'hono/http-exception'
@@ -11,12 +12,16 @@ import { FlagControl, type FlagEnv } from '@kiln/flags'
 import { defineValue, readValue, text } from '@kiln/github'
 import { allowedOrigins, owners, type ServerEnv } from './config.ts'
 import { exportWorkspace } from './export.ts'
+import { syncFlagIssues } from './flag-issues.ts'
 import { githubUser } from './github.ts'
+import { benchdogHook } from './benchdog-hook.ts'
 import { pullRequestMove, signatureOk } from './hooks.ts'
-import { ControlError, kilnFlags, operateAnswer, runControl } from './operate.ts'
+import { KILN_METRICS, readMetricSamples } from '@kiln/flags/metrics'
+import { BenchdogError } from './benchdog.ts'
+import { benchdogOf, ControlError, kilnFlags, operateAnswer, runControl } from './operate.ts'
 import { cronAllowed, pollFlags } from './poll.ts'
 import { createSession, findSession } from './sessions.ts'
-import type { Tracker } from './tracker.ts'
+import { OPS_TEAM, type Tracker } from './tracker.ts'
 
 /** The body of POST /session (Kiln Tracker PRD, "API"). */
 const SessionRequestValue = defineValue<{ token: string }>('session-request', { token: text() })
@@ -43,8 +48,11 @@ export interface ServerDeps {
   /** A read-only query on the database of Waffle, when KILN_WAFFLE_DATABASE_URL is set. */
   waffleQuery?: (sql: string) => Promise<unknown[]>
   fetch: typeof globalThis.fetch
-  /** The tracker of the rooms: the GitHub hook writes its moves through it (FR-15). */
-  tracker?: Pick<Tracker, 'movePullRequest'>
+  /**
+   * The tracker of the rooms: the GitHub hook (FR-15) and the Benchdog hook (FR-19, FR-20) write
+   * their moves and issues through it.
+   */
+  tracker?: Pick<Tracker, 'movePullRequest' | 'releaseFlag' | 'fileOps'>
   now: () => number
   log: (line: string) => void
 }
@@ -123,6 +131,31 @@ export function createApp(deps: ServerDeps): Hono {
     return c.json(await operateAnswer(operate, environment))
   })
 
+  // FR-18: the counters and timings of each flag variation, for the guards of Benchdog. With no
+  // Benchdog, the server drops them.
+  app.post('/metrics', async c => {
+    const login = await loginOf(c.req.header('authorization'))
+    if (login === null) throw new HTTPException(401, { message: 'Sign in first' })
+    const samples = readMetricSamples(await c.req.json().catch(() => null))
+    if (!samples) return c.json({ error: 'Send { "samples": [...] }, 1 to 500 good samples' }, 400)
+    const benchdog = benchdogOf(operate)
+    if (!benchdog) return c.body(null, 204)
+    // A user may send samples only for the variations that the user gets, and only for the
+    // metrics of the app, so a user cannot trip the guard of another rollout.
+    const { flags } = await kilnFlags(operate, login)
+    const own = (s: (typeof samples)[number]) =>
+      KILN_METRICS.includes(s.metric) && flags[s.flag]?.variation === s.variation
+    if (!samples.every(own))
+      return c.json({ error: 'Send only the metrics of Kiln for your own variations' }, 400)
+    try {
+      await benchdog.metrics(deps.flagEnv.KILN_FLAGS_ENVIRONMENT, samples)
+    } catch (error) {
+      if (error instanceof BenchdogError) return c.json({ error: error.message }, 502)
+      throw error
+    }
+    return c.body(null, 204)
+  })
+
   // Tracker WI-13: the teams of the user, so the client knows which room `team:<KEY>` to join.
   app.get('/teams', async c => {
     const login = await loginOf(c.req.header('authorization'))
@@ -131,6 +164,8 @@ export function createApp(deps: ServerDeps): Hono {
       .selectFrom('kiln_team_members')
       .select('team')
       .where('login', '=', login)
+      // The app opens the first team, so the team of Benchdog (OPS, WI-18) goes last.
+      .orderBy(sql`team = ${OPS_TEAM}`)
       .orderBy('team')
       .execute()
     return c.json({ teams: rows.map(row => row.team) })
@@ -145,7 +180,10 @@ export function createApp(deps: ServerDeps): Hono {
   app.get('/cron/flags', async c => {
     if (!cronAllowed(c.req.header('authorization'), deps.env.CRON_SECRET))
       return c.json({ error: 'Only the cron job of Vercel may poll' }, 401)
-    return c.json(await pollFlags(deps))
+    const polled = await pollFlags(deps)
+    return c.json(
+      deps.tracker ? { ...polled, ...(await syncFlagIssues(operate, deps.tracker)) } : polled,
+    )
   })
 
   // FR-15: the `pull_request` webhook of the Kiln GitHub App moves the issues of the team.
@@ -170,6 +208,18 @@ export function createApp(deps: ServerDeps): Hono {
     }
     const what = `${event} ${move.action} ${move.pr.repo}#${move.pr.number}`
     return done(what, move.step ? await deps.tracker.movePullRequest(move) : { moved: [] })
+  })
+
+  // FR-19 and FR-20: the audit sink of Benchdog posts each entry of its audit log.
+  app.post('/hooks/benchdog', async c => {
+    const body = await c.req.text()
+    const signature = c.req.header('x-benchdog-signature')
+    const secret = deps.env.KILN_BENCHDOG_WEBHOOK_SECRET
+    // With no secret or no signature, Kiln refuses the entry before it checks anything.
+    if (!secret || !signature || !(await verifyWebhookSignature(body, signature, secret)))
+      return c.json({ error: 'The signature of Benchdog is wrong' }, 401)
+    const result = await benchdogHook(body, { ...deps, owners: operate.owners })
+    return result ? c.json(result) : c.json({ error: 'Kiln cannot read the audit entry' }, 400)
   })
 
   app.notFound(c => c.json({ error: 'No such route' }, 404))

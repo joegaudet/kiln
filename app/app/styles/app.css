@@ -1560,7 +1560,7 @@ span.kiln-signal {
   block-size: min(var(--kiln-stick-height), 70vh);
   min-block-size: 12rem;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius, 0.5rem);
   overflow: hidden;
 }
 
@@ -1651,7 +1651,7 @@ span.kiln-signal {
   max-inline-size: 48rem;
   padding: 0.75rem 1rem;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius, 0.5rem);
 }
 
 .kiln-stick-why h2 {
@@ -1995,6 +1995,7 @@ span.kiln-signal {
 }
 
 .kiln-operate-audit,
+.kiln-operate-filed,
 .kiln-operate-sources,
 .kiln-operate-providers {
   display: grid;
@@ -2413,4 +2414,34 @@ span.kiln-signal {
 /* The selected row of a Lattice list has its own ground: each part of the row takes its colour. */
 .kiln-issues .lt-list-item[aria-selected='true'] .kiln-issue-row * {
   color: inherit;
+}
+
+/* The issues that Benchdog filed (Tracker WI-18), as the list of the Operate board. */
+.kiln-operate-filed {
+  gap: 0.5rem;
+}
+
+.kiln-operate-filed > li {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 0.5rem);
+}
+
+.kiln-operate-filed > li[data-tone='fail'] {
+  border-color: var(--destructive);
+}
+
+.kiln-operate-filed-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.kiln-operate-filed-title {
+  font-weight: 600;
 }

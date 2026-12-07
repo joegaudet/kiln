@@ -25,6 +25,11 @@ import GuideStatus from 'docs-app/components/guide-status'
       The table shows each flag, its source, who gets it and its state. A flag that gives each actor
       the same value for 30 days is stale.
     </p>
+    <p>
+      The card "Issues that Benchdog filed" shows the open issues of the halts and the stale flags,
+      the newest first. Read
+      <LinkTo @route='rollouts'>Rollouts and the Live state</LinkTo>.
+    </p>
 
     <h2>Control a Benchdog rollout</h2>
     <p>

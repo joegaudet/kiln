@@ -82,6 +82,7 @@ export {
   readOperateAnswer,
   type OperateAnswer,
   type OperateAuditEntry,
+  type OperateFiled,
   type OperateFlag,
   type OperateSource,
 } from './operate.ts'

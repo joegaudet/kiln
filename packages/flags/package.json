@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./operate": "./src/operate.ts",
-    "./operate-load": "./src/operate-load.ts"
+    "./operate-load": "./src/operate-load.ts",
+    "./metrics": "./src/metrics.ts"
   },
   "dependencies": {
     "@kiln/github": "workspace:*",
