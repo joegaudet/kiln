@@ -5,6 +5,7 @@ import type { Host } from '@kiln/host'
 import { CLIENT_ERRORS, ROUTE_LOAD, type MetricSample } from '@kiln/flags/metrics'
 import type ClockService from 'kiln/services/clock'
 import type FlagsService from 'kiln/services/flags'
+import type HostService from 'kiln/services/host'
 
 /** One window of the metrics: Kiln sends it each minute. */
 export const WINDOW_MS = 60_000
@@ -17,6 +18,7 @@ export const WINDOW_MS = 60_000
 export default class MetricsService extends Service {
   @service declare clock: ClockService
   @service declare flags: FlagsService
+  @service('host') declare hostService: HostService
   @service declare router: RouterService
 
   #errors = 0
@@ -85,6 +87,8 @@ export default class MetricsService extends Service {
   }
 
   async #flush(host: Host): Promise<void> {
+    // Each end of the sign-in (sign-out, a refused refresh) takes the host away: stop here once.
+    if (this.hostService.host !== host) return this.stop()
     const samples = this.#samples()
     if (!host.kilnServer || samples.length === 0) return
     try {

@@ -5,6 +5,8 @@ import type Owner from '@ember/owner'
 import { FakeClock, FakeHost } from '@kiln/host'
 import type ClockService from 'kiln/services/clock'
 import type FlagsService from 'kiln/services/flags'
+import type HostService from 'kiln/services/host'
+import { KILN_METRICS } from '@kiln/flags/metrics'
 import type MetricsService from 'kiln/services/metrics'
 
 // Kiln sends counters and timings for each variation of its flags (Kiln Tracker FR-18, WI-18).
@@ -26,6 +28,7 @@ module('Unit | the metrics of each flag variation (Tracker FR-18, WI-18)', funct
     ;(owner.lookup('service:clock') as ClockService).use(clock)
     await (owner.lookup('service:flags') as FlagsService).loadFrom(host)
     const metrics = owner.lookup('service:metrics') as MetricsService
+    ;(owner.lookup('service:host') as HostService).host = host
     metrics.start(host)
     return { host, clock, metrics }
   }
@@ -84,6 +87,36 @@ module('Unit | the metrics of each flag variation (Tracker FR-18, WI-18)', funct
     await settled()
 
     assert.deepEqual(host.serverCalls, [])
+  })
+
+  test('stops when the host of the page goes, for example when a refresh of the sign-in fails', async function (assert) {
+    const { host, clock } = await setup(this.owner)
+    ;(this.owner.lookup('service:host') as HostService).host = null
+    clock.tick(60_000)
+    await settled()
+
+    assert.deepEqual(host.serverCalls, ['GET /flags'])
+    assert.strictEqual(clock.pending(), 0)
+  })
+
+  test('sends no content: each string is a flag, its variation or a metric of Kiln (NFR-3)', async function (assert) {
+    const { host, clock, metrics } = await setup(this.owner)
+    metrics.error()
+    metrics.timing('route.load-ms', 40)
+    clock.tick(60_000)
+    await settled()
+
+    const variations: Record<string, string> = { 'tracker.issues': 'on', 'tracker.operate': 'off' }
+    const samples = (host.serverBodies as { samples: Record<string, unknown>[] }[]).flatMap(
+      body => body.samples,
+    )
+    assert.ok(samples.length > 0)
+    for (const sample of samples) {
+      const { flag, variation, metric, ...rest } = sample as Record<string, string>
+      assert.strictEqual(variations[flag!], variation)
+      assert.ok(KILN_METRICS.includes(metric!))
+      assert.ok(Object.values(rest).every(v => typeof v === 'number'))
+    }
   })
 
   test('stops its timer at the sign-out, and starts none with no Kiln server', async function (assert) {

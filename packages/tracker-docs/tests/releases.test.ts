@@ -125,6 +125,8 @@ describe('moveFlagIssues', () => {
     moveFlagIssues(doc, FLAG, ReleaseStep.Release, benchdog(40 * HOUR))
     moveFlagIssues(doc, FLAG, ReleaseStep.Live, benchdog(80 * HOUR))
     const [record] = liveRecords(doc)
+    // The build time is from the start to the merge, and the ship time from the merge to Live.
+    expect(record!.mergedAt - record!.startedAt).toBe(HOUR)
     expect(record!.liveAt - record!.mergedAt).toBe(70 * HOUR)
   })
 })
