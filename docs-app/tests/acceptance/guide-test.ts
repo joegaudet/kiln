@@ -65,7 +65,7 @@ const PAGES: [name: string, heading: string, status: string][] = [
   [
     'Feature cycles and predictions',
     'Feature cycles and predictions',
-    'Planned. The cycle and the prediction are built and tested. The screens are not built.',
+    'In progress. Insights shows the feature cycles, behind the flag tracker.cycles. The server is not deployed, and the issue panel does not show the cycle yet.',
   ],
   [
     'The database',

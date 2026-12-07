@@ -6,7 +6,7 @@ import { waitForPromise } from '@ember/test-waiters'
 import { waitFor } from '@switchyard-ts/core'
 import { machine } from '@switchyard-ts/ember'
 import type { CyclesAnswer } from '@kiln/flags/cycles'
-import type { CyclesState} from '@kiln/flags/cycles-load';
+import type { CyclesState } from '@kiln/flags/cycles-load'
 import { CyclesLoad, settledOf } from '@kiln/flags/cycles-load'
 import type HostService from 'kiln/services/host'
 

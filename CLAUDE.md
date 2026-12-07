@@ -262,6 +262,14 @@ The Electron binary downloads when it starts for the first time.
     Benchdog is the admin API at `KILN_BENCHDOG_URL` (`src/benchdog.ts`): step and start again
     are a PUT of the flag with `If-Match`, and halt is the kill. The answer is the Millwork value
     `OperateAnswerValue` of `@kiln/flags`, and it never holds a token or a database URL.
+  - `GET /cycles` (Tracker WI-32, FR-32 to FR-36) gives the feature cycles of a team of the user
+    of the session (`?team=KEY`, or the first team in the order of `GET /teams`): 401 with no
+    session, 403 for a team of another user. `flagHistories` (`src/flag-issues.ts`) reads the
+    audit log of Benchdog, then the saved poll of each polled source. The cron sync uses it too.
+    `src/cycles.ts` joins the histories with the projection of the team. A flag key with no
+    history at a source is a feature with no flag: its first good production deployment after the
+    last merge is its Live time (`deployments` of `ServerDeps`, not set by a build yet). The
+    answer is `cyclesOf` of `@kiln/flags` as the Millwork value `CyclesAnswerValue`.
   - `GET /flags` gives the client payload of Benchdog for the login of the session (FR-2). The
     group `owners` is `KILN_OWNERS`. With no Benchdog, the payload is empty.
   - `GET /cron/flags` is the Vercel cron job of `vercel.json` (every 5 minutes, the Pro plan). It
@@ -308,6 +316,17 @@ the issue panel of the Issues design board. The `tracker` service holds the team
 edits that wait to sync, the undo of the person (Mod+Z) and the presence. Each write goes through
 the writers of `TeamDoc`, so the form and the server refuse the same changes. The board writes the
 state and the rank of a card. A refused move puts the card back.
+
+## The feature cycles
+
+`#/insights/cycles` (Tracker WI-32, behind the flag `tracker.cycles`) is the InsightsCycles
+board. The item Insights of the bar opens it. The `cycles` service reads `GET /cycles` with
+`CyclesLoad` of `@kiln/flags/cycles-load`. The server makes all the numbers with `cyclesOf` of
+`@kiln/flags` (`src/insights.ts`), and the page only gives the words
+(`app/app/components/cycles/text.ts`). The halt rate says how many Live features have a source
+that reports halts (`haltCoverage`). A source with no halts shows n/a. The chart of the runs and
+the chart of the cycles are markup, because no Workbench part draws a histogram or a bar of
+stages with marks. `cyclesAnswer` of `@kiln/host` is the recorded answer of the board.
 
 ## The import of a plan
 
