@@ -16,6 +16,7 @@ import {
   Kbd,
   ToggleGroup,
 } from '@ember-joinery/ember'
+import { LinkTo } from '@ember/routing'
 import { modifier } from 'ember-modifier'
 import { CommandPalette, keyLabels, PaletteMachine } from '@scribe-ts/palette'
 import { LatticeBoard, LatticeList } from '@ember-lattice/ember'
@@ -164,6 +165,11 @@ export default class IssuesPage extends Component {
 
   get view(): IssuesView {
     return this.viewState.layout
+  }
+
+  /** Projects, cycles, triage and the inbox (Tracker WI-22, FR-23). */
+  get planningOn(): boolean {
+    return this.flags.on(Flag.Planning)
   }
 
   /** The table, the sheet, the swimlanes and the saved views (Tracker WI-20, FR-21). */
@@ -499,6 +505,13 @@ export default class IssuesPage extends Component {
                 <g.Item @value={{IssuesView.Sheet.value}}>Sheet</g.Item>
               {{/if}}
             </ToggleGroup>
+            {{#if this.planningOn}}
+              <LinkTo
+                @route='planning'
+                class='kiln-planning-link'
+                data-test-kiln-issues-planning
+              >Projects and cycles</LinkTo>
+            {{/if}}
             {{#if this.paletteOn}}
               <Button
                 @variant='outline'

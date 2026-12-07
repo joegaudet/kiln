@@ -152,8 +152,9 @@ The Electron binary downloads when it starts for the first time.
   uses only the `DocEngine` interface of Dovetail, and the tests run on the Yjs engine (DEC-12).
   - The room `team:<KEY>` has the document `issues` and one text `issue:<ID>` for each issue.
   - The team document has the maps `team`, `issues` (`<id>/<field>`), `relations`
-    (`<from>/<kind>/<to>`), `events` (`<id>/<event id>`), `aliases` and `views` (`<view id>`).
-    Each fact is one key, so two peers never lose a change.
+    (`<from>/<kind>/<to>`), `events` (`<id>/<event id>`), `aliases` and `views` (`<view id>`),
+    and the maps of projects, cycles, triage and the inbox (see that section). Each fact is one
+    key, so two peers never lose a change.
   - `TeamDoc` has the readers and the writers. A reader drops an entry that it cannot read.
   - `checkChange` is the one check of a change. The writers of `TeamDoc` and `checkUpdate` (for
     `validateUpdate` of the server) both use it.
@@ -350,6 +351,30 @@ The palette and search (Tracker WI-21, FR-22) are behind the flag `tracker.palet
   filter keeps each hit in the teams of the user. The migration adds `pg_trgm`, so a PGlite of a
   test needs the extension: use `newPGlite()` of `packages/db/tests/pglite.ts`.
 - Test the palette with `PaletteHarness` of `@scribe-ts/test-support`.
+
+## Projects, cycles, triage and the inbox
+
+`#/issues/planning` (Tracker WI-22, FR-23, behind the flags `tracker.issues` and
+`tracker.planning`) has four tabs: Projects, Cycles, Triage and Inbox. No design board has these
+screens, so the page uses the parts of the Issues board. The issues page links to it.
+
+- The team document has the maps `projects`, `initiatives` and `cycles` (`<id>/<field>`),
+  `milestones` and `updates` (`<project id>/<id>`), `subscriptions` (`<issue id>/<login>`),
+  `attachments` (`<issue id>/<id>`) and `inbox` (`<login>`). `checkChange` checks each one.
+- An issue points at a project or a cycle by name (its fields `project` and `cycle`), so the name
+  and the creation of a project, an initiative or a cycle do not change (`DocProblem.Fixed`).
+- Only the author changes or deletes a project update or an attachment. A person subscribes and
+  marks the inbox only in that person's name. An attachment is an https link.
+- The author and the assignee always follow an issue, so the panel shows them no Subscribe
+  button. `subscribed` reads the subscription row of one person.
+- The panel shows only the refusals of its own writes. The page alert shows the other refusals.
+- `planning.ts` of `@kiln/tracker-docs` has the reads: `projects`, `initiatives`, `cycles`,
+  `cycleLoad` (the medians against the capacity), `triageIssues`, `subscribers`, `attachments`
+  and `inbox` (the moves of others on the issues that a person follows, for 14 days).
+- A decline moves an issue from Triage to Canceled with no estimate. `TeamDoc.accept` writes the
+  estimate and the state in one write. The panel shows the cycle as the Issues board has it:
+  "Cycle 4 · medians 18 of 24 points".
+- The server does not project these maps into tables yet. `GET /export` has them in the snapshot.
 
 ## The feature cycles
 

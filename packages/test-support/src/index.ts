@@ -35,3 +35,4 @@ export { GuideBarHarness, GuideNavHarness, GuidePageHarness } from './harnesses/
 export { CyclesHarness } from './harnesses/cycles'
 export { OperateHarness } from './harnesses/operate'
 export { IssuePanelHarness, IssuesHarness } from './harnesses/issues'
+export { PlanningHarness } from './harnesses/planning'

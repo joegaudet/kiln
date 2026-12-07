@@ -2,7 +2,7 @@
 // views, the Jig stories and the app tests use it. For tests and stories only.
 import type { DocEngine } from '@dovetail-ts/crdt'
 import type { EstimateInput } from '@kiln/tracker'
-import { ActorKind, Priority, RelationKind } from './enums.ts'
+import { ActorKind, Priority, ProjectHealth, ProjectStatus, RelationKind } from './enums.ts'
 import { TeamDoc, type Author } from './team-doc.ts'
 
 /** Noon UTC on 2026-12-07: the time of the HAR data set. */
@@ -232,6 +232,8 @@ export function harTeam(engine: DocEngine): TeamDoc {
     for (const [state, ago, by] of seed.moves) doc.move(id, state, by(HAR_NOW - ago))
     doc.giveKey(id, `HAR-${seed.n}`)
   }
+  // The older Live issues of Cycle 3: with HAR-59 and HAR-55, its medians are 21 of 24 points.
+  const cycle3 = new Set([14, 24, 25])
   OLDER.forEach(([min, median, max, build], i) => {
     const start = HAR_NOW - (100 - 2 * i) * DAY
     const merged = build * DAY
@@ -241,6 +243,7 @@ export function harTeam(engine: DocEngine): TeamDoc {
       priority: Priority.Medium,
       estimate: { min, median, max },
       assignee: DOKAFOR,
+      ...(cycle3.has(i) ? { cycle: 'Cycle 3' } : {}),
       created: person(ME, start - DAY),
       moves: [
         ['todo', HAR_NOW - start + DAY / 2, at => person(ME, at)],
@@ -253,7 +256,44 @@ export function harTeam(engine: DocEngine): TeamDoc {
     })
   })
   for (const seed of BOARD) add(seed)
+  planning(doc)
   for (const [from, to] of BLOCKS)
     doc.relate(harId(from), RelationKind.Blocks, harId(to), person(ME, HAR_NOW - 5 * DAY))
   return doc
+}
+
+/** The ID of the project Playwright driver of the HAR data set. */
+export const HAR_PROJECT = '00000000-0000-4000-9000-000000000001'
+
+/**
+ * The projects, the initiative and the cycles of HAR (Tracker WI-22): the cycles of the Issues
+ * board have a capacity of 24 points.
+ */
+function planning(doc: TeamDoc) {
+  const at = (days: number) => person(ME, HAR_NOW - days * DAY)
+  const initiative = doc.createInitiative({ name: 'Browsers' }, at(30))
+  doc.createCycle({ name: 'Cycle 3', start: '2026-11-17', end: '2026-11-30', capacity: 24 }, at(21))
+  doc.createCycle({ name: 'Cycle 4', start: '2026-12-01', end: '2026-12-14', capacity: 24 }, at(7))
+  doc.createCycle({ name: 'Cycle 5', start: '2026-12-15', end: '2026-12-28', capacity: 24 }, at(1))
+  // A fixed ID, so a test or a story can open the project.
+  for (const [field, value] of Object.entries({
+    name: PLAN,
+    lead: ME,
+    status: ProjectStatus.Started.value,
+    initiative,
+    createdAt: HAR_NOW - 6 * DAY,
+    createdBy: ME,
+  }))
+    doc.doc.map('projects').set(`${HAR_PROJECT}/${field}`, value)
+  doc.saveMilestone(HAR_PROJECT, { name: 'Chromium', target: '2026-12-11' }, at(6))
+  doc.saveMilestone(HAR_PROJECT, { name: 'WebKit and Firefox', target: '2026-12-24' }, at(6))
+  doc.postUpdate(
+    HAR_PROJECT,
+    {
+      health: ProjectHealth.OnTrack,
+      body: 'HAR-60 is ready to merge. HAR-61 and HAR-62 wait for review.',
+    },
+    at(1),
+  )
+  doc.createProject({ name: 'Reporter', lead: DOKAFOR }, person(DOKAFOR, HAR_NOW - 2 * DAY))
 }

@@ -12,6 +12,7 @@ import {
   IssueStickHarness,
   CyclesHarness,
   OperateHarness,
+  PlanningHarness,
   PrFrameHarness,
   ShellHarness,
   StickPlansHarness,
@@ -352,6 +353,64 @@ module('Integration | the Kiln harnesses', function (hooks) {
     )
 
     await new IssuesHarness(ember()).hasPaletteButton.should.equal(false)
+  })
+
+  test('PlanningHarness reads the unread count, the empty error and opens an issue by key (WI-22)', async function () {
+    const opened: string[] = []
+    const open = (key: string) => () => opened.push(key)
+    await render(
+      <template>
+        <section data-test-kiln-planning style='color: #111; background: #fff'>
+          <div role='tablist'>
+            <button type='button' role='tab' aria-selected='false'>Triage 1</button>
+            <button type='button' role='tab' aria-selected='true'>Inbox 12</button>
+          </div>
+          <ul role='listbox' aria-label='Inbox'>
+            <li role='option' aria-selected='false' {{on 'click' (open 'HAR-600')}}>HAR-600 Other</li>
+            <li role='option' aria-selected='false' {{on 'click' (open 'HAR-60')}}>HAR-60 The runner</li>
+          </ul>
+        </section>
+      </template>,
+    )
+
+    const page = new PlanningHarness(ember())
+    await page.unread.should.equal(12)
+    await page.error.should.equal('')
+    await page.openIssue('HAR-60')
+    await value(() => opened).should.eql(['HAR-60'])
+    await a11yAuditChecked()
+  })
+
+  test('PlanningHarness gives 0 unread when the Inbox tab has no count (WI-22)', async function () {
+    await render(
+      <template>
+        <section data-test-kiln-planning>
+          <div role='tablist'><button
+              type='button'
+              role='tab'
+              aria-selected='true'
+            >Inbox</button></div>
+        </section>
+      </template>,
+    )
+
+    await new PlanningHarness(ember()).unread.should.equal(0)
+  })
+
+  test('IssuePanelHarness reads the Subscribe button, or empty with no button (WI-22)', async function () {
+    await render(
+      <template>
+        <aside data-test-kiln-issue-panel><button type='button'>Subscribe</button></aside>
+      </template>,
+    )
+    await new IssuePanelHarness(ember()).subscribeButton.should.equal('Subscribe')
+
+    await render(
+      <template>
+        <aside data-test-kiln-issue-panel></aside>
+      </template>,
+    )
+    await new IssuePanelHarness(ember()).subscribeButton.should.equal('')
   })
 
   test('IssuePanelHarness reads the estimate, the stages and the fields, and the empty texts', async function () {

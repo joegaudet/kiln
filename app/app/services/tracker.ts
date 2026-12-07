@@ -210,6 +210,13 @@ export default class TrackerService extends Service {
     return done ? result : null
   }
 
+  /**
+   * Any other write of the person through the writers of `TeamDoc` (Tracker WI-22): projects,
+   * cycles, triage, subscriptions, attachments and the inbox. False, with `error`, when refused.
+   */
+  change = (words: string, write: (team: TeamDoc, author: Author) => unknown): boolean =>
+    this.#write(words, team => void write(team, this.author()))
+
   /** Takes back the last change of this person only (FR-31). */
   undo = (): boolean => this.#undo?.undo() ?? false
 

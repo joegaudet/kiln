@@ -23,6 +23,9 @@ export function kilnRoutes(this: RouterDsl): void {
   // The story stick over the issues of a project or a cycle (Kiln Tracker WI-16), behind the
   // flag tracker.issue-stick: #/issues/stick?project=Playwright%20driver.
   this.route('issue-stick', { path: '/issues/stick' })
+  // Projects, cycles, triage and the inbox of the team of the user (Kiln Tracker WI-22), behind
+  // the flag tracker.planning: #/issues/planning.
+  this.route('planning', { path: '/issues/planning' })
   // The feature cycles of the team of the user (Kiln Tracker WI-32), behind the flag
   // tracker.cycles: the delivery metrics, the feature now and its prediction (#/insights/cycles).
   this.route('cycles', { path: '/insights/cycles' })

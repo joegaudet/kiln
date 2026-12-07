@@ -59,6 +59,8 @@ export class Flag extends Enum {
   static Views = Flag.of('tracker.views')
   /** The command palette and search of the issues (FR-22, release step 6). */
   static Palette = Flag.of('tracker.palette')
+  /** Projects, cycles, triage, the inbox, subscriptions and attachments (FR-23, step 7). */
+  static Planning = Flag.of('tracker.planning')
 }
 
 /** What the story stick shows (FR-7): the whole plan, or only what is left. */

@@ -12,6 +12,14 @@
 //   events     <id>/<event id>                       one key for each change of state (FR-11)
 //   aliases    <old key>                             the issue ID of an old key (FR-37)
 //   views      <view id>                             a saved view of a person or the team (FR-21)
+//   projects   <id>/<field>                          one key for each field of a project (FR-23)
+//   initiatives <id>/<field>                         one key for each field of an initiative
+//   cycles     <id>/<field>                          one key for each field of a cycle
+//   milestones <project id>/<milestone id>           a milestone of a project
+//   updates    <project id>/<update id>              a project update, of its author only
+//   subscriptions <issue id>/<login>                 a person who follows an issue
+//   attachments <issue id>/<attachment id>           an https link on an issue, of its author only
+//   inbox      <login>                               the time up to which a person read the inbox
 import type { JsonValue } from '@dovetail-ts/crdt'
 import {
   defineValue,
@@ -31,6 +39,8 @@ import {
   IssueColumn,
   IssueDimension,
   Priority,
+  ProjectHealth,
+  ProjectStatus,
   RelationKind,
   ViewLayout,
 } from './enums.ts'
@@ -46,7 +56,22 @@ export const issueTextDoc = (id: string): string => `issue:${id}`
 export const DESCRIPTION = 'description'
 
 /** The shared maps of the team document. */
-export const MAPS = ['team', 'issues', 'relations', 'events', 'aliases', 'views'] as const
+export const MAPS = [
+  'team',
+  'issues',
+  'relations',
+  'events',
+  'aliases',
+  'views',
+  'projects',
+  'initiatives',
+  'cycles',
+  'milestones',
+  'updates',
+  'subscriptions',
+  'attachments',
+  'inbox',
+] as const
 export type MapName = (typeof MAPS)[number]
 
 /** A client makes the ID of an issue (FR-37): a UUID, never a key. */
@@ -167,6 +192,103 @@ export function readSavedView(raw: unknown) {
   return ok ? read : undefined
 }
 
+/** The longest name of a project, an initiative, a cycle or a milestone. */
+export const NAME_MAX = 120
+/** The longest text of a project update. The team document stays small (DEC-10). */
+export const UPDATE_MAX = 2000
+/** The longest title of an attachment. */
+export const TITLE_MAX = 200
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+const isDate = (raw: unknown) => typeof raw === 'string' && DATE.test(raw)
+const isName = (raw: unknown) =>
+  typeof raw === 'string' && raw.trim().length > 0 && raw.length <= NAME_MAX
+
+export interface MilestoneWire {
+  name: string
+  target: string | null
+  by: string
+  at: number
+}
+export const MilestoneValue = defineValue<MilestoneWire>('tracker-milestone', {
+  name: text(),
+  target: orNull(text()),
+  by: text(),
+  at: num(),
+})
+
+export interface ProjectUpdateWire {
+  health: string
+  body: string
+  by: string
+  at: number
+}
+export const ProjectUpdateValue = defineValue<ProjectUpdateWire>('tracker-project-update', {
+  health: text(),
+  body: text(),
+  by: text(),
+  at: num(),
+})
+
+export interface AttachmentWire {
+  title: string
+  url: string
+  by: string
+  at: number
+}
+export const AttachmentValue = defineValue<AttachmentWire>('tracker-attachment', {
+  title: text(),
+  url: text(),
+  by: text(),
+  at: num(),
+})
+
+const SubscriptionValue = defineValue<{ at: number }>('tracker-subscription', { at: num() })
+
+/** An https link, as the links of `links.json` (FR-7): Kiln opens no other scheme. */
+const isHttps = (raw: string) => {
+  try {
+    return new URL(raw).protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+/** The entry of a map with an author (`by`), or undefined when Kiln cannot read it. */
+export function readOwned(map: MapName, raw: unknown): { by: string } | undefined {
+  switch (map) {
+    case 'milestones': {
+      const read = readOr(MilestoneValue, raw)
+      return read && isName(read.name) && (read.target === null || isDate(read.target))
+        ? read
+        : undefined
+    }
+    case 'updates': {
+      const read = readOr(ProjectUpdateValue, raw)
+      return read &&
+        ProjectHealth.valueFor(read.health) !== undefined &&
+        read.body.trim().length > 0 &&
+        read.body.length <= UPDATE_MAX
+        ? read
+        : undefined
+    }
+    case 'attachments': {
+      const read = readOr(AttachmentValue, raw)
+      return read &&
+        read.title.trim().length > 0 &&
+        read.title.length <= TITLE_MAX &&
+        isHttps(read.url)
+        ? read
+        : undefined
+    }
+    default:
+      return undefined
+  }
+}
+
+/** The subscription of a raw entry, or undefined. */
+export const readSubscription = (raw: unknown) => readOr(SubscriptionValue, raw)
+
 /** The three numbers of an estimate as a plain object, or undefined. */
 export function readEstimate(raw: unknown): EstimateWire | undefined {
   const read = readOr(EstimateValue, raw)
@@ -244,8 +366,9 @@ export const FIELDS = {
   parent: (raw: unknown) => raw === null || (typeof raw === 'string' && isId(raw)),
   project: isTextOrNull,
   cycle: isTextOrNull,
-  due: (raw: unknown) =>
-    raw === null || (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw)),
+  /** The ID of a milestone of the project of the issue (FR-23), or null. */
+  milestone: (raw: unknown) => raw === null || (typeof raw === 'string' && isId(raw)),
+  due: (raw: unknown) => raw === null || isDate(raw),
   flag: isTextOrNull,
   /** The plan and the work item of an imported issue: <repo>/prd/<folder>#WI-n (FR-14). */
   import: isTextOrNull,
@@ -284,6 +407,36 @@ const TEAM_FIELDS: Record<string, (raw: unknown) => boolean> = {
   scale: isScale,
   workflow: raw => readWorkflow(raw) !== undefined,
 }
+
+const CREATED = {
+  createdAt: (raw: unknown) => typeof raw === 'number' && Number.isFinite(raw),
+  createdBy: isText,
+}
+
+/** The fields of the projects, the initiatives and the cycles (FR-23). */
+export const ENTITY_FIELDS = {
+  projects: {
+    name: isName,
+    lead: isTextOrNull,
+    status: (raw: unknown) => typeof raw === 'string' && ProjectStatus.valueFor(raw) !== undefined,
+    initiative: (raw: unknown) => raw === null || (typeof raw === 'string' && isId(raw)),
+    ...CREATED,
+  },
+  initiatives: { name: isName, ...CREATED },
+  cycles: {
+    name: isName,
+    start: isDate,
+    end: isDate,
+    capacity: (raw: unknown) =>
+      raw === null || (typeof raw === 'number' && Number.isFinite(raw) && raw > 0),
+    ...CREATED,
+  },
+} satisfies Record<string, Record<string, (raw: unknown) => boolean>>
+
+export type EntityMap = keyof typeof ENTITY_FIELDS
+
+/** The name and the creation do not change: the issues point at a project or a cycle by name. */
+const FIXED = ['name', 'createdAt', 'createdBy']
 
 /** Who sends a change: the user of the session, or the server. */
 export interface Actor {
@@ -348,6 +501,37 @@ export function checkChange(change: Change, view: View, actor: Actor): DocProble
         ? null
         : DocProblem.NotYou
     }
+    case 'projects':
+    case 'initiatives':
+    case 'cycles':
+      return checkEntity(map, change, view, actor)
+    case 'milestones':
+    case 'updates':
+    case 'attachments': {
+      // A milestone is of the team. An update and an attachment are of their author only.
+      const [parent = '', id = '', ...rest] = key.split('/')
+      if (!isId(parent) || !isId(id)) return DocProblem.NotAnId
+      if (rest.length > 0) return DocProblem.BadValue
+      const old = before === undefined ? undefined : readOwned(map, before)
+      if (!server && map !== 'milestones' && old && old.by !== actor.id) return DocProblem.NotYou
+      if (after === undefined) return null
+      const read = readOwned(map, after)
+      if (!read) return DocProblem.BadValue
+      return server || read.by === actor.id ? null : DocProblem.NotYou
+    }
+    case 'subscriptions': {
+      // A person subscribes and unsubscribes only that person.
+      const [issue = '', login = '', ...rest] = key.split('/')
+      if (!isId(issue)) return DocProblem.NotAnId
+      if (rest.length > 0 || !isText(login)) return DocProblem.BadValue
+      if (!server && login !== actor.id) return DocProblem.NotYou
+      return after === undefined || readSubscription(after) ? null : DocProblem.BadValue
+    }
+    case 'inbox':
+      if (!server && key !== actor.id) return DocProblem.NotYou
+      return after === undefined || (typeof after === 'number' && Number.isFinite(after))
+        ? null
+        : DocProblem.BadValue
     case 'events': {
       // The history only grows (FR-11): nobody changes or deletes a change of state.
       if (before !== undefined) return DocProblem.HistoryChanged
@@ -361,6 +545,27 @@ export function checkChange(change: Change, view: View, actor: Actor): DocProble
       return server || self ? null : DocProblem.NotYou
     }
   }
+}
+
+function checkEntity(map: EntityMap, change: Change, view: View, actor: Actor) {
+  const server = actor.kind === ActorKind.Server
+  const { key, before, after } = change
+  const [id = '', field = '', ...rest] = key.split('/')
+  if (!isId(id)) return DocProblem.NotAnId
+  const fields: Record<string, (raw: unknown) => boolean> = ENTITY_FIELDS[map]
+  if (rest.length > 0 || !Object.hasOwn(fields, field)) return DocProblem.BadValue
+  if (!server && FIXED.includes(field) && before !== undefined && before !== after)
+    return DocProblem.Fixed
+  if (after === undefined) return null
+  if (!fields[field]!(after)) return DocProblem.BadValue
+  if (field === 'createdBy' && !server && after !== actor.id) return DocProblem.NotYou
+  if (map === 'cycles' && (field === 'start' || field === 'end')) {
+    const start = field === 'start' ? after : view(map, `${id}/start`)
+    const end = field === 'end' ? after : view(map, `${id}/end`)
+    if (typeof start === 'string' && typeof end === 'string' && end < start)
+      return DocProblem.BadValue
+  }
+  return null
 }
 
 const PAST_DONE: readonly StateCategory[] = [
@@ -389,7 +594,9 @@ function checkState(
   if (actor.kind === ActorKind.Person && RELEASE.includes(to)) return DocProblem.ReleaseStage
   // A new issue, or an issue in a state that the workflow lost, counts as in Triage.
   const from = categoryOf(before) ?? StateCategory.Triage
-  if (to === StateCategory.Triage || from !== StateCategory.Triage) return null
+  // A decline (Canceled) leaves Triage with no estimate, as in Linear (FR-23).
+  if (to === StateCategory.Triage || to === StateCategory.Canceled) return null
+  if (from !== StateCategory.Triage) return null
   const estimate = readEstimate(view('issues', `${id}/estimate`)) ?? {}
   const scale = readScale(view('team', 'scale'))
   return checkEstimate(estimate, scale).length > 0 ? DocProblem.Estimate : null

@@ -166,8 +166,15 @@ describe('the story stick over issues (WI-16, FR-16)', () => {
   })
 
   it('gives the issues of a cycle, and the history and the range check of the team', () => {
+    // Cycle 3 has three older Live issues, so its medians are 21 of 24 points, as on the board.
     const stick = issueStick(har(), { cycle: 'Cycle 3' })
-    expect(stick.items.map(item => item.id)).toEqual(['HAR-55', 'HAR-59'])
+    expect(stick.items.map(item => item.id)).toEqual([
+      'HAR-41',
+      'HAR-51',
+      'HAR-52',
+      'HAR-55',
+      'HAR-59',
+    ])
     expect(stick.history.live).toBe(28)
     expect(stick.tally).toEqual({ count: 28, inside: 22, rate: 22 / 28 })
   })

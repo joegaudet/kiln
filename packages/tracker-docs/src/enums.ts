@@ -75,6 +75,26 @@ export class DocProblem extends Enum {
     'estimate',
     'Give all three numbers on the scale of the team before the issue leaves Triage.',
   )
+  static Fixed = DocProblem.of(
+    'fixed',
+    'The name and the creation of a project, an initiative or a cycle do not change.',
+  )
+}
+
+/** The status of a project (FR-23), as in Linear. */
+export class ProjectStatus extends Enum {
+  static Planned = ProjectStatus.of('planned')
+  static Started = ProjectStatus.of('started')
+  static Paused = ProjectStatus.of('paused')
+  static Completed = ProjectStatus.of('completed')
+  static Canceled = ProjectStatus.of('canceled')
+}
+
+/** The health that the author of a project update gives (FR-23). */
+export class ProjectHealth extends Enum {
+  static OnTrack = ProjectHealth.of('on-track')
+  static AtRisk = ProjectHealth.of('at-risk')
+  static OffTrack = ProjectHealth.of('off-track')
 }
 
 /** The surface of the issues that a saved view opens (Tracker WI-20, FR-21). */

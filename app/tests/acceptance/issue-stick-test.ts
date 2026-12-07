@@ -138,7 +138,8 @@ module('Acceptance | the story stick over issues (Kiln Tracker WI-16)', function
     const page = new IssueStickHarness(ember())
     await page.eyebrow.should.equal('Cycle · HAR')
     await page.title.should.equal('Cycle 3')
-    await TimelineHarness.named(ember(), 'The story stick of Cycle 3').barCount.should.equal(2)
+    // HAR-55, HAR-59 and three older Live issues: medians 21 of 24 points, as on the board.
+    await TimelineHarness.named(ember(), 'The story stick of Cycle 3').barCount.should.equal(5)
 
     await visit('/issues/stick?project=Nothing')
     await page.empty.should.equal('No issue to place HAR has no open issue in Nothing.')

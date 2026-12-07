@@ -1,12 +1,14 @@
 // The typed readers and writers of a team document (Kiln Tracker WI-11). They use only the
 // DocEngine interface of Dovetail, so a change of the engine is a setting (DEC-12).
 import type { DocHandle, JsonValue } from '@dovetail-ts/crdt'
-import { DEFAULT_SCALE, displayKey, type EstimateInput } from '@kiln/tracker'
+import { DEFAULT_SCALE, displayKey, StateCategory, type EstimateInput } from '@kiln/tracker'
 import {
   ActorKind,
   DocProblem,
   Priority,
   RelationKind,
+  type ProjectHealth,
+  type ProjectStatus,
   type IssueColumn,
   type IssueDimension,
   type ViewLayout,
@@ -27,6 +29,7 @@ import {
   workflowWire,
   type Actor,
   type Change,
+  type EntityMap,
   type IssueField,
   type MapName,
   type Refusal,
@@ -81,6 +84,8 @@ export interface Issue {
   parent: string | null
   project: string | null
   cycle: string | null
+  /** The ID of a milestone of the project (FR-23), or null. */
+  milestone: string | null
   due: string | null
   flag: string | null
   /** The plan and the work item of an imported issue (FR-14), or null. */
@@ -121,6 +126,22 @@ export interface NewIssue {
   before?: string
 }
 
+/** A new project (FR-23). Its name does not change: the issues point at it by name. */
+export interface NewProject {
+  name: string
+  lead?: string | null
+  status?: ProjectStatus
+  initiative?: string | null
+}
+
+/** A new cycle (FR-23): its dates and its capacity in points, or null for no capacity. */
+export interface NewCycle {
+  name: string
+  start: string
+  end: string
+  capacity: number | null
+}
+
 /** A saved view to write (FR-21). With `id`, the write changes that view. */
 export interface SavedViewInput {
   id?: string
@@ -146,6 +167,7 @@ const DEFAULTS = {
   parent: null,
   project: null,
   cycle: null,
+  milestone: null,
   due: null,
   flag: null,
   import: null,
@@ -310,8 +332,37 @@ export class TeamDoc {
    * The history entry has its own origin, so an undo of the move keeps it.
    */
   move(id: string, state: string, author: Author): void {
-    const from = this.doc.map('issues').get(`${id}/state`)
+    this.#write(author, this.#moveWrites(id, state, author))
+  }
+
+  /**
+   * Accepts an issue out of Triage (FR-23): the estimate and the state in one write, so a refused
+   * move writes no estimate. The state goes last: its check reads the estimate.
+   */
+  accept(id: string, estimate: EstimateInput, state: string, author: Author): void {
     this.#write(author, [
+      ['issues', `${id}/estimate`, estimateWire(estimate), author.origin],
+      ...this.#moveWrites(id, state, author),
+    ])
+  }
+
+  /** Marks `id` as a duplicate of `of`, and moves it to the Canceled state of the workflow. */
+  markDuplicate(id: string, of: string, author: Author): void {
+    const canceled = this.team().workflow.find(s => s.category === StateCategory.Canceled)
+    this.#write(author, [
+      [
+        'relations',
+        `${id}/${RelationKind.Duplicate.value}/${of}`,
+        { by: author.actor.id, at: author.at },
+        author.origin,
+      ],
+      ...(canceled ? this.#moveWrites(id, canceled.id, author) : []),
+    ])
+  }
+
+  #moveWrites(id: string, state: string, author: Author): Write[] {
+    const from = this.doc.map('issues').get(`${id}/state`)
+    return [
       [
         'events',
         `${id}/${crypto.randomUUID()}`,
@@ -324,7 +375,7 @@ export class TeamDoc {
         HISTORY_ORIGIN,
       ],
       ['issues', `${id}/state`, state, author.origin],
-    ])
+    ]
   }
 
   relate(from: string, kind: RelationKind, to: string, author: Author): void {
@@ -382,6 +433,125 @@ export class TeamDoc {
 
   deleteView(id: string, author: Author): void {
     this.#write(author, [['views', id, undefined, author.origin]])
+  }
+
+  /* Projects, initiatives, cycles, subscriptions and attachments (FR-23) ------------------- */
+
+  createProject(input: NewProject, author: Author): string {
+    return this.#create('projects', author, {
+      name: input.name.trim(),
+      lead: input.lead ?? null,
+      status: (input.status?.value ?? 'planned') as string,
+      initiative: input.initiative ?? null,
+    })
+  }
+
+  setProject(
+    id: string,
+    field: 'lead' | 'status' | 'initiative',
+    value: JsonValue,
+    author: Author,
+  ): void {
+    this.#write(author, [['projects', `${id}/${field}`, value, author.origin]])
+  }
+
+  createInitiative(input: { name: string }, author: Author): string {
+    return this.#create('initiatives', author, { name: input.name.trim() })
+  }
+
+  createCycle(input: NewCycle, author: Author): string {
+    return this.#create('cycles', author, {
+      name: input.name.trim(),
+      start: input.start,
+      end: input.end,
+      capacity: input.capacity,
+    })
+  }
+
+  setCycle(id: string, field: 'start' | 'end' | 'capacity', value: JsonValue, author: Author) {
+    this.#write(author, [['cycles', `${id}/${field}`, value, author.origin]])
+  }
+
+  /** Saves a milestone of a project. With `id`, the write changes that milestone. */
+  saveMilestone(
+    project: string,
+    input: { id?: string; name: string; target: string | null },
+    author: Author,
+  ): string {
+    const id = input.id ?? crypto.randomUUID()
+    const value = {
+      name: input.name.trim(),
+      target: input.target,
+      by: author.actor.id,
+      at: author.at,
+    }
+    this.#write(author, [['milestones', `${project}/${id}`, value, author.origin]])
+    return id
+  }
+
+  deleteMilestone(project: string, id: string, author: Author): void {
+    this.#write(author, [['milestones', `${project}/${id}`, undefined, author.origin]])
+  }
+
+  /** Posts a project update. Only its author changes or deletes it. */
+  postUpdate(
+    project: string,
+    input: { health: ProjectHealth; body: string },
+    author: Author,
+  ): string {
+    const id = crypto.randomUUID()
+    const value = {
+      health: input.health.value,
+      body: input.body.trim(),
+      by: author.actor.id,
+      at: author.at,
+    }
+    this.#write(author, [['updates', `${project}/${id}`, value, author.origin]])
+    return id
+  }
+
+  subscribe(issue: string, author: Author): void {
+    this.#write(author, [
+      ['subscriptions', `${issue}/${author.actor.id}`, { at: author.at }, author.origin],
+    ])
+  }
+
+  unsubscribe(issue: string, author: Author): void {
+    this.#write(author, [
+      ['subscriptions', `${issue}/${author.actor.id}`, undefined, author.origin],
+    ])
+  }
+
+  /** Attaches an https link to an issue. Gives its ID. Only its author removes it. */
+  attach(issue: string, input: { title: string; url: string }, author: Author): string {
+    const id = crypto.randomUUID()
+    const value = { title: input.title.trim(), url: input.url, by: author.actor.id, at: author.at }
+    this.#write(author, [['attachments', `${issue}/${id}`, value, author.origin]])
+    return id
+  }
+
+  detach(issue: string, id: string, author: Author): void {
+    this.#write(author, [['attachments', `${issue}/${id}`, undefined, author.origin]])
+  }
+
+  /** The person read the inbox up to the time of `author`. */
+  markRead(author: Author): void {
+    this.#write(author, [['inbox', author.actor.id, author.at, author.origin]])
+  }
+
+  #create(map: EntityMap, author: Author, fields: Record<string, JsonValue>): string {
+    const id = crypto.randomUUID()
+    const all = { ...fields, createdAt: author.at, createdBy: author.actor.id }
+    this.#write(
+      author,
+      Object.entries(all).map(([field, value]): Write => [
+        map,
+        `${id}/${field}`,
+        value,
+        author.origin,
+      ]),
+    )
+    return id
   }
 
   /* The writers of the server (FR-37) ------------------------------------------------------ */
