@@ -48,7 +48,8 @@ import GuideStatus from 'docs-app/components/guide-status'
       Select
       <strong>Delete the import</strong>
       to remove the issues of the plan. An issue that a person or an agent moved stays, because its
-      history stays.
+      history stays. A deleted issue keeps its key. When you import the plan again, the issue gets
+      the same key.
     </p>
 
     <h2>The team of the plan</h2>
