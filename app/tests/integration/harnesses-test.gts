@@ -17,6 +17,7 @@ import {
   StickPlansHarness,
   StoryStickHarness,
   TreeHarness,
+  WorkbenchFooterHarness,
 } from '@kiln/test-support'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
@@ -439,5 +440,48 @@ module('Integration | the Kiln harnesses', function (hooks) {
     } finally {
       configure({ defaultTimeout })
     }
+  })
+  test('ShellHarness reads the gem and the colours of the bar, the canvas and the primary button', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-shell style='background: rgb(246, 244, 241); color: #111'>
+          <div data-test-kiln-bar style='background: rgb(11, 11, 20); color: #fff'>
+            <img data-test-kiln-gem src='/icons/kiln-gem.svg' alt='' width='16' height='16' />
+            <span data-test-kiln-brand>Kiln</span>
+          </div>
+          <button
+            type='button'
+            class='jn-button-variant-default'
+            style='background: rgb(180, 83, 9); color: #fff'
+          >Go</button>
+        </div>
+      </template>,
+    )
+    const shell = new ShellHarness(ember())
+
+    await shell.gem.should.equal('/icons/kiln-gem.svg')
+    await value(() => shell.colors()).should.eql({
+      bar: 'rgb(11, 11, 20)',
+      canvas: 'rgb(246, 244, 241)',
+      primary: 'rgb(180, 83, 9)',
+    })
+    await a11yAuditChecked()
+  })
+
+  test('WorkbenchFooterHarness reads the entry and the links of the footer', async function () {
+    await render(
+      <template>
+        <footer style='background: #fff; color: #111'>
+          <a href='https://joegaudet.com/kiln/' style='color: #111'>Kiln</a>
+          <a href='https://joegaudet.com/kiln/guide/' style='color: #111'>Guide</a>
+        </footer>
+      </template>,
+    )
+    // Not named `footer`: a template reads a JS name in scope before the HTML tag of that name.
+    const workbench = new WorkbenchFooterHarness(ember())
+
+    await workbench.entry.should.equal('Kiln')
+    await workbench.links.should.eql(['Kiln', 'Guide'])
+    await a11yAuditChecked()
   })
 })

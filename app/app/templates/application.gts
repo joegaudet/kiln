@@ -5,11 +5,17 @@ import AccountSwitch from 'kiln/components/account-switch'
 import DemoNotice from 'kiln/components/demo-notice'
 import KilnNav from 'kiln/components/kiln-nav'
 import UpdatePrompt from 'kiln/components/update-prompt'
+import WorkbenchFooter from 'kiln/components/workbench-footer'
+import config from 'kiln/config/environment'
 import type ApplicationController from 'kiln/controllers/application'
+
+// The Kiln gem of Ember Workbench (FR-20). It is in icons/, so the shell of the PWA keeps it offline.
+const GEM = `${config.rootURL}icons/kiln-gem.svg`
 
 // The frame of Kiln: the Joinery AppShell, with a skip link to the content. The desktop window
 // has no native title bar, so its header is a Joinery TitleBar: a drag region with room for the
-// window controls (WI-1, NFR-1). The PWA has a plain bar.
+// window controls (WI-1, NFR-1). The PWA has a plain bar. Both are the dark Workbench bar with the
+// Kiln gem (FR-20). The Workbench footer is the last row of the shell (FR-21).
 const ApplicationTemplate: TOC<{ Args: { controller: ApplicationController } }> = <template>
   <AppShell class='kiln-shell' data-test-kiln-shell as |shell|>
     {{#if @controller.host.titleBarControls}}
@@ -19,10 +25,18 @@ const ApplicationTemplate: TOC<{ Args: { controller: ApplicationController } }> 
           @name='kiln'
           @controls={{@controller.host.titleBarControls}}
           class='kiln-title-bar'
+          data-test-kiln-bar
           as |bar|
         >
           <bar.Leading>
-            <span class='kiln-brand' data-test-kiln-brand>Kiln</span>
+            <span class='kiln-brand'><img
+                class='kiln-gem'
+                src={{GEM}}
+                alt=''
+                width='28'
+                height='28'
+                data-test-kiln-gem
+              /><span data-test-kiln-brand>Kiln</span></span>
             <KilnNav />
           </bar.Leading>
           <bar.Trailing data-no-drag>
@@ -32,8 +46,15 @@ const ApplicationTemplate: TOC<{ Args: { controller: ApplicationController } }> 
         </TitleBar>
       </shell.Header>
     {{else}}
-      <shell.Header class='kiln-bar'>
-        <span class='kiln-brand' data-test-kiln-brand>Kiln</span>
+      <shell.Header class='kiln-bar' data-test-kiln-bar>
+        <span class='kiln-brand'><img
+            class='kiln-gem'
+            src={{GEM}}
+            alt=''
+            width='28'
+            height='28'
+            data-test-kiln-gem
+          /><span data-test-kiln-brand>Kiln</span></span>
         <KilnNav />
         <AccountSwitch />
         <AccountMenu />
@@ -44,6 +65,7 @@ const ApplicationTemplate: TOC<{ Args: { controller: ApplicationController } }> 
       <UpdatePrompt />
       {{outlet}}
     </shell.Main>
+    <WorkbenchFooter />
   </AppShell>
 </template>
 
