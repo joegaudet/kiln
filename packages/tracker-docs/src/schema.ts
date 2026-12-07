@@ -285,6 +285,8 @@ const PAST_DONE: readonly StateCategory[] = [
   StateCategory.Live,
 ]
 
+const RELEASE: readonly StateCategory[] = [StateCategory.InRelease, StateCategory.Live]
+
 /** A state of the workflow; a move out of Triage needs a full estimate (FR-9). */
 function checkState(
   id: string,
@@ -299,6 +301,8 @@ function checkState(
   if (!to) return DocProblem.UnknownState
   // An agent cannot move an issue to Done, or past it to In release or Live (FR-28).
   if (actor.kind === ActorKind.Agent && PAST_DONE.includes(to)) return DocProblem.AgentDone
+  // In release and Live come from GitHub and Benchdog, through the server (Tracker PRD, Issues).
+  if (actor.kind === ActorKind.Person && RELEASE.includes(to)) return DocProblem.ReleaseStage
   // A new issue, or an issue in a state that the workflow lost, counts as in Triage.
   const from = categoryOf(before) ?? StateCategory.Triage
   if (to === StateCategory.Triage || from !== StateCategory.Triage) return null

@@ -358,10 +358,28 @@ describe('the actor of a change', () => {
     doc.move(id, 'review', ana)
     for (const state of ['in-release', 'live']) {
       expect(() => doc.move(id, state, agent)).toThrow(DocRefused)
-      const update = updateOf(doc.doc, d => d.move(id, state, ana))
+      const update = updateOf(doc.doc, d => d.move(id, state, { ...agent, actor: SERVER_ACTOR }))
       expect(problems(checkUpdate(doc.doc, update, agent.actor))).toContain(DocProblem.AgentDone)
-      expect(checkUpdate(doc.doc, update, ana.actor)).toEqual([])
     }
+  })
+
+  it('refuses a move by a person to In release or Live: GitHub and Benchdog move them', () => {
+    const doc = team()
+    const id = doc.createIssue({ title: 'A' }, ana)
+    doc.set(id, 'estimate', { min: 1, median: 2, max: 3 }, ana)
+    doc.move(id, 'done', ana)
+    const benchdog: Author = { actor: { kind: ActorKind.Benchdog, id: 'benchdog' }, at: 4000 }
+    for (const state of ['in-release', 'live']) {
+      expect(() => doc.move(id, state, ana)).toThrow(DocRefused)
+      const update = updateOf(doc.doc, d => d.move(id, state, benchdog))
+      expect(problems(checkUpdate(doc.doc, update, ana.actor))).toContain(DocProblem.ReleaseStage)
+      expect(checkUpdate(doc.doc, update, SERVER_ACTOR)).toEqual([])
+    }
+    doc.move(id, 'live', benchdog)
+    expect(doc.issue(id)!.state).toBe('live')
+    expect(DocProblem.ReleaseStage.word).toBe(
+      'In release and Live come from GitHub and Benchdog. A person does not move an issue there.',
+    )
   })
 
   it('refuses a change of the author or the time of creation of an issue', () => {

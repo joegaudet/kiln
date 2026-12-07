@@ -56,6 +56,10 @@ export class DocProblem extends Enum {
     'agent-done',
     'An agent cannot move an issue to Done, In release or Live.',
   )
+  static ReleaseStage = DocProblem.of(
+    'release-stage',
+    'In release and Live come from GitHub and Benchdog. A person does not move an issue there.',
+  )
   static Created = DocProblem.of(
     'created',
     'The author and the time of creation of an issue do not change.',
