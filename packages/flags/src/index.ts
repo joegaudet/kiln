@@ -19,6 +19,7 @@ export {
 } from './deployments.ts'
 export { benchdogSource, type BenchdogSourceOptions } from './benchdog.ts'
 export {
+  readWaffleTables,
   waffleExposures,
   waffleHttp,
   wafflePostgres,
@@ -31,3 +32,30 @@ export {
   type WaffleSwitchRow,
   type WaffleTables,
 } from './waffle.ts'
+export {
+  GrowthBookRuleType,
+  growthbookExposures,
+  growthbookSource,
+  readGrowthBookPage,
+  type GrowthBookEnvironment,
+  type GrowthBookFeature,
+  type GrowthBookRule,
+  type GrowthBookSourceOptions,
+  type GrowthBookVariation,
+} from './growthbook.ts'
+export {
+  launchdarklyExposures,
+  launchdarklySource,
+  type LaunchDarklyOptions,
+  type LaunchDarklySourceOptions,
+} from './launchdarkly.ts'
+export {
+  statsigExposures,
+  statsigSource,
+  type StatsigCondition,
+  type StatsigGate,
+  type StatsigGatesPage,
+  type StatsigRule,
+  type StatsigSourceOptions,
+} from './statsig.ts'
+export { configuredSources, flagManifest, readFlagEnv, type FlagEnv } from './config.ts'
