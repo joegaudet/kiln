@@ -184,7 +184,6 @@ export default class StickForecast extends Component<StickForecastSignature> {
     <section
       class='kiln-forecast'
       aria-labelledby='kiln-forecast-title'
-      role='status'
       data-outlook={{if this.outlook 'ready' 'running'}}
       data-test-kiln-forecast
     >

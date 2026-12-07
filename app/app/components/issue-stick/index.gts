@@ -187,13 +187,19 @@ export default class IssueStick extends Component<IssueStickSignature> {
     if (bar.getBoundingClientRect().right - event.clientX > END_GRIP) return
     event.preventDefault()
     const from = event.clientX
-    const release = (up: PointerEvent) => {
+    const stop = () => {
       document.removeEventListener('pointerup', release)
+      document.removeEventListener('pointercancel', stop)
+    }
+    const release = (up: PointerEvent) => {
+      stop()
       const moved = up.clientX - from
       if (Math.abs(moved) < DRAG_MIN) return
       this.setMedian(key, nearestOnScale(this.scale, median + moved / SCALE))
     }
+    // A cancelled drag (a scroll, or a touch that the browser takes) changes nothing.
     document.addEventListener('pointerup', release)
+    document.addEventListener('pointercancel', stop)
   }
 
   undo = (): void => {
