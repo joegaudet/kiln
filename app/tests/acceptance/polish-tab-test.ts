@@ -9,6 +9,7 @@ import { PrFrameHarness } from '@kiln/test-support'
 import { fakeClipboard, fakeHost, startKiln, withPolish } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
+import type ClipboardService from 'kiln/services/clipboard'
 
 const PR = '/pr/joegaudet/ember-lattice'
 
@@ -183,5 +184,19 @@ module('Acceptance | the Polish tab of the PR frame (FR-16, FR-24, NFR-8)', func
     await new PrFrameHarness(ember()).polishTab.runRound()
 
     await value(() => writes).should.eql(['/polish-once pr=231'])
+    await a11yAuditChecked()
+  })
+
+  test('when the copy fails, a toast says that Kiln could not copy the command (FR-27)', async function () {
+    await usePolish(this.owner)
+    ;(this.owner.lookup('service:clipboard') as ClipboardService).use(() =>
+      Promise.reject(new DOMException('The document does not have focus.', 'NotAllowedError')),
+    )
+    await visit(`${PR}/226/polish`)
+
+    await new PrFrameHarness(ember()).polishTab.runRound()
+
+    await value(() => new ToasterHarness().titles).should.eql(['Kiln could not copy the command'])
+    await a11yAuditChecked()
   })
 })

@@ -1,6 +1,7 @@
 import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { service } from '@ember/service'
+import { waitForPromise } from '@ember/test-waiters'
 import { hash } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { LinkTo } from '@ember/routing'
@@ -79,10 +80,13 @@ export default class PolishTab extends Component<{ Args: { frame: PrFrame } }> {
   }
 
   /** Copies the command of one polish round of this pull request (FR-27). */
-  runRound = async (): Promise<void> => {
-    await this.clipboard.write(`/polish-once pr=${this.args.frame.pr.number}`)
-    toast('Copied')
-  }
+  runRound = (): Promise<void> =>
+    waitForPromise(
+      this.clipboard.write(`/polish-once pr=${this.args.frame.pr.number}`).then(
+        () => toast('Copied'),
+        () => toast.error('Kiln could not copy the command'),
+      ),
+    ).then(() => {})
 
   select = (value: string): void => {
     this.picked = value
