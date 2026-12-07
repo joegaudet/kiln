@@ -38,6 +38,10 @@
       "destination": "/api/export"
     },
     {
+      "source": "/hooks/:path*",
+      "destination": "/api/hooks"
+    },
+    {
       "source": "/cron/flags",
       "destination": "/api/cron"
     }

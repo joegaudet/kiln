@@ -35,6 +35,11 @@ export const serverManifest = defineManifest({
   KILN_OWNERS: server(string, ''),
   /** Vercel sends it in the `Authorization` header of each cron job (the poll of the flags). */
   CRON_SECRET: secret(string, undefined, optional),
+  /**
+   * The webhook secret of the Kiln GitHub App. The pull request events move issues (FR-15).
+   * With no secret, the server refuses each event.
+   */
+  KILN_GITHUB_WEBHOOK_SECRET: secret(string, undefined, optional),
 })
 
 export type ServerEnv = ReturnType<typeof readServerEnv>

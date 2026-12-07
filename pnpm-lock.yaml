@@ -633,6 +633,9 @@ importers:
       '@kiln/github':
         specifier: workspace:*
         version: link:../packages/github
+      '@kiln/stacks':
+        specifier: workspace:*
+        version: link:../packages/stacks
       '@kiln/tracker':
         specifier: workspace:*
         version: link:../packages/tracker

@@ -33,7 +33,14 @@ describe('vercel.json', () => {
       expect(existsSync(new URL(`..${destination}.ts`, import.meta.url))).toBe(true)
     const sources = config.rewrites.map(rewrite => rewrite.source)
     expect(sources).toEqual(
-      expect.arrayContaining(['/flags', '/teams', '/operate', '/operate/:path*', '/export']),
+      expect.arrayContaining([
+        '/flags',
+        '/teams',
+        '/operate',
+        '/operate/:path*',
+        '/export',
+        '/hooks/:path*',
+      ]),
     )
     expect(config.crons).toEqual([{ path: '/cron/flags', schedule: '*/5 * * * *' }])
     expect(sources).toContain(config.crons[0]!.path)

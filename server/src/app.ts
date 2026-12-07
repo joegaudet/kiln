@@ -12,9 +12,11 @@ import { defineValue, readValue, text } from '@kiln/github'
 import { allowedOrigins, owners, type ServerEnv } from './config.ts'
 import { exportWorkspace } from './export.ts'
 import { githubUser } from './github.ts'
+import { pullRequestMove, signatureOk } from './hooks.ts'
 import { ControlError, kilnFlags, operateAnswer, runControl } from './operate.ts'
 import { cronAllowed, pollFlags } from './poll.ts'
 import { createSession, findSession } from './sessions.ts'
+import type { Tracker } from './tracker.ts'
 
 /** The body of POST /session (Kiln Tracker PRD, "API"). */
 const SessionRequestValue = defineValue<{ token: string }>('session-request', { token: text() })
@@ -41,6 +43,8 @@ export interface ServerDeps {
   /** A read-only query on the database of Waffle, when KILN_WAFFLE_DATABASE_URL is set. */
   waffleQuery?: (sql: string) => Promise<unknown[]>
   fetch: typeof globalThis.fetch
+  /** The tracker of the rooms: the GitHub hook writes its moves through it (FR-15). */
+  tracker?: Pick<Tracker, 'movePullRequest'>
   now: () => number
   log: (line: string) => void
 }
@@ -142,6 +146,24 @@ export function createApp(deps: ServerDeps): Hono {
     if (!cronAllowed(c.req.header('authorization'), deps.env.CRON_SECRET))
       return c.json({ error: 'Only the cron job of Vercel may poll' }, 401)
     return c.json(await pollFlags(deps))
+  })
+
+  // FR-15: the `pull_request` webhook of the Kiln GitHub App moves the issues of the team.
+  app.post('/hooks/github', async c => {
+    const body = await c.req.text()
+    if (
+      !signatureOk(body, c.req.header('x-hub-signature-256'), deps.env.KILN_GITHUB_WEBHOOK_SECRET)
+    )
+      return c.json({ error: 'The signature of GitHub is wrong' }, 401)
+    if (c.req.header('x-github-event') !== 'pull_request' || !deps.tracker)
+      return c.json({ moved: [] })
+    let move
+    try {
+      move = pullRequestMove(JSON.parse(body), deps.now())
+    } catch {
+      return c.json({ error: 'Kiln cannot read the pull request event' }, 400)
+    }
+    return c.json(move ? await deps.tracker.movePullRequest(move) : { moved: [] })
   })
 
   app.notFound(c => c.json({ error: 'No such route' }, 404))

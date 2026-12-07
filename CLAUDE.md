@@ -227,6 +227,14 @@ The Electron binary downloads when it starts for the first time.
     (the Dovetail function) opens the LISTEN of the bus, also on the direct URL.
   - `POST /session` reads its body as a Millwork value (`defineValue` of `@kiln/github`).
   - `GET /teams` gives the teams of the user of the session (Tracker WI-13).
+  - `POST /hooks/github` (`src/hooks.ts`, Tracker WI-15, FR-15) is the `pull_request` webhook of
+    the Kiln GitHub App. It checks `x-hub-signature-256` with `KILN_GITHUB_WEBHOOK_SECRET`, and
+    with no secret it refuses each event. `Tracker.movePullRequest` finds the key with
+    `findIssue` of `@kiln/stacks` and the prefixes of the ledger. It moves the issue with
+    `moveByPullRequest` of `@kiln/tracker-docs`, as GitHub, in the lock of the team, then runs
+    the pass. Open, open again and ready for review give In review. A merge into the default
+    branch gives Done. A move only goes forward. A refused move is logged and answers 200. The
+    HTTP functions have a tracker whose bus only publishes: only `startRooms` opens the LISTEN.
   - Operate (Tracker FR-3, WI-6): `GET /operate` and `POST /operate/flags/{key}/{step|halt|restart}`
     are for the owners of `KILN_OWNERS` only (401 with no session, 403 for another user). The
     server reads the flag sources of `configuredSources(readFlagEnv(env))` of `@kiln/flags`.
