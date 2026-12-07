@@ -6,6 +6,29 @@ import type { GraphQLAnswer, ListData, ListNode } from '@kiln/github'
 
 let nextId = 1
 
+type Rollup = NonNullable<ListNode['statusCheckRollup']>
+
+/**
+ * The check rollup of a head with `runs` check runs, of which `failing` failed, and no commit
+ * status. A running rollup has its runs in progress.
+ */
+export function rollup(state: Rollup['state'], runs = 4, failing = 0): Rollup {
+  const done = state === 'PENDING' ? 'IN_PROGRESS' : 'SUCCESS'
+  const byState = [
+    { state: done, count: runs - failing },
+    { state: 'FAILURE', count: failing },
+  ].filter(entry => entry.count > 0)
+  return {
+    state,
+    contexts: {
+      checkRunCount: runs,
+      checkRunCountsByState: byState,
+      statusContextCount: 0,
+      statusContextCountsByState: [],
+    },
+  }
+}
+
 /** An open, green pull request of joegaudet/ember-lattice, with the fields that a test changes. */
 export function listNode(fields: Partial<ListNode> & { number: number }): ListNode {
   const repo = fields.repository?.nameWithOwner ?? 'joegaudet/ember-lattice'
@@ -20,15 +43,18 @@ export function listNode(fields: Partial<ListNode> & { number: number }): ListNo
     author: { login: 'joegaudet' },
     repository: { nameWithOwner: repo },
     baseRefName: 'main',
+    baseRefOid: '3e9f0c2'.padEnd(40, '0'),
     headRefName: `branch-${fields.number}`,
     headRefOid: `${fields.number}`.padStart(40, '0'),
     isCrossRepository: false,
+    additions: 10,
+    deletions: 2,
     reviewDecision: 'APPROVED',
     mergeable: 'MERGEABLE',
     mergeStateStatus: 'CLEAN',
     stack: null,
     stackEntry: null,
-    statusCheckRollup: { state: 'SUCCESS' },
+    statusCheckRollup: rollup('SUCCESS'),
     ...fields,
   }
 }
@@ -56,7 +82,7 @@ export function stack12Nodes(): ListNode[] {
       {
         body: 'Part of LAT-42',
         reviewDecision: 'REVIEW_REQUIRED',
-        statusCheckRollup: { state: 'FAILURE' },
+        statusCheckRollup: rollup('FAILURE', 4, 1),
         mergeStateStatus: 'BLOCKED',
       },
     ],
@@ -67,7 +93,7 @@ export function stack12Nodes(): ListNode[] {
       {
         isDraft: true,
         reviewDecision: 'REVIEW_REQUIRED',
-        statusCheckRollup: { state: 'PENDING' },
+        statusCheckRollup: rollup('PENDING'),
         mergeStateStatus: 'DRAFT',
       },
     ],
@@ -90,22 +116,38 @@ export function stack12Nodes(): ListNode[] {
 /**
  * Stack #5 of joegaudet/harnessed, the data set of the design canvas: #141 to #145 of the plan
  * "Playwright driver" of the team HAR, top first. #141 is approved and green, #142 has a failing
- * check and waits for a new review, #144 waits for a review, and #145 is a draft. There is no #143.
+ * check and waits for a new review after a change request, #144 waits for a review, and #145 is a
+ * draft. There is no #143. The lines, the checks and the times are those of the board Main, at
+ * START of the stories (2026-12-04 14:02 UTC): #145 is 40 min old, #141 is 1 d old.
  */
 export function stack5Nodes(): ListNode[] {
   const stack = { number: 5, size: 4, baseRefName: 'main' }
   const repository = { nameWithOwner: 'joegaudet/harnessed' }
   const author = { login: 'dokafor' }
   const rows: Array<[number, string, string, Partial<ListNode>]> = [
-    [141, 'Extract the runner', 'feat/extract-runner', { body: 'Fixes HAR-60' }],
+    [
+      141,
+      'Extract the runner',
+      'feat/extract-runner',
+      {
+        body: 'Fixes HAR-60',
+        additions: 164,
+        deletions: 210,
+        statusCheckRollup: rollup('SUCCESS', 11),
+        updatedAt: '2026-12-03T14:02:00Z',
+      },
+    ],
     [
       142,
       'Add the driver interface',
       'feat/driver-interface',
       {
         body: 'Fixes HAR-61',
-        reviewDecision: 'REVIEW_REQUIRED',
-        statusCheckRollup: { state: 'FAILURE' },
+        additions: 236,
+        deletions: 71,
+        reviewDecision: 'CHANGES_REQUESTED',
+        statusCheckRollup: rollup('FAILURE', 12, 1),
+        updatedAt: '2026-12-03T19:02:00Z',
         mergeStateStatus: 'BLOCKED',
       },
     ],
@@ -113,7 +155,15 @@ export function stack5Nodes(): ListNode[] {
       144,
       'Add the Playwright driver',
       'feat/playwright-driver',
-      { body: 'Fixes HAR-62', reviewDecision: 'REVIEW_REQUIRED', mergeStateStatus: 'BLOCKED' },
+      {
+        body: 'Fixes HAR-62',
+        additions: 412,
+        deletions: 38,
+        reviewDecision: 'REVIEW_REQUIRED',
+        statusCheckRollup: rollup('SUCCESS', 12),
+        mergeStateStatus: 'BLOCKED',
+        updatedAt: '2026-12-04T12:02:00Z',
+      },
     ],
     [
       145,
@@ -121,9 +171,12 @@ export function stack5Nodes(): ListNode[] {
       'feat/playwright-fixtures',
       {
         body: 'Fixes HAR-63',
+        additions: 188,
+        deletions: 4,
         isDraft: true,
+        updatedAt: '2026-12-04T13:22:00Z',
         reviewDecision: 'REVIEW_REQUIRED',
-        statusCheckRollup: { state: 'PENDING' },
+        statusCheckRollup: rollup('PENDING'),
         mergeStateStatus: 'DRAFT',
       },
     ],

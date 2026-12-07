@@ -80,6 +80,17 @@ describe('the queries are valid against the GitHub schema', () => {
     expect(LIST_QUERY).toMatch(/\n\s+body\n/)
   })
 
+  it('the list query reads the header of a card: the lines, the counts of checks, the base (board Main)', () => {
+    const flat = LIST_QUERY.replace(/\s+/g, ' ')
+    for (const field of ['additions', 'deletions', 'baseRefOid', 'updatedAt', 'reviewDecision'])
+      expect(LIST_QUERY).toContain(`\n          ${field}\n`)
+    expect(flat).toContain('author { login }')
+    // Only the counts of the connection: one node keeps the cost of the list low (NFR-6).
+    expect(flat).toContain(
+      'contexts(first: 1) { checkRunCount checkRunCountsByState { state count } statusContextCount statusContextCountsByState { state count } }',
+    )
+  })
+
   it('each query asks for the cost and the rest of the points', () => {
     for (const query of [
       LIST_QUERY,
@@ -97,6 +108,8 @@ describe('the queries are valid against the GitHub schema', () => {
 describe('the PR frame query (FR-9 to FR-12)', () => {
   it('asks for the fields of the list, so the header has the same signals', () => {
     for (const field of ['reviewDecision', 'mergeable', 'mergeStateStatus', 'isCrossRepository'])
+      expect(PR_QUERY).toContain(field)
+    for (const field of ['checkRunCountsByState', 'statusContextCountsByState'])
       expect(PR_QUERY).toContain(field)
   })
 

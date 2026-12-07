@@ -3,6 +3,7 @@
 // (packages/github). #226 has a restack onto #224 before the review of joegaudet, and two
 // commits after it. #229 has a failed job with an annotation and a log of 250 lines.
 import type {
+  CheckCounts,
   CommitNode,
   ContextNode,
   DiffEntry,
@@ -118,6 +119,20 @@ function job(
 
 /** The id of the failed job of #229. */
 export const FAILED_JOB = 9001
+
+/** The counts of the PR query for these contexts. The state of a run is its conclusion or status. */
+function countsOf(nodes: ContextNode[]): CheckCounts {
+  const tally = (states: string[]) =>
+    [...new Set(states)].map(state => ({ state, count: states.filter(s => s === state).length }))
+  const runs = nodes.flatMap(n => (n.__typename === 'CheckRun' ? [n.conclusion ?? n.status] : []))
+  const statuses = nodes.flatMap(n => (n.__typename === 'StatusContext' ? [n.state] : []))
+  return {
+    checkRunCount: runs.length,
+    checkRunCountsByState: tally(runs),
+    statusContextCount: statuses.length,
+    statusContextCountsByState: tally(statuses),
+  }
+}
 
 function contexts(number: number): ContextNode[] {
   const unit24 =
@@ -311,7 +326,7 @@ export function prNode(number: number, fields: Partial<PrNode> = {}): PrNode {
     changedFiles: files.length,
     statusCheckRollup: {
       state: list.statusCheckRollup?.state ?? 'SUCCESS',
-      contexts: { nodes: contexts(number) },
+      contexts: { ...countsOf(contexts(number)), nodes: contexts(number) },
     },
     labels: { nodes: is226 ? [{ name: 'virtual', color: '0e8a16' }] : [] },
     assignees: { nodes: [{ login: 'joegaudet' }] },

@@ -25,6 +25,15 @@ export interface PullRequest {
   reviewDecision: ReviewDecision | null
   /** The state of statusCheckRollup, or null with no checks. */
   checks: StatusState | null
+  /** The check runs and statuses of the head, and how many failed. Null with no checks. */
+  checkCounts: { total: number; failing: number } | null
+  /** The lines that the pull request adds and removes. */
+  additions: number
+  deletions: number
+  /** The last change, as ISO 8601. */
+  updatedAt: string
+  /** The tip of the base branch (baseRefOid). */
+  baseOid: string
   mergeable: MergeableState
   mergeStateStatus: MergeStateStatus
   /**
