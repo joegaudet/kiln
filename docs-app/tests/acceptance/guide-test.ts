@@ -30,7 +30,7 @@ const PAGES: [name: string, heading: string, status: string][] = [
   [
     'Issues and keys',
     'Issues and keys',
-    'In progress. The issue list, the board and the issue panel are built, behind the flag tracker.issues. The co-edit of the issue text and its named versions are not built.',
+    'In progress. The issue list, the board and the issue panel are built, behind the flag tracker.issues. The swimlanes, the table, the sheet and the saved views are built, behind the flag tracker.views. The co-edit of the issue text and its named versions are not built.',
   ],
   [
     'Import a plan',
