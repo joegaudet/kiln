@@ -23,6 +23,7 @@ const flags = (stick: boolean) => ({
   flags: {
     'tracker.issues': { value: true, variation: 'on' },
     'tracker.issue-stick': { value: stick, variation: stick ? 'on' : 'off' },
+    'tracker.forecast': { value: true, variation: 'on' },
   },
 })
 

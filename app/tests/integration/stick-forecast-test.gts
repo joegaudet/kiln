@@ -45,7 +45,13 @@ module('Integration | the forecast panel (Tracker WI-16, FR-24)', function (hook
     await render(
       <template>
         <section data-test-kiln-issue-stick style='color: #111; background: #fff'>
-          <StickForecast @request={{request}} @history={{history}} @tally={{tally}} @team='HAR' />
+          <StickForecast
+            @request={{request}}
+            @history={{history}}
+            @tally={{tally}}
+            @team='HAR'
+            @inTime={{true}}
+          />
         </section>
       </template>,
     )

@@ -10,7 +10,7 @@ import IssueStickStage from 'kiln/stories/issue-stick/issue-stick-stage'
  */
 export const story = {
   name: 'Kiln/IssueStick/The stick of a project, with the forecast',
-  setup: withIssues(),
+  setup: withIssues({ forecast: true }),
   play: async ({ env, step }: PlayContext) => {
     const page = new IssueStickHarness(env)
     await step('The forecast says when what is left lands', () =>

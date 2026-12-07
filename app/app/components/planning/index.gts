@@ -1,6 +1,6 @@
 import Component from '@glimmer/component'
 import { cached, tracked } from '@glimmer/tracking'
-import { fn } from '@ember/helper'
+import { fn, hash } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { LinkTo } from '@ember/routing'
 import { service } from '@ember/service'
@@ -33,7 +33,9 @@ import {
   type IssueRow,
   type Project,
 } from '@kiln/tracker-docs'
+import { Flag } from 'kiln/enums'
 import type ClockService from 'kiln/services/clock'
+import type FlagsService from 'kiln/services/flags'
 import type TrackerService from 'kiln/services/tracker'
 import IssuePanel from 'kiln/components/issues/panel'
 import { moveText } from 'kiln/components/issues/text'
@@ -71,8 +73,14 @@ interface InboxRow {
 export default class PlanningPage extends Component {
   @service declare tracker: TrackerService
   @service declare clock: ClockService
+  @service declare flags: FlagsService
 
   @tracked tab = 'projects'
+  /** The insights of a project (Tracker WI-23), behind the flag tracker.forecast. */
+  get forecastOn(): boolean {
+    return this.flags.on(Flag.Forecast)
+  }
+
   /** The project that shows its milestones, its updates and its forms. */
   @tracked openProjectId: string | null = null
   @tracked form: Record<string, string> = {}
@@ -390,6 +398,14 @@ export default class PlanningPage extends Component {
                 <Card class='kiln-planning-detail' aria-label='The project {{project.name}}' as |c|>
                   <c.Content class='kiln-planning-card-body'>
                     <h2 class='kiln-issues-h2'>{{project.name}}</h2>
+                    {{#if this.forecastOn}}
+                      <LinkTo
+                        @route='estimates'
+                        @query={{hash project=project.name}}
+                        class='kiln-insights-link'
+                        data-test-kiln-project-insights
+                      >Insights of {{project.name}}</LinkTo>
+                    {{/if}}
                     <div class='kiln-planning-field'>
                       <Label for='kiln-project-status'>Status</Label>
                       <NativeSelect

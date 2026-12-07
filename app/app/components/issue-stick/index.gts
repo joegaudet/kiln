@@ -21,7 +21,8 @@ import {
 } from '@kiln/tracker-docs'
 import StickChart, { SCALE } from 'kiln/components/story-stick/chart'
 import StickForecast from 'kiln/components/story-stick/forecast'
-import type { StickView } from 'kiln/enums'
+import { Flag, type StickView } from 'kiln/enums'
+import type FlagsService from 'kiln/services/flags'
 import type TrackerService from 'kiln/services/tracker'
 
 export interface IssueStickSignature {
@@ -68,6 +69,12 @@ const barIdOf = (target: EventTarget | null): string | undefined =>
  */
 export default class IssueStick extends Component<IssueStickSignature> {
   @service declare tracker: TrackerService
+  @service declare flags: FlagsService
+
+  /** The forecast in time and the range check (Tracker WI-23), behind tracker.forecast. */
+  get forecastOn(): boolean {
+    return this.flags.on(Flag.Forecast)
+  }
 
   @cached
   get data(): IssueStickData | null {
@@ -274,6 +281,7 @@ export default class IssueStick extends Component<IssueStickSignature> {
                   @history={{this.data.history}}
                   @tally={{this.data.tally}}
                   @team={{this.teamKey}}
+                  @inTime={{this.forecastOn}}
                 />
               {{/if}}
               <div class='kiln-forecast-head'>

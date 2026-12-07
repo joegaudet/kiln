@@ -2999,3 +2999,38 @@ span.kiln-signal {
   align-items: center;
   gap: 0.5rem;
 }
+
+/* The insights of the estimates (Tracker WI-23): the parts of the InsightsCycles board. */
+.kiln-estimates-scope {
+  max-inline-size: 20rem;
+}
+
+.kiln-estimates-grid {
+  overflow-x: auto;
+}
+
+.kiln-estimates-progress {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kiln-estimates-progress > li {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.kiln-estimates-name {
+  font-weight: 600;
+}
+
+/* The links of the issues page and of a project to other tracker pages (WI-22, WI-23). */
+.kiln-planning-link,
+.kiln-insights-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

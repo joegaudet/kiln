@@ -243,6 +243,11 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
     })
   }
 
+  /** The hint of a size is part of the range check (Tracker WI-23), behind tracker.forecast. */
+  get forecastOn(): boolean {
+    return this.flags.on(Flag.Forecast)
+  }
+
   get hint(): string {
     const median = this.row.estimate.median
     const team = this.team.team().key ?? 'the team'
@@ -402,7 +407,9 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
               data-test-kiln-issue-error
             >{{this.problem}}</p>
           {{/if}}
-          <p class='kiln-issue-hint' data-test-kiln-issue-hint>{{this.hint}}</p>
+          {{#if this.forecastOn}}
+            <p class='kiln-issue-hint' data-test-kiln-issue-hint>{{this.hint}}</p>
+          {{/if}}
         </dd>
 
         <dt>Stages</dt>

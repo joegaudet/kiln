@@ -90,8 +90,10 @@ describe('the history of the team', () => {
   })
 
   it('gives the hint of a median from the Live issues of that size', () => {
-    expect(sizeHint(har(), 5)).toEqual({ count: 13, inside: 10, p10: 2, p50: 4, p90: 8 })
-    expect(sizeHint(har(), 2)).toEqual({ count: 7, inside: 7, p10: 1, p50: 1, p90: 3 })
+    expect(sizeHint(har(), 5)).toMatchObject({ count: 13, inside: 10, p10: 2, p50: 4, p90: 8 })
+    expect(sizeHint(har(), 2)).toEqual({ count: 7, inside: 7, over: 0, p10: 1, p50: 1, p90: 3 })
+    // The hint says how many went over their maximum (the Issues board).
+    expect(sizeHint(har(), 5)!.over).toBe(3)
     expect(sizeHint(har(), 21)).toBeNull()
   })
 })

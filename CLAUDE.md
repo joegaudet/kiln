@@ -387,6 +387,22 @@ that reports halts (`haltCoverage`). A source with no halts shows n/a. The chart
 the chart of the cycles are markup, because no Workbench part draws a histogram or a bar of
 stages with marks. `cyclesAnswer` of `@kiln/host` is the recorded answer of the board.
 
+## Forecasts, the range check and the insights of the estimates
+
+The flag `tracker.forecast` (Tracker WI-23, FR-24 to FR-26) gives the forecast in time. When the
+flag is off, the forecast panel of the stick shows only where the plan ends in points.
+
+- The issues page gets the Ranges card, the Plan card (the forecast of the first started project
+  with points left) and the link **Insights**. The issue panel gets the hint of a size, in the
+  words of the Issues board: "3 of the 13 went over their maximum."
+- `#/insights/estimates?project=<name>` (`components/estimates/`) shows the range check, a
+  Lattice grid of the sizes (build time and ship time), the progress of the projects and the
+  cycles, and the issues in each state. No design board has this screen, so it uses the parts of
+  the InsightsCycles board. The project detail of the planning page links to it.
+- `insights.ts` of `@kiln/tracker-docs` has the reads: `estimateInsights`, `progressOf` and
+  `stageCounts`. The range check of a project uses the build time of one point of the whole team.
+- The server has no `GET /api/forecast` yet. The app runs the forecast in the Web Worker.
+
 ## The import of a plan
 
 The story stick of a plan has the button **Import into <KEY>** (Tracker WI-14, behind the flag

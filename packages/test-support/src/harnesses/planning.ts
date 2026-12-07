@@ -40,6 +40,11 @@ export class PlanningHarness extends ComponentHarness {
     await this.elementBy(role('button', { name })).click()
   }
 
+  /** Opens the insights of the estimates of the open project (Tracker WI-23). */
+  async openInsights(): Promise<void> {
+    await this.elementBy(testId('kiln-project-insights')).click()
+  }
+
   /** The milestones of the open project, for example "Chromium · by 2026-12-11". */
   async milestones(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-milestone')).texts()).map(flat)

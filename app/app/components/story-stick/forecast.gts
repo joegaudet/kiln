@@ -26,6 +26,11 @@ export interface StickForecastSignature {
     tally: RangeTally
     /** The key of the team, for example HAR. */
     team: string
+    /**
+     * The flag tracker.forecast (Tracker WI-23): with it off, the panel shows only where the plan
+     * ends in points, with no time and no range check.
+     */
+    inTime: boolean
   }
 }
 
@@ -189,16 +194,23 @@ export default class StickForecast extends Component<StickForecastSignature> {
     >
       <div class='kiln-forecast-head'>
         <h2 id='kiln-forecast-title' class='kiln-section-title'>Forecast</h2>
-        <span class='kiln-muted'>Lengths of time, not dates. The forecast runs again on each change
-          to the plan.</span>
+        {{#if @inTime}}
+          <span class='kiln-muted'>Lengths of time, not dates. The forecast runs again on each
+            change to the plan.</span>
+        {{else}}
+          <span class='kiln-muted' data-test-kiln-forecast-off>Where the plan ends, in points only.
+            The forecast in time is off for this account.</span>
+        {{/if}}
       </div>
-      <Card class='kiln-forecast-card' as |card|>
-        <card.Content class='kiln-forecast-words'>
-          <p class='kiln-forecast-headline' data-test-kiln-forecast-line>{{this.headline}}</p>
-          <p class='kiln-muted' data-test-kiln-forecast-line>{{this.method}}</p>
-          <p data-test-kiln-forecast-line>{{this.calibration}}</p>
-        </card.Content>
-      </Card>
+      {{#if @inTime}}
+        <Card class='kiln-forecast-card' as |card|>
+          <card.Content class='kiln-forecast-words'>
+            <p class='kiln-forecast-headline' data-test-kiln-forecast-line>{{this.headline}}</p>
+            <p class='kiln-muted' data-test-kiln-forecast-line>{{this.method}}</p>
+            <p data-test-kiln-forecast-line>{{this.calibration}}</p>
+          </card.Content>
+        </Card>
+      {{/if}}
       <div class='kiln-forecast-grid'>
         <Card class='kiln-forecast-card' as |card|>
           <card.Content>
@@ -233,28 +245,30 @@ export default class StickForecast extends Component<StickForecastSignature> {
             </figure>
           </card.Content>
         </Card>
-        <Card class='kiln-forecast-card' as |card|>
-          <card.Content class='kiln-forecast-chances'>
-            <span class='kiln-label' id='kiln-forecast-chance-title'>Chance to land</span>
-            <ul aria-labelledby='kiln-forecast-chance-title'>
-              {{#each this.chances as |chance|}}
-                <li data-test-kiln-forecast-chance>
-                  <span>{{chance.label}}</span>
-                  <Progress
-                    @value={{chance.percent}}
-                    aria-label='Chance to land in {{chance.label}}'
-                  />
-                  <span class='kiln-forecast-value'>{{chance.value}}</span>
-                </li>
-              {{else}}
-                <li class='kiln-muted'>No chance shows before the forecast.</li>
-              {{/each}}
-            </ul>
-            {{#if this.critical}}
-              <p data-test-kiln-forecast-critical>{{this.critical}}</p>
-            {{/if}}
-          </card.Content>
-        </Card>
+        {{#if @inTime}}
+          <Card class='kiln-forecast-card' as |card|>
+            <card.Content class='kiln-forecast-chances'>
+              <span class='kiln-label' id='kiln-forecast-chance-title'>Chance to land</span>
+              <ul aria-labelledby='kiln-forecast-chance-title'>
+                {{#each this.chances as |chance|}}
+                  <li data-test-kiln-forecast-chance>
+                    <span>{{chance.label}}</span>
+                    <Progress
+                      @value={{chance.percent}}
+                      aria-label='Chance to land in {{chance.label}}'
+                    />
+                    <span class='kiln-forecast-value'>{{chance.value}}</span>
+                  </li>
+                {{else}}
+                  <li class='kiln-muted'>No chance shows before the forecast.</li>
+                {{/each}}
+              </ul>
+              {{#if this.critical}}
+                <p data-test-kiln-forecast-critical>{{this.critical}}</p>
+              {{/if}}
+            </card.Content>
+          </Card>
+        {{/if}}
       </div>
     </section>
   </template>

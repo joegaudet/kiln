@@ -68,7 +68,6 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     await page.view.should.equal('List')
     await page.glance.should.eql([
       'In flight 6 issues Medians 23 points. 1 issue waits in triage with no estimate.',
-      'Ranges 79% target 80% 22 of 28 Live issues landed inside their range, so the range hints get wider.',
     ])
     await page.groups.should.eql([
       'Triage 1, with no estimate',
@@ -95,9 +94,8 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     await panel.key.should.equal('HAR-62')
     await panel.title.should.equal('The Playwright driver')
     await panel.estimate.should.equal('3 / 5 / 13')
-    await panel.hint.should.equal(
-      '5-point issues of HAR took 2 to 8 days to merge, most likely 4 (13 Live issues). 10 of the 13 landed inside their range.',
-    )
+    // The hint of a size is behind the flag tracker.forecast (forecast-test.ts).
+    await panel.hint.should.equal('')
     await panel.stages.should.eql([
       'In progress 3 days (done)',
       'In review 2 days so far (now)',
@@ -137,7 +135,8 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     const { panel, team } = await openIssues(this.owner, 'HAR-67')
 
     await panel.fields.should.contain('Plan: Not in a plan')
-    await panel.hint.should.equal('Set an estimate to put this issue in the forecast.')
+    // The hint is behind tracker.forecast; the story Kiln/Issues/An issue in triage shows it.
+    await panel.hint.should.equal('')
     await panel.estimate.should.equal('')
     await panel.startEstimate()
     await panel.setEstimate('Median', 3)

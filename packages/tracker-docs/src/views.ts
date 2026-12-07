@@ -152,12 +152,17 @@ export function stagesOf(doc: TeamDoc, id: string, now: number): Stage[] {
 
 /* The history of the team (FR-24 and FR-25) ------------------------------------------------ */
 
+/** True when the row is in the project and the cycle of the scope. A missing part takes each row. */
+export const inScope = (row: IssueRow, scope: StickScope): boolean =>
+  (scope.project == null || row.project === scope.project) &&
+  (scope.cycle == null || row.cycle === scope.cycle)
+
 /** Each Live issue with a full estimate and a start, as a record of the forecast. */
-export function liveRecords(doc: TeamDoc): LiveRecord[] {
+export function liveRecords(doc: TeamDoc, scope: StickScope = {}): LiveRecord[] {
   const team = doc.team()
   return issueRows(doc).flatMap(row => {
     const estimate = fullEstimate(row.estimate)
-    if (row.category !== StateCategory.Live || !estimate) return []
+    if (row.category !== StateCategory.Live || !estimate || !inScope(row, scope)) return []
     const entered = entries(doc.history(row.id), team.workflow)
     const startedAt = entered.get(StateCategory.Started)
     const mergedAt = entered.get(StateCategory.Done) ?? entered.get(StateCategory.InRelease)
@@ -186,11 +191,21 @@ export function rangeTally(doc: TeamDoc): RangeTally {
   return { count, inside, rate }
 }
 
-/** The build days of the Live issues with this median, and how many landed inside their range. */
+/** The build days of a Live record. */
+export const buildDays = (record: LiveRecord): number => (record.mergedAt - record.startedAt) / DAY
+
+/** The records that took longer than their maximum, at `daysPerPoint` days for each point. */
+export const overMax = (records: readonly LiveRecord[], daysPerPoint: number): number =>
+  records.filter(record => buildDays(record) > record.estimate.max * daysPerPoint).length
+
+/**
+ * The build days of the Live issues with this median, how many landed inside their range, and
+ * how many went over their maximum.
+ */
 export function sizeHint(
   doc: TeamDoc,
   median: number,
-): { count: number; inside: number; p10: number; p50: number; p90: number } | null {
+): { count: number; inside: number; over: number; p10: number; p50: number; p90: number } | null {
   const records = liveRecords(doc)
   const times = buildTimes(records, median)
   const size = times && checkOf(records).sizes.find(s => s.median === median)
@@ -199,6 +214,10 @@ export function sizeHint(
   return {
     count: size.count,
     inside: size.inside,
+    over: overMax(
+      records.filter(record => record.estimate.median === median),
+      teamHistory(records).perPoint.median,
+    ),
     p10: round(times.p10),
     p50: round(times.p50),
     p90: round(times.p90),
@@ -277,10 +296,7 @@ export interface IssueStick {
  */
 export function issueStick(doc: TeamDoc, scope: StickScope): IssueStick {
   const rows = issueRows(doc).filter(
-    row =>
-      row.category !== StateCategory.Canceled &&
-      (scope.project == null || row.project === scope.project) &&
-      (scope.cycle == null || row.cycle === scope.cycle),
+    row => row.category !== StateCategory.Canceled && inScope(row, scope),
   )
   const display = new Map(rows.map(row => [row.id, row.display]))
   const blocks = doc.relations().filter(r => r.kind === RelationKind.Blocks)
