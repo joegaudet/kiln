@@ -5,9 +5,27 @@ import { cors } from 'hono/cors'
 import { HTTPException } from 'hono/http-exception'
 import { sql } from 'kysely'
 import type { KilnDatabase } from '@kiln/db'
+import { defineValue, readValue, text } from '@kiln/github'
 import { allowedOrigins, type ServerEnv } from './config.ts'
 import { githubUser } from './github.ts'
 import { createSession } from './sessions.ts'
+
+/** The body of POST /session (Kiln Tracker PRD, "API"). */
+const SessionRequestValue = defineValue<{ token: string }>('session-request', { token: text() })
+
+const NO_TOKEN = 'Send { "token": "<the GitHub token of the app>" }'
+
+/** The GitHub token of the body, or a 400. */
+function tokenOf(body: unknown): string {
+  let token: string
+  try {
+    token = readValue(SessionRequestValue, body).value.token
+  } catch {
+    throw new HTTPException(400, { message: NO_TOKEN })
+  }
+  if (token.trim() === '') throw new HTTPException(400, { message: NO_TOKEN })
+  return token
+}
 
 export interface ServerDeps {
   db: KilnDatabase
@@ -42,10 +60,7 @@ export function createApp(deps: ServerDeps): Hono {
   })
 
   app.post('/session', async c => {
-    const body: unknown = await c.req.json().catch(() => null)
-    const token = (body as { token?: unknown } | null)?.token
-    if (typeof token !== 'string' || token.trim() === '')
-      throw new HTTPException(400, { message: 'Send { "token": "<the GitHub token of the app>" }' })
+    const token = tokenOf(await c.req.json().catch(() => null))
     const user = await githubUser(deps.fetch, deps.env.KILN_GITHUB_API_URL, token)
     return c.json(await createSession(deps.db, user, deps.now()))
   })
