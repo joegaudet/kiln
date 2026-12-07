@@ -78,12 +78,12 @@ describe('the stages of an issue', () => {
 describe('the history of the team', () => {
   it('reads each Live issue as a record of the forecast', () => {
     const records = liveRecords(har())
-    expect(records).toHaveLength(29)
+    expect(records).toHaveLength(28)
     expect(records.every(r => r.startedAt <= r.mergedAt && r.mergedAt <= r.liveAt)).toBe(true)
   })
 
   it('checks the ranges of the Live issues (FR-25)', () => {
-    expect(rangeTally(har())).toEqual({ count: 29, inside: 23, rate: 23 / 29 })
+    expect(rangeTally(har())).toEqual({ count: 28, inside: 22, rate: 22 / 28 })
   })
 
   it('gives the hint of a median from the Live issues of that size', () => {

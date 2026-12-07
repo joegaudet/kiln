@@ -174,11 +174,11 @@ const BOARD: Seed[] = [
 
 /**
  * The older Live issues of HAR, as [min, median, max, build days]. With HAR-55 they give the
- * range check of the board: 23 of 29 inside their range, one point builds in 0.8 days.
+ * range check of the board: 22 of 28 inside their range, one point builds in 0.8 days.
  */
 const OLDER: [number, number, number, number][] = [
   ...[1, 1, 1, 1, 2, 3, 3].map(build => [1, 2, 5, build] as [number, number, number, number]),
-  ...[1, 1, 2, 2, 2, 2, 3, 4, 5].map(build => [2, 3, 5, build] as [number, number, number, number]),
+  ...[1, 1, 2, 2, 2, 3, 4, 5].map(build => [2, 3, 5, build] as [number, number, number, number]),
   ...[2, 2, 3, 4, 4, 4, 4, 5, 6, 7, 8, 8].map(
     build => [2, 5, 8, build] as [number, number, number, number],
   ),
@@ -203,7 +203,7 @@ const BLOCKS: [number, number][] = [
 
 /**
  * The team HAR of the design data set on `engine`: the nine issues of the Issues board, their
- * history and blockers, and 28 older Live issues for the hints and the range check. The server
+ * history and blockers, and 27 older Live issues for the hints and the range check. The server
  * gave each key.
  */
 export function harTeam(engine: DocEngine): TeamDoc {
