@@ -15,7 +15,8 @@ const GEM = `${import.meta.env.BASE_URL}icons/kiln-gem.svg`
 // The frame of Kiln: the Joinery AppShell, with a skip link to the content. The desktop window
 // has no native title bar, so its header is a Joinery TitleBar: a drag region with room for the
 // window controls (WI-1, NFR-1). The PWA has a plain bar. Both are the dark Workbench bar with the
-// Kiln gem (FR-20). The Workbench footer is the last row of the shell (FR-21).
+// Kiln gem (FR-20). The Workbench footer is the last row of the shell in the PWA (FR-21). The desktop
+// has no footer: its policy blocks the footer images from joegaudet.com, and its window blocks the links.
 const ApplicationTemplate: TOC<{ Args: { controller: ApplicationController } }> = <template>
   <AppShell class='kiln-shell' data-test-kiln-shell as |shell|>
     {{#if @controller.host.titleBarControls}}
@@ -65,7 +66,9 @@ const ApplicationTemplate: TOC<{ Args: { controller: ApplicationController } }> 
       <UpdatePrompt />
       {{outlet}}
     </shell.Main>
-    <WorkbenchFooter />
+    {{#unless @controller.host.platform}}
+      <WorkbenchFooter />
+    {{/unless}}
   </AppShell>
 </template>
 

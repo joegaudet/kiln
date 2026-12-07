@@ -69,6 +69,11 @@ export class ShellHarness extends ComponentHarness {
     await links[0]!.click()
   }
 
+  /** True when the shell has the Workbench footer (FR-21). The desktop app has none. */
+  async hasFooter(): Promise<boolean> {
+    return (await this.elementBy(role('contentinfo')).count()) > 0
+  }
+
   /** The title of the page. */
   async title(): Promise<string> {
     return (await this.elementBy(testId('kiln-title')).text()).trim()
