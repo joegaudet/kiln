@@ -87,7 +87,10 @@ module('Acceptance | the story stick over issues (Kiln Tracker WI-16)', function
 
     const span = await timeline().barSpan('HAR-63')
     await value(() => span.end - span.start).should.equal(8)
-    await new StoryStickHarness(ember()).stats.should.contain('The medians alone 21 points')
+    const stats = new StoryStickHarness(ember()).stats
+    await stats.should.contain('The medians alone 21 points')
+    // The range of the span changes too (FR-16): before the drag it was 13 to 29 points.
+    await stats.should.not.contain('Span 13 to 29 points, median 19')
     await timeline().select('HAR-63')
     await page.edits.should.eql({ median: '8', lane: 'dokafor', blockers: ['HAR-64'] })
     await a11yAuditChecked()
