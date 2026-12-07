@@ -10,10 +10,14 @@ import {
   LinksCache,
   loadLinks,
   loadList,
+  loadLadders,
   loadPolish,
+  insightHint,
   planLines,
   prLinks,
   type Group,
+  type InsightHint,
+  type Ladder,
   type LoadedList,
   type Member,
   type PlanLine,
@@ -24,8 +28,12 @@ import {
   type RepoLinks,
   withPolish,
 } from '@kiln/stacks'
+import type { Read } from '@kiln/github'
 import type ClockService from 'kiln/services/clock'
 import type HostService from 'kiln/services/host'
+
+// Each read of the frame writes the ladder again, so the key has no head commit.
+const ladderKey = (pr: { repo: string; number: number }) => `${pr.repo}#${pr.number}`
 
 /**
  * The Created list of the account, and its refresh (FR-5): when the window gets the focus, each
@@ -54,6 +62,8 @@ export default class StackListService extends Service {
   #links = new LinksCache()
   #ladders = new LaddersCache()
   #compares = new CompareCache()
+  /** The ladder of each pull request that the PR frame read, by repo and number (FR-16). */
+  @tracked frameLadders: Map<string, Read<Ladder> | null> = new Map()
   /** The polish signal of each pull request, by node id. */
   #polish = new Map<string, PolishSignal>()
   /** Refresh reads the links again, with the list. */
@@ -132,6 +142,45 @@ export default class StackListService extends Service {
     this.repoLinks = this.#links.all()
   }
 
+  /**
+   * Reads the ladder of the pull request of the PR frame (FR-16 of the ladders and insights PRD),
+   * after the links of its repo. The cache of the list keeps each head commit, so the read of a
+   * pull request of the list makes no query. A repo with no knowledge base has no ladder.
+   */
+  readLadder = (pr: PullRequest): Promise<void> =>
+    waitForPromise(
+      (async () => {
+        const account = this.host.account
+        await this.ensureLinks(pr.repo)
+        const links = this.repoLinks.get(pr.repo)
+        let ladder: Read<Ladder> | null = null
+        if (links?.state === 'ok') {
+          try {
+            const found = await loadLadders(
+              this.host.graphql,
+              [pr],
+              this.#ladders,
+              () => links.docs.folder,
+            )
+            ladder = found.get(pr.id) ?? null
+          } catch {
+            // FR-13: a failed read shows no ladder and no error.
+          }
+        }
+        if (account !== this.host.account) return
+        this.frameLadders = new Map(this.frameLadders).set(ladderKey(pr), ladder)
+      })(),
+    )
+
+  /** The ladder of a pull request that the PR frame read, or null. */
+  ladderOf = (pr: PullRequest): Read<Ladder> | null => this.frameLadders.get(ladderKey(pr)) ?? null
+
+  /** The Coder insights hint of a pull request (FR-24), or null. */
+  insightOf = (pr: PullRequest): InsightHint | null => {
+    const links = this.repoLinks.get(pr.repo)
+    return links?.state === 'ok' ? insightHint(links.docs.links, pr.number) : null
+  }
+
   /** The issue keys of the links files. */
   get linkKeys(): Set<string> {
     return knownKeys(this.repoLinks.values())
@@ -183,6 +232,7 @@ export default class StackListService extends Service {
     this.#ladders.clear()
     this.#compares.clear()
     this.#polish = new Map()
+    this.frameLadders = new Map()
     this.repoLinks = new Map()
     this.linksOpen = null
   }

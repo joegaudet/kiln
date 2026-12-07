@@ -694,3 +694,36 @@ export function workItemsOf(links: Read<LinksFile>, plan: string): PlanWorkItem[
   }
   return items.sort((a, b) => itemNumber(a.id) - itemNumber(b.id))
 }
+
+/** The Coder insights hint of the Polish tab (FR-24 of the ladders and insights PRD). */
+export interface InsightHint {
+  /** The ID of the group. */
+  id: string
+  title: string
+  /** The count of the other pull requests in the evidence of the group. */
+  others: number
+  /** The insight pull request of the group (https), or null. */
+  url: string | null
+  text: string
+}
+
+/**
+ * The hint of a pull request that is evidence of a Coder insights group, or null. links.json keeps
+ * the evidence by pull request number, so the hint is for the pull request. A dismissed group gives
+ * no hint: the owner decided it is not a problem.
+ */
+export function insightHint(links: Read<LinksFile>, number: number): InsightHint | null {
+  for (const [id, group] of Object.entries(links.insights)) {
+    if (group.state === 'dismissed' || !group.evidence.includes(number)) continue
+    const others = new Set(group.evidence).size - 1
+    const word = others === 1 ? 'pull request' : 'pull requests'
+    return {
+      id,
+      title: group.title,
+      others,
+      url: group.pr,
+      text: `Coder insights: this pull request is in a group that came back in ${others} other ${word}`,
+    }
+  }
+  return null
+}

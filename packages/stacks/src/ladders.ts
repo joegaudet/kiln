@@ -39,6 +39,21 @@ export interface Rung {
   health: (number | null)[]
   /** The count of the open findings by severity. */
   open: Record<string, number>
+  /** A short copy of each finding of the round. An older rung has none: undefined, not []. */
+  findings: RungFinding[] | undefined
+}
+
+/** One finding of a rung: RungFinding of packages/cli/src/tree/core.ts of skillsaw. */
+export interface RungFinding {
+  pass: string
+  severity: string
+  /** A metric ID, for example `CQ-CC`. */
+  id: string | undefined
+  file: string
+  line: number | undefined
+  /** fixed, accepted or not-fixed. */
+  state: string
+  finding: string
 }
 
 /** The rungs of one branch: Ladder of packages/cli/src/tree/core.ts of skillsaw. */
@@ -51,6 +66,16 @@ export interface Ladder {
   rungs: Rung[]
 }
 
+const RungFindingValue = defineValue<RungFinding>('rung-finding', {
+  pass: text(),
+  severity: text(),
+  id: orMissing(text()),
+  file: text(),
+  line: orMissing(num()),
+  state: text(),
+  finding: text(),
+})
+
 const RungValue = defineValue<Rung>('rung', {
   round: num(),
   rounds: orMissing(num()),
@@ -60,6 +85,8 @@ const RungValue = defineValue<Rung>('rung', {
   head: text(),
   health: list(orNull(num())),
   open: entries(num()),
+  // A bad finding drops, and the rung stays.
+  findings: orMissing(nodes(one(RungFindingValue))),
 })
 
 const LadderValue = defineValue<Ladder>('ladder', {

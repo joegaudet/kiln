@@ -8,6 +8,7 @@ import {
   linksAnswer,
   listAnswer,
   prAnswer,
+  prNode,
   polishRest,
   polishTree,
   prRest,
@@ -48,7 +49,8 @@ export function withPolish(
   rest: ReadonlyArray<readonly [string, { data: unknown } | Error]> = polishRest(),
 ): FakeHost {
   const tree = JSON.stringify(polishTree())
-  const heads = [224, 226, 229, 231].map(n => `${n}`.padStart(40, '0'))
+  // The heads of the list, and the heads of the PR answers that the PR frame reads (FR-16).
+  const heads = [224, 226, 229, 231].flatMap(n => [`${n}`.padStart(40, '0'), prNode(n).headRefOid])
   host.respond('KilnLadders', laddersAnswer(Object.fromEntries(heads.map(h => [h, tree]))))
   for (const [operation, answer] of rest) host.respond(operation, answer)
   return host

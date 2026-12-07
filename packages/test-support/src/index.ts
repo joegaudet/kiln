@@ -15,6 +15,7 @@ export {
 } from './harnesses/stack-list'
 export { PrFrameHarness } from './harnesses/pr-frame'
 export { PolishHarness } from './harnesses/polish'
+export { PolishTabHarness } from './harnesses/polish-tab'
 export { LadderStripHarness, type LadderStripSummary } from './harnesses/ladder-strip'
 export {
   CheckGroupHarness,

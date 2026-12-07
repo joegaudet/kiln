@@ -1,5 +1,6 @@
 import { ComponentHarness, Harness, role, testId } from '@harnessed-ts/core'
 import { PolishHarness } from './polish'
+import { PolishTabHarness } from './polish-tab'
 
 const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
 
@@ -29,7 +30,8 @@ class RailItemHarness extends ComponentHarness {
 
 /**
  * The PR frame (FR-9): the header of one pull request, its tabs, the stack rail and the plan
- * panel. The tabs of WI-3 are Conversation, Commits, Checks and Files changed.
+ * panel. The tabs are Conversation, Commits, Checks, Files changed and Polish (FR-16 of the
+ * ladders and insights PRD).
  */
 @Harness({ host: testId('kiln-pr-frame') })
 export class PrFrameHarness extends ComponentHarness {
@@ -73,6 +75,11 @@ export class PrFrameHarness extends ComponentHarness {
     return this.childHarness(FrameSignalsHarness).polish
   }
 
+  /** The Polish tab (FR-16, FR-24 of the ladders and insights PRD). */
+  get polishTab(): PolishTabHarness {
+    return this.childHarness(PolishTabHarness)
+  }
+
   /** The polish word of one pull request of the stack rail, for example "Polish 81" (FR-14). */
   async railPolish(number: number): Promise<string> {
     const items = await this.childHarness(RailItemHarness).filter(
@@ -84,12 +91,12 @@ export class PrFrameHarness extends ComponentHarness {
 
   /** Each tab with its count, for example "Commits 4". */
   async tabs(): Promise<string[]> {
-    return (await this.elementBy(role('tab')).texts()).map(flat)
+    return (await this.elementBy(testId('kiln-pr-tab')).texts()).map(flat)
   }
 
   /** The tab that is selected, with its count. */
   async selectedTab(): Promise<string> {
-    const selected = await this.elementBy(role('tab')).filter(
+    const selected = await this.elementBy(testId('kiln-pr-tab')).filter(
       async tab => (await tab.attribute('aria-selected')) === 'true',
     )
     return selected.length === 1 ? flat(await selected[0]!.text()) : ''
@@ -97,7 +104,7 @@ export class PrFrameHarness extends ComponentHarness {
 
   /** Opens a tab by its name, for example "Commits". */
   async openTab(name: string): Promise<void> {
-    const tabs = await this.elementBy(role('tab')).filter(async tab =>
+    const tabs = await this.elementBy(testId('kiln-pr-tab')).filter(async tab =>
       flat(await tab.text()).startsWith(name),
     )
     if (tabs.length !== 1) throw new Error(`There are ${tabs.length} tabs "${name}"`)

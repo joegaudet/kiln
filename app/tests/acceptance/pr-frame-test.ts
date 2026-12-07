@@ -58,7 +58,13 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
       'Ready',
       'No rounds',
     ])
-    await frame.tabs.should.eql(['Conversation 2', 'Commits 4', 'Checks 4', 'Files changed 7'])
+    await frame.tabs.should.eql([
+      'Conversation 2',
+      'Commits 4',
+      'Checks 4',
+      'Files changed 7',
+      'Polish 0',
+    ])
     await frame.selectedTab.should.equal('Conversation 2')
     await frame.rail.should.eql([
       '4/4 #231 Add row pinning to the virtualizer',

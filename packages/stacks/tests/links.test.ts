@@ -3,6 +3,7 @@ import {
   Gap,
   IssueSource,
   findIssue,
+  insightHint,
   knownKeys,
   linksMarkdown,
   pageUrl,
@@ -499,5 +500,40 @@ describe('the plans of a links file (Kiln Tracker FR-7)', () => {
 
   it('gives no work item for a plan that is not in the file', () => {
     expect(workItemsOf(parseLinks(JSON.stringify(latticeLinksV2())), 'prd/none')).toEqual([])
+  })
+})
+
+describe('insightHint (FR-24)', () => {
+  const links = () => parseLinks(JSON.stringify(latticeLinksV2()))
+
+  it('gives the group of a pull request that is evidence, with the count of the other pull requests (FR-24)', () => {
+    expect(insightHint(links(), 219)).toEqual({
+      id: 'console-log-in-src',
+      title: 'A console.log stays in src',
+      others: 3,
+      url: 'https://github.com/joegaudet/ember-lattice/pull/241',
+      text: 'Coder insights: this pull request is in a group that came back in 3 other pull requests',
+    })
+  })
+
+  it('gives no link for a group with no pull request, and one "other pull request" in the singular (FR-24)', () => {
+    const file = links()
+    const hint = insightHint(
+      {
+        ...file,
+        insights: { one: { ...file.insights['raw-colors-in-css']!, evidence: [205, 214, 214] } },
+      },
+      214,
+    )
+
+    expect(hint?.url).toBeNull()
+    expect(hint?.text).toBe(
+      'Coder insights: this pull request is in a group that came back in 1 other pull request',
+    )
+  })
+
+  it('gives null for a pull request that is in no group, or only in a dismissed group (FR-24)', () => {
+    expect(insightHint(links(), 999)).toBeNull()
+    expect(insightHint(links(), 207)).toBeNull()
   })
 })

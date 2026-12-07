@@ -7,6 +7,7 @@ import {
   DemoNoticeHarness,
   LadderStripHarness,
   PolishHarness,
+  PolishTabHarness,
   FilesHarness,
   PrFrameHarness,
   ShellHarness,
@@ -177,6 +178,69 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await polish.word.should.equal('Polish 74, due')
     await polish.name.should.equal('Polish 74, due, 1 round')
     await polish.value.should.equal('due')
+    await a11yAuditChecked()
+  })
+
+  test('PolishTabHarness reads the rounds, the detail, the findings, the links and the hint (FR-16, FR-24)', async function () {
+    await render(
+      <template>
+        <section data-test-kiln-polish-tab style='color: #111; background: #fff'>
+          <p data-test-kiln-insight-hint>Coder insights: a group.
+            <a href='https://github.com/o/r/pull/9' data-test-kiln-insight-hint-link>Group</a></p>
+          <div role='tablist' aria-label='Rounds'>
+            <button type='button' role='tab' aria-selected='true' data-test-kiln-round>
+              <span data-test-kiln-round-name>Round 2</span>
+              72 → 81</button>
+            <button type='button' role='tab' aria-selected='false' data-test-kiln-round>
+              <span data-test-kiln-round-name>Round 1</span>
+              64 → 72</button>
+          </div>
+          <h2 data-test-kiln-round-heading>Round 2 of 2</h2>
+          <p>Health <strong data-test-kiln-round-health>72 → 81</strong></p>
+          <ul aria-label='Findings'>
+            <li data-test-kiln-finding>Nit · code-quality · Fixed The name is short.
+              <a href='/files?file=a.ts' data-test-kiln-finding-diff>Show in the diff</a></li>
+          </ul>
+          <div data-test-kiln-round-review><p>The round fixed 2 findings.</p></div>
+          <a href='https://claude.ai/artifact/R2' data-test-kiln-round-report>Open the report</a>
+        </section>
+      </template>,
+    )
+
+    const tab = new PolishTabHarness(ember())
+    await tab.rounds.should.eql(['Round 2', 'Round 1'])
+    await tab.selectedRound.should.equal('Round 2')
+    await tab.heading.should.equal('Round 2 of 2')
+    await tab.health.should.equal('72 → 81')
+    await tab.findings.should.eql([
+      'Nit · code-quality · Fixed The name is short. Show in the diff',
+    ])
+    await tab.diffLinks.should.eql(['/files?file=a.ts'])
+    await tab.markerReview.should.equal('The round fixed 2 findings.')
+    await tab.reportLink.should.equal('https://claude.ai/artifact/R2')
+    await tab.hint.should.equal('Coder insights: a group. Group')
+    await tab.hintLink.should.equal('https://github.com/o/r/pull/9')
+    await tab.empty.should.equal('')
+    await a11yAuditChecked()
+  })
+
+  test('PolishTabHarness reads an empty tab: no rounds, no hint and no links (FR-16)', async function () {
+    await render(
+      <template>
+        <section data-test-kiln-polish-tab style='color: #111; background: #fff'>
+          <p data-test-kiln-polish-empty>No rounds yet.</p>
+        </section>
+      </template>,
+    )
+
+    const tab = new PolishTabHarness(ember())
+    await tab.rounds.should.eql([])
+    await tab.selectedRound.should.equal('')
+    await tab.heading.should.equal('')
+    await tab.hint.should.equal('')
+    await tab.hintLink.should.equal(null)
+    await tab.reportLink.should.equal(null)
+    await tab.empty.should.equal('No rounds yet.')
     await a11yAuditChecked()
   })
 
