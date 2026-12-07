@@ -169,8 +169,10 @@ The Electron binary downloads when it starts for the first time.
   - `import.ts` imports the work items of a plan (Tracker WI-14, FR-14). The ID of each issue is a
     UUID version 5 of the plan and the work item, so a second import changes the same issues. The
     field `import` holds `<repo>/prd/<folder>#WI-n`. `deleteImport` uses `TeamDoc.deleteIssue`,
-    and keeps each issue that has a change of state. Two peers that import the same plan offline
-    write two times of creation, so the server refuses the update of one of them.
+    and keeps each issue that has a change of state. `deleteIssue` keeps the key of the server,
+    so a new import of the work item gets the same key. Two peers that import the same plan
+    offline write two times of creation, so the server refuses the update of one of them. The
+    import button of the story stick is off while Kiln is offline.
   - `@kiln/tracker-docs/testing` has the team HAR of the design data set, for tests and stories.
 - `packages/db`: the Postgres of the Kiln server (Kiln Tracker DEC-16, NFR-10 and WI-34).
   - `config.ts` reads `KILN_DATABASE_URL` and finds the provider by the host: Neon, Supabase or

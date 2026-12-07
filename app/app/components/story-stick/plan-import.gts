@@ -5,7 +5,7 @@ import { on } from '@ember/modifier'
 import { Alert, Button } from '@ember-joinery/ember'
 import type { LinksFile, PlanWorkItem } from '@kiln/stacks'
 import type { ImportReport } from '@kiln/tracker-docs'
-import { Flag } from 'kiln/enums'
+import { Flag, SyncState } from 'kiln/enums'
 import type FlagsService from 'kiln/services/flags'
 import type TrackerService from 'kiln/services/tracker'
 
@@ -75,6 +75,9 @@ export default class PlanImport extends Component<PlanImportSignature> {
     const tracker = this.args.tracker
     if (this.teamKey === '')
       return 'Your team has no key yet. Import the plan after the first sync.'
+    // Two offline imports of one plan write two times of creation, and the server refuses one.
+    if (this.tracker.sync === SyncState.Offline)
+      return 'Kiln is offline. Import the plan when Kiln is online again.'
     if (tracker?.kind === 'kiln' && tracker.space && tracker.space !== this.teamKey)
       return `This plan files its issues in the Kiln team ${tracker.space}. Your team is ${this.teamKey}, so Kiln does not import it.`
     return null

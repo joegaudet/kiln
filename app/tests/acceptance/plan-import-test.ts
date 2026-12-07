@@ -1,6 +1,6 @@
 import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
-import { visit } from '@ember/test-helpers'
+import { settled, visit } from '@ember/test-helpers'
 import type Owner from '@ember/owner'
 import { ember } from '@harnessed-ts/ember'
 import { yjsEngine } from '@dovetail-ts/crdt-yjs'
@@ -120,6 +120,27 @@ module('Acceptance | import a plan into the team (Kiln Tracker WI-14)', function
     await page.report.should.eql(['Kiln deleted 11 issues of this plan.'])
     await page.canDelete.should.equal(false)
     await value(importsOf(team)).should.eql([])
+    await a11yAuditChecked()
+  })
+
+  // Two peers that import the same plan offline write two times of creation, and the server
+  // refuses the update of one of them. So the import waits for the network.
+  test('offline, the owner cannot import the plan', async function () {
+    const { host, team } = importHost()
+    const page = await start(this.owner, host)
+    await page.canImport.should.equal(true)
+
+    team.setOnline(false)
+    await settled()
+    await page.message.should.equal(
+      'Kiln is offline. Import the plan when Kiln is online again.',
+    )
+    await page.canImport.should.equal(false)
+
+    team.setOnline(true)
+    await settled()
+    await page.message.should.equal('')
+    await page.canImport.should.equal(true)
     await a11yAuditChecked()
   })
 

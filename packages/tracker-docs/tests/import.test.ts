@@ -255,11 +255,10 @@ describe('deleteImport', () => {
     const ids = await importIds(PLAN, ['WI-8', 'WI-12', 'WI-14'])
     ;['WI-8', 'WI-12', 'WI-14'].forEach((item, i) => doc.giveKey(ids.get(item)!, `KLN-${i + 1}`))
 
+    const stored = new TeamDoc(engine.load(doc.doc.snapshot()))
     const before = doc.doc.encodeStateVector()
     expect(deleteImport(doc, PLAN, later).deleted).toEqual(['WI-8', 'WI-12', 'WI-14'])
     expect(doc.issues().issues).toEqual([])
-    const stored = team()
-    stored.doc.applyUpdate(doc.doc.encodeUpdate())
     expect(checkUpdate(stored.doc, doc.doc.encodeUpdate(before), later.actor)).toEqual([])
 
     // A number is never used again: the issue of a new import gets its old key back.
