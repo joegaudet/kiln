@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   FlagSourceKind,
+  readWaffleTables,
   waffleExposures,
   waffleHttp,
   wafflePostgres,
@@ -33,7 +34,7 @@ const tables = {
 
 describe('waffleExposures', () => {
   it('gives the share of the users that get each flag, switch and sample', () => {
-    expect(Object.fromEntries(waffleExposures(tables))).toEqual({
+    expect(Object.fromEntries(waffleExposures(readWaffleTables(tables)))).toEqual({
       'flag:checkout.v2': 0.25,
       // Testing, staff, superusers, groups and users are named people: they do not count.
       'flag:beta.only': 0,
@@ -58,8 +59,9 @@ describe('wafflePostgres', () => {
         return tables.samples
       },
     })
-    expect(await read()).toEqual(tables)
-    expect(asked).toEqual([
+    expect(waffleExposures(await read())).toEqual(waffleExposures(readWaffleTables(tables)))
+    expect((await read()).flags[0]?.percent).toBe(25)
+    expect(asked.slice(0, 3)).toEqual([
       'select name, everyone, percent from waffle_flag',
       'select name, active from waffle_switch',
       'select name, percent from waffle_sample',
@@ -94,7 +96,7 @@ describe('waffleHttp', () => {
         return Response.json(tables)
       },
     })
-    expect(await read()).toEqual(tables)
+    expect(waffleExposures(await read())).toEqual(waffleExposures(readWaffleTables(tables)))
     expect(request?.headers.get('authorization')).toBe('Bearer secret')
   })
 
@@ -113,11 +115,12 @@ describe('waffleSource', () => {
     let now = T0
     let percent = '5.0'
     const source = waffleSource({
-      read: async () => ({
-        flags: [{ name: 'checkout.v2', everyone: null, percent }],
-        switches: [],
-        samples: [],
-      }),
+      read: async () =>
+        readWaffleTables({
+          flags: [{ name: 'checkout.v2', everyone: null, percent }],
+          switches: [],
+          samples: [],
+        }),
       now: () => now,
     })
     expect(source.kind).toBe(FlagSourceKind.Waffle)
@@ -130,5 +133,23 @@ describe('waffleSource', () => {
     expect(flag.key).toBe('flag:checkout.v2')
     expect(flag.fromStart).toBe(false)
     expect(flag.events.map(event => event.kind.value)).toEqual(['step', 'step', 'completed'])
+  })
+})
+
+describe('the answers of Waffle', () => {
+  it('refuses a row that Kiln cannot read, and names Waffle', async () => {
+    const read = waffleHttp({
+      url: 'https://app.example.com/kiln/waffle/',
+      token: 't',
+      fetch: async () => Response.json({ flags: [{ name: 7 }], switches: [], samples: [] }),
+    })
+    await expect(read()).rejects.toThrow(/Waffle.*flags/)
+  })
+
+  it('refuses a percent that is not a number', async () => {
+    const read = wafflePostgres({
+      query: async sql => (sql.includes('waffle_sample') ? [{ name: 's', percent: 'lots' }] : []),
+    })
+    await expect(read()).rejects.toThrow(/Waffle/)
   })
 })
