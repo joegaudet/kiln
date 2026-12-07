@@ -60,6 +60,15 @@ export interface KilnTeamMembersTable {
   login: string
 }
 
+/** The saved `SnapshotHistory` of a polled flag source, such as Waffle (WI-6). */
+export interface KilnFlagSnapshotsTable {
+  /** The value of the `FlagSourceKind`, such as `waffle`. */
+  source: string
+  /** The `SnapshotHistoryJSON` of `@kiln/flags`. */
+  history: unknown
+  polled_at: Date
+}
+
 export interface KilnTables {
   key_workspaces: KeyWorkspacesTable
   key_teams: KeyTeamsTable
@@ -69,4 +78,5 @@ export interface KilnTables {
   key_aliases: KeyAliasesTable
   kiln_sessions: KilnSessionsTable
   kiln_team_members: KilnTeamMembersTable
+  kiln_flag_snapshots: KilnFlagSnapshotsTable
 }

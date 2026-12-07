@@ -24,7 +24,7 @@ import {
 } from '@kiln/github'
 import { snapshotSource, type PolledSource } from './polled.ts'
 import { FlagSourceKind } from './source.ts'
-import type { Exposures } from './snapshots.ts'
+import type { Exposures, SnapshotHistory } from './snapshots.ts'
 
 // The wire types have only the fields that Kiln reads.
 
@@ -124,6 +124,8 @@ export interface StatsigSourceOptions {
   environment?: string
   fetch?: typeof fetch
   now?: () => number
+  /** The saved state of an earlier run. */
+  history?: SnapshotHistory
 }
 
 const PAGE_SIZE = 100
@@ -150,5 +152,6 @@ export function statsigSource(options: StatsigSourceOptions): PolledSource {
     kind: FlagSourceKind.Statsig,
     read: async () => statsigExposures(await listGates(options), options.environment),
     now: options.now,
+    history: options.history,
   })
 }

@@ -38,6 +38,7 @@ describe('the migrations of the server', () => {
       'key_prefixes',
       'key_teams',
       'key_workspaces',
+      'kiln_flag_snapshots',
       'kiln_migration',
       'kiln_migration_lock',
       'kiln_sessions',
@@ -53,6 +54,7 @@ describe('the migrations of the server', () => {
       (await tables(db)).filter(name => name.startsWith('key_') || name.startsWith('kiln_s')),
     ).toEqual([])
     expect(await tables(db)).not.toContain('kiln_team_members')
+    expect(await tables(db)).not.toContain('kiln_flag_snapshots')
     expect(await migrateServer(db, pglite)).toEqual(Object.keys(MIGRATIONS))
   })
 

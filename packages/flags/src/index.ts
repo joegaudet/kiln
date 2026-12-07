@@ -73,3 +73,14 @@ export {
   type UnleashStrategy,
 } from './unleash.ts'
 export { configuredSources, flagManifest, readFlagEnv, type FlagEnv } from './config.ts'
+export {
+  FlagStatus,
+  OperateAnswerValue,
+  ROLLOUT_STEPS,
+  nextStep,
+  readOperateAnswer,
+  type OperateAnswer,
+  type OperateAuditEntry,
+  type OperateFlag,
+  type OperateSource,
+} from './operate.ts'

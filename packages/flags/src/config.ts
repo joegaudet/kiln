@@ -23,6 +23,8 @@ export const flagManifest = defineManifest({
   /** Or the Kiln JSON view in the Django app, with its token. */
   KILN_WAFFLE_URL: server(url, undefined, optional),
   KILN_WAFFLE_TOKEN: secret(string, undefined, optional),
+  /** The Django admin of the app, such as `https://example.com/admin/`: Operate links to it. */
+  KILN_WAFFLE_ADMIN_URL: server(url, undefined, optional),
   KILN_LAUNCHDARKLY_TOKEN: secret(string, undefined, optional),
   KILN_LAUNCHDARKLY_PROJECT: server(string, undefined, optional),
   KILN_UNLEASH_URL: server(url, undefined, optional),

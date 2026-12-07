@@ -8,8 +8,10 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@benchdog-ts/core": "0.5.0",
     "@dovetail-ts/server": "1.1.1",
     "@kiln/db": "workspace:*",
+    "@kiln/flags": "workspace:*",
     "@kiln/github": "workspace:*",
     "@kiln/tracker": "workspace:*",
     "@till-ts/core": "0.1.0",
