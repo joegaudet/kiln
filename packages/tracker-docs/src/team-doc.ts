@@ -479,7 +479,12 @@ export class TeamDoc {
     author: Author,
   ): string {
     const id = input.id ?? crypto.randomUUID()
-    const value = { name: input.name.trim(), target: input.target, by: author.actor.id, at: author.at }
+    const value = {
+      name: input.name.trim(),
+      target: input.target,
+      by: author.actor.id,
+      at: author.at,
+    }
     this.#write(author, [['milestones', `${project}/${id}`, value, author.origin]])
     return id
   }
@@ -512,7 +517,9 @@ export class TeamDoc {
   }
 
   unsubscribe(issue: string, author: Author): void {
-    this.#write(author, [['subscriptions', `${issue}/${author.actor.id}`, undefined, author.origin]])
+    this.#write(author, [
+      ['subscriptions', `${issue}/${author.actor.id}`, undefined, author.origin],
+    ])
   }
 
   /** Attaches an https link to an issue. Gives its ID. Only its author removes it. */
@@ -537,7 +544,12 @@ export class TeamDoc {
     const all = { ...fields, createdAt: author.at, createdBy: author.actor.id }
     this.#write(
       author,
-      Object.entries(all).map(([field, value]): Write => [map, `${id}/${field}`, value, author.origin]),
+      Object.entries(all).map(([field, value]): Write => [
+        map,
+        `${id}/${field}`,
+        value,
+        author.origin,
+      ]),
     )
     return id
   }

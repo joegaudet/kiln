@@ -33,6 +33,11 @@ const PAGES: [name: string, heading: string, status: string][] = [
     'In progress. The issue list, the board and the issue panel are built, behind the flag tracker.issues. The swimlanes, the table, the sheet and the saved views are built, behind the flag tracker.views. The palette and search are built, behind the flag tracker.palette. The co-edit of the issue text and its named versions are not built.',
   ],
   [
+    'Projects, cycles and triage',
+    'Projects, cycles and triage',
+    'In progress. Projects, initiatives, cycles, triage, the inbox, subscriptions and links are built, behind the flag tracker.planning. File uploads, comments in the inbox and the export of these records are not built.',
+  ],
+  [
     'Import a plan',
     'Import a plan',
     'In progress. The import from the story stick is built, behind the flag tracker.import. The issue tools for agents are not built.',

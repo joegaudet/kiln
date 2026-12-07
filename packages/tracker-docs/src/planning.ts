@@ -10,10 +10,11 @@ import {
   readOwned,
   readOr,
   readSubscription,
+  type Actor,
   type EntityMap,
   type MapName,
 } from './schema.ts'
-import type { Actor, StateChange, TeamDoc } from './team-doc.ts'
+import type { StateChange, TeamDoc } from './team-doc.ts'
 import { issueRows, type IssueRow } from './views.ts'
 
 export interface Milestone {
@@ -84,7 +85,12 @@ function entities(doc: TeamDoc, map: EntityMap): Record<string, unknown>[] {
 }
 
 /** The entries `<parent>/<id>` of a map with an author, read with `read`. */
-function owned<T>(doc: TeamDoc, map: MapName, parent: string, read: (raw: unknown) => T | undefined) {
+function owned<T>(
+  doc: TeamDoc,
+  map: MapName,
+  parent: string,
+  read: (raw: unknown) => T | undefined,
+) {
   return doc.doc
     .map(map)
     .entries()
@@ -205,11 +211,15 @@ export interface InboxItem extends StateChange {
   unread: boolean
 }
 
+/** The inbox keeps the moves of this many days. */
+export const INBOX_DAYS = 14
+
 /**
  * The inbox of a person (FR-23): each move by another actor on an issue that the person
- * follows, the newest first.
+ * follows in the last 14 days, the newest first.
  */
-export function inbox(doc: TeamDoc, login: string): InboxItem[] {
+export function inbox(doc: TeamDoc, login: string, now: number): InboxItem[] {
+  const since = now - INBOX_DAYS * 86_400_000
   const read = doc.doc.map('inbox').get(login)
   const mark = typeof read === 'number' ? read : -Infinity
   const follows = new Map<string, boolean>()
@@ -220,7 +230,7 @@ export function inbox(doc: TeamDoc, login: string): InboxItem[] {
   const self = (actor: Actor) => actor.kind === ActorKind.Person && actor.id === login
   return doc
     .history()
-    .filter(change => !self(change.actor) && followed(change.issue))
+    .filter(change => change.at >= since && !self(change.actor) && followed(change.issue))
     .map(change => ({ ...change, unread: change.at > mark }))
     .reverse()
 }

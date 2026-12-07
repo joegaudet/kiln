@@ -272,18 +272,9 @@ export const HAR_PROJECT = '00000000-0000-4000-9000-000000000001'
 function planning(doc: TeamDoc) {
   const at = (days: number) => person(ME, HAR_NOW - days * DAY)
   const initiative = doc.createInitiative({ name: 'Browsers' }, at(30))
-  doc.createCycle(
-    { name: 'Cycle 3', start: '2026-11-17', end: '2026-11-30', capacity: 24 },
-    at(21),
-  )
-  doc.createCycle(
-    { name: 'Cycle 4', start: '2026-12-01', end: '2026-12-14', capacity: 24 },
-    at(7),
-  )
-  doc.createCycle(
-    { name: 'Cycle 5', start: '2026-12-15', end: '2026-12-28', capacity: 24 },
-    at(1),
-  )
+  doc.createCycle({ name: 'Cycle 3', start: '2026-11-17', end: '2026-11-30', capacity: 24 }, at(21))
+  doc.createCycle({ name: 'Cycle 4', start: '2026-12-01', end: '2026-12-14', capacity: 24 }, at(7))
+  doc.createCycle({ name: 'Cycle 5', start: '2026-12-15', end: '2026-12-28', capacity: 24 }, at(1))
   // A fixed ID, so a test or a story can open the project.
   for (const [field, value] of Object.entries({
     name: PLAN,

@@ -165,6 +165,16 @@ export class IssuesHarness extends ComponentHarness {
     return flat(await this.elementBy(testId('kiln-issues-board-note')).text())
   }
 
+  /** True when the link to the projects and the cycles shows: the flag tracker.planning. */
+  async hasPlanningLink(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-issues-planning')).count()) > 0
+  }
+
+  /** Opens the projects, the cycles, the triage and the inbox (Tracker WI-22). */
+  async openPlanning(): Promise<void> {
+    await this.elementBy(testId('kiln-issues-planning')).click()
+  }
+
   /** True when the button of the palette shows: the flag tracker.palette (Tracker WI-21). */
   async hasPaletteButton(): Promise<boolean> {
     return (await this.elementBy(role('button', { name: /Search or run a command/ })).count()) > 0
@@ -274,6 +284,43 @@ export class IssuePanelHarness extends ComponentHarness {
   async effect(): Promise<string> {
     const effect = this.elementBy(testId('kiln-issue-effect'))
     return (await effect.count()) === 0 ? '' : flat(await effect.text())
+  }
+
+  /** Accepts an issue out of Triage, to Backlog (Tracker WI-22). */
+  async accept(): Promise<void> {
+    await this.elementBy(role('button', { name: 'Accept' })).click()
+  }
+
+  /** Declines an issue of Triage: it moves to Canceled. */
+  async decline(): Promise<void> {
+    await this.elementBy(role('button', { name: 'Decline' })).click()
+  }
+
+  /** Marks the issue as a duplicate of the issue `key`, and moves it to Canceled. */
+  async markDuplicate(key: string): Promise<void> {
+    await this.elementBy(label('Duplicate of')).selectOption(key)
+    await this.elementBy(role('button', { name: 'Mark as duplicate' })).click()
+  }
+
+  /** Who follows the issue, for example "benchdog and joegaudet follow it." */
+  async subscribers(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-issue-subscribers')).text())
+  }
+
+  /** Subscribes the person, or unsubscribes the person when the person follows the issue. */
+  async subscribe(): Promise<void> {
+    await this.elementBy(role('button', { name: /^(Subscribe|Unsubscribe)$/ })).click()
+  }
+
+  /** The title of each attachment of the issue. */
+  async attachments(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-issue-attachment')).texts()).map(flat)
+  }
+
+  async attach(title: string, url: string): Promise<void> {
+    await this.elementBy(label('Link title')).fill(title)
+    await this.elementBy(label('Link URL')).fill(url)
+    await this.elementBy(role('button', { name: 'Attach the link' })).click()
   }
 
   /** Each entry of the activity, newest first, for example "2 d ago Agent … moved …". */

@@ -273,6 +273,8 @@ export function withIssues(
     views?: boolean
     /** The flag tracker.palette (WI-21). */
     palette?: boolean
+    /** The flag tracker.planning: projects, cycles, triage and the inbox (WI-22). */
+    planning?: boolean
   } = {},
 ) {
   return async ({ owner }: StorySetupContext): Promise<void> => {
@@ -282,10 +284,11 @@ export function withIssues(
     await lookup<HostService>(owner, 'service:host').use(storyHost().withTeam(team))
     const tracker = lookup<TrackerService>(owner, 'service:tracker')
     await tracker.use(team)
-    if (options.views || options.palette)
+    if (options.views || options.palette || options.planning)
       lookup<FlagsService>(owner, 'service:flags').use({
         [Flag.Views.value]: options.views ?? false,
         [Flag.Palette.value]: options.palette ?? false,
+        [Flag.Planning.value]: options.planning ?? false,
       })
     if (options.views) {
       for (const n of [63, 64]) tracker.setField(harId(n), 'parent', harId(62), 'the parent')

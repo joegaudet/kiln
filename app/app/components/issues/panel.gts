@@ -5,12 +5,16 @@ import { fn, hash } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { LinkTo } from '@ember/routing'
 import { service } from '@ember/service'
-import { Avatar, Badge, Button, Card, Label, NativeSelect } from '@ember-joinery/ember'
+import { Avatar, Badge, Button, Card, Input, Label, NativeSelect } from '@ember-joinery/ember'
 import { ago } from '@kiln/pr'
 import { checkEstimate, EstimateProblem, StateCategory, type EstimateInput } from '@kiln/tracker'
 import {
+  attachments,
+  cycleLoad,
+  cycles,
   issueRows,
   planEffect,
+  subscribers,
   RelationKind,
   sizeHint,
   StageMark,
@@ -21,6 +25,7 @@ import { Flag } from 'kiln/enums'
 import type FlagsService from 'kiln/services/flags'
 import type TrackerService from 'kiln/services/tracker'
 import { effectText, hint, moveText, presenceText, stageDays } from './text.ts'
+import { followers, panelCycle } from '../planning/text.ts'
 
 type Field = 'min' | 'median' | 'max'
 
@@ -61,6 +66,109 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
     return this.flags.on(Flag.IssueStick)
   }
 
+  /** Triage, subscriptions, attachments and the cycle load (Tracker WI-22, FR-23). */
+  get planningOn(): boolean {
+    return this.flags.on(Flag.Planning)
+  }
+
+  @tracked duplicateOf = ''
+  @tracked linkTitle = ''
+  @tracked linkUrl = ''
+
+  /** The cycle as the Issues board has it: "Cycle 4 · medians 18 of 24 points". */
+  get cycle(): string {
+    const name = this.row.cycle
+    if (!name) return 'No cycle'
+    if (!this.planningOn) return name
+    const known = cycles(this.team).some(cycle => cycle.name === name)
+    return panelCycle(name, cycleLoad(this.team, name), known)
+  }
+
+  get inTriage(): boolean {
+    return this.row.category === StateCategory.Triage
+  }
+
+  get subscribers(): string[] {
+    return subscribers(this.team, this.row.id)
+  }
+
+  get followers(): string {
+    return followers(this.subscribers)
+  }
+
+  get follows(): boolean {
+    return this.subscribers.includes(this.tracker.source?.login ?? '')
+  }
+
+  get attachments() {
+    return attachments(this.team, this.row.id)
+  }
+
+  /** The other issues of the team that a triage issue can duplicate. */
+  get duplicateChoices(): IssueRow[] {
+    return issueRows(this.team).filter(
+      row => row.id !== this.row.id && row.category !== StateCategory.Canceled,
+    )
+  }
+
+  #stateOf(category: StateCategory): string | undefined {
+    return this.team.team().workflow.find(state => state.category === category)?.id
+  }
+
+  accept = () => {
+    const backlog = this.#stateOf(StateCategory.Backlog)
+    if (!backlog) return
+    const ok = this.tracker.change(`the accept of ${this.row.display}`, (team, author) =>
+      team.accept(this.row.id, this.estimate, backlog, author),
+    )
+    this.draft = ok
+      ? null
+      : { id: this.row.id, estimate: this.estimate, problem: this.tracker.error ?? '' }
+  }
+
+  decline = () => {
+    const canceled = this.#stateOf(StateCategory.Canceled)
+    if (canceled) this.tracker.move(this.row.id, canceled, `the decline of ${this.row.display}`)
+  }
+
+  pickDuplicate = (value: string) => {
+    this.duplicateOf = value
+  }
+
+  markDuplicate = () => {
+    const of = this.duplicateChoices.find(row => row.display === this.duplicateOf)
+    if (!of) return
+    this.tracker.change(`the duplicate ${this.row.display}`, (team, author) =>
+      team.markDuplicate(this.row.id, of.id, author),
+    )
+  }
+
+  toggleSubscription = () => {
+    const follows = this.follows
+    this.tracker.change(`the subscription to ${this.row.display}`, (team, author) =>
+      follows ? team.unsubscribe(this.row.id, author) : team.subscribe(this.row.id, author),
+    )
+  }
+
+  setLinkTitle = (value: string) => {
+    this.linkTitle = value
+  }
+
+  setLinkUrl = (value: string) => {
+    this.linkUrl = value
+  }
+
+  attach = (event: Event) => {
+    event.preventDefault()
+    const done = this.tracker.change(`a link on ${this.row.display}`, (team, author) =>
+      team.attach(this.row.id, { title: this.linkTitle, url: this.linkUrl }, author),
+    )
+    if (done) {
+      this.linkTitle = ''
+      this.linkUrl = ''
+    }
+  }
+
   /** An estimate that the form refuses stays here, with its problem, and not in the document. */
   @tracked draft: { id: string; estimate: EstimateInput; problem: string } | null = null
   /** The issue that shows its empty estimate fields after "Set an estimate". */
@@ -80,7 +188,8 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
   }
 
   get problem(): string {
-    return this.draft?.id === this.row.id ? this.draft.problem : ''
+    if (this.draft?.id === this.row.id) return this.draft.problem
+    return this.planningOn ? (this.tracker.error ?? '') : ''
   }
 
   get hasEstimate(): boolean {
@@ -332,8 +441,82 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
         </dd>
 
         <dt data-test-kiln-issue-field-name>Cycle</dt>
-        <dd data-test-kiln-issue-field-value>{{if this.row.cycle this.row.cycle 'No cycle'}}</dd>
+        <dd data-test-kiln-issue-field-value>{{this.cycle}}</dd>
       </dl>
+
+      {{#if this.planningOn}}
+        {{#if this.inTriage}}
+          <section aria-label='Triage' class='kiln-issue-triage'>
+            <h3 class='kiln-label'>Triage</h3>
+            <div class='kiln-issue-triage-actions'>
+              <Button @size='sm' {{on 'click' this.accept}}>Accept</Button>
+              <Button @variant='outline' @size='sm' {{on 'click' this.decline}}>Decline</Button>
+            </div>
+            <div class='kiln-issue-triage-actions'>
+              <Label for='kiln-issue-duplicate'>Duplicate of</Label>
+              <NativeSelect
+                id='kiln-issue-duplicate'
+                @value={{this.duplicateOf}}
+                @onValueChange={{this.pickDuplicate}}
+                as |s|
+              >
+                <s.Option @value=''>–</s.Option>
+                {{#each this.duplicateChoices as |other|}}
+                  <s.Option @value={{other.display}}>{{other.display}} {{other.title}}</s.Option>
+                {{/each}}
+              </NativeSelect>
+              <Button @variant='outline' @size='sm' {{on 'click' this.markDuplicate}}>Mark as
+                duplicate</Button>
+            </div>
+          </section>
+        {{/if}}
+
+        <section aria-label='Subscribers' class='kiln-issue-follow'>
+          <h3 class='kiln-label'>Subscribers</h3>
+          <p data-test-kiln-issue-subscribers>{{this.followers}}</p>
+          <Button @variant='outline' @size='sm' {{on 'click' this.toggleSubscription}}>{{if
+              this.follows
+              'Unsubscribe'
+              'Subscribe'
+            }}</Button>
+        </section>
+
+        <section aria-label='Attachments' class='kiln-issue-attachments'>
+          <h3 class='kiln-label'>Attachments</h3>
+          <ul>
+            {{#each this.attachments as |link|}}
+              <li><a
+                  href={{link.url}}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  data-test-kiln-issue-attachment
+                >{{link.title}}</a></li>
+            {{else}}
+              <li class='kiln-muted'>No links</li>
+            {{/each}}
+          </ul>
+          <form class='kiln-planning-form' {{on 'submit' this.attach}}>
+            <div class='kiln-planning-field'>
+              <Label for='kiln-link-title'>Link title</Label>
+              <Input
+                id='kiln-link-title'
+                @value={{this.linkTitle}}
+                @onValueChange={{this.setLinkTitle}}
+              />
+            </div>
+            <div class='kiln-planning-field'>
+              <Label for='kiln-link-url'>Link URL</Label>
+              <Input
+                id='kiln-link-url'
+                type='url'
+                @value={{this.linkUrl}}
+                @onValueChange={{this.setLinkUrl}}
+              />
+            </div>
+            <Button @variant='outline' @size='sm' type='submit'>Attach the link</Button>
+          </form>
+        </section>
+      {{/if}}
 
       {{#if this.effect}}
         <div class='kiln-issue-effect' data-test-kiln-issue-effect>

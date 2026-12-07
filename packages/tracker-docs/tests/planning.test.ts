@@ -100,7 +100,10 @@ describe('cycles (FR-23)', () => {
   it('reads the cycles by start, and refuses an end before the start', () => {
     const doc = team()
     doc.createCycle({ name: 'Cycle 2', start: '2026-12-21', end: '2027-01-03', capacity: 24 }, ana)
-    doc.createCycle({ name: 'Cycle 1', start: '2026-12-07', end: '2026-12-20', capacity: null }, ana)
+    doc.createCycle(
+      { name: 'Cycle 1', start: '2026-12-07', end: '2026-12-20', capacity: null },
+      ana,
+    )
     expect(cycles(doc).map(c => c.name)).toEqual(['Cycle 1', 'Cycle 2'])
     expect(
       refusal(() =>
@@ -154,9 +157,7 @@ describe('projects and initiatives (FR-23)', () => {
   it('refuses a status that is not a project status, and a lead that is not text', () => {
     const doc = team()
     const id = doc.createProject({ name: 'P' }, ana)
-    expect(refusal(() => doc.setProject(id, 'status', 'later', ana))).toEqual([
-      DocProblem.BadValue,
-    ])
+    expect(refusal(() => doc.setProject(id, 'status', 'later', ana))).toEqual([DocProblem.BadValue])
     expect(refusal(() => doc.setProject(id, 'lead', 7, ana))).toEqual([DocProblem.BadValue])
   })
 
@@ -169,7 +170,11 @@ describe('projects and initiatives (FR-23)', () => {
     expect(checkUpdate(doc.doc, update, ana.actor)).toEqual([])
     expect(
       refusal(() =>
-        doc.postUpdate(id, { health: ProjectHealth.OnTrack, body: 'x'.repeat(UPDATE_MAX + 1) }, ana),
+        doc.postUpdate(
+          id,
+          { health: ProjectHealth.OnTrack, body: 'x'.repeat(UPDATE_MAX + 1) },
+          ana,
+        ),
       ),
     ).toEqual([DocProblem.BadValue])
   })
@@ -221,9 +226,9 @@ describe('triage (FR-23)', () => {
   it('writes nothing when the estimate of an accept is short', () => {
     const doc = team()
     const id = doc.createIssue({ title: 'A' }, ana)
-    expect(refusal(() => doc.accept(id, { min: null, median: 3, max: 5 }, 'backlog', bo))).toEqual(
-      [DocProblem.Estimate],
-    )
+    expect(refusal(() => doc.accept(id, { min: null, median: 3, max: 5 }, 'backlog', bo))).toEqual([
+      DocProblem.Estimate,
+    ])
     expect(doc.issue(id)).toMatchObject({ state: 'triage', estimate: { median: null } })
   })
 
@@ -284,11 +289,11 @@ describe('subscriptions, attachments and the inbox (FR-23)', () => {
     doc.move(followed, 'canceled', later(bo, 5000))
     doc.move(other, 'canceled', later(bo, 6000))
     doc.move(followed, 'triage', later(ana, 7000))
-    expect(inbox(doc, 'ana')).toMatchObject([
+    expect(inbox(doc, 'ana', 8000)).toMatchObject([
       { issue: followed, to: 'canceled', actor: { id: 'bo' }, at: 5000, unread: true },
     ])
     doc.markRead(later(ana, 5000))
-    expect(inbox(doc, 'ana')).toMatchObject([{ unread: false }])
+    expect(inbox(doc, 'ana', 8000)).toMatchObject([{ unread: false }])
   })
 
   it('refuses a read mark in the name of another person', () => {
@@ -299,9 +304,10 @@ describe('subscriptions, attachments and the inbox (FR-23)', () => {
 
   it('gives the moves of GitHub and Benchdog on the HAR issues of the person', () => {
     const doc = harTeam(engine)
-    const items = inbox(doc, 'joegaudet')
+    const items = inbox(doc, 'joegaudet', HAR_NOW)
     expect(items.length).toBeGreaterThan(0)
     expect(items.every(item => item.actor.id !== 'joegaudet')).toBe(true)
     expect(items[0]!.at).toBeLessThanOrEqual(HAR_NOW)
+    expect(items.every(item => item.at >= HAR_NOW - 14 * 86_400_000)).toBe(true)
   })
 })
