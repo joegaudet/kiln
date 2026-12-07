@@ -12,24 +12,36 @@ import type HostService from 'kiln/services/host'
 const STICK_ROUTES = new Set(['stick', 'stick-plan'])
 
 /**
- * The nav of Kiln in the bar: the stack list, and the story stick when its flag is on (Kiln
- * Tracker FR-2 and FR-7). With one page, the bar has no nav.
+ * The nav of Kiln in the bar: the stack list, the story stick and Operate, each when its flag is
+ * on (Kiln Tracker FR-2, FR-3 and FR-7). With one page, the bar has no nav.
  */
 export default class KilnNav extends Component {
   @service declare flags: FlagsService
   @service declare host: HostService
   @service declare router: RouterService
 
+  get stick(): boolean {
+    return this.flags.on(Flag.StoryStick)
+  }
+
+  get operate(): boolean {
+    return this.flags.on(Flag.Operate)
+  }
+
   get shown(): boolean {
-    return this.host.ready && this.flags.on(Flag.StoryStick)
+    return this.host.ready && (this.stick || this.operate)
   }
 
   get onStick(): boolean {
     return STICK_ROUTES.has(this.router.currentRouteName ?? '')
   }
 
+  get onOperate(): boolean {
+    return this.router.currentRouteName === 'operate'
+  }
+
   get onStacks(): boolean {
-    return !this.onStick
+    return !this.onStick && !this.onOperate
   }
 
   linkStyle = navigationMenuTriggerStyle()
@@ -46,14 +58,26 @@ export default class KilnNav extends Component {
               {{n.link active=this.onStacks}}
             >Stacks</LinkTo>
           </n.Item>
-          <n.Item>
-            <LinkTo
-              @route='stick'
-              class={{this.linkStyle}}
-              data-test-kiln-nav-link
-              {{n.link active=this.onStick}}
-            >Story stick</LinkTo>
-          </n.Item>
+          {{#if this.stick}}
+            <n.Item>
+              <LinkTo
+                @route='stick'
+                class={{this.linkStyle}}
+                data-test-kiln-nav-link
+                {{n.link active=this.onStick}}
+              >Story stick</LinkTo>
+            </n.Item>
+          {{/if}}
+          {{#if this.operate}}
+            <n.Item>
+              <LinkTo
+                @route='operate'
+                class={{this.linkStyle}}
+                data-test-kiln-nav-link
+                {{n.link active=this.onOperate}}
+              >Operate</LinkTo>
+            </n.Item>
+          {{/if}}
         </n.List>
       </NavigationMenu>
     {{/if}}

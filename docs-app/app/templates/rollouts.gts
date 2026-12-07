@@ -6,7 +6,8 @@ import { MOCKUPS } from 'docs-app/pages'
 <template>
   <article class='guide-prose'>
     <h1>Rollouts and the Live state</h1>
-    <GuideStatus @state='Planned'>Kiln does not read Benchdog yet.</GuideStatus>
+    <GuideStatus @state='Planned'>Kiln reads the Benchdog flags in Operate. The guards and the Live
+      state are not built.</GuideStatus>
     <p>
       Benchdog is the feature flag tool of Ember Workbench. In the tracker, each feature goes out
       behind a Benchdog flag. The flag tells Kiln when the work is in the hands of the users.
@@ -32,8 +33,9 @@ import { MOCKUPS } from 'docs-app/pages'
 
     <h2>The Operate area</h2>
     <p>
-      Owners see the flags of Kiln for each environment, the health of each rollout, and the audit
-      log. See the
+      Owners see the flags of Kiln for each environment, the rollout that runs now, and the audit
+      log. Read
+      <LinkTo @route='operate'>Operate and the flag sources</LinkTo>, or see the
       <a href='{{MOCKUPS}}operate.html'>mock-up of Operate</a>.
     </p>
 

@@ -35,6 +35,7 @@ export const GROUPS: { name: string; pages: Page[] }[] = [
       { route: 'story-stick', name: 'Estimates and the story stick' },
       { route: 'forecasts', name: 'Forecasts and the range check' },
       { route: 'rollouts', name: 'Rollouts and the Live state' },
+      { route: 'operate', name: 'Operate and the flag sources' },
       { route: 'feature-cycles', name: 'Feature cycles and predictions' },
       { route: 'database', name: 'The database' },
     ],

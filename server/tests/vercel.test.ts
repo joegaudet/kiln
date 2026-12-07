@@ -21,3 +21,19 @@ describe('the Vercel adapter', () => {
     expect(logs[0]).toMatch(/^GET \/health 200/)
   })
 })
+
+describe('vercel.json', () => {
+  it('sends each route to a function of api/, and polls the flags with a cron job', async () => {
+    const { readFileSync, existsSync } = await import('node:fs')
+    const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')) as {
+      rewrites: { source: string; destination: string }[]
+      crons: { path: string }[]
+    }
+    for (const { destination } of config.rewrites)
+      expect(existsSync(new URL(`..${destination}.ts`, import.meta.url))).toBe(true)
+    const sources = config.rewrites.map(rewrite => rewrite.source)
+    expect(sources).toEqual(expect.arrayContaining(['/flags', '/operate', '/operate/:path*']))
+    expect(config.crons).toEqual([{ path: '/cron/flags', schedule: '*/5 * * * *' }])
+    expect(sources).toContain(config.crons[0]!.path)
+  })
+})

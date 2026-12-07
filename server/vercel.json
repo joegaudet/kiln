@@ -16,6 +16,28 @@
     {
       "source": "/dovetail/:path*",
       "destination": "/api/dovetail"
+    },
+    {
+      "source": "/flags",
+      "destination": "/api/flags"
+    },
+    {
+      "source": "/operate",
+      "destination": "/api/operate"
+    },
+    {
+      "source": "/operate/:path*",
+      "destination": "/api/operate"
+    },
+    {
+      "source": "/cron/flags",
+      "destination": "/api/cron"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/cron/flags",
+      "schedule": "*/5 * * * *"
     }
   ]
 }

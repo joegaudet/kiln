@@ -123,6 +123,23 @@ export const MIGRATIONS: Readonly<Record<string, Migration>> = {
       await db.schema.dropTable('kiln_sessions').execute()
     },
   },
+  /**
+   * The saved state of each polled flag source (Kiln Tracker WI-6): the `SnapshotHistory` of
+   * `@kiln/flags` as JSON, and the time of the last poll. Waffle keeps no history of its own.
+   */
+  '2026-12-07-01-flag-snapshots': {
+    async up(db: Kysely<unknown>) {
+      await db.schema
+        .createTable('kiln_flag_snapshots')
+        .addColumn('source', 'text', column => column.primaryKey())
+        .addColumn('history', 'jsonb', column => column.notNull())
+        .addColumn('polled_at', 'timestamptz', column => column.notNull())
+        .execute()
+    },
+    async down(db: Kysely<unknown>) {
+      await db.schema.dropTable('kiln_flag_snapshots').execute()
+    },
+  },
 }
 
 /** The Migrator of Kysely on the list, with tables of its own: Benchdog can share the database. */

@@ -45,6 +45,8 @@ export class FrameLayout extends Enum {
 export class Flag extends Enum {
   /** The story stick of a plan (FR-7, release step 2). */
   static StoryStick = Flag.of('tracker.story-stick')
+  /** The Operate area of the owners (FR-3, release step 1). */
+  static Operate = Flag.of('tracker.operate')
 }
 
 /** What the story stick shows (FR-7): the whole plan, or only what is left. */

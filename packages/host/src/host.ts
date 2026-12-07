@@ -75,6 +75,20 @@ export interface OperationsPort {
   restack(repo: string, stack: number): Promise<Operation>
 }
 
+/** The answer of the Kiln server: the HTTP status and the JSON body. */
+export interface KilnServerAnswer {
+  status: number
+  body: unknown
+}
+
+/**
+ * The Kiln server of the tracker (Kiln Tracker WI-4): a request with the session of the user.
+ * The host gets the session with its GitHub token, so the page never has the token.
+ */
+export interface KilnServerPort {
+  request(method: 'GET' | 'POST', path: string): Promise<KilnServerAnswer>
+}
+
 export interface Host {
   capabilities(): Capabilities
   accounts: { list(): Promise<Account[]> }
@@ -87,6 +101,8 @@ export interface Host {
    * has it: its account sees only the repos of the app. Null when the server does not answer.
    */
   installUrl?(): Promise<string | null>
+  /** The Kiln server of the tracker. A build with no server has none (FR-2). */
+  kilnServer?: KilnServerPort
 }
 
 /** A call that this host cannot do. */

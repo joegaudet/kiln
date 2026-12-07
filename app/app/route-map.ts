@@ -14,6 +14,9 @@ export function kilnRoutes(this: RouterDsl): void {
   // repos of the list, and the stick of one plan (#/stick/joegaudet/ember-lattice/<folder>).
   this.route('stick')
   this.route('stick-plan', { path: '/stick/:owner/:repo/:plan' })
+  // Operate (Kiln Tracker FR-3), behind the flag tracker.operate: the flags, the audit log and
+  // the controls of a Benchdog rollout, for the owners (#/operate).
+  this.route('operate')
   // The probe of FW-7: the screens of the iPhone Duo and what iOS keeps (#/fw7).
   this.route('fw7')
 }

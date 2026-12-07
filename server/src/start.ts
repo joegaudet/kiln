@@ -6,6 +6,7 @@ import type { DovetailServer } from '@dovetail-ts/server'
 import type { Hono } from 'hono'
 import pg from 'pg'
 import { databaseConfig, databaseOn, poolConfig, type KilnDatabase } from '@kiln/db'
+import { readFlagEnv } from '@kiln/flags'
 import { createApp } from './app.ts'
 import { readServerEnv, type ServerEnv } from './config.ts'
 import { migrateServer } from './migrate.ts'
@@ -51,12 +52,19 @@ const startDatabase = once(async (source): Promise<Database> => {
   return { env, db: databaseOn(pool), pool, direct }
 })
 
-/** The HTTP routes of this instance: GET /health and POST /session. */
+/** The HTTP routes of this instance: GET /health, POST /session, the flags and Operate. */
 export const startServer = once(async (source): Promise<Hono> => {
   const { env, db } = await startDatabase(source)
+  const flagEnv = readFlagEnv(source)
+  // Waffle by SQL: a read-only role on the database of the Django app (the guide, Flag sources).
+  const waffle = flagEnv.KILN_WAFFLE_DATABASE_URL
+    ? new pg.Pool({ connectionString: flagEnv.KILN_WAFFLE_DATABASE_URL, max: 1 })
+    : null
   return createApp({
     db,
     env,
+    flagEnv,
+    ...(waffle ? { waffleQuery: async (sql: string) => (await waffle.query(sql)).rows } : {}),
     fetch: (input, init) => globalThis.fetch(input, init),
     now: () => Date.now(),
     log: line => console.log(line),

@@ -9,6 +9,8 @@ import {
   type DeviceCode,
   type DeviceSignInPort,
   type Host,
+  type KilnServerAnswer,
+  type KilnServerPort,
 } from './host.ts'
 
 /** A REST answer of FakeHost: the data of the answer. */
@@ -78,6 +80,27 @@ export class FakeHost implements Host {
 
   /** The page of the app, in a PWA test (FR-9). */
   installUrl?: () => Promise<string | null>
+
+  /** The Kiln server of the tracker. A FakeHost has one after the first `serve`. */
+  kilnServer?: KilnServerPort
+  /** Each request to the Kiln server, as `METHOD /path`. */
+  readonly serverCalls: string[] = []
+  readonly #served = new Map<string, KilnServerAnswer>()
+
+  /** Records the answer of the Kiln server to one method and path. */
+  serve(method: 'GET' | 'POST', path: string, status: number, body: unknown): this {
+    this.#served.set(`${method} ${path}`, { status, body })
+    this.kilnServer ??= {
+      request: async (m, p) => {
+        const key = `${m} ${p}`
+        this.serverCalls.push(key)
+        const answer = this.#served.get(key)
+        if (!answer) throw new Error(`FakeHost has no answer for ${key}`)
+        return structuredClone(answer)
+      },
+    }
+    return this
+  }
 
   #waiting: Waiting | null = null
 

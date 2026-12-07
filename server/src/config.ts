@@ -28,6 +28,13 @@ export const serverManifest = defineManifest({
   KILN_GITHUB_API_URL: server(url, 'https://api.github.com'),
   /** The origins of the PWA and of the desktop app (`kiln://app`), with commas. */
   KILN_ALLOWED_ORIGINS: server(string),
+  /**
+   * The GitHub logins of the owners, with commas. Only owners see Operate (FR-3), and the
+   * Benchdog group `owners` is these logins.
+   */
+  KILN_OWNERS: server(string, ''),
+  /** Vercel sends it in the `Authorization` header of each cron job (the poll of the flags). */
+  CRON_SECRET: secret(string, undefined, optional),
 })
 
 export type ServerEnv = ReturnType<typeof readServerEnv>
@@ -37,8 +44,16 @@ export function readServerEnv(source: EnvSource) {
   return checkEnv(serverManifest, source, { where: 'the Kiln server' })
 }
 
-export function allowedOrigins(env: ServerEnv): string[] {
-  return env.KILN_ALLOWED_ORIGINS.split(',')
-    .map(origin => origin.trim())
+const commaList = (value: string) =>
+  value
+    .split(',')
+    .map(item => item.trim())
     .filter(Boolean)
+
+export function allowedOrigins(env: ServerEnv): string[] {
+  return commaList(env.KILN_ALLOWED_ORIGINS)
+}
+
+export function owners(env: ServerEnv): string[] {
+  return commaList(env.KILN_OWNERS)
 }

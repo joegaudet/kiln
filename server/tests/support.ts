@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { databaseOn, type KilnDatabase } from '@kiln/db'
 import { pglitePool } from '../../packages/db/tests/pglite.ts'
+import { readFlagEnv } from '@kiln/flags'
 import { readServerEnv } from '../src/config.ts'
 import { migrateServer } from '../src/migrate.ts'
 import type { ServerDeps } from '../src/app.ts'
@@ -49,13 +50,18 @@ export interface Sent {
 }
 
 /** The deps of the server with a fake fetch that answers from a list. */
-export function serverDeps(db: KilnDatabase, answers: (Response | Error)[]) {
+export function serverDeps(
+  db: KilnDatabase,
+  answers: (Response | Error)[],
+  source: Record<string, string> = ENV,
+) {
   const sent: Sent[] = []
   const logs: string[] = []
   let now = T0
   const deps: ServerDeps = {
     db,
-    env: readServerEnv(ENV),
+    env: readServerEnv(source),
+    flagEnv: readFlagEnv(source),
     now: () => now,
     log: line => void logs.push(line),
     fetch: (async (input: string | URL | Request, init: RequestInit = {}) => {

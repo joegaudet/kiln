@@ -25,7 +25,7 @@ import {
 } from '@kiln/github'
 import { snapshotSource, type PolledSource } from './polled.ts'
 import { FlagSourceKind } from './source.ts'
-import type { Exposures } from './snapshots.ts'
+import type { Exposures, SnapshotHistory } from './snapshots.ts'
 
 /** The type of a rule (FeatureRule in the spec). */
 export class GrowthBookRuleType extends Enum {
@@ -262,6 +262,8 @@ export interface GrowthBookSourceOptions {
   project?: string
   fetch?: typeof fetch
   now?: () => number
+  /** The saved state of an earlier run. */
+  history?: SnapshotHistory
 }
 
 /** Reads each page of GET /api/v1/features. */
@@ -291,5 +293,6 @@ export function growthbookSource(options: GrowthBookSourceOptions): PolledSource
     kind: FlagSourceKind.GrowthBook,
     read: async () => growthbookExposures(await readFeatures(options), environment),
     now: options.now,
+    history: options.history,
   })
 }

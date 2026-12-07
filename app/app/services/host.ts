@@ -83,6 +83,9 @@ export default class HostService extends Service {
     this.host = host
     this.accounts = accounts
     this.account = accounts[0]?.login ?? null
+    // The flags of the user from the Kiln server (FR-2). Kiln does not wait for them: a slow
+    // server must not stop the start. With no server, the flags stay as they are.
+    void waitForPromise(this.flags.loadFrom(host))
   }
 
   /**
@@ -148,7 +151,12 @@ export default class HostService extends Service {
   /** Starts the PWA on this sign-in machine: WebHost calls GitHub with its user token. */
   async startWeb(signIn: SignIn, fetch: typeof globalThis.fetch): Promise<void> {
     this.signIn = signIn
-    this.#web = new WebHost(signIn, fetch)
+    const trackerServer = config.APP['trackerServer']
+    this.#web = new WebHost(
+      signIn,
+      fetch,
+      typeof trackerServer === 'string' ? { trackerServer } : {},
+    )
     signIn.subscribe(machine => this.#follow(machine))
     signIn.start()
     await this.#decided()
