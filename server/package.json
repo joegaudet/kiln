@@ -19,6 +19,7 @@
     "@kiln/tracker": "workspace:*",
     "@kiln/tracker-docs": "workspace:*",
     "@millwork-ts/core": "1.1.1",
+    "@scribe-ts/server": "1.0.0",
     "@till-ts/core": "0.1.0",
     "hono": "^4.13.23",
     "kysely": "0.29.9",

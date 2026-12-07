@@ -42,6 +42,10 @@
       "destination": "/api/export"
     },
     {
+      "source": "/scribe/:path*",
+      "destination": "/api/scribe"
+    },
+    {
       "source": "/hooks/:path*",
       "destination": "/api/hooks"
     },

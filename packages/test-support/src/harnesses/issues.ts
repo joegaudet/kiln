@@ -165,6 +165,22 @@ export class IssuesHarness extends ComponentHarness {
     return flat(await this.elementBy(testId('kiln-issues-board-note')).text())
   }
 
+  /** True when the button of the palette shows: the flag tracker.palette (Tracker WI-21). */
+  async hasPaletteButton(): Promise<boolean> {
+    return (await this.elementBy(role('button', { name: /Search or run a command/ })).count()) > 0
+  }
+
+  /** Opens the command palette with its button. Read it with `PaletteHarness` of Scribe. */
+  async openPalette(): Promise<void> {
+    await this.elementBy(role('button', { name: /Search or run a command/ })).click()
+  }
+
+  /** Presses Mod+K on the page: ⌘K on macOS, Ctrl+K elsewhere, as the palette reads it. */
+  async pressPaletteKey(): Promise<void> {
+    const mac = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '')
+    await this.self.press(mac ? 'Meta+k' : 'Control+k')
+  }
+
   /** Presses Mod+Z (undo) or Mod+Shift+Z (redo) on the page. */
   async undo(): Promise<void> {
     await this.self.press('Control+z')

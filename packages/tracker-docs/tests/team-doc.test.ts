@@ -273,6 +273,21 @@ describe('checkUpdate, for validateUpdate of the server', () => {
     expect(checkUpdate(doc.doc, update, ana.actor)).toEqual([])
   })
 
+  it('reads the old keys of each issue, so a search finds an old key (FR-37, FR-22)', () => {
+    const doc = team()
+    const a = doc.createIssue({ title: 'A' }, ana)
+    const b = doc.createIssue({ title: 'B' }, ana)
+    doc.addAlias('OLD-1', a)
+    doc.addAlias('OPS-7', a)
+    doc.addAlias('OLD-2', b)
+    expect(doc.aliases()).toEqual(
+      new Map([
+        [a, ['OLD-1', 'OPS-7']],
+        [b, ['OLD-2']],
+      ]),
+    )
+  })
+
   it('refuses a key or an alias from a client, and lets the server write them', () => {
     const doc = team()
     const id = doc.createIssue({ title: 'A' }, ana)

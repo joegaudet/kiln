@@ -21,6 +21,7 @@ import { KILN_METRICS, readMetricSamples } from '@kiln/flags/metrics'
 import { BenchdogError } from './benchdog.ts'
 import { benchdogOf, ControlError, kilnFlags, operateAnswer, runControl } from './operate.ts'
 import { cronAllowed, pollFlags } from './poll.ts'
+import { searchIssues } from './search.ts'
 import { createSession, findSession } from './sessions.ts'
 import { OPS_TEAM, type Tracker } from './tracker.ts'
 
@@ -176,6 +177,22 @@ export function createApp(deps: ServerDeps): Hono {
       .orderBy('team')
       .execute()
     return c.json({ teams: rows.map(row => row.team) })
+  })
+
+  // WI-21 (FR-22): the search of the palette across the teams of the user, on the projection.
+  app.post('/scribe/search-results', async c => {
+    const login = await loginOf(c.req.header('authorization'))
+    if (login === null) throw new HTTPException(401, { message: 'Sign in first' })
+    const rows = await deps.db
+      .selectFrom('kiln_team_members')
+      .select('team')
+      .where('login', '=', login)
+      .execute()
+    return searchIssues(
+      deps.db,
+      login,
+      rows.map(row => row.team),
+    )(c.req.raw)
   })
 
   // WI-32 (FR-32 to FR-36): the feature cycles of a team of the user. With no `team`, the first

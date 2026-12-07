@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto'
-import { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { sql } from 'kysely'
 import { NO_MIGRATIONS } from 'kysely/migration'
@@ -14,7 +13,7 @@ import {
   migrator,
   type KilnDatabase,
 } from '@kiln/db'
-import { pglitePool } from './pglite.ts'
+import { newPGlite, pglitePool } from './pglite.ts'
 
 const T0 = Date.UTC(2026, 11, 6)
 
@@ -30,7 +29,7 @@ describe('the migrations (WI-34)', () => {
   let db: KilnDatabase
   // A PGlite takes seconds to start when other test files start one too.
   beforeAll(async () => {
-    const pglite = new PGlite()
+    const pglite = newPGlite()
     await pglite.waitReady
     db = databaseOn(pglitePool(pglite))
   }, 30_000)
@@ -66,7 +65,7 @@ describe('the migrations (WI-34)', () => {
 describe('the key ledger on PGlite (WI-34)', () => {
   let db: KilnDatabase
   beforeAll(async () => {
-    db = databaseOn(pglitePool(new PGlite()))
+    db = databaseOn(pglitePool(newPGlite()))
     await migrateToLatest(db)
   }, 30_000)
   afterAll(() => db.destroy())

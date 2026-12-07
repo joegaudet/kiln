@@ -253,7 +253,8 @@ describe('the tracker of the rooms', () => {
     })
 
     it('logs a failed pass and does not refuse the stored update', async () => {
-      await pglite.exec('drop table tracker_issues')
+      // Cascade: the search view of WI-21 reads the table.
+      await pglite.exec('drop table tracker_issues cascade')
       const update = updateOf(engine.create(), doc =>
         doc.createIssue({ id: ID_A, title: 'A' }, ana),
       )

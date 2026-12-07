@@ -233,6 +233,25 @@ export const MIGRATIONS: Readonly<Record<string, Migration>> = {
         await db.schema.dropTable(table).execute()
     },
   },
+  /**
+   * The search of the palette across teams (Kiln Tracker WI-21, FR-22): a view of the issues of
+   * the projection with the column `id` that Scribe reads, and pg_trgm for its score. Neon and
+   * Supabase have pg_trgm.
+   * shortcut: no stored tsvector and no GIN index, so each search reads each issue of the teams
+   * of the user. Add `tsvectorColumnSql` of Scribe when a workspace has many thousand issues.
+   */
+  '2026-12-07-03-issue-search': {
+    async up(db: Kysely<unknown>) {
+      await sql`create extension if not exists pg_trgm`.execute(db)
+      await sql`
+        create view tracker_issue_search as
+        select issue as id, workspace, team, coalesce(key, '') as key, title from tracker_issues
+      `.execute(db)
+    },
+    async down(db: Kysely<unknown>) {
+      await db.schema.dropView('tracker_issue_search').execute()
+    },
+  },
 }
 
 /** The Migrator of Kysely on the list, with tables of its own: Benchdog can share the database. */
