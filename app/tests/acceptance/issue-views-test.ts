@@ -173,4 +173,15 @@ module('Acceptance | Issue views (Kiln Tracker WI-20)', function (hooks) {
     await settled()
     await a11yAuditChecked()
   })
+
+  test('Delete view saves no view, also with a name in the field', async function () {
+    const { page } = await openViews(this.owner)
+    await page.saveView('Work of dokafor', 'Only me')
+
+    // The Delete button is in the form of the save. It must not send that form.
+    await page.typeViewName('Draft')
+    await page.deleteView()
+
+    await page.savedViews.should.eql(['All issues'])
+  })
 })

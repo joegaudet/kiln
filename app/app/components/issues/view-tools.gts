@@ -230,7 +230,8 @@ export default class ViewTools extends Component<Signature> {
         </div>
         <Button @size='sm' type='submit' disabled={{this.cannotSave}}>Save view</Button>
         {{#if this.current}}
-          <Button @size='sm' @variant='outline' {{on 'click' this.delete}}>Delete view</Button>
+          {{! A Joinery Button sets no type, so in a form it is a submit button. }}
+          <Button @size='sm' @variant='outline' type='button' {{on 'click' this.delete}}>Delete view</Button>
         {{/if}}
       </form>
     </div>

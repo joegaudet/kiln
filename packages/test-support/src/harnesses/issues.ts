@@ -82,6 +82,11 @@ export class IssuesHarness extends ComponentHarness {
     await this.elementBy(label('Saved view')).selectOption(name)
   }
 
+  /** Types the name of a view, and does not save it. */
+  async typeViewName(name: string): Promise<void> {
+    await this.elementBy(label('Name of the view')).fill(name)
+  }
+
   /** Saves the view now with a name, for "Only me" or for "The team". */
   async saveView(name: string, scope: 'Only me' | 'The team'): Promise<void> {
     await this.elementBy(label('Name of the view')).fill(name)
