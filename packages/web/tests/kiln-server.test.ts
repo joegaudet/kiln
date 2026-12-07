@@ -60,6 +60,21 @@ describe('WebHost: the Kiln server of the tracker', () => {
     ])
   })
 
+  it('sends a JSON body with a POST, such as the samples of POST /metrics', async () => {
+    const { host, sent } = setup([
+      json({ session: 's_1', login: 'joegaudet', expires: 86400 }),
+      new Response(null, { status: 204 }),
+    ])
+    const samples = [{ flag: 'a', variation: 'on', metric: 'm', count: 1, sum: 0 }]
+    expect((await host.kilnServer!.request('POST', '/metrics', { samples })).status).toBe(204)
+    expect(sent[1]).toEqual({
+      method: 'POST',
+      url: `${SERVER}/metrics`,
+      authorization: 'Bearer s_1',
+      body: { samples },
+    })
+  })
+
   it('gets a new session once when the server answers 401', async () => {
     const { host, sent } = setup([
       json({ session: 's_1', login: 'joegaudet', expires: 86400 }),

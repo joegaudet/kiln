@@ -96,15 +96,18 @@ export class FakeHost implements Host {
   }
   /** Each request to the Kiln server, as `METHOD /path`. */
   readonly serverCalls: string[] = []
+  /** The JSON body of each request to the Kiln server that has one. */
+  readonly serverBodies: unknown[] = []
   readonly #served = new Map<string, KilnServerAnswer>()
 
   /** Records the answer of the Kiln server to one method and path. */
   serve(method: 'GET' | 'POST', path: string, status: number, body: unknown): this {
     this.#served.set(`${method} ${path}`, { status, body })
     this.kilnServer ??= {
-      request: async (m, p) => {
+      request: async (m, p, body) => {
         const key = `${m} ${p}`
         this.serverCalls.push(key)
+        if (body !== undefined) this.serverBodies.push(structuredClone(body))
         const answer = this.#served.get(key)
         if (!answer) throw new Error(`FakeHost has no answer for ${key}`)
         return structuredClone(answer)
