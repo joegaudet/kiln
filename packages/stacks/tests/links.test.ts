@@ -12,6 +12,7 @@ import {
   plansOf,
   prLinks,
   repoDocs,
+  reportPage,
   treeFolder,
   workItemsOf,
   type RepoLinks,
@@ -387,6 +388,32 @@ describe('pageUrl', () => {
     )
     expect(pageUrl({ ...docs, pagesUrl: null }, 'adr/0003-port-tests-first')).toBeNull()
     expect(pageUrl(docs, 'prd/unknown')).toBeNull()
+  })
+})
+
+describe('reportPage: the report page of a polish round (FR-16)', () => {
+  const docs = repoDocs({
+    folder: 'docs',
+    links: parseLinks(JSON.stringify(latticeLinks())),
+    tree: JSON.stringify(latticeTree()),
+    config: '{"tracker":{"pagesUrl":"https://joegaudet.com/ember-lattice/"}}',
+  })
+
+  it('gives the path of the page key in the quality folder, and its address under pagesUrl', () => {
+    expect(reportPage(docs, 'quality/2026-12-06-feat-playwright-driver')).toEqual({
+      key: 'quality/2026-12-06-feat-playwright-driver',
+      path: 'docs/quality/2026-12-06-feat-playwright-driver/index.html',
+      url: 'https://joegaudet.com/ember-lattice/docs/quality/2026-12-06-feat-playwright-driver/index.html',
+    })
+    expect(reportPage({ ...docs, pagesUrl: null }, 'quality/a')?.url).toBeNull()
+  })
+
+  it('refuses a claude.ai link and a key that leaves the quality folder: tree.json is untrusted', () => {
+    expect(reportPage(docs, 'https://claude.ai/artifact/Round2')).toBeNull()
+    expect(reportPage(docs, 'quality/../prd/x')).toBeNull()
+    expect(reportPage(docs, 'quality/a:b')).toBeNull()
+    expect(reportPage(docs, 'prd/2026-12-01-lattice-plan')).toBeNull()
+    expect(reportPage(docs, 'quality/')).toBeNull()
   })
 })
 

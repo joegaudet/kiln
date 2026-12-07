@@ -368,6 +368,32 @@ export function pageUrl(docs: RepoDocs, key: string, anchor?: string): string | 
   return null
 }
 
+/** The report page of a polish round in the knowledge base (FR-16). */
+export interface ReportPage {
+  /** The page key: `quality/<folder>`. */
+  key: string
+  /** The path of the page in the repo. */
+  path: string
+  /** The address of the page under pagesUrl, or null. */
+  url: string | null
+}
+
+// One folder name under quality/, with no "..", no ":" and no "/": the key comes from tree.json at
+// the head of the pull request, so Kiln reads no other file with it.
+const REPORT_KEY = /^quality\/(?!\.\.?$)[A-Za-z0-9._-]+$/
+
+/**
+ * The report page of a rung, from the `url` of the rung: a page key in the quality folder
+ * (`report=repo` of skillsaw). Null for a claude.ai link or another key.
+ */
+export function reportPage(docs: RepoDocs, url: string): ReportPage | null {
+  if (!REPORT_KEY.test(url) || url.includes('..')) return null
+  const path = `${docs.folder}/${url}/index.html`
+  const published = docs.published[url]
+  const base = docs.pagesUrl?.replace(/\/$/, '')
+  return { key: url, path, url: published ?? (base ? `${base}/${path}` : null) }
+}
+
 const KEY = /^[A-Z][A-Z0-9_]*$/
 const ISSUE_KEY = /^([A-Z][A-Z0-9_]*)-\d+$/
 

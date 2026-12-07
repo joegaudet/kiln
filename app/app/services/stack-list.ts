@@ -46,6 +46,9 @@ import type ClockService from 'kiln/services/clock'
 import type HostService from 'kiln/services/host'
 import type PreferencesService from 'kiln/services/preferences'
 
+/** The read of the report page of a polish round: its HTML, or the message of a read that failed. */
+export type ReportRead = { text: string; message: null } | { text: null; message: string }
+
 /** The read of a PRD page: its cards, or the message of a read that gave none (FR-18). */
 export type PrdRead = { cards: PrdCards; message: null } | { cards: null; message: string }
 
@@ -342,6 +345,29 @@ export default class StackListService extends Service {
         if (failed) this.#failedPages.add(key)
         else this.#failedPages.delete(key)
         this.prdPages = new Map(this.prdPages).set(key, read)
+      })(),
+    )
+
+  /**
+   * Reads the report page of a polish round at a commit of the pull request (FR-16): the page is
+   * on the branch, committed with the round. The text is untrusted HTML: show it only in a
+   * sandboxed frame.
+   */
+  readReport = (repo: string, number: number, rev: string, path: string): Promise<ReportRead> =>
+    waitForPromise(
+      (async (): Promise<ReportRead> => {
+        try {
+          const { query, variables } = pageQuery(repo, path, rev)
+          const answer = await this.host.graphql(query, variables)
+          const page = readPage(answer.data as Parameters<typeof readPage>[0])
+          if (page === null)
+            return { text: null, message: `Kiln cannot find ${path} on the branch of #${number}.` }
+          if (page.truncated)
+            return { text: null, message: 'The report page is too large to read.' }
+          return { text: page.text, message: null }
+        } catch (error) {
+          return { text: null, message: error instanceof Error ? error.message : String(error) }
+        }
       })(),
     )
 

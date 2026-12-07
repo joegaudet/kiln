@@ -9,6 +9,7 @@ import {
   DemoNoticeHarness,
   LadderStripHarness,
   PolishHarness,
+  PolishReportHarness,
   PolishTabHarness,
   FilesHarness,
   PlanPageHarness,
@@ -200,6 +201,10 @@ module('Integration | the Kiln harnesses', function (hooks) {
               <span data-test-kiln-round-name>Round 1</span>
               64 → 72</button>
           </div>
+          <p data-test-kiln-polish-summary>2 rounds · posted by kiln[bot]</p>
+          <p data-test-kiln-polish-start>Start: health 64, before round 1.</p>
+          <span data-test-kiln-round-tally>1 · 0 · 1</span>
+          <p data-test-kiln-round-report-note>The report is in docs/quality/a.</p>
           <h2 data-test-kiln-round-heading>Round 2 of 2</h2>
           <p>Health <strong data-test-kiln-round-health>72 → 81</strong></p>
           <ul aria-label='Findings'>
@@ -214,6 +219,11 @@ module('Integration | the Kiln harnesses', function (hooks) {
 
     const tab = new PolishTabHarness(ember())
     await tab.rounds.should.eql(['Round 2', 'Round 1'])
+    await tab.roundCards.should.eql(['Round 2 72 → 81', 'Round 1 64 → 72'])
+    await tab.summary.should.equal('2 rounds · posted by kiln[bot]')
+    await tab.start.should.equal('Start: health 64, before round 1.')
+    await tab.tally.should.equal('1 · 0 · 1')
+    await tab.reportNote.should.equal('The report is in docs/quality/a.')
     await tab.selectedRound.should.equal('Round 2')
     await tab.heading.should.equal('Round 2 of 2')
     await tab.health.should.equal('72 → 81')
@@ -245,7 +255,69 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await tab.hint.should.equal('')
     await tab.hintLink.should.equal(null)
     await tab.reportLink.should.equal(null)
+    await tab.summary.should.equal('')
+    await tab.tally.should.equal('')
+    await tab.reportNote.should.equal('')
     await tab.empty.should.equal('No rounds yet.')
+    await a11yAuditChecked()
+  })
+
+  test('PolishReportHarness reads the chrome, the round switch and the frame of the report (FR-16)', async function () {
+    await render(
+      <template>
+        <article data-test-kiln-polish-report style='color: #111; background: #fff'>
+          <nav aria-label='Breadcrumb'><ol>
+              <li data-test-kiln-polish-report-crumb><a href='/s'>Stack #5</a></li>
+              <li data-test-kiln-polish-report-crumb>Polish</li>
+            </ol></nav>
+          <h1 data-test-kiln-polish-report-title>The polish report of round 2</h1>
+          <p data-test-kiln-polish-report-where>At docs/quality/a/index.html.</p>
+          <div role='group' aria-label='Round'>
+            <button type='button' aria-pressed='false' data-test-kiln-polish-report-round>Round 1</button>
+            <button type='button' aria-pressed='true' data-test-kiln-polish-report-round>Round 2</button>
+          </div>
+          <a href='https://kb.example/a/' data-test-kiln-polish-report-kb>Open in the knowledge base</a>
+          <p data-test-kiln-polish-report-note>Kiln does not trust the page.</p>
+          <iframe
+            title='The report'
+            sandbox=''
+            srcdoc='<p>Report</p>'
+            data-test-kiln-polish-report-frame
+          ></iframe>
+        </article>
+      </template>,
+    )
+
+    const report = new PolishReportHarness(ember())
+    await report.crumbs.should.eql(['Stack #5', 'Polish'])
+    await report.title.should.equal('The polish report of round 2')
+    await report.where.should.equal('At docs/quality/a/index.html.')
+    await report.rounds.should.eql(['Round 1', 'Round 2'])
+    await report.selectedRound.should.equal('Round 2')
+    await report.knowledgeBaseLink.should.equal('https://kb.example/a/')
+    await report.note.should.equal('Kiln does not trust the page.')
+    await report.message.should.equal('')
+    await report.frameSandbox.should.equal('')
+    await report.frameDocument.should.equal('<p>Report</p>')
+    await a11yAuditChecked()
+  })
+
+  test('PolishReportHarness reads the message and no frame when Kiln cannot show the report (FR-16)', async function () {
+    await render(
+      <template>
+        <article data-test-kiln-polish-report style='color: #111; background: #fff'>
+          <p data-test-kiln-polish-report-message>#144 has no polish round 9.</p>
+        </article>
+      </template>,
+    )
+
+    const report = new PolishReportHarness(ember())
+    await report.message.should.equal('#144 has no polish round 9.')
+    await report.rounds.should.eql([])
+    await report.selectedRound.should.equal('')
+    await report.knowledgeBaseLink.should.equal(null)
+    await report.frameSandbox.should.equal(null)
+    await report.frameDocument.should.equal(null)
     await a11yAuditChecked()
   })
 

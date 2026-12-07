@@ -2093,91 +2093,332 @@ span.kiln-signal {
   margin: 0;
 }
 
-/* The Polish tab of the PR frame (FR-16, FR-24 of the ladders and insights PRD). */
+/* The Polish tab of the PR frame (FR-16, FR-24 of the ladders and insights PRD, board
+   PullRequest): a card with the head of the ladder, the rail of the round cards on a warm tint,
+   and the detail of the selected round. A phone has one column (NFR-9). */
 .kiln-polish-tab {
-  display: grid;
-  gap: 1rem;
-  padding-block: 1rem;
+  margin-block: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--card-foreground);
+  overflow: hidden;
+}
+
+.kiln-polish-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 16px 18px;
+  border-block-end: 1px solid var(--border);
+}
+
+.kiln-polish-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.kiln-polish-head p {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+
+.kiln-polish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .kiln-insight-hint {
   margin: 0;
+  padding: 12px 18px;
+  border-block-end: 1px solid var(--border);
 }
 
-.kiln-insight-hint a,
-.kiln-finding a {
+.kiln-insight-hint a {
   color: inherit;
   text-decoration: underline;
 }
 
-.kiln-round-detail > [data-slot='button'] {
-  justify-self: start;
+.kiln-rounds {
+  display: flex;
+  flex-wrap: wrap;
 }
 
-.kiln-rounds {
-  display: grid;
-  grid-template-columns: minmax(10rem, 14rem) 1fr;
-  gap: 1rem;
-  align-items: start;
+.kiln-round-rail {
+  flex: 1 1 280px;
+  max-width: 340px;
+  padding: 18px;
+  box-sizing: border-box;
+  background: var(--muted);
+  border-inline-end: 1px solid var(--border);
 }
 
 .kiln-round-list {
-  display: grid;
-  gap: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 14px;
+  border-inline: 4px solid color-mix(in oklab, var(--kiln-amber) 35%, var(--border));
 }
 
 .kiln-round {
-  display: grid;
-  justify-items: start;
-  gap: 0.125rem;
-  padding: 0.5rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--card-foreground);
   text-align: start;
 }
 
-/* The selected round has the warn (amber) border of the ladder strip. */
 .kiln-round[aria-selected='true'] {
-  border-color: var(--kiln-warn);
-  box-shadow: inset 0 0 0 1px var(--kiln-warn);
+  border-color: var(--kiln-amber);
+  box-shadow: inset 0 0 0 1px var(--kiln-amber);
+  background: color-mix(in oklab, var(--kiln-amber) 10%, var(--card));
+}
+
+.kiln-round-top,
+.kiln-round-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
 }
 
 .kiln-round-name {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.kiln-round-health {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.kiln-round-after {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.kiln-round-delta {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--kiln-ok);
+}
+
+.kiln-round-bar {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.kiln-round-bar > span {
+  display: block;
+  height: 100%;
+  background: color-mix(in oklab, var(--kiln-amber) 45%, var(--card));
+}
+
+.kiln-round[aria-selected='true'] .kiln-round-bar > span {
+  background: var(--kiln-amber);
+}
+
+.kiln-round-open {
   font-weight: 600;
+  color: var(--kiln-ok);
+}
+
+.kiln-round-open[data-open='true'] {
+  color: var(--kiln-warn);
+}
+
+.kiln-polish-start {
+  margin: 10px 0 0;
+  font-size: 12px;
+  text-align: center;
 }
 
 .kiln-round-detail {
-  display: grid;
-  gap: 0.75rem;
+  flex: 999 1 380px;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
 }
 
-.kiln-findings {
-  display: grid;
-  gap: 0.75rem;
+.kiln-round-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  font-size: 13px;
+}
+
+.kiln-round-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.kiln-round-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.kiln-round-tiles .kiln-stack-tile {
+  flex-basis: 150px;
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+
+.kiln-round-tiles .kiln-stack-tile-value {
+  font-size: 18px;
+}
+
+.kiln-findings {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--border);
+}
+
 .kiln-finding {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.5rem;
-  align-items: baseline;
-  padding-block-end: 0.75rem;
+  gap: 6px 14px;
+  padding: 12px 0;
   border-block-end: 1px solid var(--border);
+}
+
+.kiln-finding-kind {
+  flex: none;
+  width: 104px;
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.kiln-finding-kind b[data-important='true'] {
+  color: var(--kiln-warn);
+}
+
+.kiln-finding-text {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kiln-finding-text .kiln-muted {
+  font-size: 12px;
 }
 
 .kiln-finding code {
   overflow-wrap: anywhere;
 }
 
+.kiln-finding-end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.kiln-finding-state[data-state='fixed'] {
+  color: var(--kiln-ok);
+}
+
+.kiln-finding-state[data-state='not-fixed'] {
+  color: var(--kiln-warn);
+}
+
+.kiln-round-detail > p {
+  margin: 0;
+  font-size: 13px;
+}
+
 /* A phone has one column (NFR-9). */
 @media (width < 600px) {
-  .kiln-rounds {
-    grid-template-columns: 1fr;
+  .kiln-round-rail {
+    max-width: none;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--border);
   }
+}
+
+/* The polish report of a round (FR-16, board PolishReport): the Kiln chrome, the sandbox note,
+   and the frame of the report page. */
+.kiln-polish-report {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kiln-polish-report-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kiln-polish-report-name {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.kiln-polish-report-name p {
+  margin: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.kiln-polish-report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.kiln-polish-report-note {
+  border-color: color-mix(in oklab, var(--kiln-amber) 30%, var(--border));
+  background: color-mix(in oklab, var(--kiln-amber) 6%, var(--card));
+}
+
+/* The frame cannot size itself (no script), so it takes the height of the window. The report
+   page sets its own white background. */
+.kiln-polish-report-frame {
+  width: 100%;
+  min-height: 80vh;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #ffffff;
 }
 
 /* The stack page (FR-17, FR-18 of the ladders and insights PRD, board Main): the header, four
@@ -2704,4 +2945,13 @@ span.kiln-signal {
 /* On a phone, the card of a group has narrow sides, so the signals of a pull request keep to one line. */
 .kiln-list[data-layout='phone'] .kiln-card :is(.jn-card-header, .jn-card-content) {
   padding-inline: 12px;
+}
+
+/* The round switch of the polish report: a segmented control on the muted tint (board
+   PolishReport). */
+.kiln-polish-report-rounds {
+  padding: 3px;
+  gap: 2px;
+  border-radius: 9px;
+  background: var(--muted);
 }

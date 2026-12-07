@@ -229,26 +229,140 @@ function harnessedRung(
   head: string,
   health: [number, number],
   open: Record<string, number>,
+  report: { date?: string; url?: string; findings?: unknown[] } = {},
 ) {
   return {
+    ...(report.findings === undefined ? {} : { findings: report.findings }),
     round,
     rounds,
-    date: '2026-12-03',
-    author: 'Joe Gaudet (agent)',
-    url: `https://claude.ai/artifact/Har${head}`,
+    date: report.date ?? '2026-12-03',
+    author: report.url ? 'kiln[bot]' : 'Joe Gaudet (agent)',
+    url: report.url ?? `https://claude.ai/artifact/Har${head}`,
     head,
     health,
     open,
   }
 }
 
+const DRIVER = 'packages/playwright/src/driver.ts'
+const LAUNCH = 'packages/playwright/src/launch.ts'
+const TRACE = 'packages/playwright/src/trace.ts'
+const VIEWPORT = 'packages/playwright/src/viewport.ts'
+
+/**
+ * The rounds of #144 on the board PullRequest of the design canvas: the head, the date, the page
+ * key of the report in the quality folder (`report=repo`), and the findings of each round.
+ */
+export const HARNESSED_ROUNDS_144 = [
+  {
+    head: '5c1d2aa',
+    date: '2026-12-04',
+    findings: [
+      finding(
+        'Important',
+        'code-review',
+        'fixed',
+        'The driver starts a browser for each test. Start one for each worker.',
+        DRIVER,
+        48,
+      ),
+      finding(
+        'Important',
+        'code-quality',
+        'not-fixed',
+        'CQ-CC: launch has a complexity of 14. The limit is 10.',
+        LAUNCH,
+        12,
+      ),
+      finding(
+        'Important',
+        'security',
+        'not-fixed',
+        'The trace path comes from an environment variable with no check.',
+        TRACE,
+        21,
+      ),
+      finding(
+        'Nit',
+        'simplify',
+        'not-fixed',
+        'Two helpers build the same viewport. Keep one.',
+        VIEWPORT,
+        9,
+      ),
+    ],
+  },
+  {
+    head: '8e04b71',
+    date: '2026-12-05',
+    findings: [
+      finding(
+        'Important',
+        'code-quality',
+        'fixed',
+        'CQ-CC: launch has a complexity of 14. The limit is 10.',
+        LAUNCH,
+        12,
+      ),
+      finding(
+        'Important',
+        'security',
+        'fixed',
+        'The trace path comes from an environment variable with no check.',
+        TRACE,
+        21,
+      ),
+      finding(
+        'Nit',
+        'simplify',
+        'accepted',
+        'Two helpers build the same viewport. Keep one.',
+        VIEWPORT,
+        9,
+      ),
+      finding(
+        'Nit',
+        'code-quality',
+        'not-fixed',
+        'The timeout 30000 has no name. Use DEFAULT_TIMEOUT.',
+        DRIVER,
+        77,
+      ),
+    ],
+  },
+  {
+    head: 'a1c9e02',
+    date: '2026-12-06',
+    findings: [
+      finding(
+        'Nit',
+        'code-quality',
+        'fixed',
+        'The timeout 30000 has no name. Use DEFAULT_TIMEOUT.',
+        DRIVER,
+        77,
+      ),
+      finding(
+        'Nit',
+        'code-review',
+        'fixed',
+        'close does not wait for the trace to flush.',
+        DRIVER,
+        103,
+      ),
+    ],
+  },
+].map(round => ({ ...round, url: `quality/${round.date}-feat-playwright-driver` }))
+
 /**
  * tree.json of joegaudet/harnessed with the ladders of Stack #5, the data set of the design
  * canvas (FR-14, FR-15): #141 has 2 rounds (7.1 → 8.6), #142 has 1 round (7.9 → 8.4) and 2 commits
- * after it, and #144 has 3 rounds (6.8 → 8.7). #145 has no ladder. The compare answers are in
+ * after it, and #144 has 3 rounds (6.8 → 8.7), each with its findings and a report page in the
+ * quality folder (FR-16). #145 has no ladder. The compare answers are in
  * `harnessedPolishRest`.
  */
 export function harnessedPolishTree() {
+  const ROUNDS = HARNESSED_ROUNDS_144
   const ladder = (title: string, branch: string, pr: number, rungs: unknown[]) => ({
     title,
     branch,
@@ -277,9 +391,9 @@ export function harnessedPolishTree() {
         'feat/playwright-driver',
         144,
         [
-          harnessedRung(1, 3, 'b144a01', [6.8, 7.6], { Important: 2, Nit: 1 }),
-          harnessedRung(2, 3, 'b144a02', [7.6, 8.4], { Nit: 1 }),
-          harnessedRung(3, 3, 'a1c9e02', [8.4, 8.7], {}),
+          harnessedRung(1, 3, '5c1d2aa', [6.8, 7.6], { Important: 2, Nit: 1 }, ROUNDS[0]),
+          harnessedRung(2, 3, '8e04b71', [7.6, 8.4], { Nit: 1 }, ROUNDS[1]),
+          harnessedRung(3, 3, 'a1c9e02', [8.4, 8.7], {}, ROUNDS[2]),
         ],
       ),
     },

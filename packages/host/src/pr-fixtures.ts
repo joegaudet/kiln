@@ -13,7 +13,7 @@ import type {
   ThreadNode,
   TimelineNode,
 } from '@kiln/github'
-import { stack12Nodes } from './fixtures.ts'
+import { stack12Nodes, stack5Nodes } from './fixtures.ts'
 
 const REPO = 'joegaudet/ember-lattice'
 const oid = (seed: string) => seed.padEnd(40, '0')
@@ -259,9 +259,13 @@ export function files226(): DiffEntry[] {
 
 /** The PR node of one pull request of Stack #12. */
 export function prNode(number: number, fields: Partial<PrNode> = {}): PrNode {
-  const nodes = stack12Nodes()
-  const list = nodes.find(node => node.number === number)
-  if (list === undefined) throw new Error(`Stack #12 has no #${number}`)
+  // Stack #12 of ember-lattice, else Stack #5 of harnessed (the boards of the design canvas).
+  const nodes = [stack12Nodes(), stack5Nodes()].find(stack =>
+    stack.some(node => node.number === number),
+  )
+  const list = nodes?.find(node => node.number === number)
+  if (nodes === undefined || list === undefined)
+    throw new Error(`Stack #12 and Stack #5 have no #${number}`)
   const bottomFirst = [...nodes].reverse()
   const is226 = number === 226
   const commits = is226
@@ -279,7 +283,7 @@ export function prNode(number: number, fields: Partial<PrNode> = {}): PrNode {
   return {
     ...list,
     stack: {
-      number: 12,
+      number: list.stack?.number ?? 12,
       size: 4,
       baseRefName: 'main',
       entries: {

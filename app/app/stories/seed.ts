@@ -13,6 +13,9 @@ import {
   harnessedPlanPage,
   harnessedPolishRest,
   harnessedPolishTree,
+  HARNESSED_REPORT_ROUNDS,
+  HARNESSED_ROUNDS_144,
+  harnessedReportPage,
   insightStatesAnswer,
   laddersAnswer,
   latticeDocs,
@@ -27,6 +30,7 @@ import {
   polishRest,
   polishTree,
   prAnswer,
+  prNode,
   prRest,
   restackAnswer,
   PWA,
@@ -93,12 +97,14 @@ export function polishHost(): FakeHost {
 
 /**
  * Stack #5 of joegaudet/harnessed, the data set of the design canvas (board Main): #141 to #145
- * with the knowledge base of the plan "Playwright driver" and the polish ladders (FR-14, FR-15).
+ * with the knowledge base of the plan "Playwright driver", the polish ladders (FR-14, FR-15) and
+ * the report page of each round of #144 (FR-16).
  */
-export function stack5Host(): FakeHost {
+export function stack5Host(capabilities: Capabilities = DESKTOP): FakeHost {
   const tree = JSON.stringify(harnessedPolishTree())
-  const heads = [141, 142, 144, 145].map(n => `${n}`.padStart(40, '0'))
-  const host = storyHost(stack5Nodes())
+  // The heads of the list, and the heads of the PR answers that the PR frame reads (FR-16).
+  const heads = [141, 142, 144, 145].flatMap(n => [`${n}`.padStart(40, '0'), prNode(n).headRefOid])
+  const host = storyHost(stack5Nodes(), gh('joegaudet'), capabilities)
     .respond('KilnLinks', linksAnswer({ 'joegaudet/harnessed': harnessedDocs() }))
     .respond('KilnLadders', laddersAnswer(Object.fromEntries(heads.map(h => [h, tree]))))
     .respond(
@@ -106,6 +112,13 @@ export function stack5Host(): FakeHost {
       pageAnswer({
         'joegaudet/ember-lattice:docs/prd/2026-12-01-lattice-plan/index.html': latticePlanPage(),
         'joegaudet/harnessed:docs/prd/2026-12-01-playwright-driver/index.html': harnessedPlanPage(),
+        // The report page of each polish round of #144, in the quality folder (FR-16).
+        ...Object.fromEntries(
+          HARNESSED_REPORT_ROUNDS.map(round => [
+            `joegaudet/harnessed:docs/${HARNESSED_ROUNDS_144[round - 1]!.url}/index.html`,
+            harnessedReportPage(round),
+          ]),
+        ),
       }),
     )
   for (const [operation, answer] of harnessedPolishRest()) host.respond(operation, answer)

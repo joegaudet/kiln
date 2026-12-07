@@ -697,7 +697,7 @@ export function harnessedPlanPage(): string {
 
 /**
  * The answer of the page query (KilnPage), from its variables: the text of each page by
- * `owner/name:path`. A page that is not in `pages` is not there. A page with `truncated` comes
+ * `owner/name:path`, at any commit. A page that is not in `pages` is not there. A page with `truncated` comes
  * back cut, as GitHub cuts a blob over 512,000 bytes (spike FW-4).
  */
 export function pageAnswer(
@@ -706,7 +706,7 @@ export function pageAnswer(
   },
 ) {
   return (variables: Record<string, unknown>): GraphQLAnswer<unknown> => {
-    const key = `${String(variables.owner)}/${String(variables.name)}:${String(variables.expression).replace(/^HEAD:/, '')}`
+    const key = `${String(variables.owner)}/${String(variables.name)}:${String(variables.expression).replace(/^[^:]*:/, '')}`
     const page = pages[key]
     const object =
       page === undefined

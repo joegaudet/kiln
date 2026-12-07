@@ -61,6 +61,13 @@ describe('the queries are valid against the GitHub schema', () => {
     )
   })
 
+  it('the page query reads a page at a commit: the report page of a round (FR-16)', () => {
+    expect(pageQuery('o/r', 'docs/quality/x/index.html', 'abc123').variables.expression).toBe(
+      'abc123:docs/quality/x/index.html',
+    )
+    expect(pageQuery('o/r', 'p').variables.expression).toBe('HEAD:p')
+  })
+
   it('the query of the PR frame', () => {
     expect(validate(PR_QUERY).map(e => e.message)).toEqual([])
   })
