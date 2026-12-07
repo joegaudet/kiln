@@ -175,6 +175,16 @@ export class IssuesHarness extends ComponentHarness {
     await this.elementBy(testId('kiln-issues-planning')).click()
   }
 
+  /** True when the link to the insights of the estimates shows: the flag tracker.forecast. */
+  async hasInsightsLink(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-issues-insights')).count()) > 0
+  }
+
+  /** Opens the insights of the estimates of the team (Tracker WI-23). */
+  async openInsights(): Promise<void> {
+    await this.elementBy(testId('kiln-issues-insights')).click()
+  }
+
   /** True when the button of the palette shows: the flag tracker.palette (Tracker WI-21). */
   async hasPaletteButton(): Promise<boolean> {
     return (await this.elementBy(role('button', { name: /Search or run a command/ })).count()) > 0
@@ -252,9 +262,10 @@ export class IssuePanelHarness extends ComponentHarness {
     await this.elementBy(label(field)).selectOption(String(points))
   }
 
-  /** The hint under the estimate. */
+  /** The hint under the estimate, or an empty text with the flag tracker.forecast off. */
   async hint(): Promise<string> {
-    return flat(await this.elementBy(testId('kiln-issue-hint')).text())
+    const hint = this.elementBy(testId('kiln-issue-hint'))
+    return (await hint.count()) === 0 ? '' : flat(await hint.text())
   }
 
   /** Why the document refused the last edit, or an empty text. */

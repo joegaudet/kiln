@@ -55,7 +55,7 @@ const PAGES: [name: string, heading: string, status: string][] = [
   [
     'Forecasts and the range check',
     'Forecasts and the range check',
-    'In progress. The forecast panel is on the stick over issues, behind the flag tracker.issue-stick. The forecasts of the cycles and the insights are not built.',
+    'In progress. The forecast panel, the Plan card, the hints and the insights of the estimates are built, behind the flag tracker.forecast. The forecast route of the server is not built.',
   ],
   [
     'Rollouts and the Live state',

@@ -12,6 +12,7 @@ import {
   IssueStickHarness,
   CyclesHarness,
   OperateHarness,
+  EstimatesHarness,
   PlanningHarness,
   PrFrameHarness,
   ShellHarness,
@@ -441,6 +442,39 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await panel.waits.should.equal('')
     await panel.effect.should.equal('')
     await panel.error.should.equal('')
+    await a11yAuditChecked()
+  })
+
+  test('EstimatesHarness reads the scope, the check, the lists and chooses a scope (WI-23)', async function () {
+    const picked: string[] = []
+    const pick = (event: Event) => picked.push((event.target as HTMLSelectElement).value)
+    await render(
+      <template>
+        <section data-test-kiln-estimates style='color: #111; background: #fff'>
+          <span data-test-kiln-estimates-scope>Team HAR · 28 Live issues</span>
+          <label for='scope'>Scope</label>
+          <select id='scope' {{on 'change' pick}}>
+            <option value=''>The whole team</option>
+            <option value='Reporter'>Reporter</option>
+          </select>
+          <p data-test-kiln-estimates-check>22 of 28</p>
+          <ul>
+            <li data-test-kiln-estimates-project>Reporter No issues</li>
+            <li data-test-kiln-estimates-cycle>Cycle 5 No issues</li>
+          </ul>
+          <ol><li data-test-kiln-estimates-flow>Live 28</li></ol>
+        </section>
+      </template>,
+    )
+
+    const page = new EstimatesHarness(ember())
+    await page.scope.should.equal('Team HAR · 28 Live issues')
+    await page.check.should.equal('22 of 28')
+    await page.projects.should.eql(['Reporter No issues'])
+    await page.cycles.should.eql(['Cycle 5 No issues'])
+    await page.flow.should.eql(['Live 28'])
+    await page.chooseScope('Reporter')
+    await value(() => picked).should.eql(['Reporter'])
     await a11yAuditChecked()
   })
 

@@ -6,7 +6,7 @@ import IssuesStage from 'kiln/stories/issues/issues-stage'
 /** Tracker WI-13, FR-9: HAR-67 waits in triage with no estimate. Benchdog filed it. */
 export const story = {
   name: 'Kiln/Issues/An issue in triage',
-  setup: withIssues({ select: 67 }),
+  setup: withIssues({ select: 67, forecast: true }),
   play: async ({ env, step }: PlayContext) => {
     const panel = new IssuePanelHarness(env)
     await step('The panel asks for an estimate', () =>

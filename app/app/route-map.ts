@@ -29,6 +29,9 @@ export function kilnRoutes(this: RouterDsl): void {
   // The feature cycles of the team of the user (Kiln Tracker WI-32), behind the flag
   // tracker.cycles: the delivery metrics, the feature now and its prediction (#/insights/cycles).
   this.route('cycles', { path: '/insights/cycles' })
+  // The insights of the estimates of the team or of one project (Kiln Tracker WI-23), behind the
+  // flags tracker.issues and tracker.forecast: #/insights/estimates?project=Reporter.
+  this.route('estimates', { path: '/insights/estimates' })
   // The probe of FW-7: the screens of the iPhone Duo and what iOS keeps (#/fw7).
   this.route('fw7')
 }

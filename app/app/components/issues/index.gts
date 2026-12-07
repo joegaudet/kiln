@@ -1,6 +1,7 @@
 import Component from '@glimmer/component'
+import { cached } from '@glimmer/tracking'
 import type { TOC } from '@ember/component/template-only'
-import { fn } from '@ember/helper'
+import { fn, hash } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { service } from '@ember/service'
 import { htmlSafe, type SafeString } from '@ember/template'
@@ -21,13 +22,17 @@ import { modifier } from 'ember-modifier'
 import { CommandPalette, keyLabels, PaletteMachine } from '@scribe-ts/palette'
 import { LatticeBoard, LatticeList } from '@ember-lattice/ember'
 import { Search, WifiOff } from 'lucide'
-import { RANGE_TARGET, StateCategory } from '@kiln/tracker'
+import { PlaceMode, RANGE_TARGET, StateCategory } from '@kiln/tracker'
 import {
   filterRows,
   groupKeys,
   inFlight,
   IssueDimension,
+  issueStick,
   listedIssues,
+  progressOf,
+  ProjectStatus,
+  projects,
   NONE,
   rankBetween,
   rangeTally,
@@ -41,6 +46,7 @@ import { Flag, IssuesView, SyncState } from 'kiln/enums'
 import type ClockService from 'kiln/services/clock'
 import type FlagsService from 'kiln/services/flags'
 import type HostService from 'kiln/services/host'
+import type StickRangeService from 'kiln/services/stick-range'
 import type TrackerService from 'kiln/services/tracker'
 import IssuePanel from './panel.gts'
 import IssueTable from './issue-table.gts'
@@ -62,6 +68,7 @@ import {
   offlineTitle,
   points,
   keyLabel,
+  planCard,
   PRIORITY,
   rangeNote,
   syncLabel,
@@ -159,6 +166,7 @@ export default class IssuesPage extends Component {
   @service declare clock: ClockService
   @service declare flags: FlagsService
   @service declare host: HostService
+  @service('stick-range') declare stickRange: StickRangeService
 
   /** The view now: the surface, the filters, the groups, the swimlanes and the columns. */
   viewState = new ViewState()
@@ -170,6 +178,37 @@ export default class IssuesPage extends Component {
   /** Projects, cycles, triage and the inbox (Tracker WI-22, FR-23). */
   get planningOn(): boolean {
     return this.flags.on(Flag.Planning)
+  }
+
+  /** The forecasts in time, the range check and the hints (Tracker WI-23, FR-24 to FR-26). */
+  get forecastOn(): boolean {
+    return this.flags.on(Flag.Forecast)
+  }
+
+  /**
+   * The Plan card of the Issues board: the forecast of the first started project with points
+   * left (FR-24). Null with no such project. The Web Worker of the stick gives the forecast.
+   */
+  @cached
+  get plan(): { big: string; note: string } | null {
+    void this.tracker.revision
+    const team = this.tracker.team
+    if (!team || !this.forecastOn) return null
+    const progress = progressOf(team).projects
+    const project = projects(team).find(
+      p =>
+        p.status === ProjectStatus.Started &&
+        (progress.find(row => row.name === p.name)?.left ?? 0) > 0,
+    )
+    if (!project) return null
+    const row = progress.find(r => r.name === project.name)!
+    const stick = issueStick(team, { project: project.name })
+    const outlook = this.stickRange.outlook({
+      items: stick.items,
+      mode: PlaceMode.Blockers.value,
+      history: stick.history,
+    })
+    return planCard(project.name, row, outlook?.forecast ?? null, stick.history.live)
   }
 
   /** The table, the sheet, the swimlanes and the saved views (Tracker WI-20, FR-21). */
@@ -512,6 +551,14 @@ export default class IssuesPage extends Component {
                 data-test-kiln-issues-planning
               >Projects and cycles</LinkTo>
             {{/if}}
+            {{#if this.forecastOn}}
+              <LinkTo
+                @route='estimates'
+                @query={{hash project=null}}
+                class='kiln-planning-link'
+                data-test-kiln-issues-insights
+              >Insights</LinkTo>
+            {{/if}}
             {{#if this.paletteOn}}
               <Button
                 @variant='outline'
@@ -576,14 +623,25 @@ export default class IssuesPage extends Component {
               <span class='kiln-muted'>{{this.inFlightNote}}</span>
             </c.Content>
           </Card>
-          <Card data-test-kiln-issues-glance as |c|>
-            <c.Content class='kiln-issues-stat'>
-              <span class='kiln-label'>Ranges</span>
-              <span class='kiln-issues-big'>{{this.ranges.rate}}
-                <span class='kiln-issues-target'>{{this.ranges.target}}</span></span>
-              <span class='kiln-muted'>{{this.ranges.note}}</span>
-            </c.Content>
-          </Card>
+          {{#if this.forecastOn}}
+            <Card data-test-kiln-issues-glance as |c|>
+              <c.Content class='kiln-issues-stat'>
+                <span class='kiln-label'>Ranges</span>
+                <span class='kiln-issues-big'>{{this.ranges.rate}}
+                  <span class='kiln-issues-target'>{{this.ranges.target}}</span></span>
+                <span class='kiln-muted'>{{this.ranges.note}}</span>
+              </c.Content>
+            </Card>
+            {{#if this.plan}}
+              <Card data-test-kiln-issues-glance as |c|>
+                <c.Content class='kiln-issues-stat'>
+                  <span class='kiln-label'>Plan</span>
+                  <span class='kiln-issues-big'>{{this.plan.big}}</span>
+                  <span class='kiln-muted'>{{this.plan.note}}</span>
+                </c.Content>
+              </Card>
+            {{/if}}
+          {{/if}}
         </section>
 
         <div class='kiln-issues-columns'>

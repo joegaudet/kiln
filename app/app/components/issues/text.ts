@@ -1,6 +1,6 @@
 // The words of the issues and of the issue panel (Kiln Tracker WI-13), from the views of
 // `@kiln/tracker-docs`. The Issues design board gives each sentence.
-import type { EstimateInput, RangeTally } from '@kiln/tracker'
+import { describeDuration, type EstimateInput, type Forecast, type RangeTally } from '@kiln/tracker'
 import {
   ActorKind,
   IssueDimension,
@@ -65,15 +65,45 @@ export function rangeNote(tally: RangeTally, target: number): string {
 export function hint(
   team: string,
   median: number | null | undefined,
-  size: { count: number; inside: number; p10: number; p50: number; p90: number } | null,
+  size: { count: number; over: number; p10: number; p50: number; p90: number } | null,
 ): string {
   if (median == null) return 'Set an estimate to put this issue in the forecast.'
   if (!size) return `No Live issue of ${team} has a median of ${median} points yet.`
+  // The words of the Issues board: "None of the 7 went over their maximum."
+  const over =
+    size.over === 0
+      ? `None of the ${size.count} went over their maximum.`
+      : size.over === 1
+        ? `1 of the ${size.count} went over its maximum.`
+        : `${size.over} of the ${size.count} went over their maximum.`
   return (
     `${median}-point issues of ${team} took ${size.p10} to ${size.p90} days to merge, most ` +
-    `likely ${size.p50} (${plural(size.count, 'Live issue', 'Live issues')}). ` +
-    `${size.inside} of the ${size.count} landed inside their range.`
+    `likely ${size.p50} (${plural(size.count, 'Live issue', 'Live issues')}). ${over}`
   )
+}
+
+/**
+ * The Plan card of the Issues board (FR-24): "1 to 3 weeks" and "Playwright driver: 15 of 18
+ * points are left, most likely 1.5 weeks." With too little history, the card says so.
+ */
+export function planCard(
+  name: string,
+  progress: { done: number; left: number },
+  forecast: Forecast | null,
+  live: number,
+): { big: string; note: string } {
+  const left = `${name}: ${progress.left} of ${progress.done + progress.left} points are left`
+  if (!forecast) return { big: 'The forecast runs', note: `${left}.` }
+  if (!forecast.ready)
+    return {
+      big: `${progress.left} points`,
+      note: `${left}. A forecast needs ${forecast.need} Live issues, and the team has ${live}.`,
+    }
+  const d = describeDuration(forecast.days)
+  return {
+    big: `${d.min} to ${d.max} ${d.unit.value}`,
+    note: `${left}, most likely ${d.median} ${d.unit.value}.`,
+  }
 }
 
 export function effectText(effect: PlanEffect): string {
