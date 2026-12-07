@@ -32,6 +32,7 @@ export const GROUPS: { name: string; pages: Page[] }[] = [
     pages: [
       { route: 'tracker', name: 'The tracker' },
       { route: 'issues', name: 'Issues and keys' },
+      { route: 'import', name: 'Import a plan' },
       { route: 'story-stick', name: 'Estimates and the story stick' },
       { route: 'forecasts', name: 'Forecasts and the range check' },
       { route: 'rollouts', name: 'Rollouts and the Live state' },

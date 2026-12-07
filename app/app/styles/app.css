@@ -1504,6 +1504,13 @@ span.kiln-signal {
   gap: 0.25rem 1rem;
 }
 
+/* The import of the plan (Tracker WI-14) takes the full width of the head, under the plan. */
+.kiln-plan-import {
+  display: grid;
+  flex-basis: 100%;
+  gap: 0.625rem;
+}
+
 .kiln-stick-plan,
 .kiln-stick-lead,
 .kiln-stick-plans > p {
@@ -1837,7 +1844,8 @@ span.kiln-signal {
   text-decoration: line-through;
 }
 
-.kiln-operate-actions {
+.kiln-operate-actions,
+.kiln-plan-import-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

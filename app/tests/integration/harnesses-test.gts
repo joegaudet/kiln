@@ -12,6 +12,7 @@ import {
   PrFrameHarness,
   ShellHarness,
   StickPlansHarness,
+  PlanImportHarness,
   StoryStickHarness,
   TreeHarness,
 } from '@kiln/test-support'
@@ -161,6 +162,29 @@ module('Integration | the Kiln harnesses', function (hooks) {
       'One bar at a time in each lane',
       'What is left',
     ])
+    await a11yAuditChecked()
+  })
+
+  test('PlanImportHarness reads an off button, the message, and no report', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-stick style='color: #111; background: #fff'>
+          <div data-test-kiln-plan-import>
+            <button type='button' disabled data-test-kiln-plan-import-button>
+              Import into KLN
+            </button>
+            <p data-test-kiln-plan-import-message>This plan files its issues in the Kiln team LAT.</p>
+          </div>
+        </div>
+      </template>,
+    )
+
+    const page = new PlanImportHarness(ember())
+    await page.present.should.equal(true)
+    await page.button.should.equal('Import into KLN')
+    await page.canImport.should.equal(false)
+    await page.message.should.equal('This plan files its issues in the Kiln team LAT.')
+    await page.report.should.eql([])
     await a11yAuditChecked()
   })
 

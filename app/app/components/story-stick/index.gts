@@ -22,6 +22,7 @@ import {
 } from '@kiln/tracker'
 import { LANE_CHOICES } from 'kiln/controllers/stick-plan'
 import { StickView } from 'kiln/enums'
+import PlanImport from './plan-import.gts'
 import type StickRangeService from 'kiln/services/stick-range'
 
 export interface StoryStickSignature {
@@ -235,6 +236,13 @@ export default class StoryStick extends Component<StoryStickSignature> {
           <strong data-test-kiln-stick-plan-title>{{this.title}}</strong>
           <span class='kiln-muted'>{{@repo}}</span>
         </p>
+        <PlanImport
+          @repo={{@repo}}
+          @plan={{this.key}}
+          @title={{this.title}}
+          @items={{this.items}}
+          @tracker={{this.file.tracker}}
+        />
       </div>
       {{#if this.notice}}
         <Empty class='kiln-empty' data-test-kiln-stick-notice as |e|>

@@ -24,7 +24,7 @@ export {
 } from './harnesses/pr-tabs'
 export { DiffRowHarness, FilesHarness, TreeFileHarness } from './harnesses/pr-files'
 export { Fw7Harness } from './harnesses/fw7'
-export { StickPlansHarness, StoryStickHarness } from './harnesses/stick'
+export { PlanImportHarness, StickPlansHarness, StoryStickHarness } from './harnesses/stick'
 export { RecordedHarness } from './harnesses/recorded'
 export { GuideBarHarness, GuideNavHarness, GuidePageHarness } from './harnesses/guide'
 export { OperateHarness } from './harnesses/operate'

@@ -91,3 +91,50 @@ export class StoryStickHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-stick-reason')).texts()).map(flat)
   }
 }
+
+/**
+ * The import of the plan into the team of the user (Kiln Tracker FR-14), on the story stick: the
+ * import button, the report of the last import or delete, and the message of a plan that goes
+ * to another team.
+ */
+@Harness({ host: testId('kiln-stick') })
+export class PlanImportHarness extends ComponentHarness {
+  /** True when the stick shows the import. */
+  async present(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-plan-import')).count()) > 0
+  }
+
+  /** The text of the import button, for example "Import into KLN". */
+  async button(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-plan-import-button')).text())
+  }
+
+  /** True when the import button is on. */
+  async canImport(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-plan-import-button')).attribute('disabled')) === null
+  }
+
+  async import(): Promise<void> {
+    await this.elementBy(testId('kiln-plan-import-button')).click()
+  }
+
+  /** True when the stick shows Delete the import. */
+  async canDelete(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-plan-import-delete')).count()) > 0
+  }
+
+  async deleteImport(): Promise<void> {
+    await this.elementBy(testId('kiln-plan-import-delete')).click()
+  }
+
+  /** Each line of the report of the last import or delete. */
+  async report(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-plan-import-line')).texts()).map(flat)
+  }
+
+  /** Why Kiln does not import the plan, or an empty text. */
+  async message(): Promise<string> {
+    const message = this.elementBy(testId('kiln-plan-import-message'))
+    return (await message.count()) === 0 ? '' : flat(await message.text())
+  }
+}
