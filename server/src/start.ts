@@ -23,7 +23,7 @@ interface Database {
 }
 
 /** Runs `start` once. A start that fails runs again at the next call. */
-function once<T>(start: (source: Source) => Promise<T>): (source?: Source) => Promise<T> {
+export function once<T>(start: (source: Source) => Promise<T>): (source?: Source) => Promise<T> {
   let started: Promise<T> | undefined
   return (source = process.env) =>
     (started ??= start(source).catch((error: unknown) => {
