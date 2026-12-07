@@ -71,6 +71,8 @@ export default class StackListService extends Service {
   @tracked frameLadders: Map<string, Read<Ladder> | null> = new Map()
   /** The PRD pages that the stack page read, by repo and path. In memory only (NFR-8 of Kiln). */
   @tracked prdPages: Map<string, PrdRead> = new Map()
+  /** The keys of the PRD pages whose read threw. The next visit reads them again. */
+  #failedPages = new Set<string>()
   /** The polish signal of each pull request, by node id. */
   #polish = new Map<string, PolishSignal>()
   /** Refresh reads the links again, with the list. */
@@ -244,8 +246,9 @@ export default class StackListService extends Service {
         for (const line of this.planOf(group)) {
           const path = this.pagePathOf(group.repo, line.prd.key)
           const key = `${group.repo}:${path}`
-          if (path === null || this.prdPages.has(key)) continue
+          if (path === null || (this.prdPages.has(key) && !this.#failedPages.has(key))) continue
           let read: PrdRead
+          let failed = false
           try {
             const { query, variables } = pageQuery(group.repo, path)
             const answer = await this.host.graphql(query, variables)
@@ -258,8 +261,11 @@ export default class StackListService extends Service {
                   : { cards: parsePrdPage(page.text), message: null }
           } catch (error) {
             read = { cards: null, message: error instanceof Error ? error.message : String(error) }
+            failed = true
           }
           if (account !== this.host.account) return
+          if (failed) this.#failedPages.add(key)
+          else this.#failedPages.delete(key)
           this.prdPages = new Map(this.prdPages).set(key, read)
         }
       })(),
@@ -291,6 +297,7 @@ export default class StackListService extends Service {
     this.#polish = new Map()
     this.frameLadders = new Map()
     this.prdPages = new Map()
+    this.#failedPages.clear()
     this.repoLinks = new Map()
     this.linksOpen = null
   }
@@ -306,6 +313,8 @@ export default class StackListService extends Service {
       return
     }
     await this.switchAccount(login)
+    // The stack page reads its PRD pages in its model hook, so it reads them again here (FR-18).
+    if (this.router.currentRouteName === 'stack') await this.router.refresh('stack')
   }
 
   /** Uses another account for the lists. The list of the old account goes at once. */

@@ -3,6 +3,13 @@
 // Spike FW-4 (2026-12-06, a real account): Blob.text gives a page of 265,743 bytes whole, and
 // cuts a file of 519,796 bytes at 512,000 bytes with isTruncated true. So a PRD page of 420 KB
 // comes back whole, and Kiln reads it with GraphQL. A cut page is not parsed.
+// Schema: Repository.object(expression) ("A Git revision expression suitable for rev-parse"),
+// and Blob.text and Blob.isTruncated, of @octokit/graphql-schema 16.0.0;
+// https://docs.github.com/graphql/reference/objects#repository and #blob.
+// The expression "HEAD:<path>" is the rev-parse form of a file at the head of the default branch:
+// https://git-scm.com/docs/gitrevisions ("<rev>:<path>").
+// The query has no connection, so it costs 1 point:
+// https://docs.github.com/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api
 import type { FileText } from './links.ts'
 
 export function pageQuery(

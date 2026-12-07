@@ -3,7 +3,12 @@ import { setupApplicationTest } from 'ember-qunit'
 import { currentURL, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
 import { latticePlanPage, listNode, pageAnswer } from '@kiln/host'
-import { ShellHarness, StackListHarness, StackPageHarness } from '@kiln/test-support'
+import {
+  AccountSwitchHarness,
+  ShellHarness,
+  StackListHarness,
+  StackPageHarness,
+} from '@kiln/test-support'
 import {
   atWidth,
   callsOf,
@@ -121,6 +126,40 @@ module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hoo
       'Kiln cannot find docs/prd/2026-12-01-lattice-plan/index.html on the default branch.',
     )
     await page.requirementsOf('WI-7').should.eql(['FR-1'])
+    await a11yAuditChecked()
+  })
+
+  test('a PRD page read that failed is read again on the next visit (FR-18)', async function () {
+    const host = fakeHost().respond('KilnPage', new Error('Bad gateway'))
+    await startKiln(this.owner, host)
+    await visit(`${STACK}/12`)
+    const page = new StackPageHarness(ember())
+    await page.planMessage.should.equal('Bad gateway')
+    await page.requirementsOf('WI-7').should.eql(['FR-1'])
+
+    host.respond('KilnPage', pageAnswer())
+    await visit('/')
+    await visit(`${STACK}/12`)
+
+    await page
+      .requirementsOf('WI-7')
+      .should.eql(['FR-1 A virtual package The grid renders only the rows in view & a buffer.'])
+    await a11yAuditChecked()
+  })
+
+  test('an account switch on the stack page reads the PRD page again for the new account (FR-18)', async function () {
+    const host = fakeHost(undefined, ['joegaudet', 'jg-review'])
+    await startKiln(this.owner, host)
+    await visit(`${STACK}/12`)
+    const page = new StackPageHarness(ember())
+    await value(() => callsOf(host)).should.contain('KilnPage joegaudet')
+
+    await new AccountSwitchHarness(ember()).select('jg-review')
+
+    await value(() => callsOf(host)).should.contain('KilnPage jg-review')
+    await page
+      .requirementsOf('WI-7')
+      .should.eql(['FR-1 A virtual package The grid renders only the rows in view & a buffer.'])
     await a11yAuditChecked()
   })
 
