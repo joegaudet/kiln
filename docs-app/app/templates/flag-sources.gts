@@ -150,8 +150,8 @@ def kiln_waffle(request):
     <h2>Halts and the halt rate</h2>
     <p>
       Only Benchdog tells Kiln about the halts of a guard. When some features use a source with no
-      halts, Insights will show the coverage next to the halt rate. For example: "Halts from 9 of 12
-      features."
+      halts, Insights will show the coverage next to the halt rate. For example: "Halts from 36 of
+      40 features." The rate then counts only those 36 features.
     </p>
 
     <h2>Why not OpenFeature</h2>
