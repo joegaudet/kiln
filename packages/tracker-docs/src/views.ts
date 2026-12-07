@@ -14,7 +14,7 @@ import {
   type LiveRecord,
   type RangeTally,
 } from '@kiln/tracker'
-import { RelationKind } from './enums.ts'
+import { RelationKind, StageMark } from './enums.ts'
 import type { WorkflowState } from './schema.ts'
 import type { Issue, StateChange, TeamDoc } from './team-doc.ts'
 
@@ -106,7 +106,7 @@ const NO_DAYS: readonly StateCategory[] = [StateCategory.Done, StateCategory.Liv
 
 export interface Stage {
   label: string
-  state: 'done' | 'now' | 'next'
+  state: StageMark
   /** The whole days in the stage, or so far for the stage now. Part of a day counts as one. */
   days: number | null
 }
@@ -132,15 +132,16 @@ export function stagesOf(doc: TeamDoc, id: string, now: number): Stage[] {
   const entered = entries(doc.history(id), team.workflow)
   return STAGES.map(({ category, label }, index) => {
     const start = entered.get(category)
-    if (index > at || at < 0) return { label, state: 'next', days: null }
+    if (index > at || at < 0) return { label, state: StageMark.Next, days: null }
     const timed = start !== undefined && !NO_DAYS.includes(category)
-    if (index === at) return { label, state: 'now', days: timed ? wholeDays(now - start) : null }
+    if (index === at)
+      return { label, state: StageMark.Now, days: timed ? wholeDays(now - start) : null }
     const end = STAGES.slice(index + 1)
       .map(stage => entered.get(stage.category))
       .find(time => time !== undefined)
     return {
       label,
-      state: 'done',
+      state: StageMark.Done,
       days: timed && end !== undefined ? wholeDays(end - start) : null,
     }
   })

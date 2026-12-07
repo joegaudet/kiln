@@ -5,13 +5,11 @@ import type { TeamSource } from '@kiln/host'
 import type { EstimateInput } from '@kiln/tracker'
 import type * as TrackerDocs from '@kiln/tracker-docs'
 import type { Author, IssueField, TeamDoc } from '@kiln/tracker-docs'
+import { SyncState } from 'kiln/enums'
 import type ClockService from 'kiln/services/clock'
 
 /** The schema of the team document. It loads with the issues, so the start of Kiln does not. */
 type Docs = typeof TrackerDocs
-
-/** The state of the sync, as the chip of the issues shows it (FR-12). */
-export type SyncState = 'synced' | 'syncing' | 'offline'
 
 /**
  * The team document of the user (Kiln Tracker WI-13): the issues, the writes of the person with
@@ -66,8 +64,8 @@ export default class TrackerService extends Service {
   get sync(): SyncState {
     void this.revision
     const source = this.source
-    if (!source || source.synced) return 'synced'
-    return source.online ? 'syncing' : 'offline'
+    if (!source || source.synced) return SyncState.Synced
+    return source.online ? SyncState.Syncing : SyncState.Offline
   }
 
   author(): Author {

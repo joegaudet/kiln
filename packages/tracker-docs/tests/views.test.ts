@@ -10,6 +10,7 @@ import {
   liveRecords,
   planEffect,
   rangeTally,
+  StageMark,
   sizeHint,
   stagesOf,
 } from '@kiln/tracker-docs'
@@ -45,31 +46,31 @@ describe('the stages of an issue', () => {
   it('gives the days of each stage, and the days so far of the stage now', () => {
     const doc = har()
     expect(stagesOf(doc, harId(62), HAR_NOW)).toEqual([
-      { label: 'In progress', state: 'done', days: 3 },
-      { label: 'In review', state: 'now', days: 2 },
-      { label: 'Merged', state: 'next', days: null },
-      { label: 'In release', state: 'next', days: null },
-      { label: 'Live', state: 'next', days: null },
+      { label: 'In progress', state: StageMark.Done, days: 3 },
+      { label: 'In review', state: StageMark.Now, days: 2 },
+      { label: 'Merged', state: StageMark.Next, days: null },
+      { label: 'In release', state: StageMark.Next, days: null },
+      { label: 'Live', state: StageMark.Next, days: null },
     ])
     expect(stagesOf(doc, harId(59), HAR_NOW).map(s => [s.state, s.days])).toEqual([
-      ['done', 2],
-      ['done', 1],
-      ['done', null],
-      ['now', 3],
-      ['next', null],
+      [StageMark.Done, 2],
+      [StageMark.Done, 1],
+      [StageMark.Done, null],
+      [StageMark.Now, 3],
+      [StageMark.Next, null],
     ])
     expect(stagesOf(doc, harId(55), HAR_NOW).at(-1)).toEqual({
       label: 'Live',
-      state: 'now',
+      state: StageMark.Now,
       days: null,
     })
-    expect(stagesOf(doc, harId(64), HAR_NOW).every(s => s.state === 'next')).toBe(true)
+    expect(stagesOf(doc, harId(64), HAR_NOW).every(s => s.state === StageMark.Next)).toBe(true)
   })
 
   it('counts part of a day as one day', () => {
     expect(stagesOf(har(), harId(63), HAR_NOW)[0]).toEqual({
       label: 'In progress',
-      state: 'now',
+      state: StageMark.Now,
       days: 1,
     })
   })

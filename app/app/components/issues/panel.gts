@@ -12,6 +12,7 @@ import {
   planEffect,
   RelationKind,
   sizeHint,
+  StageMark,
   stagesOf,
   type IssueRow,
 } from '@kiln/tracker-docs'
@@ -107,7 +108,7 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
   get stages() {
     return stagesOf(this.team, this.row.id, this.args.now).map(stage => ({
       ...stage,
-      days: stageDays(stage.days, stage.state === 'now'),
+      days: stageDays(stage.days, stage.state === StageMark.Now),
     }))
   }
 
@@ -259,7 +260,11 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
         <dt>Stages</dt>
         <dd class='kiln-issue-stages'>
           {{#each this.stages as |stage|}}
-            <span class='kiln-issue-stage' data-state={{stage.state}} data-test-kiln-issue-stage>
+            <span
+              class='kiln-issue-stage'
+              data-state={{stage.state.value}}
+              data-test-kiln-issue-stage
+            >
               {{stage.label}}
               {{#if stage.days}}<span class='kiln-issue-stage-days'>{{stage.days}}</span>{{/if}}
             </span>

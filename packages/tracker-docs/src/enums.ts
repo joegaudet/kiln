@@ -28,6 +28,13 @@ export class ActorKind extends Enum {
   static Server = ActorKind.of('server')
 }
 
+/** The place of a stage of an issue against its state now (Tracker WI-13). */
+export class StageMark extends Enum {
+  static Done = StageMark.of('done')
+  static Now = StageMark.of('now')
+  static Next = StageMark.of('next')
+}
+
 /** Why the team document refuses a change, with the words that Kiln shows. */
 export class DocProblem extends Enum {
   readonly word: string

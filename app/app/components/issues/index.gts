@@ -26,6 +26,7 @@ import {
   type IssueRow,
   type WorkflowState,
 } from '@kiln/tracker-docs'
+import { IssuesView, SyncState } from 'kiln/enums'
 import type ClockService from 'kiln/services/clock'
 import type TrackerService from 'kiln/services/tracker'
 import IssuePanel from './panel.gts'
@@ -130,7 +131,7 @@ export default class IssuesPage extends Component {
   @service declare tracker: TrackerService
   @service declare clock: ClockService
 
-  @tracked view: 'list' | 'board' = 'list'
+  @tracked view: IssuesView = IssuesView.List
 
   get now(): number {
     return this.clock.clock.now()
@@ -211,11 +212,11 @@ export default class IssuesPage extends Component {
   }
 
   get syncTone(): string {
-    return { synced: 'ok', syncing: 'review', offline: 'warn' }[this.tracker.sync]
+    return this.tracker.sync.tone
   }
 
   get offline(): boolean {
-    return this.tracker.sync === 'offline'
+    return this.tracker.sync === SyncState.Offline
   }
 
   get offlineTitle(): string {
@@ -270,8 +271,8 @@ export default class IssuesPage extends Component {
   /* The actions -------------------------------------------------------------------------- */
 
   pickView = (value: string | string[]) => {
-    const view = Array.isArray(value) ? value[0] : value
-    if (view === 'list' || view === 'board') this.view = view
+    const view = IssuesView.valueFor(Array.isArray(value) ? (value[0] ?? '') : value)
+    if (view) this.view = view
   }
 
   onSelection = (selection: Set<string>) => {
@@ -311,15 +312,15 @@ export default class IssuesPage extends Component {
           <div class='kiln-issues-tools'>
             <ToggleGroup
               @type='single'
-              @value={{this.view}}
+              @value={{this.view.value}}
               @onValueChange={{this.pickView}}
               @variant='outline'
               @size='sm'
               aria-label='View'
               as |g|
             >
-              <g.Item @value='list'>List</g.Item>
-              <g.Item @value='board'>Board</g.Item>
+              <g.Item @value={{IssuesView.List.value}}>List</g.Item>
+              <g.Item @value={{IssuesView.Board.value}}>Board</g.Item>
             </ToggleGroup>
             <Badge
               @variant='outline'
@@ -367,7 +368,7 @@ export default class IssuesPage extends Component {
 
         <div class='kiln-issues-columns'>
           <div class='kiln-issues-main'>
-            {{#if (eq this.view 'board')}}
+            {{#if (eq this.view IssuesView.Board)}}
               <p class='kiln-muted' data-test-kiln-issues-board-note>{{this.boardNote}}</p>
               {{! Enter on a card opens the issue; the board itself keeps Space and the arrows. }}
               {{! template-lint-disable no-invalid-interactive }}

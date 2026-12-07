@@ -10,6 +10,8 @@ import {
   type WorkflowState,
 } from '@kiln/tracker-docs'
 
+import { SyncState } from 'kiln/enums'
+
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
 export const PRIORITY: ReadonlyMap<Priority, { mark: string; name: string }> = new Map<
@@ -96,9 +98,9 @@ export function moveText(change: StateChange, workflow: readonly WorkflowState[]
   return `${who} moved the issue to ${state}`
 }
 
-export function syncLabel(sync: 'synced' | 'syncing' | 'offline', waiting: number): string {
-  if (sync === 'synced') return 'Synced'
-  if (sync === 'syncing') return 'Syncing'
+export function syncLabel(sync: SyncState, waiting: number): string {
+  if (sync === SyncState.Synced) return 'Synced'
+  if (sync === SyncState.Syncing) return 'Syncing'
   return `Offline · ${plural(waiting, 'edit waits', 'edits wait')}`
 }
 
