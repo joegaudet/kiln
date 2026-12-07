@@ -11,8 +11,8 @@ import { MOCKUPS } from 'docs-app/pages'
       is not deployed.</GuideStatus>
     <p>
       Benchdog is the feature flag tool of Ember Workbench. In the tracker, each feature goes out
-      behind a flag. The flag tells Kiln when the work is in the hands of the users. The field Flag of
-      an issue holds the key of its flag. The issue panel shows it.
+      behind a flag. The flag tells Kiln when the work is in the hands of the users. The field Flag
+      of an issue holds the key of its flag. The issue panel shows it.
     </p>
 
     <h2>Done is not the end</h2>
