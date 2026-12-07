@@ -74,6 +74,8 @@ export interface Issue {
   cycle: string | null
   due: string | null
   flag: string | null
+  /** The plan and the work item of an imported issue (FR-14), or null. */
+  import: string | null
   rank: string
   createdAt: number
   createdBy: string
@@ -123,6 +125,7 @@ const DEFAULTS = {
   cycle: null,
   due: null,
   flag: null,
+  import: null,
   key: null,
 }
 
@@ -304,6 +307,24 @@ export class TeamDoc {
 
   unrelate(from: string, kind: RelationKind, to: string, author: Author): void {
     this.#write(author, [['relations', `${from}/${kind.value}/${to}`, undefined, author.origin]])
+  }
+
+  /**
+   * Deletes each field of an issue and each of its relations. Its changes of state stay in the
+   * history (FR-11).
+   */
+  deleteIssue(id: string, author: Author): void {
+    const fields = this.doc
+      .map('issues')
+      .entries()
+      .filter(([key]) => key.startsWith(`${id}/`))
+      .map(([key]): Write => ['issues', key, undefined, author.origin])
+    const relations = this.doc
+      .map('relations')
+      .entries()
+      .filter(([key]) => key.startsWith(`${id}/`) || key.endsWith(`/${id}`))
+      .map(([key]): Write => ['relations', key, undefined, author.origin])
+    this.#write(author, [...relations, ...fields])
   }
 
   /* The writers of the server (FR-37) ------------------------------------------------------ */

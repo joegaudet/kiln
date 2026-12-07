@@ -178,6 +178,8 @@ export const FIELDS = {
   due: (raw: unknown) =>
     raw === null || (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw)),
   flag: isTextOrNull,
+  /** The plan and the work item of an imported issue: <repo>/prd/<folder>#WI-n (FR-14). */
+  import: isTextOrNull,
   rank: (raw: unknown) => typeof raw === 'string' && RANK.test(raw),
   createdAt: (raw: unknown) => typeof raw === 'number' && Number.isFinite(raw),
   createdBy: isText,
