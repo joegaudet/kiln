@@ -1887,3 +1887,51 @@ span.kiln-signal {
   display: block;
   color: var(--muted-foreground);
 }
+
+/* The Plan page (FR-19 of the ladders and insights PRD): one card for each work item, in a grid
+   that has one column on a phone. */
+.kiln-plan-page-crumbs {
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+}
+
+.kiln-plan-page-crumbs a,
+.kiln-plan-page-actions a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.kiln-plan-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0 0 1rem;
+}
+
+.kiln-plan-page-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kiln-plan-page-item {
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 0.5rem);
+}
+
+.kiln-plan-page-item .kiln-stack-plan-item-title {
+  margin-top: 0;
+}
+
+.kiln-plan-page-pr {
+  display: grid;
+  gap: 0.25rem;
+  padding-block: 0.5rem;
+  border-top: 1px solid var(--border);
+}

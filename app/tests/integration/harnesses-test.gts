@@ -9,6 +9,7 @@ import {
   PolishHarness,
   PolishTabHarness,
   FilesHarness,
+  PlanPageHarness,
   PrFrameHarness,
   ShellHarness,
   StackListHarness,
@@ -274,6 +275,42 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await page.requirementsOf('WI-7').should.eql(['FR-1 A text'])
     await page.planMessage.should.equal('')
     await page.columns.should.equal(1)
+    await a11yAuditChecked()
+  })
+
+  test('PlanPageHarness reads the title, each work item card, one card by ID and the message (FR-19)', async function () {
+    await render(
+      <template>
+        <article data-test-kiln-plan-page style='color: #111; background: #fff'>
+          <h1 data-test-kiln-plan-page-title>Notebook export jobs</h1>
+          <ul>
+            <li data-test-kiln-plan-page-item>
+              <h2 data-test-kiln-plan-page-item-title>WI-1 The export job</h2>
+              <a href='#/pr/a/b/401/conversation' data-test-kiln-pr-title><span
+                  data-test-kiln-pr-number
+                >#401</span>
+                The export job</a>
+              <div data-test-kiln-ladder-strip>Polish ladder</div>
+            </li>
+            <li data-test-kiln-plan-page-item>
+              <h2 data-test-kiln-plan-page-item-title>WI-2 The job queue</h2>
+              <p data-test-kiln-plan-page-no-pr>No pull request</p>
+            </li>
+          </ul>
+        </article>
+      </template>,
+    )
+
+    const page = new PlanPageHarness(ember())
+    await page.title.should.equal('Notebook export jobs')
+    await page.items.should.eql([
+      { title: 'WI-1 The export job', prs: ['#401'], ladders: 1 },
+      { title: 'WI-2 The job queue', prs: [], ladders: 0 },
+    ])
+    const item = await page.item('WI-2')
+    await item.empty.should.equal('No pull request')
+    await (await page.item('WI-1')).empty.should.equal('')
+    await page.message.should.equal('')
     await a11yAuditChecked()
   })
 

@@ -17,6 +17,7 @@ export { PrFrameHarness } from './harnesses/pr-frame'
 export { PolishHarness } from './harnesses/polish'
 export { PolishTabHarness } from './harnesses/polish-tab'
 export { StackPageHarness } from './harnesses/stack-page'
+export { PlanItemHarness, PlanPageHarness, type PlanItemSummary } from './harnesses/plan-page'
 export { LadderStripHarness, type LadderStripSummary } from './harnesses/ladder-strip'
 export {
   CheckGroupHarness,

@@ -1,5 +1,4 @@
 import Component from '@glimmer/component'
-import { array } from '@ember/helper'
 import { LinkTo } from '@ember/routing'
 import { Empty } from '@ember-joinery/ember'
 import {
@@ -20,13 +19,32 @@ interface RepoPlan extends LinkedPlan {
 const COUNT = new Intl.NumberFormat('en')
 const itemsText = (count: number) => `${COUNT.format(count)} work ${count === 1 ? 'item' : 'items'}`
 
+/** The route that a plan opens: its story stick, or its Plan page (FR-19). */
+type PlanRoute = 'stick-plan' | 'plan'
+
 /**
- * The plans of the story stick (Kiln Tracker FR-7): each plan of the knowledge bases of the repos
- * of the list, in the order of the repos, then of the plans.
+ * The plans of the knowledge bases of the repos of the list, in the order of the repos, then of
+ * the plans. With `@route='plan'`, each one opens its Plan page (FR-19 of the ladders and insights
+ * PRD). Else each one opens its story stick (Kiln Tracker FR-7).
  */
 export default class StickPlans extends Component<{
-  Args: { repoLinks: ReadonlyMap<string, RepoLinks> }
+  Args: { repoLinks: ReadonlyMap<string, RepoLinks>; route?: PlanRoute }
 }> {
+  get route(): PlanRoute {
+    return this.args.route ?? 'stick-plan'
+  }
+
+  get onPlanPage(): boolean {
+    return this.route === 'plan'
+  }
+
+  /** The models of the route of a plan: the stick takes the folder, the Plan page the key. */
+  modelsOf = (plan: RepoPlan): string[] => [
+    plan.owner,
+    plan.name,
+    this.onPlanPage ? plan.key : plan.folder,
+  ]
+
   get plans(): RepoPlan[] {
     const plans: RepoPlan[] = []
     const repos = [...this.args.repoLinks].sort(([a], [b]) => a.localeCompare(b))
@@ -40,18 +58,26 @@ export default class StickPlans extends Component<{
 
   <template>
     <section class='kiln-stick-plans' data-test-kiln-stick-plans>
-      <h1 class='kiln-title' data-test-kiln-title>Story stick</h1>
-      <p class='kiln-muted'>
-        The plans in the knowledge bases of the repos of your stacks. Open a plan to see its work
-        items on an axis of points.
-      </p>
+      {{#if this.onPlanPage}}
+        <h1 class='kiln-title' data-test-kiln-title>Plans</h1>
+        <p class='kiln-muted'>
+          The plans in the knowledge bases of the repos of your stacks. Open a plan to see its work
+          items, their pull requests and their polish ladders.
+        </p>
+      {{else}}
+        <h1 class='kiln-title' data-test-kiln-title>Story stick</h1>
+        <p class='kiln-muted'>
+          The plans in the knowledge bases of the repos of your stacks. Open a plan to see its work
+          items on an axis of points.
+        </p>
+      {{/if}}
       {{#if this.plans.length}}
         <ul class='kiln-stick-plan-list'>
           {{#each this.plans as |plan|}}
             <li>
               <LinkTo
-                @route='stick-plan'
-                @models={{array plan.owner plan.name plan.folder}}
+                @route={{this.route}}
+                @models={{this.modelsOf plan}}
                 data-test-kiln-stick-plan
                 {{asItem variant='outline' size='sm'}}
               >
