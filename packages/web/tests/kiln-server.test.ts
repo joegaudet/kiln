@@ -79,6 +79,14 @@ describe('WebHost: the Kiln server of the tracker', () => {
     })
   })
 
+  it('tries POST /session again after a network error, and does not keep the error', async () => {
+    // The fake fetch throws when it has no answer left, as a fetch with no network does.
+    const { host, sent } = setup([])
+    await expect(host.kilnServer!.request('GET', '/flags')).rejects.toThrow()
+    await expect(host.kilnServer!.request('GET', '/flags')).rejects.toThrow()
+    expect(sent.map(call => call.url)).toEqual([`${SERVER}/session`, `${SERVER}/session`])
+  })
+
   it('reads the answer of POST /session as a Millwork value, and refuses a bad one', async () => {
     const { host, sent } = setup([json({ session: 7, login: 'joegaudet', expires: 86400 })])
     expect(await host.kilnServer!.request('GET', '/flags')).toEqual({

@@ -81,7 +81,11 @@ export class WebHost implements Host {
       path: string,
       again: boolean,
     ): Promise<KilnServerAnswer> => {
-      session ??= start()
+      // A start that throws (no network) is not kept, so the next request tries again.
+      session ??= start().catch(error => {
+        session = null
+        throw error
+      })
       const current = await session
       if (typeof current !== 'string') {
         session = null
