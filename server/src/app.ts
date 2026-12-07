@@ -11,6 +11,7 @@ import { FlagControl, type FlagEnv } from '@kiln/flags'
 import { defineValue, readValue, text } from '@kiln/github'
 import { allowedOrigins, owners, type ServerEnv } from './config.ts'
 import { exportWorkspace } from './export.ts'
+import { syncFlagIssues } from './flag-issues.ts'
 import { githubUser } from './github.ts'
 import { benchdogHook } from './benchdog-hook.ts'
 import { pullRequestMove, signatureOk } from './hooks.ts'
@@ -149,7 +150,10 @@ export function createApp(deps: ServerDeps): Hono {
   app.get('/cron/flags', async c => {
     if (!cronAllowed(c.req.header('authorization'), deps.env.CRON_SECRET))
       return c.json({ error: 'Only the cron job of Vercel may poll' }, 401)
-    return c.json(await pollFlags(deps))
+    const polled = await pollFlags(deps)
+    return c.json(
+      deps.tracker ? { ...polled, ...(await syncFlagIssues(operate, deps.tracker)) } : polled,
+    )
   })
 
   // FR-15: the `pull_request` webhook of the Kiln GitHub App moves the issues of the team.

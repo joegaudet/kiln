@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { FlagSourceKind, SnapshotHistory } from '@kiln/flags'
+import type { OpsIssue, ReleaseStep } from '@kiln/tracker-docs'
 import type { KilnDatabase } from '@kiln/db'
 import { createApp } from '../src/app.ts'
 import { createSession } from '../src/sessions.ts'
@@ -472,6 +473,67 @@ describe('the poll of the flag sources (a Vercel cron job)', () => {
       [T0 + 300_000, 0.5],
     ])
     expect(row.polled_at.getTime()).toBe(T0 + 300_000)
+  })
+
+  /** A fake tracker that keeps each call of the cron job. */
+  function fakeTracker() {
+    const calls: unknown[][] = []
+    return {
+      calls,
+      tracker: {
+        movePullRequest: async () => ({ moved: [] }),
+        releaseFlag: async (flag: string, step: ReleaseStep, at: number) => {
+          calls.push(['release', flag, step.value, at])
+          return { moved: [`KLN-${calls.length}`] }
+        },
+        fileOps: async (issue: OpsIssue, at: number, owners: readonly string[]) => {
+          calls.push(['file', issue.kind.value, issue.flag, issue.title, issue.dedupe, at, owners])
+          return 'OPS-1'
+        },
+      },
+    }
+  }
+
+  it('files an OPS issue for each stale flag, through the flag sources of Operate (FR-19)', async () => {
+    const providers = fakeProviders()
+    const { deps } = serverDeps(db, [], FLAG_ENV)
+    const { calls, tracker } = fakeTracker()
+    const res = await createApp({ ...deps, fetch: providers.fetch, tracker }).fetch(
+      cron(CRON_SECRET),
+    )
+    expect(calls.filter(call => call[0] === 'file')).toEqual([
+      [
+        'file',
+        'stale-flag',
+        'pr.claude-panel',
+        'Remove the flag pr.claude-panel',
+        'stale/benchdog/pr.claude-panel',
+        T0,
+        ['joegaudet', 'monalisa'],
+      ],
+    ])
+    expect(await res.json()).toEqual(expect.objectContaining({ filed: ['OPS-1'] }))
+  })
+
+  it('moves the issues of a read-only flag to In release, then Live after 24 hours at 100%', async () => {
+    const providers = fakeProviders()
+    const { deps, later } = serverDeps(db, [], FLAG_ENV)
+    const { calls, tracker } = fakeTracker()
+    const app = createApp({ ...deps, fetch: providers.fetch, tracker })
+    await app.fetch(cron(CRON_SECRET))
+    later(300_000)
+    providers.waffleNow({
+      flags: [{ name: 'checkout.v2', everyone: true, percent: null }],
+      switches: [],
+      samples: [],
+    })
+    await app.fetch(cron(CRON_SECRET))
+    later(24 * 3_600_000)
+    await app.fetch(cron(CRON_SECRET))
+    const moves = calls.filter(call => call[0] === 'release' && call[1] === 'flag:checkout.v2')
+    // Each run sends the moves again; a move only goes forward, so the tracker writes each once.
+    expect(moves.at(-1)).toEqual(['release', 'flag:checkout.v2', 'live', T0 + 300_000 + 86_400_000])
+    expect(moves[0]).toEqual(['release', 'flag:checkout.v2', 'release', T0])
   })
 
   it('gives the source that failed, and keeps the saved history', async () => {
