@@ -14,10 +14,13 @@ import {
   loadLadders,
   loadPolish,
   insightHint,
+  insightRows,
+  newInsights,
   planLines,
   prLinks,
   type Group,
   type InsightHint,
+  type InsightRow,
   type Ladder,
   type LoadedList,
   type Member,
@@ -33,6 +36,7 @@ import { pageQuery, readPage, type ListKind, type Read } from '@kiln/github'
 import { parsePrdPage, type PrdCards } from 'kiln/prd-page'
 import type ClockService from 'kiln/services/clock'
 import type HostService from 'kiln/services/host'
+import type PreferencesService from 'kiln/services/preferences'
 
 /** The read of a PRD page: its cards, or the message of a read that gave none (FR-18). */
 export type PrdRead = { cards: PrdCards; message: null } | { cards: null; message: string }
@@ -50,6 +54,7 @@ export default class StackListService extends Service {
   @service declare host: HostService
   @service declare clock: ClockService
   @service declare router: RouterService
+  @service declare preferences: PreferencesService
 
   /** The list that the page reads: Created, or Review requests (FR-20). */
   @tracked kind: ListKind = 'created'
@@ -192,6 +197,20 @@ export default class StackListService extends Service {
     const links = this.repoLinks.get(pr.repo)
     return links?.state === 'ok' ? insightHint(links.docs.links, pr.number) : null
   }
+
+  /**
+   * The Coder insights groups of a repo, with the live state (FR-23, DEC-13): the groups of
+   * links.json, with the open insight pull requests of the list on top.
+   */
+  insightsOf = (repo: string): InsightRow[] => {
+    const links = this.repoLinks.get(repo)
+    const prs = this.list?.groups.flatMap(group => group.members.map(member => member.pr)) ?? []
+    return insightRows(repo, links?.state === 'ok' ? links.docs.links : null, prs)
+  }
+
+  /** The open insight pull requests of a repo that the user did not see (FR-25). */
+  newInsightsOf = (repo: string): string[] =>
+    newInsights(this.insightsOf(repo), this.preferences.insightsSeen)
 
   /** The issue keys of the links files. */
   get linkKeys(): Set<string> {

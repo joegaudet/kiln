@@ -2080,3 +2080,66 @@ span.kiln-signal {
   text-align: start;
   vertical-align: top;
 }
+
+/* The Coder insights screen (FR-23 of the ladders and insights PRD): one card for each group, in
+   the cards of the Plan page. */
+.kiln-insights-rows {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kiln-insights-title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.kiln-insights-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0.5rem 0;
+}
+
+.kiln-insights-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+}
+
+.kiln-insights-line a,
+.kiln-insights-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.kiln-insights-run-note {
+  margin: 0.75rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius, 0.5rem);
+  font-size: 0.875rem;
+}
+
+/* The link to the screen in the group head and on the repo row, with the badge (FR-25). */
+.kiln-insights-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+}
+
+.kiln-cell-repo .kiln-insights-link {
+  margin-inline-start: 0.5rem;
+}
+
+/* A phone has no room for the count and the badge on the repo row. The rows below show the pull
+   requests, so the count goes. */
+.kiln-list[data-layout='phone'] .kiln-cell-repo:has(.kiln-insights-link) .kiln-muted {
+  display: none;
+}

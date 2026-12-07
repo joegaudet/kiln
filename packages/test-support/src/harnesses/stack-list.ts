@@ -246,6 +246,21 @@ export class StackListHarness extends ComponentHarness {
     await (await prOf(this.prs, number)).open()
   }
 
+  /** The text of each Coder insights badge of the list, for example `['1 insight']` (FR-25). */
+  async insightBadges(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-insight-badge')).texts()).map(flat)
+  }
+
+  /** The label of each Coder insights link of the list, with no badge (FR-23). */
+  async insightLinks(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-insights-link-label')).texts()).map(flat)
+  }
+
+  /** Opens the Coder insights screen with the first Coder insights link of the list (FR-23). */
+  async openInsights(): Promise<void> {
+    await this.elementBy(testId('kiln-insights-link')).first().click()
+  }
+
   /** Reads the list again, with the Refresh button. */
   async refresh(): Promise<void> {
     await this.elementBy(role('button', { name: 'Refresh' })).click()

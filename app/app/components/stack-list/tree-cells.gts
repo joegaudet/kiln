@@ -1,6 +1,7 @@
 import type { TOC } from '@ember/component/template-only'
 import { LinkTo } from '@ember/routing'
 import { Badge } from '@ember-joinery/ember'
+import InsightsLink from './insights-link.gts'
 import LinksChips from './links-chips.gts'
 import PlanLine from './plan-line.gts'
 import Signal, { type SignalKind } from './signal.gts'
@@ -20,6 +21,7 @@ export const PrCell: TOC<{ Args: { row: TreeRow; withSignals?: boolean } }> = <t
       <span class='kiln-cell kiln-cell-repo'>
         <code class='kiln-repo'>{{repoOf row}}</code>
         <span class='kiln-muted'>{{pullRequests (countOf row)}}</span>
+        <InsightsLink @repo={{repoOf row}} @inGrid={{true}} />
       </span>
     {{else if (isGroup row)}}
       {{#let (groupOf row) as |group|}}
