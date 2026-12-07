@@ -1,6 +1,39 @@
 import { LinkTo } from '@ember/routing'
 import GuideStatus from 'docs-app/components/guide-status'
 
+/** The read-only role for `wafflePostgres`. */
+const SQL = `-- https://www.postgresql.org/docs/current/sql-grant.html
+CREATE ROLE kiln_waffle LOGIN PASSWORD 'change-me';
+ALTER ROLE kiln_waffle SET default_transaction_read_only = on;
+GRANT CONNECT ON DATABASE app TO kiln_waffle;
+GRANT USAGE ON SCHEMA public TO kiln_waffle;
+GRANT SELECT ON waffle_flag, waffle_switch, waffle_sample TO kiln_waffle;`
+
+/**
+ * The Kiln view for `waffleHttp`: about 20 lines in the Django app. The model helpers are in
+ * https://github.com/django-waffle/django-waffle/blob/master/waffle/__init__.py.
+ */
+const VIEW = `# https://docs.djangoproject.com/en/stable/ref/request-response/
+import hmac
+
+from django.conf import settings
+from django.http import HttpResponse, JsonResponse
+from django.views.decorators.http import require_GET
+from waffle import get_waffle_flag_model, get_waffle_sample_model, get_waffle_switch_model
+
+
+@require_GET
+def kiln_waffle(request):
+    expected = f"Bearer {settings.KILN_WAFFLE_TOKEN}"
+    given = request.headers.get("Authorization", "")
+    if not hmac.compare_digest(given.encode(), expected.encode()):
+        return HttpResponse(status=401)
+    return JsonResponse({
+        "flags": list(get_waffle_flag_model().objects.values("name", "everyone", "percent")),
+        "switches": list(get_waffle_switch_model().objects.values("name", "active")),
+        "samples": list(get_waffle_sample_model().objects.values("name", "percent")),
+    })`
+
 /** The flag sources of the tracker: Benchdog, Waffle, the other providers and GitHub (ADR-0008). */
 <template>
   <article class='guide-prose'>
@@ -10,9 +43,8 @@ import GuideStatus from 'docs-app/components/guide-status'
       Operate do not read them yet.
     </GuideStatus>
     <p>
-      The tracker makes the cycle of a feature from its flag in production. The package
-      @kiln/flags reads that flag from your flag provider. With no provider, it reads your GitHub
-      deployments.
+      The tracker makes the cycle of a feature from its flag in production. The package @kiln/flags
+      reads that flag from your flag provider. With no provider, it reads your GitHub deployments.
     </p>
 
     <h2>Three levels</h2>
@@ -44,8 +76,10 @@ import GuideStatus from 'docs-app/components/guide-status'
     <h2>No flag provider: GitHub deployments</h2>
     <p>
       Kiln reads the deployments of the repo and the state of each one. The first deployment to
-      <code>production</code> with the state <code>success</code> after the merge is the Live time.
-      The rollout and the bake are 0 days, and there are no halts.
+      <code>production</code>
+      with the state
+      <code>success</code>
+      after the merge is the Live time. The rollout and the bake are 0 days, and there are no halts.
     </p>
 
     <h2>Waffle</h2>
@@ -55,57 +89,45 @@ import GuideStatus from 'docs-app/components/guide-status'
       tables and makes the steps from the changes. The history starts at the first poll.
     </p>
     <p>
-      Kiln counts only the share of all users: the <code>percent</code> of a flag, or Everyone Yes.
-      Testing, staff, groups and named users do not count. Each key has a prefix:
-      <code>flag:</code>, <code>switch:</code> or <code>sample:</code>.
+      Kiln counts only the share of all users: the
+      <code>percent</code>
+      of a flag, or Everyone Yes. Testing, staff, groups and named users do not count. Each key has
+      a prefix:
+      <code>flag:</code>,
+      <code>switch:</code>
+      or
+      <code>sample:</code>.
     </p>
     <p>Give Kiln read access in one of two ways.</p>
 
     <h3>A read-only Postgres role</h3>
     <p>
       Make a role that can read only the three tables. The engine function
-      <code>wafflePostgres</code> reads them with your query function.
+      <code>wafflePostgres</code>
+      reads them with your query function.
     </p>
-    <pre><code>-- https://www.postgresql.org/docs/current/sql-grant.html
-CREATE ROLE kiln_waffle LOGIN PASSWORD 'change-me';
-ALTER ROLE kiln_waffle SET default_transaction_read_only = on;
-GRANT CONNECT ON DATABASE app TO kiln_waffle;
-GRANT USAGE ON SCHEMA public TO kiln_waffle;
-GRANT SELECT ON waffle_flag, waffle_switch, waffle_sample TO kiln_waffle;</code></pre>
+    <pre><code>{{SQL}}</code></pre>
     <p>
-      A custom Waffle model (<code>WAFFLE_FLAG_MODEL</code> and the others) has a different table.
-      Give its name in the <code>tables</code> option.
+      A custom Waffle model (<code>WAFFLE_FLAG_MODEL</code>
+      and the others) has a different table. Give its name in the
+      <code>tables</code>
+      option.
     </p>
 
     <h3>A JSON view in the Django app</h3>
     <p>
-      Add this view to your Django app, and set <code>KILN_WAFFLE_TOKEN</code> in the settings.
-      The engine function <code>waffleHttp</code> reads it with the header
-      <code>Authorization: Bearer</code> and the token.
+      Add this view to your Django app, and set
+      <code>KILN_WAFFLE_TOKEN</code>
+      in the settings. The engine function
+      <code>waffleHttp</code>
+      reads it with the header
+      <code>Authorization: Bearer</code>
+      and the token.
     </p>
-    <pre><code># https://docs.djangoproject.com/en/stable/ref/request-response/
-import hmac
-
-from django.conf import settings
-from django.http import HttpResponse, JsonResponse
-from django.views.decorators.http import require_GET
-from waffle import get_waffle_flag_model, get_waffle_sample_model, get_waffle_switch_model
-
-
-@require_GET
-def kiln_waffle(request):
-    expected = f"Bearer {settings.KILN_WAFFLE_TOKEN}"
-    given = request.headers.get("Authorization", "")
-    if not hmac.compare_digest(given.encode(), expected.encode()):
-        return HttpResponse(status=401)
-    return JsonResponse({
-        "flags": list(get_waffle_flag_model().objects.values("name", "everyone", "percent")),
-        "switches": list(get_waffle_switch_model().objects.values("name", "active")),
-        "samples": list(get_waffle_sample_model().objects.values("name", "percent")),
-    })</code></pre>
+    <pre><code>{{VIEW}}</code></pre>
     <p>
-      Add a URL for it, for example <code>path("kiln/waffle/", kiln_waffle)</code>. Use HTTPS, and
-      keep the token secret.
+      Add a URL for it, for example
+      <code>path("kiln/waffle/", kiln_waffle)</code>. Use HTTPS, and keep the token secret.
     </p>
 
     <h2>The providers</h2>
@@ -128,8 +150,8 @@ def kiln_waffle(request):
     <h2>Halts and the halt rate</h2>
     <p>
       Only Benchdog tells Kiln about the halts of a guard. When some features use a source with no
-      halts, Insights will show the coverage next to the halt rate. For example: "Halts from 9 of
-      12 features."
+      halts, Insights will show the coverage next to the halt rate. For example: "Halts from 9 of 12
+      features."
     </p>
 
     <h2>Why not OpenFeature</h2>
