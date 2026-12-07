@@ -37,4 +37,12 @@ module('Unit | guide palette', function () {
   test('the index page is the root of the guide', function (assert) {
     assert.strictEqual(entriesOf('index', '<h1>The Kiln guide</h1>')[0]?.id, '/')
   })
+
+  test('a heading that a page repeats gets a new anchor, as GitHub gives it', function (assert) {
+    const page = '<h1>Flags</h1><h2>Setup</h2><h2>Setup</h2><h3>Setup</h3>'
+    assert.deepEqual(
+      entriesOf('flags', page).map(entry => entry.id),
+      ['/flags', '/flags#setup', '/flags#setup-1', '/flags#setup-2'],
+    )
+  })
 })

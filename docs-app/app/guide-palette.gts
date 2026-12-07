@@ -38,11 +38,23 @@ const slug = (heading: string) =>
     .trim()
     .replace(/ /g, '-')
 
+/** Gives each heading its anchor. A page can repeat a heading: MiniSearch needs unique ids, and GitHub adds -1, -2. */
+const anchors = () => {
+  const seen = new Map<string, number>()
+  return (heading: string) => {
+    const base = slug(heading)
+    const count = seen.get(base) ?? 0
+    seen.set(base, count + 1)
+    return count ? `${base}-${count}` : base
+  }
+}
+
 /** The entries of one page: `route` is the route of the page (`tracker`, or `index` for `/`). */
 export function entriesOf(route: string, source: string): GuideEntry[] {
   const url = route === 'index' ? '/' : `/${route}`
   const parts = source.split(/(<h[1-3][^>]*>[\s\S]*?<\/h[1-3]>)/)
   const entries: GuideEntry[] = []
+  const anchor = anchors()
   for (const part of parts) {
     const heading = /^<h([1-3])[^>]*>([\s\S]*?)<\/h[1-3]>$/.exec(part)
     if (!heading) {
@@ -53,7 +65,7 @@ export function entriesOf(route: string, source: string): GuideEntry[] {
     const title = plain(heading[2]!)
     const page = entries[0]?.page ?? title
     const h1 = heading[1] === '1'
-    entries.push({ id: h1 ? url : `${url}#${slug(title)}`, title, page, text: '' })
+    entries.push({ id: h1 ? url : `${url}#${anchor(title)}`, title, page, text: '' })
   }
   return entries
 }
@@ -90,8 +102,9 @@ const label = (hit: Hit) => {
 /** Scrolls to the heading whose text gives `id`. It waits for the page to render. */
 function scrollWhenThere(id: string) {
   const scroll = () => {
+    const anchorOf = anchors()
     const heading = [...document.querySelectorAll('main h2, main h3')].find(
-      h => slug(h.textContent ?? '') === id,
+      h => anchorOf(h.textContent ?? '') === id,
     )
     heading?.scrollIntoView()
     return Boolean(heading)
