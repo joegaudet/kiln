@@ -40,7 +40,7 @@ const PAGES: [name: string, heading: string, status: string][] = [
   [
     'Forecasts and the range check',
     'Forecasts and the range check',
-    'In progress. The Plan page shows the forecast of a plan and the range check of its team. The range check for each size has no screen yet.',
+    'Planned. The forecast and the range check are built and tested. The screens are not built.',
   ],
   [
     'Rollouts and the Live state',

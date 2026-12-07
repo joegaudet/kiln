@@ -4,9 +4,8 @@ import GuideStatus from 'docs-app/components/guide-status'
 <template>
   <article class='guide-prose'>
     <h1>Forecasts and the range check</h1>
-    <GuideStatus @state='In progress'>
-      The Plan page shows the forecast of a plan and the range check of its team. The range check
-      for each size has no screen yet.
+    <GuideStatus @state='Planned'>
+      The forecast and the range check are built and tested. The screens are not built.
     </GuideStatus>
 
     <h2>The forecast</h2>
