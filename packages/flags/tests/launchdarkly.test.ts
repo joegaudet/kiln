@@ -71,6 +71,15 @@ describe('launchdarklyExposures', () => {
     expect(new URL(requests[0]!.url).searchParams.get('env')).toBe('staging')
   })
 
+  it('throws with the provider and the field when an answer is bad', async () => {
+    const flag = structuredClone(page1.items[0]!)
+    ;(flag.environments.production as { on: unknown }).on = 'yes'
+    const fetch = async () => Response.json({ ...page1, items: [flag], totalCount: 1 })
+    await expect(launchdarklyExposures({ ...options, fetch })).rejects.toThrow(
+      /LaunchDarkly.*items\.environments.*production.*on/,
+    )
+  })
+
   it('throws with the status when LaunchDarkly refuses', async () => {
     const fetch = async () => new Response('{"code":"unauthorized"}', { status: 401 })
     await expect(launchdarklyExposures({ ...options, fetch })).rejects.toThrow(/401/)

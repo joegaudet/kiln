@@ -43,4 +43,10 @@ export {
   type GrowthBookSourceOptions,
   type GrowthBookVariation,
 } from './growthbook.ts'
+export {
+  launchdarklyExposures,
+  launchdarklySource,
+  type LaunchDarklyOptions,
+  type LaunchDarklySourceOptions,
+} from './launchdarkly.ts'
 export { configuredSources, flagManifest, readFlagEnv, type FlagEnv } from './config.ts'

@@ -7,6 +7,21 @@
 // (https://launchdarkly.com/docs/api/feature-flags/get-feature-flags). The fields are those of the
 // `FeatureFlags`, `FeatureFlag` and `FeatureFlagConfig` schemas of the OpenAPI spec
 // (https://app.launchdarkly.com/api/v2/openapi.json).
+import { defineCodec, parseWith } from '@millwork-ts/core'
+import {
+  UnreadableAnswer,
+  bool,
+  defineValue,
+  list,
+  num,
+  one,
+  orMissing,
+  readValue,
+  text,
+  type Field,
+  type Read,
+  type ValueClass,
+} from '@kiln/github'
 import { snapshotSource, type PolledSource } from './polled.ts'
 import type { Exposures, SnapshotHistory } from './snapshots.ts'
 import { FlagSourceKind } from './source.ts'
@@ -17,17 +32,102 @@ interface WeightedVariation {
   weight: number
 }
 
+interface Rollout {
+  variations: WeightedVariation[]
+}
+
+interface Fallthrough {
+  variation?: number
+  rollout?: Rollout
+}
+
 /** The part of a `FeatureFlagConfig` that sets the exposure. */
 interface FlagConfig {
   on: boolean
-  fallthrough?: { variation?: number; rollout?: { variations: WeightedVariation[] } }
+  fallthrough?: Fallthrough
   /** Optional in the spec. With none, the flag serves no variation when it is off. */
   offVariation?: number
 }
 
+interface Flag {
+  key: string
+  environments?: Record<string, FlagConfig>
+}
+
 interface FlagsPage {
-  items: { key: string; environments?: Record<string, FlagConfig> }[]
+  items: Flag[]
   totalCount?: number
+}
+
+/** A field with a codec of its own. Only the type checker reads `T`. */
+const custom = <T>(codec: unknown): Field<T> => ({
+  codec: codec as Field<T>['codec'],
+  optional: false,
+})
+
+const WeightedVariationValue = defineValue<WeightedVariation>('launchdarkly-weighted-variation', {
+  variation: num(),
+  weight: num(),
+})
+
+const RolloutValue = defineValue<Rollout>('launchdarkly-rollout', {
+  variations: list(one(WeightedVariationValue)),
+})
+
+const FallthroughValue = defineValue<Fallthrough>('launchdarkly-fallthrough', {
+  variation: orMissing(num()),
+  rollout: orMissing(one(RolloutValue)),
+})
+
+const FlagConfigValue = defineValue<FlagConfig>('launchdarkly-flag-config', {
+  on: bool(),
+  fallthrough: orMissing(one(FallthroughValue)),
+  offVariation: orMissing(num()),
+})
+
+/** The environments of a flag, keyed by environment key. Each environment is strict. */
+const ENVIRONMENTS = defineCodec<Record<string, unknown>, Record<string, unknown>>({
+  name: 'environments',
+  isValue: (raw): raw is Record<string, unknown> => typeof raw === 'object' && raw !== null,
+  parse(raw) {
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw))
+      throw new TypeError('not an object')
+    const out: Record<string, unknown> = {}
+    for (const [name, config] of Object.entries(raw)) {
+      try {
+        out[name] = parseWith(FlagConfigValue.codec, config as never)
+      } catch (error) {
+        throw new TypeError(`${name}: ${error instanceof Error ? error.message : String(error)}`, {
+          cause: error,
+        })
+      }
+    }
+    return out
+  },
+  format: raw => raw,
+})
+
+const FlagValue = defineValue<Flag>('launchdarkly-flag', {
+  key: text(),
+  environments: orMissing(custom(ENVIRONMENTS)),
+})
+
+const PageValue: ValueClass<FlagsPage> = defineValue<FlagsPage>('launchdarkly-flags', {
+  items: list(one(FlagValue)),
+  totalCount: orMissing(num()),
+})
+
+/** Reads one page of GET /api/v2/flags as a Millwork value, or throws with the bad field. */
+function readFlagsPage(raw: unknown): Read<FlagsPage> {
+  try {
+    return readValue(PageValue, raw).value
+  } catch (error) {
+    if (error instanceof UnreadableAnswer)
+      throw new Error(`Kiln cannot read the answer of LaunchDarkly: ${error.reason}.`, {
+        cause: error,
+      })
+    throw error
+  }
 }
 
 const FULL_WEIGHT = 100_000
@@ -37,7 +137,7 @@ const PAGE_SIZE = 20
  * The share of all users that get the flag: the default rule (`fallthrough`) only. Rules and
  * individual targets name users, segments or groups, so they do not count.
  */
-function exposureOf(config: FlagConfig | undefined): number {
+function exposureOf(config: Read<FlagConfig> | undefined): number {
   if (!config?.on) return 0
   const { fallthrough, offVariation } = config
   if (fallthrough?.rollout) {
@@ -47,13 +147,21 @@ function exposureOf(config: FlagConfig | undefined): number {
   return fallthrough?.variation !== undefined && fallthrough.variation !== offVariation ? 1 : 0
 }
 
+/** The options, from the Till keys of `flagManifest` (see `configuredSources`). */
 export interface LaunchDarklyOptions {
-  /** An access token of the REST API. LaunchDarkly takes it in `Authorization` with no scheme. */
+  /**
+   * KILN_LAUNCHDARKLY_TOKEN: an access token of the REST API. LaunchDarkly takes it in
+   * `Authorization` with no scheme.
+   */
   token: string
+  /** KILN_LAUNCHDARKLY_PROJECT: the key of the project. */
   project: string
-  /** The environment that users see. */
+  /** KILN_FLAGS_ENVIRONMENT: the environment that users see. The default is `production`. */
   environment?: string
-  /** `https://app.launchdarkly.com`, or `https://app.launchdarkly.us` for the federal instance. */
+  /**
+   * No KILN_* key: `https://app.launchdarkly.com`, or `https://app.launchdarkly.us` for the
+   * federal instance.
+   */
   baseUrl?: string
   fetch?: typeof fetch
 }
@@ -78,7 +186,7 @@ export async function launchdarklyExposures(options: LaunchDarklyOptions): Promi
       headers: { authorization: options.token, accept: 'application/json' },
     })
     if (!response.ok) throw new Error(`LaunchDarkly answered ${response.status}`)
-    const page = (await response.json()) as FlagsPage
+    const page = readFlagsPage(await response.json())
     for (const flag of page.items) {
       exposures.set(flag.key, exposureOf(flag.environments?.[environment]))
     }
