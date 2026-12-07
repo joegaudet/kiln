@@ -187,9 +187,36 @@ describe('the history of states (FR-11)', () => {
     doc.move(id, 'todo', ana)
     doc.move(id, 'started', agent)
     expect(doc.history(id)).toEqual([
-      { issue: id, from: 'triage', to: 'todo', at: 1000, actor: ana.actor },
-      { issue: id, from: 'todo', to: 'started', at: 3000, actor: agent.actor },
+      {
+        issue: id,
+        event: expect.any(String),
+        from: 'triage',
+        to: 'todo',
+        at: 1000,
+        actor: ana.actor,
+      },
+      {
+        issue: id,
+        event: expect.any(String),
+        from: 'todo',
+        to: 'started',
+        at: 3000,
+        actor: agent.actor,
+      },
     ])
+  })
+
+  it('gives the history of each issue with no ID, for the projection of the server', () => {
+    const doc = team()
+    const a = doc.createIssue({ title: 'A' }, ana)
+    const b = doc.createIssue({ title: 'B' }, bo)
+    doc.move(b, 'triage', bo)
+    doc.move(a, 'triage', ana)
+    expect(doc.history().map(change => [change.issue, change.at])).toEqual([
+      [a, 1000],
+      [b, 2000],
+    ])
+    expect(new Set(doc.history().map(change => change.event)).size).toBe(2)
   })
 
   it('keeps the history when a person undoes a move (FR-31)', () => {

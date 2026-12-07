@@ -30,6 +30,10 @@
       "destination": "/api/operate"
     },
     {
+      "source": "/export",
+      "destination": "/api/export"
+    },
+    {
       "source": "/cron/flags",
       "destination": "/api/cron"
     }

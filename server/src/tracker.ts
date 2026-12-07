@@ -1,0 +1,348 @@
+// The tracker rooms on the server (Kiln Tracker WI-12): the check of each client update, the
+// keys of the ledger at the first sync (FR-37), and the projection of each team document into
+// the `tracker_*` tables. The documents stay the source of truth. Only this file writes the
+// projection, and only the server writes keys and aliases into a document.
+import type { DocHandle } from '@dovetail-ts/crdt'
+import { yjsEngine } from '@dovetail-ts/crdt-yjs'
+import type { DocPersistence, ServerBus, UpdateContext } from '@dovetail-ts/server'
+import { PostgresKeyLedger, type KilnDatabase } from '@kiln/db'
+import { parseKey, PREFIX } from '@kiln/tracker'
+import { ActorKind, checkUpdate, isId, TeamDoc, TEAM_DOC, workflowWire } from '@kiln/tracker-docs'
+import { sql } from 'kysely'
+import type { KilnUser } from './sessions.ts'
+
+/** The one workspace of a Kiln server: the key ledger and the projection are for it. */
+export const WORKSPACE = 'kiln'
+
+/** The engine of the documents (DEC-12, FW-4: Yjs). */
+export const ENGINE = yjsEngine()
+
+/** The id of the tracker on the bus. Each server relays its messages, this server too. */
+const BUS_ID = 'kiln-tracker'
+/** The origin of the writes of the server, as `SERVER_ORIGIN` of Dovetail WI-27. */
+const SERVER_ORIGIN = 'server'
+
+const TEAM_ROOM = /^team:(.+)$/
+const ISSUE_TEXT = /^issue:(.+)$/
+
+/** The team of a room `team:<KEY>`, or null. */
+export function teamOf(room: string): string | null {
+  const team = TEAM_ROOM.exec(room)?.[1]
+  return team !== undefined && PREFIX.test(team) ? team : null
+}
+
+const toBase64 = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64')
+const fromBase64 = (text: string) => new Uint8Array(Buffer.from(text, 'base64'))
+
+export interface TrackerOptions {
+  db: KilnDatabase
+  /** The store of the Dovetail documents. */
+  docs: DocPersistence
+  /** The bus of the Dovetail servers: the writes of the server go to each member on it. */
+  bus: ServerBus
+  now: () => number
+  log: (line: string) => void
+}
+
+export class Tracker {
+  readonly #options: TrackerOptions
+  readonly #ledger: PostgresKeyLedger
+  /** The pass of each room that runs now, and the rooms that need one more pass after it. */
+  readonly #running = new Map<string, Promise<void>>()
+  readonly #again = new Set<string>()
+
+  /**
+   * The store to give to the Dovetail server. After it stores a client update of a team
+   * document, it gives the keys and projects the document.
+   */
+  readonly docs: DocPersistence
+
+  constructor(options: TrackerOptions) {
+    this.#options = options
+    this.#ledger = new PostgresKeyLedger(options.db, WORKSPACE)
+    const inner = options.docs
+    this.docs = {
+      load: (room, doc) => inner.load(room, doc),
+      append: async (room, doc, update) => {
+        await inner.append(room, doc, update)
+        if (doc === TEAM_DOC && teamOf(room) !== null) this.#schedule(room)
+      },
+    }
+  }
+
+  /**
+   * `validateUpdate` of the Dovetail server. A team room has the team document and one text for
+   * each issue. An update of the team document goes through the checks of WI-11, on a copy of the
+   * stored document. The log of a refusal names the map, the key and the problem, never a value.
+   */
+  validateUpdate = async (update: Uint8Array, context: UpdateContext<KilnUser>) => {
+    const { user, room, doc } = context
+    if (!user || teamOf(room) === null) return false
+    const text = ISSUE_TEXT.exec(doc)?.[1]
+    if (text !== undefined) return isId(text)
+    if (doc !== TEAM_DOC) return false
+    // shortcut: loads each stored update for each check; keep a copy of each room in memory, or
+    // compact the updates (Dovetail ADR 0029), when a team document gets slow to load.
+    const current = await this.#load(room)
+    try {
+      const problems = checkUpdate(current, update, { kind: ActorKind.Person, id: user.id })
+      if (problems.length === 0) return true
+      const named = problems.map(p => `${p.map}/${safeKey(p.key)} ${p.problem.value}`).join(', ')
+      this.#options.log(`refused update ${room}/${doc}: ${named}`)
+      return false
+    } finally {
+      current.destroy()
+    }
+  }
+
+  /** Resolves when each pass that started has ended. For the tests and for a clean stop. */
+  async idle(): Promise<void> {
+    while (this.#running.size > 0) await Promise.all(this.#running.values())
+  }
+
+  /** Starts a pass of the room, or asks the pass that runs for one more pass after it. */
+  #schedule(room: string) {
+    if (this.#running.has(room)) {
+      this.#again.add(room)
+      return
+    }
+    const run = (async () => {
+      try {
+        do {
+          this.#again.delete(room)
+          try {
+            await this.#pass(room)
+          } catch (error) {
+            // The update is stored already: a failed pass must not refuse it. The next pass
+            // writes the keys and the projection again from the document.
+            const message = error instanceof Error ? error.message : String(error)
+            this.#options.log(`tracker pass ${room} failed: ${message}`)
+          }
+        } while (this.#again.has(room))
+      } finally {
+        // In the same turn as the last check of `#again`: a later `#schedule` starts a new pass.
+        this.#running.delete(room)
+      }
+    })()
+    this.#running.set(room, run)
+  }
+
+  /** Gives the keys, then projects the document. Two passes at one time write the same values. */
+  async #pass(room: string) {
+    const team = teamOf(room) as string
+    await this.#giveKeys(room, team)
+    await this.#project(room, team)
+  }
+
+  /**
+   * Writes the key of the team, the key of each issue with no key or an old key, and the aliases
+   * of these issues (FR-37). `assign` gives the same key again to an issue that has one, so a
+   * second instance that runs the same pass writes the same values.
+   */
+  async #giveKeys(room: string, team: string) {
+    const prefix = await this.#prefixOf(team)
+    const handle = await this.#load(room)
+    try {
+      const doc = new TeamDoc(handle)
+      const before = handle.encodeStateVector()
+      if (doc.team().key !== prefix) doc.giveTeamKey(prefix)
+      const { issues } = doc.issues()
+      const stale = issues.filter(
+        issue => issue.key === null || parseKey(issue.key)?.prefix !== prefix,
+      )
+      if (stale.length > 0) {
+        const result = await this.#ledger.assign(team, stale)
+        if (!result.ok) throw new Error(`the ledger refused the keys: ${result.problem.value}`)
+        const aliases = handle.map('aliases')
+        for (const { issue, key, fresh } of result.value) {
+          if (doc.issue(issue)?.key !== key) doc.giveKey(issue, key)
+          if (fresh) continue
+          for (const alias of await this.#ledger.aliasesOf(issue))
+            if (aliases.get(alias) !== issue) doc.addAlias(alias, issue)
+        }
+      }
+      const update = handle.encodeUpdate(before)
+      if (!sameState(before, handle.encodeStateVector())) await this.#write(room, update)
+    } finally {
+      handle.destroy()
+    }
+  }
+
+  /** The prefix of the team now. The ledger gets the team at its first sync, with its room key. */
+  async #prefixOf(team: string): Promise<string> {
+    const row = await this.#options.db
+      .selectFrom('key_teams')
+      .select('prefix')
+      .where('workspace', '=', WORKSPACE)
+      .where('team', '=', team)
+      .executeTakeFirst()
+    if (row) return row.prefix
+    const made = await this.#ledger.createTeam(team, team)
+    if (made.ok) return made.value
+    // Another instance made the team first.
+    const again = await this.#options.db
+      .selectFrom('key_teams')
+      .select('prefix')
+      .where('workspace', '=', WORKSPACE)
+      .where('team', '=', team)
+      .executeTakeFirst()
+    if (!again) throw new Error(`the ledger refused the team: ${made.problem.value}`)
+    return again.prefix
+  }
+
+  /**
+   * Writes the rows of the team again from the document, in one transaction. A transaction lock
+   * on the team puts two passes in order, and each pass reads the document in its lock. A
+   * transaction lock is free at the commit, so it runs through a pooler in transaction mode.
+   */
+  async #project(room: string, team: string) {
+    const at = (ms: number) => new Date(ms)
+    await this.#options.db.transaction().execute(async trx => {
+      await sql`select pg_advisory_xact_lock(hashtext(${`tracker:${WORKSPACE}:${team}`}))`.execute(
+        trx,
+      )
+      const handle = await this.#load(room)
+      try {
+        const doc = new TeamDoc(handle)
+        const settings = doc.team()
+        // shortcut: writes each row of the team again at each pass; write only the changed keys
+        // when a team gets near the 20,000 issues of DEC-10.
+        for (const table of [
+          'tracker_state_changes',
+          'tracker_relations',
+          'tracker_issues',
+        ] as const)
+          await trx
+            .deleteFrom(table)
+            .where('workspace', '=', WORKSPACE)
+            .where('team', '=', team)
+            .execute()
+        const row = {
+          workspace: WORKSPACE,
+          team,
+          key: settings.key,
+          name: settings.name,
+          scale: JSON.stringify(settings.scale),
+          workflow: JSON.stringify(workflowWire(settings.workflow)),
+          projected_at: at(this.#options.now()),
+        }
+        await trx
+          .insertInto('tracker_teams')
+          .values(row)
+          .onConflict(conflict => conflict.columns(['workspace', 'team']).doUpdateSet(row))
+          .execute()
+        const { issues } = doc.issues()
+        if (issues.length > 0)
+          await trx
+            .insertInto('tracker_issues')
+            .values(
+              issues.map(issue => ({
+                workspace: WORKSPACE,
+                team,
+                issue: issue.id,
+                key: issue.key,
+                title: issue.title,
+                state: issue.state,
+                priority: issue.priority.value,
+                estimate_min: issue.estimate.min ?? null,
+                estimate_median: issue.estimate.median ?? null,
+                estimate_max: issue.estimate.max ?? null,
+                assignee: issue.assignee,
+                labels: JSON.stringify(issue.labels),
+                parent: issue.parent,
+                project: issue.project,
+                cycle: issue.cycle,
+                due: issue.due,
+                flag: issue.flag,
+                rank: issue.rank,
+                created_at: at(issue.createdAt),
+                created_by: issue.createdBy,
+              })),
+            )
+            .execute()
+        const relations = doc.relations()
+        if (relations.length > 0)
+          await trx
+            .insertInto('tracker_relations')
+            .values(
+              relations.map(relation => ({
+                workspace: WORKSPACE,
+                team,
+                from_issue: relation.from,
+                kind: relation.kind.value,
+                to_issue: relation.to,
+                by: relation.by,
+                at: at(relation.at),
+              })),
+            )
+            .execute()
+        const changes = doc.history()
+        if (changes.length > 0)
+          await trx
+            .insertInto('tracker_state_changes')
+            .values(
+              changes.map(change => ({
+                workspace: WORKSPACE,
+                team,
+                issue: change.issue,
+                event: change.event,
+                from_state: change.from,
+                to_state: change.to,
+                at: at(change.at),
+                actor_kind: change.actor.kind.value,
+                actor_id: change.actor.id,
+              })),
+            )
+            .execute()
+      } finally {
+        handle.destroy()
+      }
+    })
+  }
+
+  /** The team document of the room, from the stored updates. */
+  async #load(room: string): Promise<DocHandle> {
+    return loadDoc(this.#options.docs, room, TEAM_DOC)
+  }
+
+  /**
+   * Stores an update of the server and relays it to each member of the room, on each server.
+   * shortcut: the store and the bus of Dovetail 1.1.1; use `writeDoc` of the Dovetail server
+   * when Dovetail 1.2.0 (WI-27, dovetail#23) is released.
+   */
+  async #write(room: string, update: Uint8Array) {
+    const encoded = toBase64(update)
+    await this.#options.docs.append(room, TEAM_DOC, encoded)
+    await this.#options.bus.publish({
+      type: 'doc-update',
+      server: BUS_ID,
+      room,
+      doc: TEAM_DOC,
+      update: encoded,
+      origin: SERVER_ORIGIN,
+    })
+  }
+}
+
+/** A document of the store, from its stored updates. */
+export async function loadDoc(docs: DocPersistence, room: string, doc: string): Promise<DocHandle> {
+  const handle = ENGINE.create()
+  for (const update of await docs.load(room, doc))
+    if (update !== '') handle.applyUpdate(fromBase64(update))
+  return handle
+}
+
+/**
+ * A key of a refusal for the log. A client chooses the key, so the log keeps only the IDs, the
+ * keys of issues and short names, and puts `*` for each other part.
+ */
+const safeKey = (key: string) =>
+  key
+    .split('/')
+    .map(part =>
+      isId(part) || parseKey(part) !== null || /^[a-zA-Z-]{1,16}$/.test(part) ? part : '*',
+    )
+    .join('/')
+
+const sameState = (a: Uint8Array, b: Uint8Array) =>
+  a.length === b.length && a.every((byte, i) => byte === b[i])

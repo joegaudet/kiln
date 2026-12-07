@@ -591,6 +591,12 @@ importers:
       '@benchdog-ts/core':
         specifier: 0.5.0
         version: 0.5.0
+      '@dovetail-ts/crdt':
+        specifier: 1.1.1
+        version: 1.1.1
+      '@dovetail-ts/crdt-yjs':
+        specifier: 1.1.1
+        version: 1.1.1
       '@dovetail-ts/server':
         specifier: 1.1.1
         version: 1.1.1
@@ -606,6 +612,9 @@ importers:
       '@kiln/tracker':
         specifier: workspace:*
         version: link:../packages/tracker
+      '@kiln/tracker-docs':
+        specifier: workspace:*
+        version: link:../packages/tracker-docs
       '@millwork-ts/core':
         specifier: 1.1.1
         version: 1.1.1
@@ -622,6 +631,9 @@ importers:
         specifier: 8.23.1
         version: 8.23.1
     devDependencies:
+      '@dovetail-ts/protocol':
+        specifier: 1.1.1
+        version: 1.1.1
       '@electric-sql/pglite':
         specifier: 0.6.1
         version: 0.6.1
