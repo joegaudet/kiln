@@ -6,11 +6,11 @@ import DemoNotice from 'kiln/components/demo-notice'
 import KilnNav from 'kiln/components/kiln-nav'
 import UpdatePrompt from 'kiln/components/update-prompt'
 import WorkbenchFooter from 'kiln/components/workbench-footer'
-import config from 'kiln/config/environment'
 import type ApplicationController from 'kiln/controllers/application'
 
 // The Kiln gem of Ember Workbench (FR-20). It is in icons/, so the shell of the PWA keeps it offline.
-const GEM = `${config.rootURL}icons/kiln-gem.svg`
+// The base of Vite, not rootURL: the demo build has the base './' and the rootURL '/'.
+const GEM = `${import.meta.env.BASE_URL}icons/kiln-gem.svg`
 
 // The frame of Kiln: the Joinery AppShell, with a skip link to the content. The desktop window
 // has no native title bar, so its header is a Joinery TitleBar: a drag region with room for the
