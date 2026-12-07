@@ -9,6 +9,7 @@ import {
   IssuePanelHarness,
   IssuesHarness,
   IssueStickHarness,
+  CyclesHarness,
   OperateHarness,
   PrFrameHarness,
   ShellHarness,
@@ -211,6 +212,27 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await page.error.should.equal('')
     await page.forecast.should.eql([])
     await page.chances.should.eql([])
+    await a11yAuditChecked()
+  })
+
+  test('CyclesHarness reads the summary of each chart, and empty texts', async function () {
+    await render(
+      <template>
+        <section data-test-kiln-cycles style='color: #111; background: #fff'>
+          <div role='img' aria-label='Days to Live in 2,000 runs' data-test-kiln-cycles-runs></div>
+          <div role='img' aria-label='The cycles of the last 12' data-test-kiln-cycles-chart></div>
+          <p data-test-kiln-cycles-no-flag><code>runner.cache</code>
+            has no flag.</p>
+        </section>
+      </template>,
+    )
+    const page = new CyclesHarness(ember())
+
+    await page.runs.should.equal('Days to Live in 2,000 runs')
+    await page.chart.should.equal('The cycles of the last 12')
+    await page.noFlag.should.equal('runner.cache has no flag.')
+    await page.empty.should.equal('')
+    await page.headline.should.equal('')
     await a11yAuditChecked()
   })
 
