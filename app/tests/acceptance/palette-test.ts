@@ -124,6 +124,10 @@ module('Acceptance | Palette and search (Kiln Tracker WI-21)', function (hooks) 
 
     await page.openPalette()
     await palette.choose('Set the state of HAR-63')
+    // GitHub and Benchdog move an issue to In release and Live, so a person cannot choose them.
+    await palette.labels.should.include('In review')
+    await palette.labels.should.not.include('In release')
+    await palette.labels.should.not.include('Live')
     await palette.choose('In review')
 
     await panel.fields.should.include('State: In review')

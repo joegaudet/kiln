@@ -26,8 +26,8 @@ export interface IssueDoc {
   aliases: string
 }
 
-/** The states that a person can choose: GitHub and Benchdog move an issue to In release and Live. */
-const PERSON_STATES: readonly StateCategory[] = [StateCategory.InRelease, StateCategory.Live]
+/** The states that a person cannot choose: GitHub and Benchdog move an issue to In release and Live. */
+const MACHINE_STATES: readonly StateCategory[] = [StateCategory.InRelease, StateCategory.Live]
 
 const matching = (options: Option[], q: string): Option[] => {
   const text = q.trim().toLowerCase()
@@ -91,7 +91,7 @@ export function issueCommands(
             page(
               matching(
                 workflow
-                  .filter(state => !PERSON_STATES.includes(state.category))
+                  .filter(state => !MACHINE_STATES.includes(state.category))
                   .map(state => ({ label: state.name, value: state.id })),
                 q,
               ),
