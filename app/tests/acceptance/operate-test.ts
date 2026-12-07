@@ -81,6 +81,10 @@ module('Acceptance | Operate (Kiln Tracker FR-3, WI-6)', function (hooks) {
     ])
     await page.controls.should.eql(['Step to 50%', 'Halt the rollout'])
     await page.audit.should.contain('flag.update driver.playwright 5% → 25% Kiln · 2 h ago')
+    await page.filedCount.should.equal('1 open')
+    await page.filed.should.eql([
+      'OPS-4 Remove the flag reporter.html Team OPS · 1 point · filed by the stale-flag report Backlog',
+    ])
     await page.flagSources.should.eql([
       'Benchdog Connected Control Step, halt and start again. Reports halts.',
       'Waffle Connected Read only By a read-only database role, polled every 5 minutes, last poll 2 min ago',

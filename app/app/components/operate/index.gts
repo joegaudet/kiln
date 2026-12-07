@@ -23,6 +23,7 @@ import {
   FlagStatus,
   type OperateAnswer,
   type OperateAuditEntry,
+  type OperateFiled,
   type OperateFlag,
   type OperateSource,
 } from '@kiln/flags/operate'
@@ -31,6 +32,8 @@ import { OperateState } from 'kiln/services/operate'
 import {
   auditText,
   eyebrow,
+  filedMeta,
+  filedTone,
   levelWord,
   rolloutOf,
   sourceDetail,
@@ -157,6 +160,15 @@ export default class OperatePage extends Component<OperateSignature> {
     }))
   }
 
+  get filed(): { issue: OperateFiled; meta: string; tone: string }[] {
+    const now = this.clock.clock.now()
+    return (this.answer?.filed ?? []).map(issue => ({
+      issue,
+      meta: filedMeta(issue, ago(issue.at, now)),
+      tone: filedTone(issue),
+    }))
+  }
+
   get sources(): SourceItem[] {
     const now = this.clock.clock.now()
     return (this.answer?.sources ?? []).map(source => ({
@@ -274,13 +286,33 @@ export default class OperatePage extends Component<OperateSignature> {
             <Card as |c|>
               <c.Header>
                 <c.Title><h2 class='kiln-operate-h2'>Issues that Benchdog filed</h2></c.Title>
-                <c.Description>0 open</c.Description>
+                <c.Description data-test-kiln-operate-filed-count>{{this.filed.length}}
+                  open</c.Description>
               </c.Header>
               <c.Content>
-                <p class='kiln-muted' data-test-kiln-operate-filed>
-                  No issue yet. From release step 5, Kiln files an issue in the team OPS for each
-                  halted rollout and each stale flag.
-                </p>
+                {{#if this.filed.length}}
+                  <ul class='kiln-operate-filed' aria-label='Issues that Benchdog filed'>
+                    {{#each this.filed as |item|}}
+                      <li data-test-kiln-operate-filed data-tone={{item.tone}}>
+                        <span class='kiln-operate-key'>{{item.issue.key}}</span>
+                        <span class='kiln-operate-filed-text'>
+                          <span class='kiln-operate-filed-title'>{{item.issue.title}}</span>
+                          <span class='kiln-muted kiln-operate-small'>{{item.meta}}</span>
+                        </span>
+                        <Badge
+                          @variant='outline'
+                          class='kiln-tone'
+                          data-tone={{item.tone}}
+                        >{{item.issue.state}}</Badge>
+                      </li>
+                    {{/each}}
+                  </ul>
+                {{else}}
+                  <p class='kiln-muted' data-test-kiln-operate-filed-none>
+                    No open issue. Kiln files an issue in the team OPS for each halted rollout and
+                    each stale flag.
+                  </p>
+                {{/if}}
               </c.Content>
             </Card>
           </div>
@@ -376,6 +408,10 @@ export default class OperatePage extends Component<OperateSignature> {
                 {{/if}}
                 <p class='kiln-muted kiln-operate-small'>
                   Each entry is in the hash chain of Benchdog, so nobody can change an old entry.
+                  The sink posts each entry to
+                  <code>/hooks/benchdog</code>
+                  with
+                  <code>x-benchdog-signature</code>.
                 </p>
               </c.Content>
             </Card>

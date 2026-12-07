@@ -94,6 +94,16 @@ export class OperateHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-operate-audit')).texts()).map(flat)
   }
 
+  /** The count of the card "Issues that Benchdog filed", for example "1 open". */
+  async filedCount(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-operate-filed-count')).text())
+  }
+
+  /** Each issue that Benchdog filed, for example "OPS-4 Remove the flag reporter.html ...". */
+  async filed(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-operate-filed')).texts()).map(flat)
+  }
+
   /** Each row of the panel Flag sources. */
   async flagSources(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-operate-flag-source')).texts()).map(flat)

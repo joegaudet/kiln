@@ -14,10 +14,12 @@ import {
   type FlagHistory,
   type OperateAnswer,
   type OperateAuditEntry,
+  type OperateFiled,
   type OperateFlag,
   type OperateSource,
 } from '@kiln/flags'
 import { CycleEventKind, exposureOf, type FlagState } from '@kiln/tracker'
+import { DEFAULT_WORKFLOW, OpsKind, readWorkflow } from '@kiln/tracker-docs'
 import type { KilnDatabase } from '@kiln/db'
 import { BenchdogError, benchdogAdmin, type BenchdogAdmin } from './benchdog.ts'
 import { savedHistories } from './poll.ts'
@@ -181,8 +183,61 @@ export async function operateAnswer(deps: OperateDeps, requested?: string): Prom
     flags: [...(part?.flags ?? []), ...readOnly],
     audit: part?.audit ?? [],
     sources,
+    filed: await filedIssues(deps.db),
   }
 }
+
+/** The labels of the OPS issues, as `OpsKind` of @kiln/tracker-docs gives them. */
+const OPS_KINDS = OpsKind.values.map(kind => kind.value)
+
+/**
+ * The open issues that Benchdog filed (FR-19), the newest first, from the projection. An issue
+ * in a finished state (Done, Canceled, Live) is not open.
+ */
+async function filedIssues(db: KilnDatabase): Promise<OperateFiled[]> {
+  const rows = await db
+    .selectFrom('tracker_issues as i')
+    .innerJoin('tracker_teams as t', join =>
+      join.onRef('t.workspace', '=', 'i.workspace').onRef('t.team', '=', 'i.team'),
+    )
+    .select([
+      'i.key',
+      'i.team',
+      'i.title',
+      'i.state',
+      'i.priority',
+      'i.labels',
+      'i.estimate_median',
+      'i.created_at',
+      't.workflow',
+    ])
+    .where('i.created_by', '=', 'benchdog')
+    .orderBy('i.created_at', 'desc')
+    .execute()
+  return rows.flatMap(row => {
+    const workflow = readWorkflow(parsed(row.workflow)) ?? DEFAULT_WORKFLOW
+    const state = workflow.find(s => s.id === row.state)
+    if (!state || state.category.finished) return []
+    const labels = parsed(row.labels)
+    const kind = Array.isArray(labels) ? labels.find(label => OPS_KINDS.includes(label)) : null
+    return [
+      {
+        key: row.key,
+        team: row.team,
+        title: row.title,
+        state: state.name,
+        category: state.category.value,
+        priority: row.priority,
+        kind: typeof kind === 'string' ? kind : null,
+        points: row.estimate_median,
+        at: row.created_at.toISOString(),
+      },
+    ]
+  })
+}
+
+/** A JSON column: Postgres gives the value, PGlite may give the text. */
+const parsed = (raw: unknown): unknown => (typeof raw === 'string' ? JSON.parse(raw) : raw)
 
 export class ControlError extends Error {
   override name = 'ControlError'

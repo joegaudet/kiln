@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { FlagSourceKind, SnapshotHistory } from '@kiln/flags'
-import type { OpsIssue, ReleaseStep } from '@kiln/tracker-docs'
+import { DEFAULT_WORKFLOW, workflowWire, type OpsIssue, type ReleaseStep } from '@kiln/tracker-docs'
 import type { KilnDatabase } from '@kiln/db'
 import { createApp } from '../src/app.ts'
 import { createSession } from '../src/sessions.ts'
@@ -234,6 +234,77 @@ describe('Operate on the Kiln server', () => {
     const text = JSON.stringify(body)
     for (const secret of [BENCHDOG_TOKEN, WAFFLE_TOKEN, CRON_SECRET])
       expect(text).not.toContain(secret)
+  })
+
+  it('shows the open issues that Benchdog filed, from the projection (FR-19)', async () => {
+    const row = (key: string, title: string, state: string, labels: string[], at: number) => ({
+      workspace: 'kiln',
+      team: 'OPS',
+      issue: `00000000-0000-4000-8000-00000000000${key.at(-1)}`,
+      key,
+      title,
+      state,
+      priority: labels[0] === 'rollout-halted' ? 'urgent' : 'low',
+      estimate_min: labels[0] === 'stale-flag' ? 1 : null,
+      estimate_median: labels[0] === 'stale-flag' ? 1 : null,
+      estimate_max: labels[0] === 'stale-flag' ? 1 : null,
+      assignee: null,
+      labels: JSON.stringify(labels),
+      parent: null,
+      project: null,
+      cycle: null,
+      due: null,
+      flag: 'x',
+      rank: 'a0',
+      created_at: new Date(at),
+      created_by: 'benchdog',
+    })
+    await db
+      .insertInto('tracker_teams')
+      .values({
+        workspace: 'kiln',
+        team: 'OPS',
+        key: 'OPS',
+        name: 'Operations',
+        scale: JSON.stringify([1, 2, 3]),
+        workflow: JSON.stringify(workflowWire(DEFAULT_WORKFLOW)),
+        projected_at: new Date(T0),
+      })
+      .execute()
+    await db
+      .insertInto('tracker_issues')
+      .values([
+        row('OPS-4', 'Remove the flag pr.claude-panel', 'backlog', ['stale-flag'], T0 - 9e6),
+        row('OPS-6', 'The rollout of list.dense halted: errors', 'triage', ['rollout-halted'], T0),
+        row('OPS-5', 'An old halt', 'done', ['rollout-halted'], T0 - 5e6),
+      ])
+      .execute()
+    const { app } = server()
+    const body = (await (await app.fetch(get('/operate', owner))).json()) as { filed: unknown }
+    expect(body.filed).toEqual([
+      {
+        key: 'OPS-6',
+        team: 'OPS',
+        title: 'The rollout of list.dense halted: errors',
+        state: 'Triage',
+        category: 'triage',
+        priority: 'urgent',
+        kind: 'rollout-halted',
+        points: null,
+        at: new Date(T0).toISOString(),
+      },
+      {
+        key: 'OPS-4',
+        team: 'OPS',
+        title: 'Remove the flag pr.claude-panel',
+        state: 'Backlog',
+        category: 'backlog',
+        priority: 'low',
+        kind: 'stale-flag',
+        points: 1,
+        at: new Date(T0 - 9e6).toISOString(),
+      },
+    ])
   })
 
   it('shows the read-only flags only in the environment of the flag sources', async () => {
