@@ -6,6 +6,8 @@ import { ember } from '@harnessed-ts/ember'
 import {
   DemoNoticeHarness,
   FilesHarness,
+  IssuePanelHarness,
+  IssuesHarness,
   OperateHarness,
   PrFrameHarness,
   ShellHarness,
@@ -181,6 +183,62 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await page.providerLinks.should.eql(['https://example.com/admin/waffle/flag/'])
     await page.eyebrow.should.equal('')
     await page.controls.should.eql([])
+    await a11yAuditChecked()
+  })
+
+  test('IssuesHarness reads the rows, the groups and the empty texts of the issues', async function () {
+    await render(
+      <template>
+        <section data-test-kiln-issues style='color: #111; background: #fff'>
+          <p data-test-kiln-issues-eyebrow>TEAM HAR · 1 ISSUE · 0 IN TRIAGE</p>
+          <h2 data-test-kiln-issues-group>Todo <span>1 · median 2 points</span></h2>
+          <div data-test-kiln-issue-row>
+            <span>!</span>
+            <span>Medium</span>
+            <span>HAR-64</span>
+            <span>The guide</span></div>
+        </section>
+      </template>,
+    )
+
+    const page = new IssuesHarness(ember())
+    await page.eyebrow.should.equal('TEAM HAR · 1 ISSUE · 0 IN TRIAGE')
+    await page.groups.should.eql(['Todo 1 · median 2 points'])
+    await page.rows.should.eql(['! Medium HAR-64 The guide'])
+    await page.offline.should.equal('')
+    await page.error.should.equal('')
+    await page.empty.should.equal('')
+    await a11yAuditChecked()
+  })
+
+  test('IssuePanelHarness reads the estimate, the stages and the fields, and the empty texts', async function () {
+    await render(
+      <template>
+        <section data-test-kiln-issue-panel style='color: #111; background: #fff'>
+          <label for='min'>Minimum</label>
+          <select id='min'><option value='' selected>–</option><option value='2'>2</option></select>
+          <label for='med'>Median</label>
+          <select id='med'><option value=''>–</option><option value='3' selected>3</option></select>
+          <label for='max'>Maximum</label>
+          <select id='max'><option value=''>–</option><option value='8' selected>8</option></select>
+          <span data-test-kiln-issue-stage data-state='now'>In review
+            <span>2 days so far</span></span>
+          <dl>
+            <dt data-test-kiln-issue-field-name>State</dt>
+            <dd data-test-kiln-issue-field-value>In review</dd>
+          </dl>
+        </section>
+      </template>,
+    )
+
+    const panel = new IssuePanelHarness(ember())
+    await panel.estimate.should.equal('– / 3 / 8')
+    await panel.stages.should.eql(['In review 2 days so far (now)'])
+    await panel.fields.should.eql(['State: In review'])
+    await panel.presence.should.equal('')
+    await panel.waits.should.equal('')
+    await panel.effect.should.equal('')
+    await panel.error.should.equal('')
     await a11yAuditChecked()
   })
 

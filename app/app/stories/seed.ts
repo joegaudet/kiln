@@ -10,6 +10,7 @@ import {
   FakeClock,
   FakeHost,
   fakeMainProcess,
+  MemoryTeamSource,
   FOUR_G,
   latticeDocs,
   latticeLinksV2,
@@ -37,6 +38,9 @@ import type PrFrameService from 'kiln/services/pr-frame'
 import type { PrRef } from 'kiln/services/pr-frame'
 import type StackListService from 'kiln/services/stack-list'
 import type OperateService from 'kiln/services/operate'
+import type TrackerService from 'kiln/services/tracker'
+import { yjsEngine } from '@dovetail-ts/crdt-yjs'
+import { HAR_NOW, harId, harTeam } from '@kiln/tracker-docs/testing'
 
 /** 14:02 UTC on the day of the plan. */
 export const START = Date.UTC(2026, 11, 4, 14, 2)
@@ -215,5 +219,30 @@ export function withOperate(scenario: 'running' | 'halted' | 'not-owner' = 'runn
       )
     await lookup<HostService>(owner, 'service:host').use(host)
     await lookup<OperateService>(owner, 'service:operate').load()
+  }
+}
+
+/**
+ * The team HAR of the design data set in memory (Kiln Tracker WI-13), with the issue `select`
+ * open. `offline`: no network, and two edits that wait. `presence`: Agent A has the issue open.
+ */
+export function withIssues(
+  options: { select?: number; offline?: boolean; presence?: boolean } = {},
+) {
+  return async ({ owner }: StorySetupContext): Promise<void> => {
+    lookup<ClockService>(owner, 'service:clock').use(new FakeClock(HAR_NOW))
+    lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
+    const team = new MemoryTeamSource(harTeam(yjsEngine({ now: () => HAR_NOW })).doc, 'joegaudet')
+    await lookup<HostService>(owner, 'service:host').use(storyHost().withTeam(team))
+    const tracker = lookup<TrackerService>(owner, 'service:tracker')
+    await tracker.use(team)
+    if (options.select) tracker.select(harId(options.select))
+    if (options.presence)
+      team.handle.awareness.applyRemoteState('agent-a', { user: 'agent-a', issue: harId(62) })
+    if (options.offline) {
+      team.setOnline(false)
+      tracker.setEstimate(harId(62), { min: 3, median: 8, max: 13 }, 'the estimate of HAR-62')
+      tracker.move(harId(63), 'review', 'the state of HAR-63')
+    }
   }
 }

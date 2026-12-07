@@ -28,6 +28,13 @@ export class ActorKind extends Enum {
   static Server = ActorKind.of('server')
 }
 
+/** The place of a stage of an issue against its state now (Tracker WI-13). */
+export class StageMark extends Enum {
+  static Done = StageMark.of('done')
+  static Now = StageMark.of('now')
+  static Next = StageMark.of('next')
+}
+
 /** Why the team document refuses a change, with the words that Kiln shows. */
 export class DocProblem extends Enum {
   readonly word: string
@@ -55,6 +62,10 @@ export class DocProblem extends Enum {
   static AgentDone = DocProblem.of(
     'agent-done',
     'An agent cannot move an issue to Done, In release or Live.',
+  )
+  static ReleaseStage = DocProblem.of(
+    'release-stage',
+    'In release and Live come from GitHub and Benchdog. A person does not move an issue there.',
   )
   static Created = DocProblem.of(
     'created',

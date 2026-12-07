@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@benchdog-ts/client": "0.5.0",
+    "@dovetail-ts/crdt": "1.1.1",
     "@ember-lattice/core": "^1.1.0",
     "@ember-lattice/theme": "^1.1.0",
     "@kiln/flags": "workspace:*",
@@ -26,6 +27,7 @@
     "@kiln/pr": "workspace:*",
     "@kiln/stacks": "workspace:*",
     "@kiln/tracker": "workspace:*",
+    "@kiln/tracker-docs": "workspace:*",
     "@kiln/web": "workspace:*",
     "@real-enums/core": "2.3.1",
     "@switchyard-ts/core": "0.8.0",
@@ -38,6 +40,7 @@
     "@babel/plugin-transform-runtime": "^7.29.7",
     "@babel/plugin-transform-typescript": "^7.29.7",
     "@babel/runtime": "^7.29.7",
+    "@dovetail-ts/crdt-yjs": "1.1.1",
     "@ember-joinery/ember": "^1.1.0",
     "@ember-joinery/primitives": "^1.1.0",
     "@ember-joinery/test-support": "1.1.0",

@@ -1,0 +1,455 @@
+import Component from '@glimmer/component'
+import type { TOC } from '@ember/component/template-only'
+import { tracked } from '@glimmer/tracking'
+import { fn } from '@ember/helper'
+import { on } from '@ember/modifier'
+import { service } from '@ember/service'
+import { htmlSafe, type SafeString } from '@ember/template'
+import {
+  Alert,
+  Avatar,
+  Badge,
+  Breadcrumb,
+  Card,
+  Empty,
+  Icon,
+  ToggleGroup,
+} from '@ember-joinery/ember'
+import { LatticeBoard, LatticeList } from '@ember-lattice/ember'
+import { WifiOff } from 'lucide'
+import { RANGE_TARGET, StateCategory } from '@kiln/tracker'
+import {
+  inFlight,
+  listedIssues,
+  rankBetween,
+  rangeTally,
+  type IssueRow,
+  type WorkflowState,
+} from '@kiln/tracker-docs'
+import { IssuesView, SyncState } from 'kiln/enums'
+import type ClockService from 'kiln/services/clock'
+import type TrackerService from 'kiln/services/tracker'
+import IssuePanel from './panel.gts'
+import {
+  eyebrow,
+  groupNote,
+  inFlightNote,
+  listWords,
+  offlineTitle,
+  points,
+  PRIORITY,
+  rangeNote,
+  syncLabel,
+} from './text.ts'
+
+/** The order of the groups of the list, as the Issues board has them. */
+const GROUP_ORDER: readonly StateCategory[] = [
+  StateCategory.Triage,
+  StateCategory.Started,
+  StateCategory.Review,
+  StateCategory.Backlog,
+  StateCategory.Todo,
+  StateCategory.Done,
+  StateCategory.InRelease,
+  StateCategory.Live,
+  StateCategory.Canceled,
+]
+
+/** The lanes of the board: the work after triage, up to Live. */
+const BOARD_LANES: readonly StateCategory[] = [
+  StateCategory.Todo,
+  StateCategory.Started,
+  StateCategory.Review,
+  StateCategory.InRelease,
+  StateCategory.Live,
+]
+
+const ROW_HEIGHT = 48
+const eq = (a: unknown, b: unknown) => a === b
+const idOf = (row: IssueRow) => row.id
+const keyOf = (row: IssueRow) => `${row.display} ${row.title}`
+const initial = (login: string) => login.charAt(0).toUpperCase()
+const isTyping = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')
+
+interface Group {
+  state: WorkflowState
+  rows: IssueRow[]
+  note: string
+  style: SafeString
+}
+
+/** One issue in a row of the list or on a card of the board. */
+const IssueLine: TOC<{ Args: { row: IssueRow; peers: string[] } }> = <template>
+  <div class='kiln-issue-row' data-test-kiln-issue-row>
+    {{#let (prio @row) as |p|}}
+      {{#if p}}
+        <span class='kiln-issue-prio' data-priority={{@row.priority.value}}><span
+            aria-hidden='true'
+          >{{p.mark}}</span>
+          <span class='kiln-sr-only'>{{p.name}}</span></span>
+      {{/if}}
+    {{/let}}
+    <span class='kiln-issue-key'>{{@row.display}}</span>
+    <span class='kiln-issue-title'>{{@row.title}}</span>
+    {{#let (points @row.estimate) as |pt|}}
+      <Badge @variant='outline' class='kiln-issue-points' data-empty={{if pt.range 'false' 'true'}}>
+        <strong>{{pt.median}}</strong>
+        {{pt.range}}
+      </Badge>
+    {{/let}}
+    {{#if @row.assignee}}
+      <Avatar @size='sm' class='kiln-issue-avatar' aria-hidden='true' as |a|>
+        <a.Fallback>{{initial @row.assignee}}</a.Fallback>
+      </Avatar>
+      <span class='kiln-sr-only'>Assignee: {{@row.assignee}}</span>
+    {{else}}
+      <span class='kiln-issue-avatar kiln-issue-nobody' aria-hidden='true'>–</span>
+      <span class='kiln-sr-only'>No assignee</span>
+    {{/if}}
+    {{! FR-31: each other person who has the issue open now. }}
+    {{#each @peers as |login|}}
+      <Avatar @size='sm' class='kiln-issue-avatar kiln-issue-peer' aria-hidden='true' as |a|>
+        <a.Fallback>{{initial login}}</a.Fallback>
+      </Avatar>
+      <span class='kiln-sr-only'>Open now: {{login}}</span>
+    {{/each}}
+  </div>
+</template>
+
+function prio(row: IssueRow) {
+  return PRIORITY.get(row.priority) ?? null
+}
+
+/**
+ * The issues of a team (Kiln Tracker WI-13), as the Issues design board has them: the list by
+ * state or the board, the team at a glance, the sync of the local copy, and the issue panel.
+ * Each read uses the local copy of the team document, so the page works with no network.
+ */
+export default class IssuesPage extends Component {
+  @service declare tracker: TrackerService
+  @service declare clock: ClockService
+
+  @tracked view: IssuesView = IssuesView.List
+
+  get now(): number {
+    return this.clock.clock.now()
+  }
+
+  get teamKey(): string {
+    void this.tracker.revision
+    return this.tracker.team?.team().key ?? 'Team'
+  }
+
+  get title(): string {
+    const name = this.tracker.team?.team().name ?? ''
+    return name ? `${this.teamKey} · ${name}` : this.teamKey
+  }
+
+  get rows(): IssueRow[] {
+    void this.tracker.revision
+    return this.tracker.team ? listedIssues(this.tracker.team, this.now) : []
+  }
+
+  get workflow(): readonly WorkflowState[] {
+    void this.tracker.revision
+    return this.tracker.team?.team().workflow ?? []
+  }
+
+  get flight() {
+    void this.tracker.revision
+    return this.tracker.team ? inFlight(this.tracker.team) : null
+  }
+
+  get eyebrow(): string {
+    return eyebrow(this.teamKey, this.rows.length, this.flight?.triage ?? 0)
+  }
+
+  get inFlightNote(): string {
+    return inFlightNote(this.flight?.medians ?? 0, this.flight?.unestimated ?? 0)
+  }
+
+  get ranges() {
+    void this.tracker.revision
+    const tally = this.tracker.team
+      ? rangeTally(this.tracker.team)
+      : { count: 0, inside: 0, rate: 0 }
+    return {
+      rate: `${Math.round(tally.rate * 100)}%`,
+      target: `target ${Math.round(RANGE_TARGET * 100)}%`,
+      note: rangeNote(tally, RANGE_TARGET),
+    }
+  }
+
+  get groups(): Group[] {
+    const rows = this.rows
+    return [...this.workflow]
+      .sort((a, b) => GROUP_ORDER.indexOf(a.category) - GROUP_ORDER.indexOf(b.category))
+      .map(state => {
+        const inState = rows.filter(row => row.state === state.id)
+        const height = Math.min(inState.length, 10) * ROW_HEIGHT
+        return {
+          state,
+          rows: inState,
+          note: groupNote(inState),
+          style: htmlSafe(`block-size: ${height}px`),
+        }
+      })
+      .filter(group => group.rows.length > 0)
+  }
+
+  get selection(): ReadonlySet<string> {
+    return new Set(this.tracker.selected ? [this.tracker.selected] : [])
+  }
+
+  get selectedRow(): IssueRow | null {
+    return this.rows.find(row => row.id === this.tracker.selected) ?? null
+  }
+
+  get syncLabel(): string {
+    return syncLabel(this.tracker.sync, this.tracker.waiting.length)
+  }
+
+  get syncTone(): string {
+    return this.tracker.sync.tone
+  }
+
+  get offline(): boolean {
+    return this.tracker.sync === SyncState.Offline
+  }
+
+  get offlineTitle(): string {
+    return offlineTitle(this.tracker.waiting.length)
+  }
+
+  get offlineText(): string {
+    const words = listWords(this.tracker.waiting)
+    return words
+      ? `You edit the local copy. Kiln sends ${words} when the network comes back.`
+      : 'You edit the local copy. Kiln sends each edit when the network comes back.'
+  }
+
+  /* The board ---------------------------------------------------------------------------- */
+
+  get lanes(): string[] {
+    return BOARD_LANES.flatMap(category => {
+      const state = this.workflow.find(s => s.category === category)
+      return state ? [state.id] : []
+    })
+  }
+
+  get boardRows(): IssueRow[] {
+    const lanes = new Set(this.lanes)
+    return this.rows.filter(row => lanes.has(row.state))
+  }
+
+  get boardNote(): string {
+    const triage = this.flight?.triage ?? 0
+    const waits = triage === 1 ? '1 issue waits' : `${triage} issues wait`
+    return `The board shows the work after triage. ${waits} in triage.`
+  }
+
+  laneOf = (row: IssueRow) => row.state
+  laneLabel = (lane: string) => this.workflow.find(s => s.id === lane)?.name ?? lane
+
+  /** A drop on the board: the new state, and a rank between the cards of the new place. */
+  onMove = (row: IssueRow, toLane: string, toIndex: number): Promise<void> => {
+    const cards = this.boardRows.filter(r => r.state === toLane && r.id !== row.id)
+    const rank = rankBetween(cards[toIndex - 1]?.rank ?? null, cards[toIndex]?.rank ?? null)
+    const moved = this.tracker.moveTo(row.id, toLane, rank, `the state of ${row.display}`)
+    return moved ? Promise.resolve() : Promise.reject(new Error(this.tracker.error ?? ''))
+  }
+
+  /** Enter on a card opens its issue: the board keeps Space for a move. */
+  onBoardKey = (event: KeyboardEvent) => {
+    if (event.key !== 'Enter' || !(event.target instanceof HTMLElement)) return
+    const id = event.target.closest<HTMLElement>('[data-item-id]')?.dataset['itemId']
+    if (id) this.tracker.select(id)
+  }
+
+  /* The actions -------------------------------------------------------------------------- */
+
+  pickView = (value: string | string[]) => {
+    const view = IssuesView.valueFor(Array.isArray(value) ? (value[0] ?? '') : value)
+    if (view) this.view = view
+  }
+
+  onSelection = (selection: Set<string>) => {
+    const [id] = selection
+    if (id) this.tracker.select(id)
+  }
+
+  /** Mod+Z and Mod+Shift+Z: the undo and the redo of this person only (FR-31). */
+  onKey = (event: KeyboardEvent) => {
+    if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'z') return
+    if (isTyping(event.target)) return
+    event.preventDefault()
+    if (event.shiftKey) this.tracker.redo()
+    else this.tracker.undo()
+  }
+
+  <template>
+    {{! The page takes Mod+Z for the undo of this person. }}
+    {{! template-lint-disable no-invalid-interactive }}
+    <section class='kiln-issues' data-test-kiln-issues {{on 'keydown' this.onKey}}>
+      {{#if this.tracker.team}}
+        <Breadcrumb as |b|>
+          <b.List>
+            <b.Item>Issues</b.Item>
+            <b.Separator />
+            <b.Item><b.Page>{{this.teamKey}}</b.Page></b.Item>
+          </b.List>
+        </Breadcrumb>
+
+        <header class='kiln-issues-head'>
+          <div class='kiln-issues-intro'>
+            <p class='kiln-operate-eyebrow' data-test-kiln-issues-eyebrow>{{this.eyebrow}}</p>
+            <h1 class='kiln-title'>{{this.title}}</h1>
+            <p class='kiln-muted'>Each issue has a minimum, a median and a maximum estimate in
+              points, and its stages up to Live.</p>
+          </div>
+          <div class='kiln-issues-tools'>
+            <ToggleGroup
+              @type='single'
+              @value={{this.view.value}}
+              @onValueChange={{this.pickView}}
+              @variant='outline'
+              @size='sm'
+              aria-label='View'
+              as |g|
+            >
+              <g.Item @value={{IssuesView.List.value}}>List</g.Item>
+              <g.Item @value={{IssuesView.Board.value}}>Board</g.Item>
+            </ToggleGroup>
+            <Badge
+              @variant='outline'
+              class='kiln-tone'
+              data-tone={{this.syncTone}}
+              role='status'
+              data-test-kiln-issues-sync
+            >{{this.syncLabel}}</Badge>
+          </div>
+        </header>
+
+        {{#if this.offline}}
+          <Alert class='kiln-issues-offline' data-test-kiln-issues-offline as |alert|>
+            <Icon @icon={{WifiOff}} @size={{18}} />
+            <alert.Title>{{this.offlineTitle}}</alert.Title>
+            <alert.Description>{{this.offlineText}}</alert.Description>
+          </Alert>
+        {{/if}}
+
+        {{#if this.tracker.error}}
+          <Alert @variant='destructive' class='kiln-error' as |alert|>
+            <alert.Description
+              data-test-kiln-issues-error
+            >{{this.tracker.error}}</alert.Description>
+          </Alert>
+        {{/if}}
+
+        <section aria-label='The team at a glance' class='kiln-issues-glance'>
+          <Card data-test-kiln-issues-glance as |c|>
+            <c.Content class='kiln-issues-stat'>
+              <span class='kiln-label'>In flight</span>
+              <span class='kiln-issues-big'>{{this.flight.count}} issues</span>
+              <span class='kiln-muted'>{{this.inFlightNote}}</span>
+            </c.Content>
+          </Card>
+          <Card data-test-kiln-issues-glance as |c|>
+            <c.Content class='kiln-issues-stat'>
+              <span class='kiln-label'>Ranges</span>
+              <span class='kiln-issues-big'>{{this.ranges.rate}}
+                <span class='kiln-issues-target'>{{this.ranges.target}}</span></span>
+              <span class='kiln-muted'>{{this.ranges.note}}</span>
+            </c.Content>
+          </Card>
+        </section>
+
+        <div class='kiln-issues-columns'>
+          <div class='kiln-issues-main'>
+            {{#if (eq this.view IssuesView.Board)}}
+              <p class='kiln-muted' data-test-kiln-issues-board-note>{{this.boardNote}}</p>
+              {{! Enter on a card opens the issue; the board itself keeps Space and the arrows. }}
+              {{! template-lint-disable no-invalid-interactive }}
+              <div class='kiln-issues-board' {{on 'keydown' this.onBoardKey}}>
+                <LatticeBoard
+                  @items={{this.boardRows}}
+                  @label='Board of the issues by state'
+                  @lanes={{this.lanes}}
+                  @laneOf={{this.laneOf}}
+                  @laneLabel={{this.laneLabel}}
+                  @getItemId={{idOf}}
+                  @cardLabel={{keyOf}}
+                  @onMove={{this.onMove}}
+                  @headingLevel={{2}}
+                  as |row|
+                >
+                  {{! A click selects the issue; the board has no selection of its own. }}
+                  <div
+                    class='kiln-issue-card'
+                    data-selected={{if (eq row.id this.tracker.selected) 'true' 'false'}}
+                    {{on 'click' (fn this.tracker.select row.id)}}
+                  >
+                    <IssueLine @row={{row}} @peers={{this.tracker.peersOn row.id}} />
+                  </div>
+                </LatticeBoard>
+              </div>
+            {{else}}
+              {{#each this.groups key='state.id' as |group|}}
+                <Card class='kiln-issues-group' as |c|>
+                  <c.Header>
+                    <h2 class='kiln-issues-h2' data-test-kiln-issues-group>{{group.state.name}}
+                      <span class='kiln-muted'>{{group.note}}</span></h2>
+                  </c.Header>
+                  <div class='kiln-issues-list' style={{group.style}}>
+                    <LatticeList
+                      @items={{group.rows}}
+                      @label={{group.state.name}}
+                      @role='listbox'
+                      @getItemId={{idOf}}
+                      @estimateSize={{48}}
+                      @selection={{this.selection}}
+                      @onSelectionChange={{this.onSelection}}
+                      as |row|
+                    >
+                      <IssueLine @row={{row}} @peers={{this.tracker.peersOn row.id}} />
+                    </LatticeList>
+                  </div>
+                </Card>
+              {{/each}}
+            {{/if}}
+          </div>
+          {{#if this.selectedRow}}
+            <IssuePanel @row={{this.selectedRow}} @now={{this.now}} />
+          {{else}}
+            <Card class='kiln-issue-panel kiln-muted'>
+              <Empty as |e|>
+                <e.Header>
+                  <e.Title>Open an issue</e.Title>
+                  <e.Description>Select a row or a card to see its estimate, its stages and its
+                    history.</e.Description>
+                </e.Header>
+              </Empty>
+            </Card>
+          {{/if}}
+        </div>
+      {{else if this.tracker.unreachable}}
+        <Empty class='kiln-empty' data-test-kiln-issues-empty as |e|>
+          <e.Header>
+            <e.Title>The Kiln server does not answer</e.Title>
+            <e.Description>Kiln cannot read your teams now. Open this page again to try again.</e.Description>
+          </e.Header>
+        </Empty>
+      {{else}}
+        <Empty class='kiln-empty' data-test-kiln-issues-empty as |e|>
+          <e.Header>
+            <e.Title>You are in no team</e.Title>
+            <e.Description>The issues come from the team rooms of the Kiln server. Ask an owner to
+              add your GitHub login to a team.</e.Description>
+          </e.Header>
+        </Empty>
+      {{/if}}
+    </section>
+  </template>
+}

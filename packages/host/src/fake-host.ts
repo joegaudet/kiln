@@ -11,6 +11,8 @@ import {
   type Host,
   type KilnServerAnswer,
   type KilnServerPort,
+  type TeamSource,
+  type TrackerPort,
 } from './host.ts'
 
 /** A REST answer of FakeHost: the data of the answer. */
@@ -83,6 +85,15 @@ export class FakeHost implements Host {
 
   /** The Kiln server of the tracker. A FakeHost has one after the first `serve`. */
   kilnServer?: KilnServerPort
+
+  /** The team rooms of the tracker. A FakeHost has them after `withTeam`. */
+  tracker?: TrackerPort
+
+  /** Opens this team source for the tracker (WI-13), or no team with null. */
+  withTeam(team: TeamSource | null): this {
+    this.tracker = { openTeam: async () => team }
+    return this
+  }
   /** Each request to the Kiln server, as `METHOD /path`. */
   readonly serverCalls: string[] = []
   readonly #served = new Map<string, KilnServerAnswer>()

@@ -119,6 +119,19 @@ export function createApp(deps: ServerDeps): Hono {
     return c.json(await operateAnswer(operate, environment))
   })
 
+  // Tracker WI-13: the teams of the user, so the client knows which room `team:<KEY>` to join.
+  app.get('/teams', async c => {
+    const login = await loginOf(c.req.header('authorization'))
+    if (login === null) throw new HTTPException(401, { message: 'Sign in first' })
+    const rows = await deps.db
+      .selectFrom('kiln_team_members')
+      .select('team')
+      .where('login', '=', login)
+      .orderBy('team')
+      .execute()
+    return c.json({ teams: rows.map(row => row.team) })
+  })
+
   // FR-13: each record of the workspace, from the projection, and each document snapshot.
   app.get('/export', async c => {
     await ownerOf(c.req.header('authorization'))

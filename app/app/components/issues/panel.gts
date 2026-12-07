@@ -1,0 +1,348 @@
+import Component from '@glimmer/component'
+import type { TOC } from '@ember/component/template-only'
+import { tracked } from '@glimmer/tracking'
+import { fn } from '@ember/helper'
+import { on } from '@ember/modifier'
+import { service } from '@ember/service'
+import { Avatar, Badge, Button, Card, Label, NativeSelect } from '@ember-joinery/ember'
+import { ago } from '@kiln/pr'
+import { checkEstimate, EstimateProblem, StateCategory, type EstimateInput } from '@kiln/tracker'
+import {
+  issueRows,
+  planEffect,
+  RelationKind,
+  sizeHint,
+  StageMark,
+  stagesOf,
+  type IssueRow,
+} from '@kiln/tracker-docs'
+import type TrackerService from 'kiln/services/tracker'
+import { effectText, hint, moveText, presenceText, stageDays } from './text.ts'
+
+type Field = 'min' | 'median' | 'max'
+
+const FIELDS: readonly { field: Field; label: string }[] = [
+  { field: 'min', label: 'Minimum' },
+  { field: 'median', label: 'Median' },
+  { field: 'max', label: 'Maximum' },
+]
+
+/** The tone of the chip of each category, as the Issues board colours it. */
+const TONE: ReadonlyMap<StateCategory, string> = new Map<StateCategory, string>([
+  [StateCategory.Triage, 'fail'],
+  [StateCategory.Started, 'amber'],
+  [StateCategory.Review, 'review'],
+  [StateCategory.InRelease, 'warn'],
+  [StateCategory.Live, 'ok'],
+])
+
+const iso = (at: number) => new Date(at).toISOString()
+const initialOf = (login: string) => login.charAt(0).toUpperCase()
+
+export interface IssuePanelSignature {
+  Args: { row: IssueRow; now: number }
+}
+
+/**
+ * The issue panel (Kiln Tracker WI-13): the three estimate fields (FR-5, FR-9) with the hint of
+ * the team history (FR-25), the stages up to Live (FR-11), the blockers (FR-10), the effect on
+ * the plan, the activity, and who else has the issue open (FR-31). Each edit goes to the local
+ * copy of the team document; the panel says when it waits to sync (FR-12).
+ */
+export default class IssuePanel extends Component<IssuePanelSignature> {
+  @service declare tracker: TrackerService
+
+  /** An estimate that the form refuses stays here, with its problem, and not in the document. */
+  @tracked draft: { id: string; estimate: EstimateInput; problem: string } | null = null
+  /** The issue that shows its empty estimate fields after "Set an estimate". */
+  @tracked editing: string | null = null
+
+  get team() {
+    void this.tracker.revision
+    return this.tracker.team!
+  }
+
+  get row(): IssueRow {
+    return this.args.row
+  }
+
+  get estimate(): EstimateInput {
+    return this.draft?.id === this.row.id ? this.draft.estimate : this.row.estimate
+  }
+
+  get problem(): string {
+    return this.draft?.id === this.row.id ? this.draft.problem : ''
+  }
+
+  get hasEstimate(): boolean {
+    const { min, median, max } = this.row.estimate
+    return min != null || median != null || max != null || this.editing === this.row.id
+  }
+
+  get scale(): string[] {
+    return this.team.team().scale.map(String)
+  }
+
+  get fields() {
+    return FIELDS.map(({ field, label }) => {
+      const points = this.estimate[field]
+      return {
+        field,
+        label,
+        id: `kiln-issue-${field}`,
+        value: points == null ? '' : String(points),
+      }
+    })
+  }
+
+  get hint(): string {
+    const median = this.row.estimate.median
+    const team = this.team.team().key ?? 'the team'
+    return hint(team, median, median == null ? null : sizeHint(this.team, median))
+  }
+
+  get tone(): string {
+    return TONE.get(this.row.category) ?? 'neutral'
+  }
+
+  get stages() {
+    return stagesOf(this.team, this.row.id, this.args.now).map(stage => ({
+      ...stage,
+      days: stageDays(stage.days, stage.state === StageMark.Now),
+    }))
+  }
+
+  get rowsById(): Map<string, IssueRow> {
+    return new Map(issueRows(this.team).map(row => [row.id, row]))
+  }
+
+  #related(end: 'from' | 'to') {
+    const other = end === 'from' ? 'to' : 'from'
+    return this.team
+      .relations(this.row.id)
+      .filter(r => r.kind === RelationKind.Blocks && r[end] === this.row.id)
+      .flatMap(r => {
+        const row = this.rowsById.get(r[other])
+        return row ? [row] : []
+      })
+  }
+
+  get blockedBy(): IssueRow[] {
+    return this.#related('to')
+  }
+
+  get blocks(): IssueRow[] {
+    return this.#related('from')
+  }
+
+  get effect(): string {
+    const effect = planEffect(this.team, this.row.id)
+    return effect ? effectText(effect) : ''
+  }
+
+  get activity(): { when: string; text: string }[] {
+    const workflow = this.team.team().workflow
+    const moves = this.team
+      .history(this.row.id)
+      .map(change => ({ at: change.at, text: moveText(change, workflow) }))
+      .reverse()
+    return [...moves, { at: this.row.createdAt, text: `${this.row.createdBy} made the issue` }].map(
+      entry => ({ when: ago(iso(entry.at), this.args.now), text: entry.text }),
+    )
+  }
+
+  get presence(): string {
+    const peers = this.tracker.peersOn(this.row.id)
+    return peers.length > 0 ? presenceText(peers) : ''
+  }
+
+  get waits(): boolean {
+    return this.tracker.waiting.some(words => words.endsWith(` ${this.row.display}`))
+  }
+
+  startEstimate = () => {
+    this.editing = this.row.id
+  }
+
+  /** A new number in one field: the form checks the order, then writes the estimate (FR-5). */
+  setPoints = (field: Field, value: string) => {
+    const estimate = { ...this.estimate, [field]: value === '' ? null : Number(value) }
+    // A field with no number takes a number of its neighbours, so the check finds only the order
+    // problems of the numbers that the person gave. The form asks for all three later (FR-9).
+    const { min, median, max } = estimate
+    const filled = {
+      min: min ?? median ?? max,
+      median: median ?? min ?? max,
+      max: max ?? median ?? min,
+    }
+    const problems = checkEstimate(filled, this.team.team().scale).filter(
+      problem => problem !== EstimateProblem.Missing,
+    )
+    if (problems[0]) {
+      this.draft = { id: this.row.id, estimate, problem: problems[0].word }
+      return
+    }
+    this.draft = null
+    this.tracker.setEstimate(this.row.id, estimate, `the estimate of ${this.row.display}`)
+  }
+
+  <template>
+    <Card
+      class='kiln-issue-panel'
+      aria-label='The issue {{this.row.display}}'
+      data-test-kiln-issue-panel
+    >
+      <div class='kiln-issue-panel-head'>
+        <span class='kiln-issue-key' data-test-kiln-issue-key>{{this.row.display}}</span>
+        <h2 class='kiln-issue-panel-title'>{{this.row.title}}</h2>
+        {{#if this.waits}}
+          <Badge
+            @variant='outline'
+            class='kiln-tone'
+            data-tone='warn'
+            data-test-kiln-issue-waits
+          >Waits to sync</Badge>
+        {{/if}}
+        {{#if this.presence}}
+          <p class='kiln-issue-presence kiln-muted'>
+            {{#each (this.tracker.peersOn this.row.id) as |login|}}
+              <Avatar @size='sm' aria-hidden='true' as |a|><a.Fallback>{{initialOf
+                    login
+                  }}</a.Fallback></Avatar>
+            {{/each}}
+            <span data-test-kiln-issue-presence>{{this.presence}}</span>
+          </p>
+        {{/if}}
+      </div>
+
+      <dl class='kiln-issue-fields'>
+        <dt data-test-kiln-issue-field-name>State</dt>
+        <dd data-test-kiln-issue-field-value><Badge
+            @variant='outline'
+            class='kiln-tone'
+            data-tone={{this.tone}}
+          >{{this.row.stateName}}</Badge></dd>
+
+        <dt>Estimate</dt>
+        <dd class='kiln-issue-estimate'>
+          {{#if this.hasEstimate}}
+            <div class='kiln-issue-points-fields'>
+              {{#each this.fields as |f|}}
+                <div class='kiln-issue-point-field'>
+                  <Label for={{f.id}}>{{f.label}}</Label>
+                  <NativeSelect
+                    id={{f.id}}
+                    @value={{f.value}}
+                    @onValueChange={{fn this.setPoints f.field}}
+                    as |s|
+                  >
+                    <s.Option @value=''>–</s.Option>
+                    {{#each this.scale as |points|}}
+                      <s.Option @value={{points}}>{{points}}</s.Option>
+                    {{/each}}
+                  </NativeSelect>
+                </div>
+              {{/each}}
+            </div>
+          {{else}}
+            <Button @variant='outline' @size='sm' {{on 'click' this.startEstimate}}>Set an estimate</Button>
+          {{/if}}
+          {{#if this.problem}}
+            <p
+              class='kiln-issue-problem'
+              role='alert'
+              data-test-kiln-issue-error
+            >{{this.problem}}</p>
+          {{/if}}
+          <p class='kiln-issue-hint' data-test-kiln-issue-hint>{{this.hint}}</p>
+        </dd>
+
+        <dt>Stages</dt>
+        <dd class='kiln-issue-stages'>
+          {{#each this.stages as |stage|}}
+            <span
+              class='kiln-issue-stage'
+              data-state={{stage.state.value}}
+              data-test-kiln-issue-stage
+            >
+              {{stage.label}}
+              {{#if stage.days}}<span class='kiln-issue-stage-days'>{{stage.days}}</span>{{/if}}
+            </span>
+          {{/each}}
+        </dd>
+
+        <dt data-test-kiln-issue-field-name>Assignee</dt>
+        <dd data-test-kiln-issue-field-value>{{if
+            this.row.assignee
+            this.row.assignee
+            'No assignee'
+          }}</dd>
+
+        <dt data-test-kiln-issue-field-name>Blocked by</dt>
+        <dd data-test-kiln-issue-field-value class='kiln-issue-related'>
+          {{#each this.blockedBy as |other|}}
+            <RelatedIssue @row={{other}} @onOpen={{this.tracker.select}} />
+          {{else}}
+            <span class='kiln-muted'>Nothing</span>
+          {{/each}}
+        </dd>
+
+        <dt data-test-kiln-issue-field-name>Blocks</dt>
+        <dd data-test-kiln-issue-field-value class='kiln-issue-related'>
+          {{#each this.blocks as |other|}}
+            <RelatedIssue @row={{other}} @onOpen={{this.tracker.select}} />
+          {{else}}
+            <span class='kiln-muted'>Nothing</span>
+          {{/each}}
+        </dd>
+
+        <dt data-test-kiln-issue-field-name>Plan</dt>
+        <dd data-test-kiln-issue-field-value>
+          {{#if this.row.project}}
+            <Badge @variant='secondary'>{{this.row.project}}</Badge>
+          {{else}}
+            <span class='kiln-muted'>Not in a plan</span>
+          {{/if}}
+        </dd>
+
+        <dt data-test-kiln-issue-field-name>Flag</dt>
+        <dd data-test-kiln-issue-field-value>
+          {{#if this.row.flag}}
+            <Badge @variant='secondary' class='kiln-operate-key'>{{this.row.flag}}</Badge>
+          {{else}}
+            <span class='kiln-muted'>No flag</span>
+          {{/if}}
+        </dd>
+
+        <dt data-test-kiln-issue-field-name>Cycle</dt>
+        <dd data-test-kiln-issue-field-value>{{if this.row.cycle this.row.cycle 'No cycle'}}</dd>
+      </dl>
+
+      {{#if this.effect}}
+        <div class='kiln-issue-effect' data-test-kiln-issue-effect>
+          <span class='kiln-label'>Effect on the plan</span>
+          <span>{{this.effect}}</span>
+        </div>
+      {{/if}}
+
+      <section aria-label='Activity' class='kiln-issue-activity'>
+        <h3 class='kiln-label'>Activity</h3>
+        <ol>
+          {{#each this.activity as |entry|}}
+            <li data-test-kiln-issue-activity><span class='kiln-issue-when'>{{entry.when}}</span>
+              <span>{{entry.text}}</span></li>
+          {{/each}}
+        </ol>
+      </section>
+    </Card>
+  </template>
+}
+
+/** A link to a blocker or a blocked issue, with its title and state. */
+const RelatedIssue: TOC<{ Args: { row: IssueRow; onOpen: (id: string) => void } }> = <template>
+  <Button @variant='link' class='kiln-issue-related-link' {{on 'click' (fn @onOpen @row.id)}}><span
+      class='kiln-issue-key'
+    >{{@row.display}}</span>
+    {{@row.title}}
+    <span class='kiln-muted'>· {{@row.stateName}}</span></Button>
+</template>

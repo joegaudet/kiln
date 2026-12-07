@@ -47,6 +47,8 @@ export class Flag extends Enum {
   static StoryStick = Flag.of('tracker.story-stick')
   /** The Operate area of the owners (FR-3, release step 1). */
   static Operate = Flag.of('tracker.operate')
+  /** The issue list and the issue panel (FR-9 to FR-12, release step 3). */
+  static Issues = Flag.of('tracker.issues')
 }
 
 /** What the story stick shows (FR-7): the whole plan, or only what is left. */
@@ -57,4 +59,25 @@ export class StickView extends Enum {
   override get label(): string {
     return this === StickView.All ? 'The whole plan' : 'What is left'
   }
+}
+
+/** The two views of the issues (Tracker WI-13). List is the first. */
+export class IssuesView extends Enum {
+  static List = IssuesView.of('list')
+  static Board = IssuesView.of('board')
+}
+
+/** The state of the sync of the team document, as the chip of the issues shows it (FR-12). */
+export class SyncState extends Enum {
+  /** The tone of the chip: `data-tone` of `.kiln-tone`. */
+  readonly tone: string
+
+  constructor(value: string, tone: string) {
+    super(value)
+    this.tone = tone
+  }
+
+  static Synced = SyncState.of('synced', 'ok')
+  static Syncing = SyncState.of('syncing', 'review')
+  static Offline = SyncState.of('offline', 'warn')
 }

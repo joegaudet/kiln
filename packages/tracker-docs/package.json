@@ -5,7 +5,8 @@
   "type": "module",
   "description": "The document schema of the tracker: typed readers, writers and checks on the shared maps of a team document.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
   },
   "dependencies": {
     "@dovetail-ts/crdt": "1.1.1",

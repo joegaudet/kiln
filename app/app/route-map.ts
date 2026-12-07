@@ -17,6 +17,9 @@ export function kilnRoutes(this: RouterDsl): void {
   // Operate (Kiln Tracker FR-3), behind the flag tracker.operate: the flags, the audit log and
   // the controls of a Benchdog rollout, for the owners (#/operate).
   this.route('operate')
+  // The issues of the team of the user (Kiln Tracker WI-13), behind the flag tracker.issues: the
+  // list or the board, and the issue panel (#/issues).
+  this.route('issues')
   // The probe of FW-7: the screens of the iPhone Duo and what iOS keeps (#/fw7).
   this.route('fw7')
 }

@@ -160,8 +160,13 @@ The Electron binary downloads when it starts for the first time.
   - Only the server writes keys and aliases. Nobody changes or deletes an entry of `events`.
   - A client writes events, relations and issues only in its own name (`Actor`). Only the
     server writes as GitHub or Benchdog. An agent cannot move an issue to Done, In release or
-    Live (FR-28). The author and the time of creation of an issue do not change.
+    Live (FR-28). A person cannot move an issue to In release or Live: GitHub and Benchdog do.
+    The author and the time of creation of an issue do not change.
   - The history entries have the origin `HISTORY_ORIGIN`, so an undo keeps them.
+  - `views.ts` has the pure reads of the issue screens (Tracker WI-13): the listed issues, the
+    stages with their days, the Live records, the range check, the hint of a size and the effect
+    on the plan. The app gives the words.
+  - `@kiln/tracker-docs/testing` has the team HAR of the design data set, for tests and stories.
 - `packages/db`: the Postgres of the Kiln server (Kiln Tracker DEC-16, NFR-10 and WI-34).
   - `config.ts` reads `KILN_DATABASE_URL` and finds the provider by the host: Neon, Supabase or
     any Postgres. It sets the pool mode, the URL of the migrations and TLS. TLS checks the
@@ -177,10 +182,13 @@ The Electron binary downloads when it starts for the first time.
   `window.kiln.invoke` of the preload script), `FakeHost` and `fakeMainProcess`. The optional
   `kilnServer` port calls the Kiln server with a session. `WebHost` has it when the build sets
   `KILN_TRACKER_SERVER`. `FakeHost.serve` records its answers. `DesktopHost` has none yet.
+  The optional `tracker` port opens the team room as a `TeamSource` (Tracker WI-13).
+  `FakeHost.withTeam` gives a `MemoryTeamSource`, which a test can take offline.
 - `packages/web`: the PWA: WebHost, the sign-in machine (Switchyard), the sealed token store on
   IndexedDB, the server check, and the page side of the service worker. Its `./build` entry has
   the build parts: the policy, the manifest, the shell list and the service worker itself
-  (`app/vite-pwa.mjs` uses them).
+  (`app/vite-pwa.mjs` uses them). The `tracker` port of WebHost asks `GET /teams`, then opens
+  the room of the first team with Dovetail (`team-room.ts`, loaded on the first open).
 - `packages/test-support`: the Harnessed harnesses of the Kiln components. It is built (tsup and
   tsc), because the harnesses use the TC39 decorators and the app compiles legacy ones.
 - `worker`: the auth worker, as Vercel functions.
@@ -211,6 +219,7 @@ The Electron binary downloads when it starts for the first time.
     the migrations on the direct URL, never on a pooler in transaction mode. Only `startRooms`
     (the Dovetail function) opens the LISTEN of the bus, also on the direct URL.
   - `POST /session` reads its body as a Millwork value (`defineValue` of `@kiln/github`).
+  - `GET /teams` gives the teams of the user of the session (Tracker WI-13).
   - Operate (Tracker FR-3, WI-6): `GET /operate` and `POST /operate/flags/{key}/{step|halt|restart}`
     are for the owners of `KILN_OWNERS` only (401 with no session, 403 for another user). The
     server reads the flag sources of `configuredSources(readFlagEnv(env))` of `@kiln/flags`.
@@ -255,6 +264,14 @@ The Electron binary downloads when it starts for the first time.
   the page (a call of a fake, the URL) goes through `value()` of `app/tests/helpers/value.ts`:
   `await value(() => callsOf(host)).should.eql([...])`. A new harness read gets a test in
   `app/tests/integration/harnesses-test.gts`.
+
+## The issues
+
+`#/issues` (Tracker WI-13, behind the flag `tracker.issues`) is the list by state, the board and
+the issue panel of the Issues design board. The `tracker` service holds the team document, the
+edits that wait to sync, the undo of the person (Mod+Z) and the presence. Each write goes through
+the writers of `TeamDoc`, so the form and the server refuse the same changes. The board writes the
+state and the rank of a card. A refused move puts the card back.
 
 ## Jig stories
 

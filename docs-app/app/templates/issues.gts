@@ -6,7 +6,8 @@ import GuideStatus from 'docs-app/components/guide-status'
   <article class='guide-prose'>
     <h1>Issues and keys</h1>
     <GuideStatus @state='In progress'>
-      The Kiln server gives the keys and checks each change. The issue screens are not built.
+      The issue list, the board and the issue panel are built, behind the flag tracker.issues. The
+      co-edit of the issue text and its named versions are not built.
     </GuideStatus>
 
     <h2>An issue</h2>
@@ -23,6 +24,58 @@ import GuideStatus from 'docs-app/components/guide-status'
       with no network. When two persons edit one issue at the same time, each field merges on its
       own, and no conflict dialog shows. Each change of state is a new record, with its time and its
       actor: a person, an agent, GitHub or Benchdog.
+    </p>
+
+    <h2>The issue list and the board</h2>
+    <p>
+      Open
+      <strong>Issues</strong>
+      in the bar. Kiln shows the issues of your team from the copy on your device. The list groups
+      the issues by state. Each row shows the priority, the key, the title, the median with its
+      range, and the assignee. A Live issue stays in the list for 14 days.
+    </p>
+    <ul>
+      <li>Select <strong>Board</strong> to see the work after triage, from Todo to Live.</li>
+      <li>Drag a card to another lane to change its state. You can also press Space on a card.</li>
+      <li>
+        In release and Live come from GitHub and Benchdog. Kiln refuses a move there, and the card
+        goes back.
+      </li>
+      <li>Click a row or a card, or press Enter on a card, to open the issue panel.</li>
+    </ul>
+
+    <h2>The issue panel</h2>
+    <ul>
+      <li>
+        <strong>Estimate</strong>: pick the minimum, the median and the maximum on the scale of the
+        team. Kiln refuses a minimum over the median, or a median over the maximum.
+      </li>
+      <li>
+        The hint under the estimate comes from the Live issues of the team with the same median: how
+        many days they took to merge, and how many landed inside their range.
+      </li>
+      <li>
+        <strong>Stages</strong>
+        shows the days in each stage, up to Live, from the history of the issue.
+      </li>
+      <li>
+        <strong>Effect on the plan</strong>
+        shows how many points the range can add to the end of the project of the issue, after its
+        slack.
+      </li>
+      <li><strong>Activity</strong> lists each change of state, with its actor.</li>
+      <li>The panel, the row and the card show who else has the issue open now.</li>
+      <li>When the Kiln server does not answer, the page says so. Open the page again to try again.</li>
+    </ul>
+    <p>
+      Press Mod+Z to undo your last change, and Mod+Shift+Z to do it again. The undo takes back only
+      your own changes, never the changes of another person.
+    </p>
+    <p>
+      With no network, the chip at the top says
+      <strong>Offline</strong>
+      and counts your edits that wait. The panel of an issue with such an edit says
+      <strong>Waits to sync</strong>. Kiln sends the edits when the network comes back.
     </p>
 
     <h2>Keys</h2>
@@ -60,6 +113,7 @@ import GuideStatus from 'docs-app/components/guide-status'
       <li>sets or changes a key or an alias,</li>
       <li>changes or deletes a change of state in the history,</li>
       <li>moves an issue out of Triage with no full estimate,</li>
+      <li>moves an issue to In release or Live, as a person or an agent,</li>
       <li>names another person as its author.</li>
     </ul>
 
@@ -88,6 +142,10 @@ import GuideStatus from 'docs-app/components/guide-status'
       of @kiln/tracker. The ledger has two stores with the same tests: one in memory, and one on
       Postgres in @kiln/db. The Kiln server uses the Postgres ledger in the rooms of the teams. Read
       <LinkTo @route='database'>The database</LinkTo>.
+    </p>
+    <p>
+      The screens read the team document of @kiln/tracker-docs. The PWA syncs it with Dovetail in
+      the room of your team. The desktop app does not open the team rooms yet.
     </p>
   </article>
 </template>

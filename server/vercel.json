@@ -22,6 +22,10 @@
       "destination": "/api/flags"
     },
     {
+      "source": "/teams",
+      "destination": "/api/teams"
+    },
+    {
       "source": "/operate",
       "destination": "/api/operate"
     },
