@@ -19,6 +19,7 @@ export {
 } from './deployments.ts'
 export { benchdogSource, type BenchdogSourceOptions } from './benchdog.ts'
 export {
+  readWaffleTables,
   waffleExposures,
   waffleHttp,
   wafflePostgres,
@@ -31,3 +32,4 @@ export {
   type WaffleSwitchRow,
   type WaffleTables,
 } from './waffle.ts'
+export { configuredSources, flagManifest, readFlagEnv, type FlagEnv } from './config.ts'
