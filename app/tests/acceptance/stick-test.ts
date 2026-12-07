@@ -46,7 +46,7 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
     await visit('/stick')
 
     await value(currentURL).should.equal('/')
-    await new ShellHarness(ember()).nav.should.eql(['Stacks', 'Plans'])
+    await new ShellHarness(ember()).nav.should.eql(['Stacks', 'Plans', 'Review requests'])
     await visit(TEMPLATE)
     await value(currentURL).should.equal('/')
     await a11yAuditChecked()
@@ -56,7 +56,7 @@ module('Acceptance | the story stick of a plan (Kiln Tracker FR-7)', function (h
     const { host } = await startStick(this.owner)
     await visit('/')
     const shell = new ShellHarness(ember())
-    await shell.nav.should.eql(['Stacks', 'Plans', 'Story stick'])
+    await shell.nav.should.eql(['Stacks', 'Plans', 'Review requests', 'Story stick'])
     await shell.navCurrent.should.equal('Stacks')
 
     await shell.openNav('Story stick')

@@ -1,5 +1,6 @@
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
+import { hash } from '@ember/helper'
 import { LinkTo } from '@ember/routing'
 import type RouterService from '@ember/routing/router-service'
 import NavigationMenu, {
@@ -14,7 +15,7 @@ const PLAN_ROUTES = new Set(['plans', 'plan'])
 
 /**
  * The nav of Kiln in the bar: the stack list, the plans (FR-19 of the ladders and insights PRD),
- * and the story stick when its flag is on (Kiln Tracker FR-2 and FR-7). With no account, the bar
+ * the review requests (FR-20), and the story stick when its flag is on (Kiln Tracker FR-2 and FR-7). With no account, the bar
  * has no nav.
  */
 export default class KilnNav extends Component {
@@ -38,8 +39,15 @@ export default class KilnNav extends Component {
     return PLAN_ROUTES.has(this.router.currentRouteName ?? '')
   }
 
+  get onReviews(): boolean {
+    return (
+      this.router.currentRouteName === 'index' &&
+      this.router.currentRoute?.queryParams['list'] === 'review-requests'
+    )
+  }
+
   get onStacks(): boolean {
-    return !this.onStick && !this.onPlans
+    return !this.onStick && !this.onPlans && !this.onReviews
   }
 
   linkStyle = navigationMenuTriggerStyle()
@@ -51,6 +59,7 @@ export default class KilnNav extends Component {
           <n.Item>
             <LinkTo
               @route='index'
+              @query={{hash list='created'}}
               class={{this.linkStyle}}
               data-test-kiln-nav-link
               {{n.link active=this.onStacks}}
@@ -63,6 +72,15 @@ export default class KilnNav extends Component {
               data-test-kiln-nav-link
               {{n.link active=this.onPlans}}
             >Plans</LinkTo>
+          </n.Item>
+          <n.Item>
+            <LinkTo
+              @route='index'
+              @query={{hash list='review-requests'}}
+              class={{this.linkStyle}}
+              data-test-kiln-nav-link
+              {{n.link active=this.onReviews}}
+            >Review requests</LinkTo>
           </n.Item>
           {{#if this.stickShown}}
             <n.Item>
