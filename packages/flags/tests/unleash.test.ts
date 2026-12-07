@@ -136,6 +136,19 @@ describe('unleashSource', () => {
     expect(new URL(requests[0]!.url).searchParams.get('project')).toBe('IS:web')
   })
 
+  it('throws with the provider and the field when an answer is bad', async () => {
+    const bad = structuredClone(page1) as { events: { data: { disabled: unknown } | null }[] }
+    bad.events[0]!.data!.disabled = 'yes'
+    const source = unleashSource({
+      url: 'https://u.example.com',
+      token: 't',
+      fetch: async () => Response.json(bad),
+    })
+    await expect(source.histories()).rejects.toThrow(
+      /^Kiln cannot read the answer of Unleash: .*disabled/,
+    )
+  })
+
   it('throws with the status when Unleash refuses', async () => {
     const { fetch } = recorded(401)
     const source = unleashSource({ url: 'https://u.example.com', token: 'bad', fetch })

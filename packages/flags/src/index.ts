@@ -66,4 +66,10 @@ export {
   type VercelFlagData,
   type VercelFlagsSourceOptions,
 } from './vercel-flags.ts'
+export {
+  unleashExposure,
+  unleashSource,
+  type UnleashSourceOptions,
+  type UnleashStrategy,
+} from './unleash.ts'
 export { configuredSources, flagManifest, readFlagEnv, type FlagEnv } from './config.ts'
