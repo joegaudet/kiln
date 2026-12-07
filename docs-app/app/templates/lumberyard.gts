@@ -78,7 +78,7 @@ import GuideStatus from 'docs-app/components/guide-status'
       </li>
     </ol>
 
-    <h2>Three apps, three GitHub Apps</h2>
+    <h2>Each app has its own GitHub App</h2>
     <p>
       Lumberyard, Kiln and Benchdog stay three apps. Each one has a web build and a desktop build.
       Each one has its own GitHub App, and asks only for its own permissions. An organization can

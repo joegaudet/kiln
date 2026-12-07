@@ -12,7 +12,7 @@ import { MOCKUPS } from 'docs-app/pages'
       behind a Benchdog flag. The flag tells Kiln when the work is in the hands of the users.
     </p>
 
-    <h2>Done is not the end</h2>
+    <h2>The states after Done</h2>
     <p>A merge moves an issue to Done. Two more states follow:</p>
     <ol>
       <li>The first rollout step of the flag moves the issues of the flag to In release.</li>
