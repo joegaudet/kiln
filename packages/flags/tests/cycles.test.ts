@@ -310,3 +310,53 @@ describe('the feature cycles of a team (WI-32)', () => {
     expect(rows.features).toBe(6)
   })
 })
+
+describe('the delivery metrics of FR-36, as the PRD writes the example', () => {
+  // Two Live features in two weeks, one with a halt, and a third feature in its rollout.
+  const fr36 = (): CyclesInput => ({
+    team: 'HAR',
+    now: at(14),
+    issues: [
+      issue('a', 'driver.chromium'),
+      issue('b', 'driver.firefox'),
+      issue('c', 'driver.webkit'),
+    ],
+    changes: [...done('a', 0, 1), ...done('b', 2, 6), ...done('c', 11, 12)],
+    histories: [
+      {
+        key: 'driver.chromium',
+        source: FlagSourceKind.Benchdog,
+        fromStart: true,
+        events: [step(2, 0.05), step(4, 1), { kind: CycleEventKind.Completed, at: at(5) }],
+      },
+      {
+        key: 'driver.firefox',
+        source: FlagSourceKind.Benchdog,
+        fromStart: true,
+        events: [
+          step(7, 0.05),
+          { kind: CycleEventKind.Halted, at: at(8) },
+          step(10, 0.25),
+          step(11, 1),
+          { kind: CycleEventKind.Completed, at: at(12) },
+        ],
+      },
+      {
+        key: 'driver.webkit',
+        source: FlagSourceKind.Benchdog,
+        fromStart: true,
+        events: [step(13, 0.05)],
+      },
+    ],
+  })
+
+  it('gives 1 feature each week, a ship time of 4 to 6 days, 33% and 2 days to restore', () => {
+    const { metrics, weeks } = cyclesOf(fr36())
+    expect(weeks).toBe(2)
+    expect(metrics.perWeek).toBe(1)
+    expect([metrics.ship?.p10, metrics.ship?.p90]).toEqual([4, 6])
+    expect([metrics.halted, metrics.rollouts]).toEqual([1, 3])
+    expect(Math.round(metrics.haltRate * 100)).toBe(33)
+    expect(metrics.restore?.p50).toBe(2)
+  })
+})
