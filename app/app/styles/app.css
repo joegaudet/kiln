@@ -1731,6 +1731,16 @@ span.kiln-signal {
   margin: 0;
 }
 
+.kiln-insight-hint a,
+.kiln-finding a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.kiln-round-detail > [data-slot='button'] {
+  justify-self: start;
+}
+
 .kiln-rounds {
   display: grid;
   grid-template-columns: minmax(10rem, 14rem) 1fr;
