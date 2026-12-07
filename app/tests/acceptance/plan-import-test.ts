@@ -155,6 +155,13 @@ module('Acceptance | import a plan into the team (Kiln Tracker WI-14)', function
     )
     await page.canImport.should.equal(false)
     await value(importsOf(team)).should.eql([])
+
+    // Offline, the page still gives the reason that does not go away online.
+    team.setOnline(false)
+    await settled()
+    await page.message.should.equal(
+      'This plan files its issues in the Kiln team LAT. Your team is KLN, so Kiln does not import it.',
+    )
     await a11yAuditChecked()
   })
 })
