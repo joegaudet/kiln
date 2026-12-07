@@ -5,8 +5,8 @@ import GuideStatus from 'docs-app/components/guide-status'
 <template>
   <article class='guide-prose'>
     <h1>Issues and keys</h1>
-    <GuideStatus @state='Planned'>
-      The key rules and the key ledger are built and tested. The issue screens are not built.
+    <GuideStatus @state='In progress'>
+      The Kiln server gives the keys and checks each change. The issue screens are not built.
     </GuideStatus>
 
     <h2>An issue</h2>
@@ -51,6 +51,27 @@ import GuideStatus from 'docs-app/components/guide-status'
       </li>
     </ul>
 
+    <h2>What the server refuses</h2>
+    <p>
+      The Kiln server applies each change to its own copy of the team document first. It refuses the
+      change, and sends it to no other person, when the change:
+    </p>
+    <ul>
+      <li>sets or changes a key or an alias,</li>
+      <li>changes or deletes a change of state in the history,</li>
+      <li>moves an issue out of Triage with no full estimate,</li>
+      <li>names another person as its author.</li>
+    </ul>
+
+    <h2>The export</h2>
+    <p>
+      An owner of the server can get all the data of the workspace as JSON from
+      <code>GET /api/export</code>. Send the session of the owner in the
+      <code>Authorization</code>
+      header. The answer has each team, issue, relation and change of state. It also has the
+      snapshot of each document, with the comment threads of each issue text.
+    </p>
+
     <h2>Keys in branch names</h2>
     <p>
       Kiln gives each issue a branch name from its key and its title, for example
@@ -65,7 +86,7 @@ import GuideStatus from 'docs-app/components/guide-status'
       The rules are in
       <code>keys.ts</code>
       of @kiln/tracker. The ledger has two stores with the same tests: one in memory, and one on
-      Postgres in @kiln/db. Read
+      Postgres in @kiln/db. The Kiln server uses the Postgres ledger in the rooms of the teams. Read
       <LinkTo @route='database'>The database</LinkTo>.
     </p>
   </article>

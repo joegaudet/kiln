@@ -42,8 +42,14 @@ describe('the hooks of the rooms', () => {
 describe('the Dovetail server of the rooms', () => {
   it('runs with the Postgres stores and the Postgres bus', async () => {
     const { db, pglite } = await migratedDatabase()
-    const rooms = await createRooms({ db, stores: pglite, listener: pglite, now: () => T0 })
-    expect(rooms.bus).toBeInstanceOf(PostgresServerBus)
-    rooms.close()
+    const { server } = await createRooms({
+      db,
+      stores: pglite,
+      listener: pglite,
+      now: () => T0,
+      log: () => {},
+    })
+    expect(server.bus).toBeInstanceOf(PostgresServerBus)
+    server.close()
   }, 30_000)
 })

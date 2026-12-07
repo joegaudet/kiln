@@ -89,6 +89,8 @@ export interface Relation {
 
 export interface StateChange {
   issue: string
+  /** The key of the entry in the map `events`, after the ID of the issue. */
+  event: string
   from: string | null
   to: string
   at: number
@@ -196,19 +198,21 @@ export class TeamDoc {
       })
   }
 
-  /** The changes of state of an issue, the oldest first (FR-11). */
-  history(id: string): StateChange[] {
+  /** The changes of state of the issue `id`, or of each issue, the oldest first (FR-11). */
+  history(id?: string): StateChange[] {
     return this.doc
       .map('events')
       .entries()
-      .filter(([key]) => key.startsWith(`${id}/`))
-      .flatMap(([, raw]) => {
+      .filter(([key]) => id === undefined || key.startsWith(`${id}/`))
+      .flatMap(([key, raw]) => {
+        const [issue = '', event = ''] = key.split('/')
         const value = readOr(EventValue, raw)
         const kind = value && ActorKind.valueFor(value.actor.kind)
         if (!value || !kind) return []
         return [
           {
-            issue: id,
+            issue,
+            event,
             from: value.from,
             to: value.to,
             at: value.at,

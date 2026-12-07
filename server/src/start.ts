@@ -79,5 +79,12 @@ export const startRooms = once(async (source): Promise<DovetailServer<KilnUser>>
     await client.connect()
     return client
   })
-  return createRooms({ db, stores: pool, listener, now: () => Date.now() })
+  const rooms = await createRooms({
+    db,
+    stores: pool,
+    listener,
+    now: () => Date.now(),
+    log: line => console.log(line),
+  })
+  return rooms.server
 })

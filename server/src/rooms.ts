@@ -1,6 +1,6 @@
 // The Dovetail rooms of the tracker: one room `team:<KEY>` for each team (Kiln Tracker PRD,
 // "GET /dovetail/ws"). A session joins and writes a room only when its login is a member of
-// the team. The checks of each update (validateUpdate) come with WI-11 and WI-12.
+// the team. The tracker (WI-12) checks each update, gives the keys and projects the documents.
 import { createDovetailServer, type DovetailServer, type RoomAction } from '@dovetail-ts/server'
 import {
   PostgresDocPersistence,
@@ -10,10 +10,8 @@ import {
   type PgQueryable,
 } from '@dovetail-ts/server/postgres'
 import type { KilnDatabase } from '@kiln/db'
-import { PREFIX } from '@kiln/tracker'
 import { findSession, type KilnUser } from './sessions.ts'
-
-const TEAM_ROOM = /^team:(.+)$/
+import { teamOf, Tracker } from './tracker.ts'
 
 /** The `authenticate` and `authorize` hooks. Each room that is not a team room is refused. */
 export function roomHooks(db: KilnDatabase, now: () => number) {
@@ -21,8 +19,8 @@ export function roomHooks(db: KilnDatabase, now: () => number) {
     authenticate: async (token: string | undefined) =>
       token ? findSession(db, token, now()) : null,
     async authorize(user: KilnUser | null, room: string, _action: RoomAction): Promise<boolean> {
-      const team = TEAM_ROOM.exec(room)?.[1]
-      if (!user || team === undefined || !PREFIX.test(team)) return false
+      const team = teamOf(room)
+      if (!user || team === null) return false
       const member = await db
         .selectFrom('kiln_team_members')
         .select('team')
@@ -41,15 +39,33 @@ export interface RoomsOptions {
   /** The LISTEN of the bus, on a direct connection: Vercel runs more than one instance. */
   listener: PgListener
   now: () => number
+  /** Gets the refused updates and the failed passes of the tracker, with no content. */
+  log: (line: string) => void
+}
+
+export interface Rooms {
+  server: DovetailServer<KilnUser>
+  tracker: Tracker
 }
 
 /** The Dovetail server of the rooms, with the stores and the bus on Postgres (ADR 0028). */
-export async function createRooms(options: RoomsOptions): Promise<DovetailServer<KilnUser>> {
+export async function createRooms(options: RoomsOptions): Promise<Rooms> {
   const bus = await PostgresServerBus.open({ db: options.stores, listener: options.listener })
-  return createDovetailServer<KilnUser>({
-    ...roomHooks(options.db, options.now),
+  const tracker = new Tracker({
+    db: options.db,
     docs: new PostgresDocPersistence(options.stores),
+    bus,
+    now: options.now,
+    log: options.log,
+  })
+  const server = createDovetailServer<KilnUser>({
+    ...roomHooks(options.db, options.now),
+    docs: tracker.docs,
+    validateUpdate: tracker.validateUpdate,
     notifications: new PostgresNotificationStore(options.stores),
     bus,
+    onError: error =>
+      options.log(`rooms: ${error instanceof Error ? error.message : String(error)}`),
   })
+  return { server, tracker }
 }

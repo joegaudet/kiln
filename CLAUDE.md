@@ -191,6 +191,22 @@ The Electron binary downloads when it starts for the first time.
   - `GET /dovetail/ws` (`api/dovetail.ts`) is the Dovetail server of `nodeServer`, with the
     Postgres stores and the Postgres bus of `@dovetail-ts/server/postgres` (Dovetail ADR 0028).
     A session joins the room `team:<KEY>` only when its login is in `kiln_team_members`.
+  - The tracker of the rooms (Tracker WI-12, `src/tracker.ts`):
+    - `validateUpdate` applies each update of the document `issues` to a copy of the stored
+      document, and refuses it when `checkUpdate` of `@kiln/tracker-docs` finds a problem. The
+      log names the map, the key and the problem, never a value. A room takes only `issues` and
+      `issue:<ID>`.
+    - The store of the rooms wraps `PostgresDocPersistence`. After it stores an update of
+      `issues`, a pass of the room runs: it gives the keys with `PostgresKeyLedger` (FR-37), then
+      projects the document into the `tracker_*` tables. A pass that fails is logged, and the
+      update stays. Passes of one room run one at a time, and a burst of updates runs at most
+      two.
+    - The ledger gets a team at the first sync of its room, with the room key as the team ID and
+      the prefix. The workspace is `kiln` (`WORKSPACE`).
+    - The server writes keys and aliases to the store, and relays them on the bus with the origin
+      `server`. Use `writeDoc` of Dovetail 1.2.0 (WI-27) when it is released.
+    - Only the pass writes the projection. `GET /export` (FR-13, owners only) reads it, with the
+      snapshot of each document of the team rooms.
   - `src/config.ts` has the Till manifest of the settings. The first start of an instance runs
     the migrations on the direct URL, never on a pooler in transaction mode. Only `startRooms`
     (the Dovetail function) opens the LISTEN of the bus, also on the direct URL.

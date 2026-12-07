@@ -140,6 +140,99 @@ export const MIGRATIONS: Readonly<Record<string, Migration>> = {
       await db.schema.dropTable('kiln_flag_snapshots').execute()
     },
   },
+  /**
+   * The projection of the team documents (Kiln Tracker WI-12): one row for each team, issue,
+   * relation and change of state. Only the projector of the server writes these tables. The
+   * documents stay the source of truth, so the projector can write each table again from them.
+   */
+  '2026-12-07-02-tracker-projection': {
+    async up(db: Kysely<unknown>) {
+      await db.schema
+        .createTable('tracker_teams')
+        .addColumn('workspace', 'text', column => column.notNull())
+        .addColumn('team', 'text', column => column.notNull())
+        .addColumn('key', 'text')
+        .addColumn('name', 'text', column => column.notNull())
+        .addColumn('scale', 'jsonb', column => column.notNull())
+        .addColumn('workflow', 'jsonb', column => column.notNull())
+        .addColumn('projected_at', 'timestamptz', column => column.notNull())
+        .addPrimaryKeyConstraint('tracker_teams_pk', ['workspace', 'team'])
+        .execute()
+      await db.schema
+        .createTable('tracker_issues')
+        .addColumn('workspace', 'text', column => column.notNull())
+        .addColumn('team', 'text', column => column.notNull())
+        .addColumn('issue', 'text', column => column.notNull())
+        .addColumn('key', 'text')
+        .addColumn('title', 'text', column => column.notNull())
+        .addColumn('state', 'text', column => column.notNull())
+        .addColumn('priority', 'text', column => column.notNull())
+        .addColumn('estimate_min', 'double precision')
+        .addColumn('estimate_median', 'double precision')
+        .addColumn('estimate_max', 'double precision')
+        .addColumn('assignee', 'text')
+        .addColumn('labels', 'jsonb', column => column.notNull())
+        .addColumn('parent', 'text')
+        .addColumn('project', 'text')
+        .addColumn('cycle', 'text')
+        .addColumn('due', 'text')
+        .addColumn('flag', 'text')
+        .addColumn('rank', 'text', column => column.notNull())
+        .addColumn('created_at', 'timestamptz', column => column.notNull())
+        .addColumn('created_by', 'text', column => column.notNull())
+        .addPrimaryKeyConstraint('tracker_issues_pk', ['workspace', 'team', 'issue'])
+        .execute()
+      await db.schema
+        .createIndex('tracker_issues_key')
+        .on('tracker_issues')
+        .columns(['workspace', 'key'])
+        .execute()
+      await db.schema
+        .createTable('tracker_relations')
+        .addColumn('workspace', 'text', column => column.notNull())
+        .addColumn('team', 'text', column => column.notNull())
+        .addColumn('from_issue', 'text', column => column.notNull())
+        .addColumn('kind', 'text', column => column.notNull())
+        .addColumn('to_issue', 'text', column => column.notNull())
+        .addColumn('by', 'text', column => column.notNull())
+        .addColumn('at', 'timestamptz', column => column.notNull())
+        .addPrimaryKeyConstraint('tracker_relations_pk', [
+          'workspace',
+          'team',
+          'from_issue',
+          'kind',
+          'to_issue',
+        ])
+        .execute()
+      await db.schema
+        .createTable('tracker_state_changes')
+        .addColumn('workspace', 'text', column => column.notNull())
+        .addColumn('team', 'text', column => column.notNull())
+        .addColumn('issue', 'text', column => column.notNull())
+        .addColumn('event', 'text', column => column.notNull())
+        .addColumn('from_state', 'text')
+        .addColumn('to_state', 'text', column => column.notNull())
+        .addColumn('at', 'timestamptz', column => column.notNull())
+        .addColumn('actor_kind', 'text', column => column.notNull())
+        .addColumn('actor_id', 'text', column => column.notNull())
+        .addPrimaryKeyConstraint('tracker_state_changes_pk', [
+          'workspace',
+          'team',
+          'issue',
+          'event',
+        ])
+        .execute()
+    },
+    async down(db: Kysely<unknown>) {
+      for (const table of [
+        'tracker_state_changes',
+        'tracker_relations',
+        'tracker_issues',
+        'tracker_teams',
+      ])
+        await db.schema.dropTable(table).execute()
+    },
+  },
 }
 
 /** The Migrator of Kysely on the list, with tables of its own: Benchdog can share the database. */

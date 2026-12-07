@@ -1,5 +1,6 @@
 // The HTTP routes of the Kiln server (Kiln Tracker PRD, "API"): GET /health, POST /session, the
-// flags of Kiln (FR-2), Operate (FR-3, WI-6) and the poll of the flag sources (a cron job).
+// flags of Kiln (FR-2), Operate (FR-3, WI-6), the export (FR-13, WI-12) and the poll of the flag
+// sources (a cron job).
 // It logs the method, the path, the status and the time, and never a token or a body.
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
@@ -9,6 +10,7 @@ import type { KilnDatabase } from '@kiln/db'
 import { FlagControl, type FlagEnv } from '@kiln/flags'
 import { defineValue, readValue, text } from '@kiln/github'
 import { allowedOrigins, owners, type ServerEnv } from './config.ts'
+import { exportWorkspace } from './export.ts'
 import { githubUser } from './github.ts'
 import { ControlError, kilnFlags, operateAnswer, runControl } from './operate.ts'
 import { cronAllowed, pollFlags } from './poll.ts'
@@ -115,6 +117,12 @@ export function createApp(deps: ServerDeps): Hono {
       throw error
     }
     return c.json(await operateAnswer(operate, environment))
+  })
+
+  // FR-13: each record of the workspace, from the projection, and each document snapshot.
+  app.get('/export', async c => {
+    await ownerOf(c.req.header('authorization'))
+    return c.json(await exportWorkspace(deps.db))
   })
 
   app.get('/cron/flags', async c => {

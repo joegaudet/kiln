@@ -30,7 +30,7 @@ const PAGES: [name: string, heading: string, status: string][] = [
   [
     'Issues and keys',
     'Issues and keys',
-    'Planned. The key rules and the key ledger are built and tested. The issue screens are not built.',
+    'In progress. The Kiln server gives the keys and checks each change. The issue screens are not built.',
   ],
   [
     'Estimates and the story stick',
@@ -60,7 +60,7 @@ const PAGES: [name: string, heading: string, status: string][] = [
   [
     'The database',
     'The database',
-    'In progress. The database package is built and tested. The Kiln server is not built.',
+    'In progress. The Kiln server keeps the key ledger and the projection. The server is not deployed.',
   ],
   [
     'Kiln and Lumberyard',

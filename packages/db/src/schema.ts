@@ -69,6 +69,67 @@ export interface KilnFlagSnapshotsTable {
   polled_at: Date
 }
 
+/** The projection of a team document (WI-12): the settings of the team. */
+export interface TrackerTeamsTable {
+  workspace: string
+  /** The ID of the team in the key ledger: the key of its room `team:<KEY>`. */
+  team: string
+  /** The key that the server wrote into the document, or null. */
+  key: string | null
+  name: string
+  scale: unknown
+  workflow: unknown
+  projected_at: Date
+}
+
+/** The projection of one issue of a team document (FR-9). */
+export interface TrackerIssuesTable {
+  workspace: string
+  team: string
+  issue: string
+  key: string | null
+  title: string
+  state: string
+  priority: string
+  estimate_min: number | null
+  estimate_median: number | null
+  estimate_max: number | null
+  assignee: string | null
+  labels: unknown
+  parent: string | null
+  project: string | null
+  cycle: string | null
+  due: string | null
+  flag: string | null
+  rank: string
+  created_at: Date
+  created_by: string
+}
+
+/** The projection of one relation between two issues (FR-10). */
+export interface TrackerRelationsTable {
+  workspace: string
+  team: string
+  from_issue: string
+  kind: string
+  to_issue: string
+  by: string
+  at: Date
+}
+
+/** The projection of one change of state (FR-11). */
+export interface TrackerStateChangesTable {
+  workspace: string
+  team: string
+  issue: string
+  event: string
+  from_state: string | null
+  to_state: string
+  at: Date
+  actor_kind: string
+  actor_id: string
+}
+
 export interface KilnTables {
   key_workspaces: KeyWorkspacesTable
   key_teams: KeyTeamsTable
@@ -79,4 +140,8 @@ export interface KilnTables {
   kiln_sessions: KilnSessionsTable
   kiln_team_members: KilnTeamMembersTable
   kiln_flag_snapshots: KilnFlagSnapshotsTable
+  tracker_teams: TrackerTeamsTable
+  tracker_issues: TrackerIssuesTable
+  tracker_relations: TrackerRelationsTable
+  tracker_state_changes: TrackerStateChangesTable
 }
