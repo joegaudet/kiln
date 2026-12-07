@@ -1,3 +1,4 @@
+import { LinkTo } from '@ember/routing'
 import GuideStatus from 'docs-app/components/guide-status'
 import { MOCKUPS } from 'docs-app/pages'
 
@@ -11,6 +12,11 @@ import { MOCKUPS } from 'docs-app/pages'
     <p>
       A feature is one Benchdog flag, and the issues that have its key. Kiln makes the cycle of the
       feature from the changes of state, the merges and the audit log of Benchdog.
+    </p>
+    <p>
+      A feature can also use a flag of Waffle or another provider, or no flag. Then the flag events
+      come from that source, or from the GitHub deployments. Read
+      <LinkTo @route='flag-sources'>Flag sources</LinkTo>.
     </p>
 
     <h2>The stages</h2>
@@ -34,6 +40,10 @@ import { MOCKUPS } from 'docs-app/pages'
       Kiln reads the exposure of the flag from each audit entry in production. Each rise is a step.
       Kiln counts the halts, the kills, the fixes that merge after the first step, and the time from
       a halt to the next step. A change in staging does not change the cycle.
+    </p>
+    <p>
+      Only Benchdog reports halts. When some features use another source, the halt rate counts only
+      the features on Benchdog, and Kiln shows how many they are.
     </p>
 
     <h2>The prediction</h2>

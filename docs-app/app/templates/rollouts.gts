@@ -6,10 +6,17 @@ import { MOCKUPS } from 'docs-app/pages'
 <template>
   <article class='guide-prose'>
     <h1>Rollouts and the Live state</h1>
-    <GuideStatus @state='Planned'>Kiln does not read Benchdog yet.</GuideStatus>
+    <GuideStatus @state='Planned'>
+      The engine reads Benchdog. The server and the screens are not built.
+    </GuideStatus>
     <p>
       Benchdog is the feature flag tool of Ember Workbench. In the tracker, each feature goes out
       behind a Benchdog flag. The flag tells Kiln when the work is in the hands of the users.
+    </p>
+    <p>
+      Benchdog is not the only source. Kiln also reads Waffle and other flag providers read only.
+      With no flag provider, it reads your GitHub deployments. Read
+      <LinkTo @route='flag-sources'>Flag sources</LinkTo>.
     </p>
 
     <h2>Done is not the end</h2>
@@ -18,7 +25,8 @@ import { MOCKUPS } from 'docs-app/pages'
       <li>The first rollout step of the flag moves the issues of the flag to In release.</li>
       <li>
         The flag stays at 100% in production for 24 hours with no halt. Then Benchdog writes
-        <code>rollout.completed</code>, and Kiln moves the issues to Live.
+        <code>rollout.completed</code>, and Kiln moves the issues to Live. For another flag
+        provider, Kiln adds Live itself after 24 hours at 100%.
       </li>
     </ol>
     <p>A halt adds to the ship time. The history of the team keeps it, for the forecasts.</p>

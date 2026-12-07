@@ -45,7 +45,7 @@ const PAGES: [name: string, heading: string, status: string][] = [
   [
     'Rollouts and the Live state',
     'Rollouts and the Live state',
-    'Planned. Kiln does not read Benchdog yet.',
+    'Planned. The engine reads Benchdog. The server and the screens are not built.',
   ],
   [
     'Feature cycles and predictions',
@@ -56,6 +56,11 @@ const PAGES: [name: string, heading: string, status: string][] = [
     'The database',
     'The database',
     'In progress. The database package is built and tested. The Kiln server is not built.',
+  ],
+  [
+    'Flag sources',
+    'Flag sources',
+    'In progress. The engine reads Benchdog, Waffle, GitHub deployments and the other providers. The server and Operate do not read them yet.',
   ],
   [
     'Kiln and Lumberyard',
@@ -139,6 +144,24 @@ module('Acceptance | the guide', function (hooks) {
         'From a plan to a release',
         'Three apps, three GitHub Apps',
       ])
+  })
+
+  test('the flag sources page gives the three levels, the two ways to read Waffle, and the providers', async function () {
+    await visit('/flag-sources')
+    const page = new GuidePageHarness(ember())
+    await page
+      .sections()
+      .should.eql([
+        'Three levels',
+        'No flag provider: GitHub deployments',
+        'Waffle',
+        'The providers',
+        'Halts and the halt rate',
+        'Why not OpenFeature',
+      ])
+    await page
+      .linksOut()
+      .should.include('django-waffle → https://github.com/django-waffle/django-waffle')
   })
 
   test('the PWA page sends the reader to the app at /kiln/app/', async function () {
