@@ -38,6 +38,11 @@ const PAGES: [name: string, heading: string, status: string][] = [
     'In progress. The import from the story stick is built, behind the flag tracker.import. The issue tools for agents are not built.',
   ],
   [
+    'Pull requests move issues',
+    'Pull requests move issues',
+    'In progress. The server moves issues on the pull request events of GitHub. The server is not deployed, and the Kiln GitHub App has no webhook yet.',
+  ],
+  [
     'Estimates and the story stick',
     'Estimates and the story stick',
     'In progress. The story stick of a plan is built, behind a flag. Only the demo turns the flag on.',

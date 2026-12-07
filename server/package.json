@@ -15,6 +15,7 @@
     "@kiln/db": "workspace:*",
     "@kiln/flags": "workspace:*",
     "@kiln/github": "workspace:*",
+    "@kiln/stacks": "workspace:*",
     "@kiln/tracker": "workspace:*",
     "@kiln/tracker-docs": "workspace:*",
     "@millwork-ts/core": "1.1.1",

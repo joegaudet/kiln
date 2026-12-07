@@ -1,7 +1,7 @@
 // The start of the server on a Vercel instance. Each part starts once for each instance: the
 // settings, the migrations and the pool first, then the routes or the rooms. Only the function
 // of the rooms opens the LISTEN of the bus. Spike FW-1 checks this on Vercel with Neon.
-import { pgListener } from '@dovetail-ts/server/postgres'
+import { pgListener, PostgresDocPersistence, PostgresServerBus } from '@dovetail-ts/server/postgres'
 import type { DovetailServer } from '@dovetail-ts/server'
 import type { Hono } from 'hono'
 import pg from 'pg'
@@ -12,6 +12,7 @@ import { readServerEnv, type ServerEnv } from './config.ts'
 import { migrateServer } from './migrate.ts'
 import { createRooms } from './rooms.ts'
 import type { KilnUser } from './sessions.ts'
+import { Tracker } from './tracker.ts'
 
 type Source = Record<string, string | undefined>
 
@@ -54,7 +55,7 @@ const startDatabase = once(async (source): Promise<Database> => {
 
 /** The HTTP routes of this instance: GET /health, POST /session, the flags and Operate. */
 export const startServer = once(async (source): Promise<Hono> => {
-  const { env, db } = await startDatabase(source)
+  const { env, db, pool } = await startDatabase(source)
   const flagEnv = readFlagEnv(source)
   // Waffle by SQL: a read-only role on the database of the Django app (the guide, Flag sources).
   const waffle = flagEnv.KILN_WAFFLE_DATABASE_URL
@@ -66,10 +67,29 @@ export const startServer = once(async (source): Promise<Hono> => {
     flagEnv,
     ...(waffle ? { waffleQuery: async (sql: string) => (await waffle.query(sql)).rows } : {}),
     fetch: (input, init) => globalThis.fetch(input, init),
+    tracker: await publishingTracker(db, pool),
     now: () => Date.now(),
     log: line => console.log(line),
   })
 })
+
+/**
+ * The tracker of an HTTP function, for the moves of the GitHub hook (FR-15). Its bus only
+ * publishes: only `startRooms` opens the LISTEN, and the rooms relay each move to the clients.
+ */
+async function publishingTracker(db: KilnDatabase, pool: pg.Pool): Promise<Tracker> {
+  const bus = await PostgresServerBus.open({
+    db: pool,
+    listener: { listen: async () => async () => {} },
+  })
+  return new Tracker({
+    db,
+    docs: new PostgresDocPersistence(pool),
+    bus,
+    now: () => Date.now(),
+    log: line => console.log(line),
+  })
+}
 
 /** The Dovetail rooms of this instance, with the Postgres bus. */
 export const startRooms = once(async (source): Promise<DovetailServer<KilnUser>> => {

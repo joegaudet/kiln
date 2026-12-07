@@ -6,9 +6,20 @@ import type { DocHandle } from '@dovetail-ts/crdt'
 import { yjsEngine } from '@dovetail-ts/crdt-yjs'
 import type { DocPersistence, ServerBus, UpdateContext } from '@dovetail-ts/server'
 import { PostgresKeyLedger, type KilnDatabase } from '@kiln/db'
+import { findIssue } from '@kiln/stacks'
 import { parseKey, PREFIX } from '@kiln/tracker'
-import { ActorKind, checkUpdate, isId, TeamDoc, TEAM_DOC, workflowWire } from '@kiln/tracker-docs'
+import {
+  ActorKind,
+  checkUpdate,
+  DocRefused,
+  isId,
+  moveByPullRequest,
+  TeamDoc,
+  TEAM_DOC,
+  workflowWire,
+} from '@kiln/tracker-docs'
 import { sql } from 'kysely'
+import type { PullRequestMove } from './hooks.ts'
 import type { KilnUser } from './sessions.ts'
 
 /** The one workspace of a Kiln server: the key ledger and the projection are for it. */
@@ -93,6 +104,61 @@ export class Tracker {
     } finally {
       current.destroy()
     }
+  }
+
+  /**
+   * Moves the issue of a pull request (FR-15): the key in the branch, the title or after a magic
+   * word, of a team of the ledger. The move has the author GitHub, with the pull request as its
+   * ID. The load, the check and the write run in the lock of the team, so two deliveries at one
+   * time write one event. Then the pass projects the move. Gives the keys that moved.
+   */
+  async movePullRequest(move: PullRequestMove): Promise<{ moved: string[]; state?: string }> {
+    const step = move.step
+    if (!step) return { moved: [] }
+    const found = findIssue(move.pr, new Set(await this.#ledger.prefixes()))
+    const resolved = found && parseKey(found.id) ? await this.#ledger.resolve(found.id) : null
+    if (!resolved) return { moved: [] }
+    const row = await this.#options.db
+      .selectFrom('key_issues')
+      .select('team')
+      .where('workspace', '=', WORKSPACE)
+      .where('issue', '=', resolved.issue)
+      .executeTakeFirst()
+    if (!row) return { moved: [] }
+    const room = `team:${row.team}`
+    const pr = `${move.pr.repo}#${move.pr.number}`
+    const state = await this.#options.db.transaction().execute(async trx => {
+      await sql`select pg_advisory_xact_lock(hashtext(${`tracker:${WORKSPACE}:${row.team}`}))`.execute(
+        trx,
+      )
+      const handle = await this.#load(room)
+      try {
+        const before = handle.encodeStateVector()
+        const author = {
+          actor: { kind: ActorKind.GitHub, id: pr },
+          at: move.at,
+          origin: SERVER_ORIGIN,
+        }
+        const target = moveByPullRequest(new TeamDoc(handle), resolved.issue, step, author)
+        if (target) await this.#write(room, handle.encodeUpdate(before))
+        return target
+      } catch (error) {
+        // A refusal is a rule of the team, not a failure of the server: log it and answer 200.
+        // GitHub does not send a failed delivery again by itself
+        // (https://docs.github.com/webhooks/using-webhooks/handling-failed-webhook-deliveries).
+        if (!(error instanceof DocRefused)) throw error
+        const problems = error.problems.map(p => p.problem.value).join(', ')
+        this.#options.log(`github hook: ${resolved.key} stays: ${problems}`)
+        return null
+      } finally {
+        handle.destroy()
+      }
+    })
+    if (!state) return { moved: [] }
+    this.#options.log(`github hook: ${move.action} ${pr} moved ${resolved.key} to ${state.id}`)
+    this.#schedule(room)
+    await this.idle()
+    return { moved: [resolved.key], state: state.id }
   }
 
   /** Resolves when each pass that started has ended. For the tests and for a clean stop. */

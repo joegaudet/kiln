@@ -187,6 +187,17 @@ describe('knownKeys', () => {
       [...knownKeys([lattice(), other, NONE, { state: 'error', message: 'x' }])].sort(),
     ).toEqual(['LAT', 'MER', 'SHOP'])
   })
+
+  it('has the key of a Kiln team, so the links read Kiln keys (Tracker WI-15)', () => {
+    const kiln = lattice({ ...latticeLinksV2(), tracker: { kind: 'kiln', space: 'KLN' } })
+    const keys = knownKeys([kiln])
+    expect(keys.has('KLN')).toBe(true)
+    const pr = { repo: 'joegaudet/kiln', head: 'kln-14-stick-edits', title: 'Edits', body: '' }
+    expect(prLinks(pr, kiln, keys)!.issue).toMatchObject({
+      id: 'KLN-14',
+      source: IssueSource.Branch,
+    })
+  })
 })
 
 describe('findIssue: the issue ID by the rules of Linear (FR-7)', () => {
