@@ -431,8 +431,8 @@ export function linksAnswer(repos: Record<string, Record<string, string>> = {}) 
 
 /**
  * The PRD page of the Lattice plan, in the markup of skillsaw prd build: a card `article.req` for
- * each requirement and a card `article.work` for each work item (FR-18 of the ladders and
- * insights PRD). The script shows that Kiln reads only the text of the page.
+ * each requirement, a card `article.work` for each work item (FR-18 of the ladders and insights
+ * PRD) and a card `article.decision` for each decision (FR-19). The script shows that Kiln reads only the text of the page.
  */
 export function latticePlanPage(): string {
   const req = (id: string, title: string, text: string) =>
@@ -453,6 +453,12 @@ export function latticePlanPage(): string {
     '<section id="work">',
     work('WI-7', 'FR-1', 'Add the virtual package'),
     work('WI-8', 'FR-3 NFR-1', 'Port the virtualizer tests'),
+    '</section>',
+    '<section id="decisions">',
+    '  <article class="decision" id="DEC-2" data-kind="technical" data-reqs="FR-3">',
+    '    <h3><span class="decision-id">DEC-2</span>Port the tests first</h3>',
+    '    <p>The old tests show what the new virtualizer must do.</p>',
+    '  </article>',
     '</section></body></html>',
   ].join('\n')
 }
@@ -481,4 +487,98 @@ export function pageAnswer(
       rateLimit: { cost: 1, remaining: 4987, resetAt: '2026-12-04T21:00:00Z' },
     }
   }
+}
+
+const NOTEBOOK = 'prd/2026-11-03-notebook-export-jobs'
+const NOTEBOOK_ITEMS = [
+  'The export job',
+  'The job queue',
+  'The PDF writer',
+  'The CSV writer',
+  'The export dialog',
+]
+
+/**
+ * links.json of joegaudet/ember-lattice with a second plan, "Notebook export jobs": 5 work items,
+ * WI-1 to WI-5, with the issues NB-1 to NB-5 (FR-19 of the ladders and insights PRD).
+ */
+export function notebookLinks() {
+  const base = latticeLinks()
+  const issues: Record<string, string[]> = { ...base.issues }
+  const items: Record<string, unknown> = { ...base.items }
+  NOTEBOOK_ITEMS.forEach((title, i) => {
+    const key = `${NOTEBOOK}#WI-${i + 1}`
+    issues[`NB-${i + 1}`] = [key]
+    items[key] = {
+      title,
+      issue: null,
+      reqs: [`FR-${i + 1}`],
+      decisions: [],
+      adrs: [],
+      depends: i === 0 ? [] : [`WI-${i}`],
+    }
+  })
+  const page = {
+    title: 'Notebook export jobs',
+    kind: 'prd',
+    path: `docs/${NOTEBOOK}/index.html`,
+    onePager: null,
+    tracker: null,
+  }
+  return { ...base, issues, items, pages: { ...base.pages, [NOTEBOOK]: page } }
+}
+
+/**
+ * Stack #40 of joegaudet/ember-lattice: one pull request for each work item of the notebook plan,
+ * #401 to #405, top first. Each branch names its issue, NB-1 to NB-5.
+ */
+export function notebookNodes(): ListNode[] {
+  const stack = { number: 40, size: NOTEBOOK_ITEMS.length, baseRefName: 'main' }
+  return NOTEBOOK_ITEMS.map((title, i) =>
+    listNode({
+      number: 401 + i,
+      title,
+      headRefName: `nb-${i + 1}-export`,
+      baseRefName: i === 0 ? 'main' : `nb-${i}-export`,
+      stack,
+      stackEntry: { position: i + 1 },
+    }),
+  ).reverse()
+}
+
+/**
+ * tree.json of joegaudet/ember-lattice with one polish round for each pull request of Stack #40,
+ * and the compare answers that say no commit came after the round (FR-14, FR-19).
+ */
+export function notebookPolish(): { tree: string; rest: Array<[string, { data: unknown }]> } {
+  const artifacts: Record<string, unknown> = {}
+  const rest: Array<[string, { data: unknown }]> = []
+  NOTEBOOK_ITEMS.forEach((title, i) => {
+    const number = 401 + i
+    const head = `c${number}01`
+    artifacts[`polish/nb-${i + 1}-export`] = {
+      title,
+      branch: `nb-${i + 1}-export`,
+      pr: number,
+      state: 'open',
+      rungs: [
+        {
+          round: 1,
+          rounds: 1,
+          date: '2026-12-05',
+          author: 'Joe Gaudet (agent)',
+          url: `https://joegaudet.com/ember-lattice/quality/nb-${i + 1}/index.html`,
+          head,
+          health: [70, 80],
+          open: {},
+        },
+      ],
+    }
+    rest.push([
+      `GET /repos/joegaudet/ember-lattice/compare/${head}...${`${number}`.padStart(40, '0')}?per_page=1`,
+      { data: { status: 'identical', ahead_by: 0, behind_by: 0 } },
+    ])
+  })
+  const tree = { title: 'Ember Lattice', owner: 'joegaudet', groups: [], place: {}, artifacts }
+  return { tree: JSON.stringify(tree), rest }
 }

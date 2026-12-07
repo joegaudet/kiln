@@ -9,6 +9,7 @@ import {
   PolishHarness,
   PolishTabHarness,
   FilesHarness,
+  PlanPageHarness,
   PrFrameHarness,
   ShellHarness,
   StackListHarness,
@@ -274,6 +275,57 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await page.requirementsOf('WI-7').should.eql(['FR-1 A text'])
     await page.planMessage.should.equal('')
     await page.columns.should.equal(1)
+    await a11yAuditChecked()
+  })
+
+  test('PlanPageHarness reads the title, each work item card, one card by ID, the requirements, the decisions and the messages (FR-19)', async function () {
+    await render(
+      <template>
+        <article data-test-kiln-plan-page style='color: #111; background: #fff'>
+          <h1 data-test-kiln-plan-page-title>Notebook export jobs</h1>
+          <ul>
+            <li data-test-kiln-plan-page-item>
+              <h2 data-test-kiln-plan-page-item-title>WI-1 The export job</h2>
+              <a href='#/pr/a/b/401/conversation' data-test-kiln-pr-title><span
+                  data-test-kiln-pr-number
+                >#401</span>
+                The export job</a>
+              <div data-test-kiln-ladder-strip>Polish ladder</div>
+            </li>
+            <li data-test-kiln-plan-page-item>
+              <h2 data-test-kiln-plan-page-item-title>WI-2 The job queue</h2>
+              <p data-test-kiln-plan-page-no-pr>No pull request</p>
+            </li>
+          </ul>
+          <p data-test-kiln-plan-page-prd-message>The PRD page is too large to read.</p>
+          <table>
+            <tbody>
+              <tr data-test-kiln-plan-page-req>
+                <th scope='row'>FR-1</th>
+                <td>The job</td>
+                <td>WI-1</td>
+                <td>#401</td>
+              </tr>
+            </tbody>
+          </table>
+          <p data-test-kiln-plan-page-decision><b>DEC-1</b> One queue</p>
+        </article>
+      </template>,
+    )
+
+    const page = new PlanPageHarness(ember())
+    await page.title.should.equal('Notebook export jobs')
+    await page.items.should.eql([
+      { title: 'WI-1 The export job', prs: ['#401'], ladders: 1 },
+      { title: 'WI-2 The job queue', prs: [], ladders: 0 },
+    ])
+    const item = await page.item('WI-2')
+    await item.empty.should.equal('No pull request')
+    await (await page.item('WI-1')).empty.should.equal('')
+    await page.message.should.equal('')
+    await page.requirements.should.eql(['FR-1 The job WI-1 #401'])
+    await page.decisions.should.eql(['DEC-1 One queue'])
+    await page.prdMessage.should.equal('The PRD page is too large to read.')
     await a11yAuditChecked()
   })
 

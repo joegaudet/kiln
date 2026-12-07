@@ -1,27 +1,29 @@
 // The cards of a PRD page (FR-18 of the ladders and insights PRD, DEC-12): skillsaw prd build
-// writes a card `article.req` for each requirement and a card `article.work` for each work item.
+// writes a card `article.req` for each requirement, a card `article.work` for each work item and a
+// card `article.decision` for each decision (FR-19).
 // The page is untrusted HTML from a repo. DOMParser runs no script of it, and Kiln reads only
 // the text of the cards. Kiln never shows the HTML of the page.
 
-/** One card of a PRD page: a requirement or a work item. */
+/** One card of a PRD page: a requirement, a work item or a decision. */
 export interface PrdCard {
   id: string
   /** The title of the heading, with no ID. */
   title: string
   /** The text of the first paragraph. */
   text: string
-  /** The requirements of a work item (data-reqs). A requirement has none. */
+  /** The requirements of a work item or a decision (data-reqs). A requirement has none. */
   reqs: string[]
 }
 
 export interface PrdCards {
   reqs: Map<string, PrdCard>
   work: Map<string, PrdCard>
+  decisions: Map<string, PrdCard>
 }
 
 const flat = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim()
 
-function cardsOf(page: Document, kind: 'req' | 'work'): Map<string, PrdCard> {
+function cardsOf(page: Document, kind: 'req' | 'work' | 'decision'): Map<string, PrdCard> {
   const cards = new Map<string, PrdCard>()
   for (const card of page.querySelectorAll(`article.${kind}[id]`)) {
     const heading = card.querySelector('h3')?.cloneNode(true) as HTMLElement | undefined
@@ -36,8 +38,12 @@ function cardsOf(page: Document, kind: 'req' | 'work'): Map<string, PrdCard> {
   return cards
 }
 
-/** The requirement cards and the work item cards of a PRD page, by ID. */
+/** The requirement, work item and decision cards of a PRD page, by ID. */
 export function parsePrdPage(html: string): PrdCards {
   const page = new DOMParser().parseFromString(html, 'text/html')
-  return { reqs: cardsOf(page, 'req'), work: cardsOf(page, 'work') }
+  return {
+    reqs: cardsOf(page, 'req'),
+    work: cardsOf(page, 'work'),
+    decisions: cardsOf(page, 'decision'),
+  }
 }

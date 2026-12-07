@@ -26,6 +26,18 @@ module('Unit | the cards of a PRD page (FR-18)', function () {
     })
   })
 
+  test('reads each article.decision: the ID, the title with no ID, and the first paragraph (FR-19)', function (assert) {
+    const cards = parsePrdPage(latticePlanPage())
+
+    assert.deepEqual([...cards.decisions.keys()], ['DEC-2'])
+    assert.deepEqual(cards.decisions.get('DEC-2'), {
+      id: 'DEC-2',
+      title: 'Port the tests first',
+      text: 'The old tests show what the new virtualizer must do.',
+      reqs: ['FR-3'],
+    })
+  })
+
   test('runs no script of the page, and gives no card for a page with no cards', function (assert) {
     const cards = parsePrdPage('<script>window.prdRan = true</script><p>Hello</p>')
 

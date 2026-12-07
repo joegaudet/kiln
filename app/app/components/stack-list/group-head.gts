@@ -5,7 +5,7 @@ import PlanLine from './plan-line.gts'
 import { groupSummary, mergeLineText } from './text.ts'
 
 /** The owner, the name and the number of a GitHub stack, for the stack page (FR-17), or null. */
-const stackModels = (group: Group): [string, string, string] | null => {
+export const stackModels = (group: Group): [string, string, string] | null => {
   const number = /#stack-(\d+)$/.exec(group.key)?.[1]
   const [owner = '', name = ''] = group.repo.split('/')
   return number ? [owner, name, number] : null
