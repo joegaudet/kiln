@@ -1,5 +1,5 @@
 import Component from '@glimmer/component'
-import { tracked } from '@glimmer/tracking'
+import { cached, tracked } from '@glimmer/tracking'
 import { fn } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { LinkTo } from '@ember/routing'
@@ -245,13 +245,10 @@ export default class PlanningPage extends Component {
     return this.team ? triageIssues(this.team) : []
   }
 
-  #inbox: { revision: number; rows: InboxRow[] } | null = null
-
-  /** The inbox, read once for each revision of the document: the page reads it four times. */
+  /** The inbox, read once for each change of the document: the page reads it four times. */
+  @cached
   get inbox(): InboxRow[] {
-    const revision = this.tracker.revision
-    if (this.#inbox?.revision !== revision) this.#inbox = { revision, rows: this.#readInbox() }
-    return this.#inbox.rows
+    return this.#readInbox()
   }
 
   #readInbox(): InboxRow[] {
