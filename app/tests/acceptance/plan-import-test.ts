@@ -105,6 +105,24 @@ module('Acceptance | import a plan into the team (Kiln Tracker WI-14)', function
     await a11yAuditChecked()
   })
 
+  test('after the owner leaves the page, the stick still offers to delete the import', async function () {
+    const { host, team } = importHost()
+    const page = await start(this.owner, host)
+    await page.canDelete.should.equal(false)
+    await page.import()
+
+    await visit('/')
+    await visit(TEMPLATE)
+    await page.report.should.eql([])
+    await page.canDelete.should.equal(true)
+
+    await page.deleteImport()
+    await page.report.should.eql(['Kiln deleted 11 issues of this plan.'])
+    await page.canDelete.should.equal(false)
+    await value(importsOf(team)).should.eql([])
+    await a11yAuditChecked()
+  })
+
   test('a plan that files its issues in another Kiln team cannot go into this team', async function () {
     const links = latticeLinksV2()
     const { host, team } = importHost({

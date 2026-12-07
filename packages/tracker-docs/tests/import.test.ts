@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { yjsEngine } from '@dovetail-ts/crdt-yjs'
 import {
   ActorKind,
+  checkUpdate,
   deleteImport,
   importIds,
   importPlan,
@@ -10,8 +11,10 @@ import {
   RelationKind,
   TeamDoc,
   type Author,
+  workflowWire,
   type PlanImport,
 } from '@kiln/tracker-docs'
+import { StateCategory } from '@kiln/tracker'
 
 const engine = yjsEngine({ now: () => 0 })
 const owner: Author = { actor: { kind: ActorKind.Person, id: 'joe' }, at: 1000, origin: 'joe' }
@@ -124,6 +127,22 @@ describe('importPlan', () => {
     expect(doc.issue(ids.get('WI-12')!)!.state).toBe('triage')
   })
 
+  it('puts a new issue in the first Backlog state of the workflow of the team', async () => {
+    const doc = team()
+    doc.doc.map('team').set(
+      'workflow',
+      workflowWire([
+        { id: 'inbox', name: 'Inbox', category: StateCategory.Triage },
+        { id: 'ready', name: 'Ready', category: StateCategory.Backlog },
+        { id: 'doing', name: 'Doing', category: StateCategory.Started },
+      ]),
+    )
+    await importPlan(doc, plan({ 'WI-8': { estimate: null } }), owner)
+    const ids = await importIds(PLAN, ['WI-8', 'WI-12'])
+    expect(doc.issue(ids.get('WI-12')!)!.state).toBe('ready')
+    expect(doc.issue(ids.get('WI-8')!)!.state).toBe('inbox')
+  })
+
   it('changes the issues that exist on a second import, and makes no copy', async () => {
     const doc = team()
     await importPlan(doc, plan(), owner)
@@ -180,6 +199,33 @@ describe('importPlan', () => {
     await importPlan(doc, { ...plan(), id: 'joegaudet/kiln/prd/other' }, owner)
     expect(doc.issues().issues).toHaveLength(6)
     expect((await importPlan(doc, plan(), later)).same).toEqual(['WI-8', 'WI-12', 'WI-14'])
+  })
+})
+
+describe('the check of the server', () => {
+  it('takes the update of an import', async () => {
+    const stored = team()
+    const client = new TeamDoc(engine.load(stored.doc.snapshot()))
+    const before = client.doc.encodeStateVector()
+    await importPlan(client, plan(), owner)
+    expect(checkUpdate(stored.doc, client.doc.encodeUpdate(before), owner.actor)).toEqual([])
+  })
+
+  // A known limit: the IDs are the same, so no copy merges in. But the creation of an issue does
+  // not change, so the server refuses the update of the peer whose time of creation loses.
+  it('refuses the times of creation of a second peer that imported the same plan offline', async () => {
+    const a = team()
+    const b = new TeamDoc(engine.load(a.doc.snapshot()))
+    await importPlan(a, plan(), owner)
+    await importPlan(b, plan(), later)
+    // Yjs picks the winner of a conflict by the client ID, so check the update in each direction.
+    const refused = [
+      ...checkUpdate(a.doc, b.doc.encodeUpdate(a.doc.encodeStateVector()), later.actor),
+      ...checkUpdate(b.doc, a.doc.encodeUpdate(b.doc.encodeStateVector()), owner.actor),
+    ]
+    expect(new Set(refused.map(r => `${r.problem.value} ${r.key.split('/')[1]}`))).toEqual(
+      new Set(['created createdAt']),
+    )
   })
 })
 

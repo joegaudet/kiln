@@ -38,8 +38,9 @@ import GuideStatus from 'docs-app/components/guide-status'
       names it.
     </p>
     <p>
-      Kiln makes the ID of each issue from the plan and the work item. So two people who import the
-      same plan offline get the same issues.
+      Kiln makes the ID of each issue from the plan and the work item, so an import makes no copy.
+      Import a plan online. When two people import the same plan offline, the server refuses the
+      changes of one of them.
     </p>
 
     <h2>Delete the import</h2>
@@ -55,7 +56,9 @@ import GuideStatus from 'docs-app/components/guide-status'
       skillsaw can file the issues of a knowledge base in Kiln:
       <code>tracker set --kind kiln --space KLN</code>. When
       <code>links.json</code>
-      names a Kiln team that is not your team, Kiln does not import the plan.
+      names a Kiln team that is not your team, Kiln does not import the plan. The kind
+      <code>kiln</code>
+      comes in a release of skillsaw that is not out yet.
     </p>
   </article>
 </template>

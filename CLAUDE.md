@@ -166,6 +166,11 @@ The Electron binary downloads when it starts for the first time.
   - `views.ts` has the pure reads of the issue screens (Tracker WI-13): the listed issues, the
     stages with their days, the Live records, the range check, the hint of a size and the effect
     on the plan. The app gives the words.
+  - `import.ts` imports the work items of a plan (Tracker WI-14, FR-14). The ID of each issue is a
+    UUID version 5 of the plan and the work item, so a second import changes the same issues. The
+    field `import` holds `<repo>/prd/<folder>#WI-n`. `deleteImport` uses `TeamDoc.deleteIssue`,
+    and keeps each issue that has a change of state. Two peers that import the same plan offline
+    write two times of creation, so the server refuses the update of one of them.
   - `@kiln/tracker-docs/testing` has the team HAR of the design data set, for tests and stories.
 - `packages/db`: the Postgres of the Kiln server (Kiln Tracker DEC-16, NFR-10 and WI-34).
   - `config.ts` reads `KILN_DATABASE_URL` and finds the provider by the host: Neon, Supabase or
@@ -272,6 +277,13 @@ the issue panel of the Issues design board. The `tracker` service holds the team
 edits that wait to sync, the undo of the person (Mod+Z) and the presence. Each write goes through
 the writers of `TeamDoc`, so the form and the server refuse the same changes. The board writes the
 state and the rank of a card. A refused move puts the card back.
+
+## The import of a plan
+
+The story stick of a plan has the button **Import into <KEY>** (Tracker WI-14, behind the flag
+`tracker.import`, in `app/app/components/story-stick/plan-import.gts`). The route `stick-plan`
+opens the team with `tracker.open`, as the route `issues` does. A plan whose `links.json` has the
+tracker kind `kiln` and another space does not go into the team.
 
 ## Jig stories
 

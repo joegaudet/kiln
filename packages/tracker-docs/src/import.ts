@@ -5,9 +5,8 @@
 // The ID of each issue comes from the plan and the work item (a UUID version 5). So a second
 // import changes the same issues, also when two peers import before they sync: FR-14 says that
 // an import makes no copy.
-import { checkEstimate, type EstimateInput } from '@kiln/tracker'
+import { checkEstimate, StateCategory, type EstimateInput } from '@kiln/tracker'
 import { RelationKind } from './enums.ts'
-import { DEFAULT_WORKFLOW } from './schema.ts'
 import type { Author, TeamDoc } from './team-doc.ts'
 
 /** A work item of a plan, as `workItemsOf` of `@kiln/stacks` gives it. */
@@ -97,7 +96,10 @@ export async function importPlan(
     outside: [],
   }
   const scale = team.team().scale
-  const backlog = DEFAULT_WORKFLOW[1]!.id
+  // The first state of each category in the workflow of the team (FR-8).
+  const { workflow } = team.team()
+  const triage = (workflow.find(s => s.category === StateCategory.Triage) ?? workflow[0]!).id
+  const backlog = workflow.find(s => s.category === StateCategory.Backlog)?.id ?? triage
 
   for (const item of plan.items) {
     const id = ids.get(item.id)!
@@ -109,7 +111,7 @@ export async function importPlan(
           id,
           title: item.title,
           ...(item.estimate ? { estimate: item.estimate } : {}),
-          ...(full ? { state: backlog } : {}),
+          state: full ? backlog : triage,
         },
         author,
       )

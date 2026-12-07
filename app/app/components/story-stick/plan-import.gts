@@ -83,6 +83,12 @@ export default class PlanImport extends Component<PlanImportSignature> {
   get importId(): string {
     return `${this.args.repo}/${this.args.plan}`
   }
+  /** True when the team has an issue of this import, so the owner can delete it. */
+  get imported(): boolean {
+    void this.tracker.revision
+    const prefix = `${this.importId}#`
+    return this.tracker.team?.issues().issues.some(i => i.import?.startsWith(prefix)) ?? false
+  }
 
   import = async (): Promise<void> => {
     this.busy = true
@@ -112,7 +118,7 @@ export default class PlanImport extends Component<PlanImportSignature> {
             data-test-kiln-plan-import-button
             {{on 'click' this.import}}
           >Import into {{this.teamKey}}</Button>
-          {{#if this.lines.length}}
+          {{#if this.imported}}
             <Button
               @variant='outline'
               disabled={{this.busy}}

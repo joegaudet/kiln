@@ -118,6 +118,11 @@ export class PlanImportHarness extends ComponentHarness {
     await this.elementBy(testId('kiln-plan-import-button')).click()
   }
 
+  /** True when the stick shows Delete the import. */
+  async canDelete(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-plan-import-delete')).count()) > 0
+  }
+
   async deleteImport(): Promise<void> {
     await this.elementBy(testId('kiln-plan-import-delete')).click()
   }
