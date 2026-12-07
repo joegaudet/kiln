@@ -87,6 +87,64 @@ export function stack12Nodes(): ListNode[] {
     .reverse()
 }
 
+/**
+ * Stack #5 of joegaudet/harnessed, the data set of the design canvas: #141 to #145 of the plan
+ * "Playwright driver" of the team HAR, top first. #141 is approved and green, #142 has a failing
+ * check and waits for a new review, #144 waits for a review, and #145 is a draft. There is no #143.
+ */
+export function stack5Nodes(): ListNode[] {
+  const stack = { number: 5, size: 4, baseRefName: 'main' }
+  const repository = { nameWithOwner: 'joegaudet/harnessed' }
+  const author = { login: 'dokafor' }
+  const rows: Array<[number, string, string, Partial<ListNode>]> = [
+    [141, 'Extract the runner', 'feat/extract-runner', { body: 'Fixes HAR-60' }],
+    [
+      142,
+      'Add the driver interface',
+      'feat/driver-interface',
+      {
+        body: 'Fixes HAR-61',
+        reviewDecision: 'REVIEW_REQUIRED',
+        statusCheckRollup: { state: 'FAILURE' },
+        mergeStateStatus: 'BLOCKED',
+      },
+    ],
+    [
+      144,
+      'Add the Playwright driver',
+      'feat/playwright-driver',
+      { body: 'Fixes HAR-62', reviewDecision: 'REVIEW_REQUIRED', mergeStateStatus: 'BLOCKED' },
+    ],
+    [
+      145,
+      'Add the Playwright fixtures',
+      'feat/playwright-fixtures',
+      {
+        body: 'Fixes HAR-63',
+        isDraft: true,
+        reviewDecision: 'REVIEW_REQUIRED',
+        statusCheckRollup: { state: 'PENDING' },
+        mergeStateStatus: 'DRAFT',
+      },
+    ],
+  ]
+  return rows
+    .map(([number, title, head, fields], i) =>
+      listNode({
+        number,
+        title,
+        repository,
+        author,
+        headRefName: head,
+        baseRefName: i === 0 ? 'main' : rows[i - 1]![2],
+        stack,
+        stackEntry: { position: i + 1 },
+        ...fields,
+      }),
+    )
+    .reverse()
+}
+
 /** The answer of the list query (KilnList) for these nodes. */
 export function listAnswer(
   nodes: ListNode[],
@@ -396,6 +454,68 @@ export function latticeDocs(links: object = latticeLinks()): Record<string, stri
     }),
     'docs/links.json': JSON.stringify(links),
     'docs/tree.json': JSON.stringify(latticeTree()),
+  }
+}
+
+const HAR_PRD = 'prd/2026-12-01-playwright-driver'
+const HAR_ADR = 'adr/0011-drivers-implement-one-interface'
+
+/**
+ * links.json of joegaudet/harnessed (version 1), the data set of the design canvas: HAR-60 to
+ * HAR-64 are WI-1 to WI-5 of the plan "Playwright driver", and WI-2 and WI-3 have ADR-0011.
+ */
+export function harnessedLinks() {
+  const item = (n: number, title: string, reqs: string[], adrs: string[] = []) => ({
+    title,
+    issue: `https://linear.app/workbench/issue/HAR-${59 + n}`,
+    reqs,
+    decisions: [],
+    adrs,
+    depends: n === 1 ? [] : [`WI-${n === 5 ? 3 : n - 1}`],
+  })
+  return {
+    version: 1,
+    tracker: { kind: 'linear', space: 'HAR', issueUrl: 'https://linear.app/workbench/issue/{id}' },
+    issues: Object.fromEntries([1, 2, 3, 4, 5].map(n => [`HAR-${59 + n}`, [`${HAR_PRD}#WI-${n}`]])),
+    items: {
+      [`${HAR_PRD}#WI-1`]: item(1, 'The runner, on its own', ['FR-1', 'NFR-1']),
+      [`${HAR_PRD}#WI-2`]: item(2, 'The driver interface', ['FR-2', 'FR-5'], [HAR_ADR]),
+      [`${HAR_PRD}#WI-3`]: item(
+        3,
+        'The Playwright driver',
+        ['FR-3', 'FR-4', 'FR-6', 'NFR-2'],
+        [HAR_ADR],
+      ),
+      [`${HAR_PRD}#WI-4`]: item(4, 'The fixtures', ['FR-7', 'NFR-3']),
+      [`${HAR_PRD}#WI-5`]: item(5, 'The guide of the driver', ['FR-8', 'FR-9']),
+    },
+    pages: {
+      [HAR_PRD]: {
+        title: 'Playwright driver',
+        kind: 'prd',
+        path: 'docs/prd/2026-12-01-playwright-driver/index.html',
+        onePager: null,
+        tracker: { kind: 'epic', url: 'https://linear.app/workbench/issue/HAR-58' },
+      },
+      [HAR_ADR]: {
+        title: 'Drivers implement one interface',
+        kind: 'adr',
+        path: 'docs/adr/0011-drivers-implement-one-interface/index.html',
+        onePager: null,
+        tracker: null,
+      },
+    },
+  }
+}
+
+/** The files of the knowledge base of joegaudet/harnessed, by path. */
+export function harnessedDocs(): Record<string, string> {
+  return {
+    '.skillsaw/config.json': JSON.stringify({
+      tracker: { pagesUrl: 'https://joegaudet.com/harnessed/' },
+    }),
+    'docs/links.json': JSON.stringify(harnessedLinks()),
+    'docs/tree.json': JSON.stringify({ title: 'Harnessed knowledge base' }),
   }
 }
 

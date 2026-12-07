@@ -57,7 +57,7 @@ module('Acceptance | the demo of the site', function (hooks) {
     await hostOf(this.owner).startDemo(demo)
     await visit('/')
     const shell = new ShellHarness(ember())
-    await shell.nav.should.eql(['Stacks', 'Plans', 'Review requests', 'Story stick'])
+    await shell.nav.should.eql(['Stacks', 'Review requests', 'Plans', 'Story stick'])
 
     await shell.openNav('Story stick')
     await new StickPlansHarness(ember()).open('The template is the configuration')

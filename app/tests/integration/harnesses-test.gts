@@ -332,49 +332,69 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('LadderStripHarness reads the rung marks, the health, the mark and the due round (FR-14, FR-15)', async function () {
+  test('LadderStripHarness reads the rounds, the status, the bars, the health, the open count and the action (FR-14, FR-15)', async function () {
     await render(
       <template>
         <div data-test-kiln-ladder-strip style='color: #111; background: #fff'>
-          <ol aria-label='Rounds of #229'>
-            <li data-test-kiln-rung>74 Round 1</li>
-            <li data-test-kiln-ladder-due>Due</li>
+          <span data-test-kiln-ladder-rounds>1 round</span>
+          <span data-test-kiln-ladder-status>Stale: 2 commits after round 1</span>
+          <ol aria-label='Rounds of #142'>
+            <li data-test-kiln-rung><b>8.4</b> <span>Round 1</span> <span>1 open</span></li>
+            <li data-test-kiln-rung data-test-kiln-ladder-due><b>?</b>
+              <span>Round 2</span>
+              <span>Due</span></li>
           </ol>
-          <span data-test-kiln-ladder-health>Health 70 → 74</span>
-          <span data-test-kiln-ladder-mark>Stale</span>
+          <span data-test-kiln-ladder-health>Health <b>7.9 → 8.4</b> +0.5</span>
+          <span data-test-kiln-ladder-open>1 open</span>
+          <button type='button' data-test-kiln-ladder-action>Run round 2</button>
         </div>
       </template>,
     )
 
     const strip = new LadderStripHarness(ember())
-    await strip.marks.should.equal(1)
-    await strip.health.should.equal('Health 70 → 74')
-    await strip.mark.should.equal('Stale')
+    await strip.summary.should.eql({
+      rounds: '1 round',
+      status: 'Stale: 2 commits after round 1',
+      bars: ['8.4 Round 1 1 open', '? Round 2 Due'],
+      health: 'Health 7.9 → 8.4 +0.5',
+      open: '1 open',
+      action: 'Run round 2',
+    })
     await strip.due.should.equal(true)
     await a11yAuditChecked()
   })
 
-  test('the card reads its ladder strip, null with no strip, and the signals with flat white space (FR-14)', async function () {
+  test('the card reads its ladder strip, its no-rounds box, and the signals with flat white space (FR-14)', async function () {
     await render(
       <template>
         <div data-test-kiln-stack-list style='color: #111; background: #fff'>
           <div data-test-kiln-stack-card>
             <ul>
               <li data-test-kiln-pr>
-                <span data-test-kiln-pr-number>#226</span>
-                <span data-test-kiln-signal>Needs restack</span>
+                <span data-test-kiln-pr-number>#141</span>
+                <span data-test-kiln-signal>Approved</span>
+                <span data-test-kiln-covers>covers FR-1</span>
                 <div data-test-kiln-ladder-strip>
-                  <ol aria-label='Rounds of #226'>
-                    <li data-test-kiln-rung>72</li>
-                    <li data-test-kiln-rung>81</li>
+                  <span data-test-kiln-ladder-rounds>2 rounds</span>
+                  <span data-test-kiln-ladder-status>Up to date at 7d20b1e</span>
+                  <ol aria-label='Rounds of #141'>
+                    <li data-test-kiln-rung>8.0 Round 1 1 open</li>
+                    <li data-test-kiln-rung>8.6 Round 2 None open</li>
                   </ol>
-                  <span data-test-kiln-ladder-health>72 → 81</span>
-                  <span data-test-kiln-ladder-mark>Restacked</span>
+                  <span data-test-kiln-ladder-health>Health 7.1 → 8.6 +1.5</span>
+                  <span data-test-kiln-ladder-open>0 open</span>
+                  <a href='#/pr' data-test-kiln-ladder-action>Open the ladder</a>
                 </div>
               </li>
               <li data-test-kiln-pr>
-                <span data-test-kiln-pr-number>#231</span>
+                <span data-test-kiln-pr-number>#145</span>
                 <span data-test-kiln-signal>Draft</span>
+                <div data-test-kiln-ladder-empty>
+                  <span data-test-kiln-ladder-empty-text>No rounds yet. Run polish-once on
+                    <code>feat/playwright-fixtures</code>
+                    to start the ladder.</span>
+                  <button type='button' data-test-kiln-ladder-copy>Copy the command</button>
+                </div>
               </li>
             </ul>
           </div>
@@ -383,11 +403,24 @@ module('Integration | the Kiln harnesses', function (hooks) {
     )
 
     const cards = new StackListHarness(ember()).cards
+    await cards.ladder(141).should.eql({
+      rounds: '2 rounds',
+      status: 'Up to date at 7d20b1e',
+      bars: ['8.0 Round 1 1 open', '8.6 Round 2 None open'],
+      health: 'Health 7.1 → 8.6 +1.5',
+      open: '0 open',
+      action: 'Open the ladder',
+    })
+    await cards.ladder(145).should.equal(null)
     await cards
-      .ladder(226)
-      .should.eql({ marks: 2, health: '72 → 81', mark: 'Restacked', due: false })
-    await cards.ladder(231).should.equal(null)
-    await cards.signals(226).should.eql(['Needs restack'])
+      .noRounds(145)
+      .should.equal(
+        'No rounds yet. Run polish-once on feat/playwright-fixtures to start the ladder.',
+      )
+    await cards.noRounds(141).should.equal(null)
+    await cards.signals(141).should.eql(['Approved'])
+    await cards.covers(141).should.equal('covers FR-1')
+    await cards.covers(145).should.equal('')
     await a11yAuditChecked()
   })
 

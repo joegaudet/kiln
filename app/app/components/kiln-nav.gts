@@ -14,9 +14,9 @@ const STICK_ROUTES = new Set(['stick', 'stick-plan'])
 const PLAN_ROUTES = new Set(['plans', 'plan'])
 
 /**
- * The nav of Kiln in the bar: the stack list, the plans (FR-19 of the ladders and insights PRD),
- * the review requests (FR-20), and the story stick when its flag is on (Kiln Tracker FR-2 and FR-7). With no account, the bar
- * has no nav.
+ * The nav of Kiln in the bar, in the order of the design canvas: the stack list, the review
+ * requests (FR-20), the plans (FR-19 of the ladders and insights PRD), and the story stick when
+ * its flag is on (Kiln Tracker FR-2 and FR-7). With no account, the bar has no nav.
  */
 export default class KilnNav extends Component {
   @service declare flags: FlagsService
@@ -67,20 +67,20 @@ export default class KilnNav extends Component {
           </n.Item>
           <n.Item>
             <LinkTo
-              @route='plans'
-              class={{this.linkStyle}}
-              data-test-kiln-nav-link
-              {{n.link active=this.onPlans}}
-            >Plans</LinkTo>
-          </n.Item>
-          <n.Item>
-            <LinkTo
               @route='index'
               @query={{hash list='review-requests'}}
               class={{this.linkStyle}}
               data-test-kiln-nav-link
               {{n.link active=this.onReviews}}
             >Review requests</LinkTo>
+          </n.Item>
+          <n.Item>
+            <LinkTo
+              @route='plans'
+              class={{this.linkStyle}}
+              data-test-kiln-nav-link
+              {{n.link active=this.onPlans}}
+            >Plans</LinkTo>
           </n.Item>
           {{#if this.stickShown}}
             <n.Item>

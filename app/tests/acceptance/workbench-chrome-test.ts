@@ -54,7 +54,7 @@ module('Acceptance | the Workbench bar and footer of Kiln', function (hooks) {
     await visit('/')
     const shell = new ShellHarness(ember())
 
-    await shell.nav.should.eql(['Stacks', 'Plans', 'Review requests'])
+    await shell.nav.should.eql(['Stacks', 'Review requests', 'Plans'])
     await shell.navCurrent.should.equal('Stacks')
 
     await shell.openNav('Review requests')

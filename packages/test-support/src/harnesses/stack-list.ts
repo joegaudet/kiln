@@ -30,6 +30,24 @@ export class PrItemHarness extends ComponentHarness {
     return this.ladderStrip.summary()
   }
 
+  /** The text of the box of a pull request with no polish round, or null with a ladder. */
+  async noRounds(): Promise<string | null> {
+    const box = this.elementBy(testId('kiln-ladder-empty-text'))
+    if ((await box.count()) === 0) return null
+    return (await box.text()).replace(/\s+/g, ' ').trim()
+  }
+
+  /** The requirements that the work items cover, for example "covers FR-2, FR-5", or ''. */
+  async covers(): Promise<string> {
+    const covers = this.elementBy(testId('kiln-covers'))
+    return (await covers.count()) === 0 ? '' : (await covers.text()).trim()
+  }
+
+  /** Clicks "Copy the command" in the box of a pull request with no polish round (FR-27). */
+  async copyCommand(): Promise<void> {
+    await this.elementBy(testId('kiln-ladder-copy')).click()
+  }
+
   /** The texts of the link chips, for example `['LAT-42', 'WI-8', 'ADR-0003']` (FR-7). */
   async chips(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-link-chip')).texts()).map(t => t.trim())
@@ -99,12 +117,29 @@ abstract class GroupHarness extends ComponentHarness {
     return (await prOf(this.prs, number)).signals()
   }
 
-  /**
-   * What the ladder strip of one pull request shows, or null with no ladder (FR-14, FR-15). For
-   * example `{ marks: 2, health: '72 → 81', mark: 'Restacked', due: false }`.
-   */
+  /** What the ladder strip of one pull request shows, or null with no ladder (FR-14, FR-15). */
   async ladder(number: number): Promise<LadderStripSummary | null> {
     return (await prOf(this.prs, number)).ladder()
+  }
+
+  /** The text of the no-rounds box of one pull request, or null when it has a ladder. */
+  async noRounds(number: number): Promise<string | null> {
+    return (await prOf(this.prs, number)).noRounds()
+  }
+
+  /** The requirements that the work items of one pull request cover, or ''. */
+  async covers(number: number): Promise<string> {
+    return (await prOf(this.prs, number)).covers()
+  }
+
+  /** Clicks the action of the ladder strip of one pull request (FR-27). */
+  async ladderAction(number: number): Promise<void> {
+    await (await prOf(this.prs, number)).ladderStrip.act()
+  }
+
+  /** Clicks "Copy the command" of one pull request with no polish round (FR-27). */
+  async copyCommand(number: number): Promise<void> {
+    await (await prOf(this.prs, number)).copyCommand()
   }
 
   /** The texts of the link chips of one pull request (FR-7). */

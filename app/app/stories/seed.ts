@@ -9,6 +9,9 @@ import {
   FakeHost,
   fakeMainProcess,
   FOUR_G,
+  harnessedDocs,
+  harnessedPolishRest,
+  harnessedPolishTree,
   insightStatesAnswer,
   laddersAnswer,
   latticeDocs,
@@ -26,6 +29,7 @@ import {
   restackAnswer,
   PWA,
   stack12Nodes,
+  stack5Nodes,
   type Account,
   type Capabilities,
   type NetworkProfile,
@@ -80,6 +84,20 @@ export function polishHost(): FakeHost {
     laddersAnswer(Object.fromEntries(heads.map(head => [head, tree]))),
   )
   for (const [operation, answer] of polishRest()) host.respond(operation, answer)
+  return host
+}
+
+/**
+ * Stack #5 of joegaudet/harnessed, the data set of the design canvas (board Main): #141 to #145
+ * with the knowledge base of the plan "Playwright driver" and the polish ladders (FR-14, FR-15).
+ */
+export function stack5Host(): FakeHost {
+  const tree = JSON.stringify(harnessedPolishTree())
+  const heads = [141, 142, 144, 145].map(n => `${n}`.padStart(40, '0'))
+  const host = storyHost(stack5Nodes())
+    .respond('KilnLinks', linksAnswer({ 'joegaudet/harnessed': harnessedDocs() }))
+    .respond('KilnLadders', laddersAnswer(Object.fromEntries(heads.map(h => [h, tree]))))
+  for (const [operation, answer] of harnessedPolishRest()) host.respond(operation, answer)
   return host
 }
 

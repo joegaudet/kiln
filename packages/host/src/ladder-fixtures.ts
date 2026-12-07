@@ -221,3 +221,82 @@ export function polishRest(): Array<[string, { data: unknown }]> {
     [path('b229001', 229), { data: { status: 'ahead', ahead_by: 1, behind_by: 0 } }],
   ]
 }
+
+/** A rung of Stack #5 of joegaudet/harnessed: the health before and after, and the open findings. */
+function harnessedRung(
+  round: number,
+  rounds: number,
+  head: string,
+  health: [number, number],
+  open: Record<string, number>,
+) {
+  return {
+    round,
+    rounds,
+    date: '2026-12-03',
+    author: 'Joe Gaudet (agent)',
+    url: `https://claude.ai/artifact/Har${head}`,
+    head,
+    health,
+    open,
+  }
+}
+
+/**
+ * tree.json of joegaudet/harnessed with the ladders of Stack #5, the data set of the design
+ * canvas (FR-14, FR-15): #141 has 2 rounds (7.1 → 8.6), #142 has 1 round (7.9 → 8.4) and 2 commits
+ * after it, and #144 has 3 rounds (6.8 → 8.7). #145 has no ladder. The compare answers are in
+ * `harnessedPolishRest`.
+ */
+export function harnessedPolishTree() {
+  const ladder = (title: string, branch: string, pr: number, rungs: unknown[]) => ({
+    title,
+    branch,
+    pr,
+    state: 'open',
+    rungs,
+  })
+  return {
+    title: 'Harnessed',
+    owner: 'joegaudet',
+    groups: [],
+    place: {},
+    artifacts: {
+      'polish/feat-extract-runner': ladder('Extract the runner', 'feat/extract-runner', 141, [
+        harnessedRung(1, 2, 'e141a01', [7.1, 8.0], { Important: 1 }),
+        harnessedRung(2, 2, '7d20b1e', [8.0, 8.6], {}),
+      ]),
+      'polish/feat-driver-interface': ladder(
+        'Add the driver interface',
+        'feat/driver-interface',
+        142,
+        [harnessedRung(1, 1, 'c142a01', [7.9, 8.4], { Important: 1 })],
+      ),
+      'polish/feat-playwright-driver': ladder(
+        'Add the Playwright driver',
+        'feat/playwright-driver',
+        144,
+        [
+          harnessedRung(1, 3, 'b144a01', [6.8, 7.6], { Important: 2, Nit: 1 }),
+          harnessedRung(2, 3, 'b144a02', [7.6, 8.4], { Nit: 1 }),
+          harnessedRung(3, 3, 'a1c9e02', [8.4, 8.7], {}),
+        ],
+      ),
+    },
+  }
+}
+
+/**
+ * The compare answers (FR-15) for the ladders of harnessedPolishTree at the heads of stack5Nodes:
+ * #141 and #144 are at the head of their last round, and #142 has 2 commits after its round.
+ */
+export function harnessedPolishRest(): Array<[string, { data: unknown }]> {
+  const head = (n: number) => `${n}`.padStart(40, '0')
+  const path = (rung: string, n: number) =>
+    `GET /repos/joegaudet/harnessed/compare/${rung}...${head(n)}?per_page=1`
+  return [
+    [path('7d20b1e', 141), { data: { status: 'identical', ahead_by: 0, behind_by: 0 } }],
+    [path('c142a01', 142), { data: { status: 'ahead', ahead_by: 2, behind_by: 0 } }],
+    [path('a1c9e02', 144), { data: { status: 'identical', ahead_by: 0, behind_by: 0 } }],
+  ]
+}

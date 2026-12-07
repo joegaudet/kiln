@@ -23,18 +23,14 @@ async function usePolish(
 module('Acceptance | the polish ladder strip and signal (FR-14, FR-15, NFR-8)', function (hooks) {
   setupApplicationTest(hooks)
 
-  test('the Polish column of the Tree shows "Polish 81" with the count of rounds, and "No rounds" (FR-14)', async function () {
+  test('the list reads one ladders query, then one compare call for each ladder (FR-14, NFR-6)', async function () {
     const host = await usePolish(this.owner)
 
     await visit('/')
 
-    await tree().cell(4, 'polish').text.should.contain('Polish 81')
-    // The accessible name has the count of rounds.
-    await tree().cell(4, 'polish').text.should.contain('2 rounds')
-    await tree().cell(2, 'polish').text.should.contain('No rounds')
-    await tree().cell(5, 'polish').text.should.contain('No rounds')
+    // The ladder is on the card of the pull request, not in a fifth column of the Tree.
+    await tree().columnIds.should.eql(['pr', 'review', 'checks', 'restack', 'state'])
     await a11yAuditChecked()
-    // One ladders query for the stack, then one compare call for each pull request with a ladder.
     await value(() => callsOf(host).slice(-3)).should.eql([
       'KilnLadders joegaudet',
       `${polishRest()[1]![0]} joegaudet`,
@@ -42,20 +38,24 @@ module('Acceptance | the polish ladder strip and signal (FR-14, FR-15, NFR-8)', 
     ])
   })
 
-  test('the card of #226 shows 2 rung marks and "72 → 81" (FR-14)', async function () {
+  test('#226 rebased onto a new base says Restacked, with no due round (FR-14, FR-15)', async function () {
     await usePolish(this.owner)
     await visit('/?view=cards')
     const list = new StackListHarness(ember())
 
     await list.cards.ladder(226).should.eql({
-      marks: 2,
-      health: '72 → 81',
-      mark: 'Restacked',
-      due: false,
+      rounds: '2 rounds',
+      status: 'Restacked after round 2',
+      bars: ['72 Round 1 1 open', '81 Round 2 1 open'],
+      health: 'Health 64 → 81 +17',
+      open: '1 open',
+      action: 'Open the ladder',
     })
-    // FR-13: a pull request with no ladder has no strip and no error.
+    // FR-13: a pull request with no ladder has the box with the command, and no error.
     await list.cards.ladder(231).should.equal(null)
-    await list.cards.ladder(224).should.equal(null)
+    await list.cards
+      .noRounds(231)
+      .should.equal('No rounds yet. Run polish-once on virtual/pinning to start the ladder.')
     // The ladder is a strip on the card, not a fifth signal.
     await list.cards
       .signals(229)
@@ -63,30 +63,18 @@ module('Acceptance | the polish ladder strip and signal (FR-14, FR-15, NFR-8)', 
     await a11yAuditChecked()
   })
 
-  test('#229 with one commit after its last rung shows the mark Stale and a due round (FR-15)', async function () {
+  test('#229 with one commit after its last round says Stale and shows a due round (FR-15)', async function () {
     await usePolish(this.owner)
     await visit('/?view=cards')
     const list = new StackListHarness(ember())
 
     await list.cards.ladder(229).should.eql({
-      marks: 1,
-      health: '70 → 74',
-      mark: 'Stale',
-      due: true,
-    })
-    await a11yAuditChecked()
-  })
-
-  test('#226 rebased onto a new base shows the mark Restacked and no due round (FR-15)', async function () {
-    await usePolish(this.owner)
-    await visit('/?view=cards')
-    const list = new StackListHarness(ember())
-
-    await list.cards.ladder(226).should.eql({
-      marks: 2,
-      health: '72 → 81',
-      mark: 'Restacked',
-      due: false,
+      rounds: '1 round',
+      status: 'Stale: 1 commit after round 1',
+      bars: ['74 Round 1 1 open', '? Round 2 Due'],
+      health: 'Health 70 → 74 +4',
+      open: '1 open',
+      action: 'Run round 2',
     })
     await a11yAuditChecked()
   })
@@ -99,22 +87,24 @@ module('Acceptance | the polish ladder strip and signal (FR-14, FR-15, NFR-8)', 
     await visit('/?view=cards')
     const list = new StackListHarness(ember())
 
-    await list.cards.ladder(229).should.eql({ marks: 1, health: '70 → 74', mark: '', due: false })
-    await list.cards.ladder(226).should.eql({ marks: 2, health: '72 → 81', mark: '', due: false })
+    await list.cards.ladder(229).should.eql({
+      rounds: '1 round',
+      status: 'Last round at b229001',
+      bars: ['74 Round 1 1 open'],
+      health: 'Health 70 → 74 +4',
+      open: '1 open',
+      action: 'Open the ladder',
+    })
     await a11yAuditChecked()
   })
 
-  test('the Graph view shows the ladder strip on each pull request too (FR-14, NFR-8)', async function () {
+  test('a lane row of the Graph view has no room for the ladder: the card shows it (FR-14)', async function () {
     await usePolish(this.owner)
     await visit('/?view=graph')
     const list = new StackListHarness(ember())
 
-    await list.lanes.ladder(229).should.eql({
-      marks: 1,
-      health: '70 → 74',
-      mark: 'Stale',
-      due: true,
-    })
+    await list.lanes.ladder(229).should.equal(null)
+    await list.lanes.noRounds(231).should.equal(null)
     await a11yAuditChecked()
   })
 

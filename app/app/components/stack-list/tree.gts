@@ -116,9 +116,6 @@ export default class Tree extends Component<{
           <g.Column @id='restack' @label='Restack' @size={{150}} @value={{word 'restack'}}>
             <:cell as |c|><SignalCell @row={{c.data}} @kind='restack' /></:cell>
           </g.Column>
-          <g.Column @id='polish' @label='Polish' @size={{150}} @value={{word 'polish'}}>
-            <:cell as |c|><SignalCell @row={{c.data}} @kind='polish' /></:cell>
-          </g.Column>
           <g.Column @id='state' @label='State' @size={{150}} @value={{word 'state'}}>
             <:cell as |c|><SignalCell @row={{c.data}} @kind='state' /></:cell>
           </g.Column>
