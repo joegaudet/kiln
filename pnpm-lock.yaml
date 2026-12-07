@@ -585,12 +585,24 @@ importers:
 
   packages/web:
     dependencies:
+      '@dovetail-ts/core':
+        specifier: 1.1.1
+        version: 1.1.1(@real-enums/core@2.3.1)
+      '@dovetail-ts/crdt-yjs':
+        specifier: 1.1.1
+        version: 1.1.1
+      '@dovetail-ts/transport-ws':
+        specifier: 1.1.1
+        version: 1.1.1
       '@kiln/github':
         specifier: workspace:*
         version: link:../github
       '@kiln/host':
         specifier: workspace:*
         version: link:../host
+      '@kiln/tracker-docs':
+        specifier: workspace:*
+        version: link:../tracker-docs
       '@real-enums/core':
         specifier: 2.3.1
         version: 2.3.1
@@ -1315,6 +1327,10 @@ packages:
     resolution: {integrity: sha512-Vd/9EVDiu6PPJt9yAh6roZP6El1xHrdvIVGjyBsHR0RYwNHgL7FJPyIIW4fANJNG6FtyZfvlRPpFI4ZM/lubvw==}
     engines: {node: '>=18'}
 
+  '@dovetail-ts/core@1.1.1':
+    resolution: {integrity: sha512-EQsxJNfxeYV0L6Ez1Lub0HHbrFSaNK1qwkzg+iSRqOvoZPPNI+F0Zib61tEyv3h/fkZz6P7gNqncVqL76Ho5mw==}
+    engines: {node: '>=22.12.0'}
+
   '@dovetail-ts/crdt-yjs@1.1.1':
     resolution: {integrity: sha512-01KiMio29GsGu3+2tqCbR9W2TVwvE8yhUxLi9Lzmk0ydiAHAHgYedMs1yegCjRLZoCLwD4PHNRFq/2VhbDaPYA==}
     engines: {node: '>=22.12.0'}
@@ -1329,6 +1345,10 @@ packages:
 
   '@dovetail-ts/server@1.1.1':
     resolution: {integrity: sha512-msVryyu02O5rbZ6UWtF5mEzSLzPTpfcRalHdhM7LsTVHFPdRDdq0klaiY9lDhh8jGKKD8gfvDZfnj1r7jM/Gxg==}
+    engines: {node: '>=22.12.0'}
+
+  '@dovetail-ts/transport-ws@1.1.1':
+    resolution: {integrity: sha512-EyogUojZiHbuSHIbFVcyHwZE5v/EkhPLLUuvkxjQhc68jAf1W6ow+EeQRyrkqzhnnvdhOgtkchoVcWl3o0HXFg==}
     engines: {node: '>=22.12.0'}
 
   '@electric-sql/pglite@0.6.1':
@@ -4762,6 +4782,9 @@ packages:
     resolution: {integrity: sha512-IKXpvIzjnC9XTAUbVBcMfGS0EPaIXtW6v+zr+RRp+hqULEpo0owZax6wyRwPOJbWbzjYspQwusTsfVr0ifh4uQ==}
     engines: {node: '>=0.10.0'}
 
+  idb@8.0.4:
+    resolution: {integrity: sha512-jd0ITCrN+Zah4J7R/Z2jnR3W7A4BXDAjmo62MwWuSjxCiueUAf7X5rbodEdidWzeknwXHmLpdZkoiiCppNi30Q==}
+
   ignore@5.3.2:
     resolution: {integrity: sha512-hsBTNUqQTDwkWtcdYI2i06Y/nUBEsNEDJKjWdigLvegy8kDuJAS8uRlpkkcQpyEXL0Z/pjDy5HBmMjRCJ2gq+g==}
     engines: {node: '>= 4'}
@@ -7978,6 +8001,15 @@ snapshots:
 
   '@csstools/css-tokenizer@3.0.4': {}
 
+  '@dovetail-ts/core@1.1.1(@real-enums/core@2.3.1)':
+    dependencies:
+      '@dovetail-ts/crdt': 1.1.1
+      '@dovetail-ts/protocol': 1.1.1
+      '@switchyard-ts/core': 0.8.0(@real-enums/core@2.3.1)
+      idb: 8.0.4
+    transitivePeerDependencies:
+      - '@real-enums/core'
+
   '@dovetail-ts/crdt-yjs@1.1.1':
     dependencies:
       '@dovetail-ts/crdt': 1.1.1
@@ -7997,6 +8029,10 @@ snapshots:
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
+
+  '@dovetail-ts/transport-ws@1.1.1':
+    dependencies:
+      '@dovetail-ts/protocol': 1.1.1
 
   '@electric-sql/pglite@0.6.1': {}
 
@@ -12067,6 +12103,8 @@ snapshots:
   iconv-lite@0.7.3:
     dependencies:
       safer-buffer: 2.1.2
+
+  idb@8.0.4: {}
 
   ignore@5.3.2: {}
 
