@@ -65,10 +65,10 @@ export const PullRequestHookValue = defineValue<PullRequestHookWire>('github-hoo
   repository: one(RepositoryValue),
 })
 
-/** A pull request event that moves issues. */
+/** A pull request event. Its step is null when the event moves no issue. */
 export interface PullRequestMove {
   action: string
-  step: PullRequestStep
+  step: PullRequestStep | null
   /** The pull request as `findIssue` of @kiln/stacks reads it. */
   pr: { repo: string; number: number; head: string; title: string; body: string }
   /** The time of the move: the merge time of GitHub, else the time of the delivery. */
@@ -79,10 +79,10 @@ export interface PullRequestMove {
 const OPEN_ACTIONS = new Set(['opened', 'reopened', 'ready_for_review'])
 
 /**
- * The move of a `pull_request` payload, or null when the event moves nothing. Throws
- * `UnreadableAnswer` when the payload is not a pull request event.
+ * The move of a `pull_request` payload. Throws `UnreadableAnswer` when the payload is not a
+ * pull request event.
  */
-export function pullRequestMove(raw: unknown, now: number): PullRequestMove | null {
+export function pullRequestMove(raw: unknown, now: number): PullRequestMove {
   const hook = readValue(PullRequestHookValue, raw).value
   const p = hook.pull_request
   const merged = hook.action === 'closed' && p.merged === true
@@ -93,7 +93,6 @@ export function pullRequestMove(raw: unknown, now: number): PullRequestMove | nu
     : landed
       ? PullRequestStep.Merge
       : null
-  if (!step) return null
   const mergedAt = p.merged_at === null ? NaN : Date.parse(p.merged_at)
   return {
     action: hook.action,

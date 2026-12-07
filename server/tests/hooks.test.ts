@@ -6,10 +6,10 @@ import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { MemoryServerBus, type BusMessage } from '@dovetail-ts/server'
 import { PostgresDocPersistence } from '@dovetail-ts/server/postgres'
-import type { KilnDatabase } from '@kiln/db'
+import { PostgresKeyLedger, type KilnDatabase } from '@kiln/db'
 import { ActorKind, TeamDoc, TEAM_DOC, type Author } from '@kiln/tracker-docs'
 import { createApp } from '../src/app.ts'
-import { loadDoc, Tracker } from '../src/tracker.ts'
+import { loadDoc, Tracker, WORKSPACE } from '../src/tracker.ts'
 import { ENV, migratedDatabase, serverDeps, T0 } from './support.ts'
 
 const SECRET = 'It is a secret of the Kiln GitHub App'
@@ -176,12 +176,23 @@ describe('POST /hooks/github', () => {
     expect(await (await app().app.fetch(hook(body))).json()).toEqual({ moved: [] })
   })
 
+  it('finds the issue by its old key after a rename of the team prefix', async () => {
+    const renamed = await new PostgresKeyLedger(db, WORKSPACE).renameTeam('KLN', 'KIL')
+    expect(renamed.ok).toBe(true)
+    const body = payload('pull-request-opened', { branch: 'kln-1-stick-edits' })
+    expect(await (await app().app.fetch(hook(body))).json()).toEqual({
+      moved: ['KIL-1'],
+      state: 'review',
+    })
+    expect((await stored()).issue(ID[0]!)!.state).toBe('review')
+  })
+
   it('gives no move for a key that no issue has', async () => {
     const body = payload('pull-request-opened', { branch: 'kln-99-nothing' })
     expect(await (await app().app.fetch(hook(body))).json()).toEqual({ moved: [] })
   })
 
-  it('logs a refused move with no content, and answers 200 so GitHub does not send it again', async () => {
+  it('logs a refused move with no content, and answers 200: the server did not fail', async () => {
     const res = await app().app.fetch(hook(payload('pull-request-opened', { branch: 'kln-4-x' })))
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ moved: [] })
@@ -220,7 +231,15 @@ describe('POST /hooks/github', () => {
   it('logs the hook with its result, and no title or branch', async () => {
     const { app: server, lines } = app()
     await server.fetch(hook(payload('pull-request-opened')))
-    expect(lines).toEqual([expect.stringMatching(/^POST \/hooks\/github 200 \d+ms$/)])
+    await server.fetch(hook(payload('pull-request-closed', { merged: false })))
+    await server.fetch(hook({ zen: 'Keep it logically awesome.' }, { event: 'ping' }))
+    const DELIVERY = '72d3162e-cc78-11e3-81ab-4c9367dc0958'
+    expect(lines.filter(line => line.startsWith('github hook'))).toEqual([
+      `github hook ${DELIVERY} pull_request opened joegaudet/kiln#40: moved KLN-1`,
+      `github hook ${DELIVERY} pull_request closed joegaudet/kiln#40: moved none`,
+      `github hook ${DELIVERY} ping: moved none`,
+    ])
+    expect(lines.filter(line => line.startsWith('POST'))).toHaveLength(3)
     expect(logs).toContain('github hook: opened joegaudet/kiln#40 moved KLN-1 to review')
   })
 })

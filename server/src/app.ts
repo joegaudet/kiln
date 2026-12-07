@@ -151,19 +151,25 @@ export function createApp(deps: ServerDeps): Hono {
   // FR-15: the `pull_request` webhook of the Kiln GitHub App moves the issues of the team.
   app.post('/hooks/github', async c => {
     const body = await c.req.text()
-    if (
-      !signatureOk(body, c.req.header('x-hub-signature-256'), deps.env.KILN_GITHUB_WEBHOOK_SECRET)
-    )
+    const secret = deps.env.KILN_GITHUB_WEBHOOK_SECRET
+    if (!signatureOk(body, c.req.header('x-hub-signature-256'), secret))
       return c.json({ error: 'The signature of GitHub is wrong' }, 401)
-    if (c.req.header('x-github-event') !== 'pull_request' || !deps.tracker)
-      return c.json({ moved: [] })
+    const event = c.req.header('x-github-event') ?? '-'
+    // The PRD logs each hook with its result: the delivery, the event and the keys, no content.
+    const done = (what: string, result: { moved: string[] }) => {
+      const moved = result.moved.join(', ') || 'none'
+      deps.log(`github hook ${c.req.header('x-github-delivery') ?? '-'} ${what}: moved ${moved}`)
+      return c.json(result)
+    }
+    if (event !== 'pull_request' || !deps.tracker) return done(event, { moved: [] })
     let move
     try {
       move = pullRequestMove(JSON.parse(body), deps.now())
     } catch {
       return c.json({ error: 'Kiln cannot read the pull request event' }, 400)
     }
-    return c.json(move ? await deps.tracker.movePullRequest(move) : { moved: [] })
+    const what = `${event} ${move.action} ${move.pr.repo}#${move.pr.number}`
+    return done(what, move.step ? await deps.tracker.movePullRequest(move) : { moved: [] })
   })
 
   app.notFound(c => c.json({ error: 'No such route' }, 404))

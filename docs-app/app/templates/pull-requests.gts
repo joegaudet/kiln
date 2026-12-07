@@ -20,8 +20,8 @@ import GuideStatus from 'docs-app/components/guide-status'
       the title, then the description after a word such as
       <code>Closes</code>
       or
-      <code>Refs</code>. Only a key of a team of the Kiln server counts. An old key of a moved issue
-      also counts.
+      <code>Refs</code>. Only a key of a team of the Kiln server counts. After a team gets a new
+      prefix, the old key also counts.
     </p>
 
     <h2>The moves</h2>

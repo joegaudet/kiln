@@ -113,6 +113,8 @@ export class Tracker {
    * time write one event. Then the pass projects the move. Gives the keys that moved.
    */
   async movePullRequest(move: PullRequestMove): Promise<{ moved: string[]; state?: string }> {
+    const step = move.step
+    if (!step) return { moved: [] }
     const found = findIssue(move.pr, new Set(await this.#ledger.prefixes()))
     const resolved = found && parseKey(found.id) ? await this.#ledger.resolve(found.id) : null
     if (!resolved) return { moved: [] }
@@ -137,11 +139,13 @@ export class Tracker {
           at: move.at,
           origin: SERVER_ORIGIN,
         }
-        const target = moveByPullRequest(new TeamDoc(handle), resolved.issue, move.step, author)
+        const target = moveByPullRequest(new TeamDoc(handle), resolved.issue, step, author)
         if (target) await this.#write(room, handle.encodeUpdate(before))
         return target
       } catch (error) {
-        // GitHub sends a failed delivery again, and a refusal does not change: log it, no retry.
+        // A refusal is a rule of the team, not a failure of the server: log it and answer 200.
+        // GitHub does not send a failed delivery again by itself
+        // (https://docs.github.com/webhooks/using-webhooks/handling-failed-webhook-deliveries).
         if (!(error instanceof DocRefused)) throw error
         const problems = error.problems.map(p => p.problem.value).join(', ')
         this.#options.log(`github hook: ${resolved.key} stays: ${problems}`)
