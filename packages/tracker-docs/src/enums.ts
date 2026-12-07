@@ -1,0 +1,55 @@
+// The closed sets of the team document (Kiln Tracker PRD FR-9, FR-10, FR-11 and FR-37).
+import { Enum } from '@real-enums/core'
+
+/** The priority of an issue (FR-9). */
+export class Priority extends Enum {
+  static None = Priority.of('none')
+  static Urgent = Priority.of('urgent')
+  static High = Priority.of('high')
+  static Medium = Priority.of('medium')
+  static Low = Priority.of('low')
+}
+
+/** The kind of a relation between two issues (FR-10). A sub-issue is the `parent` field. */
+export class RelationKind extends Enum {
+  /** The first issue blocks the second. */
+  static Blocks = RelationKind.of('blocks')
+  static Related = RelationKind.of('related')
+  /** The first issue is a duplicate of the second. */
+  static Duplicate = RelationKind.of('duplicate')
+}
+
+/** Who makes a change (FR-11). Only the server writes keys and aliases (FR-37). */
+export class ActorKind extends Enum {
+  static Person = ActorKind.of('person')
+  static Agent = ActorKind.of('agent')
+  static GitHub = ActorKind.of('github')
+  static Benchdog = ActorKind.of('benchdog')
+  static Server = ActorKind.of('server')
+}
+
+/** Why the team document refuses a change, with the words that Kiln shows. */
+export class DocProblem extends Enum {
+  readonly word: string
+
+  constructor(value: string, word: string) {
+    super(value)
+    this.word = word
+  }
+
+  static ServerOnly = DocProblem.of('server-only', 'Only the server gives keys and aliases.')
+  static HistoryChanged = DocProblem.of(
+    'history-changed',
+    'A change of state stays in the history. Nobody can change or delete it.',
+  )
+  static NotAnId = DocProblem.of('not-an-id', 'Point at the ID of an issue, not at its key.')
+  static BadValue = DocProblem.of('bad-value', 'Kiln cannot read this value.')
+  static UnknownState = DocProblem.of(
+    'unknown-state',
+    'The workflow of the team has no such state.',
+  )
+  static Estimate = DocProblem.of(
+    'estimate',
+    'Give all three numbers on the scale of the team before the issue leaves Triage.',
+  )
+}

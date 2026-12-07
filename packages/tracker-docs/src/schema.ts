@@ -1,0 +1,275 @@
+// The schema of the team document (Kiln Tracker PRD FR-8 to FR-11, FR-37 and DEC-10): the names
+// of the documents and the maps, the Millwork values of the entries, and the check of each
+// change. The writers of `TeamDoc` and `checkUpdate` (for `validateUpdate` of the server) use
+// the same check, so a form and the server refuse the same changes.
+//
+// The team document has one shared map for each kind of entry. Each fact is one key, so two
+// peers that change different facts never lose a change (FR-10):
+//
+//   team       key, name, scale, workflow            the settings of the team (FR-8)
+//   issues     <id>/<field>                          one key for each field of an issue (FR-9)
+//   relations  <from>/<kind>/<to>                    one key for each relation (FR-10)
+//   events     <id>/<event id>                       one key for each change of state (FR-11)
+//   aliases    <old key>                             the issue ID of an old key (FR-37)
+import type { JsonValue } from '@dovetail-ts/crdt'
+import {
+  defineValue,
+  list,
+  num,
+  one,
+  orNull,
+  readValue,
+  text,
+  type Read,
+  type ValueClass,
+} from '@kiln/github'
+import { checkEstimate, DEFAULT_SCALE, parseKey, PREFIX, StateCategory } from '@kiln/tracker'
+import { ActorKind, DocProblem, Priority, RelationKind } from './enums.ts'
+import { RANK } from './rank.ts'
+
+/** The name of the team document in the room `team:<KEY>`. */
+export const TEAM_DOC = 'issues'
+
+/** The name of the text document of an issue: its description and its comment threads. */
+export const issueTextDoc = (id: string): string => `issue:${id}`
+
+/** The Tiptap field of an issue text. Dovetail keeps the comment threads in its own maps. */
+export const DESCRIPTION = 'description'
+
+/** The shared maps of the team document. */
+export const MAPS = ['team', 'issues', 'relations', 'events', 'aliases'] as const
+export type MapName = (typeof MAPS)[number]
+
+/** A client makes the ID of an issue (FR-37): a UUID, never a key. */
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+export const isId = (text: string): boolean => ID.test(text)
+
+/* The values ------------------------------------------------------------------------------- */
+
+export interface EstimateWire {
+  min: number | null
+  median: number | null
+  max: number | null
+}
+export const EstimateValue = defineValue<EstimateWire>('tracker-estimate', {
+  min: orNull(num()),
+  median: orNull(num()),
+  max: orNull(num()),
+})
+
+export interface WorkflowStateWire {
+  id: string
+  name: string
+  category: string
+}
+export const WorkflowStateValue = defineValue<WorkflowStateWire>('tracker-workflow-state', {
+  id: text(),
+  name: text(),
+  category: text(),
+})
+const WorkflowValue = defineValue<{ states: WorkflowStateWire[] }>('tracker-workflow', {
+  states: list(one(WorkflowStateValue)),
+})
+
+export interface RelationWire {
+  by: string
+  at: number
+}
+export const RelationValue = defineValue<RelationWire>('tracker-relation', {
+  by: text(),
+  at: num(),
+})
+
+export interface ActorWire {
+  kind: string
+  id: string
+}
+export interface EventWire {
+  from: string | null
+  to: string
+  at: number
+  actor: ActorWire
+}
+const ActorValue = defineValue<ActorWire>('tracker-actor', { kind: text(), id: text() })
+export const EventValue = defineValue<EventWire>('tracker-event', {
+  from: orNull(text()),
+  to: text(),
+  at: num(),
+  actor: one(ActorValue),
+})
+
+/** The three numbers of an estimate as a plain object, or undefined. */
+export function readEstimate(raw: unknown): EstimateWire | undefined {
+  const read = readOr(EstimateValue, raw)
+  return read && { min: read.min, median: read.median, max: read.max }
+}
+
+/** The value of `raw`, or undefined when Kiln cannot read it. */
+export function readOr<W>(cls: ValueClass<W>, raw: unknown): Read<W> | undefined {
+  try {
+    return readValue(cls, raw).value
+  } catch {
+    return undefined
+  }
+}
+
+/* The workflow ----------------------------------------------------------------------------- */
+
+export interface WorkflowState {
+  id: string
+  name: string
+  category: StateCategory
+}
+
+/** The default workflow of a new team (FR-8): one state for each category. */
+export const DEFAULT_WORKFLOW: readonly WorkflowState[] = [
+  { id: 'triage', name: 'Triage', category: StateCategory.Triage },
+  { id: 'backlog', name: 'Backlog', category: StateCategory.Backlog },
+  { id: 'todo', name: 'Todo', category: StateCategory.Todo },
+  { id: 'started', name: 'In progress', category: StateCategory.Started },
+  { id: 'review', name: 'In review', category: StateCategory.Review },
+  { id: 'done', name: 'Done', category: StateCategory.Done },
+  { id: 'in-release', name: 'In release', category: StateCategory.InRelease },
+  { id: 'live', name: 'Live', category: StateCategory.Live },
+  { id: 'canceled', name: 'Canceled', category: StateCategory.Canceled },
+]
+
+export const workflowWire = (states: readonly WorkflowState[]): JsonValue =>
+  states.map(s => ({ id: s.id, name: s.name, category: s.category.value }))
+
+/** The workflow of a raw `team/workflow` value, or undefined when a state is bad. */
+export function readWorkflow(raw: unknown): WorkflowState[] | undefined {
+  const read = readOr(WorkflowValue, { states: raw })
+  if (!read || read.states.length === 0) return undefined
+  const states = read.states.map(s => ({
+    id: s.id,
+    name: s.name,
+    category: StateCategory.valueFor(s.category),
+  }))
+  return states.every(s => s.category) ? (states as WorkflowState[]) : undefined
+}
+
+const isScale = (raw: unknown): raw is number[] =>
+  Array.isArray(raw) &&
+  raw.length > 0 &&
+  raw.every(n => typeof n === 'number' && Number.isFinite(n) && n > 0)
+
+export const readScale = (raw: unknown): readonly number[] => (isScale(raw) ? raw : DEFAULT_SCALE)
+
+/* The fields of an issue ------------------------------------------------------------------- */
+
+const isText = (raw: unknown) => typeof raw === 'string' && raw.length > 0
+const isTextOrNull = (raw: unknown) => raw === null || isText(raw)
+
+/** The check of each field of an issue (FR-9). Only the server writes `key`. */
+export const FIELDS = {
+  title: (raw: unknown) => isText(raw) && (raw as string).trim().length > 0,
+  state: isText,
+  priority: (raw: unknown) => typeof raw === 'string' && Priority.valueFor(raw) !== undefined,
+  estimate: (raw: unknown) => {
+    const read = readEstimate(raw)
+    return read !== undefined && Object.values(read).every(n => n === null || n > 0)
+  },
+  assignee: isTextOrNull,
+  labels: (raw: unknown) => Array.isArray(raw) && raw.every(isText),
+  parent: (raw: unknown) => raw === null || (typeof raw === 'string' && isId(raw)),
+  project: isTextOrNull,
+  cycle: isTextOrNull,
+  due: (raw: unknown) =>
+    raw === null || (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw)),
+  flag: isTextOrNull,
+  rank: (raw: unknown) => typeof raw === 'string' && RANK.test(raw),
+  createdAt: (raw: unknown) => typeof raw === 'number' && Number.isFinite(raw),
+  createdBy: isText,
+  key: (raw: unknown) => typeof raw === 'string' && parseKey(raw) !== null,
+} satisfies Record<string, (raw: unknown) => boolean>
+
+export type IssueField = keyof typeof FIELDS
+
+const isField = (name: string): name is IssueField => Object.hasOwn(FIELDS, name)
+
+/* The check of a change -------------------------------------------------------------------- */
+
+/** One key that a change sets (`after`) or deletes (`after` undefined). */
+export interface Change {
+  map: MapName
+  key: string
+  before: JsonValue | undefined
+  after: JsonValue | undefined
+}
+
+/** The value of a key after the change, for the checks that read other keys. */
+export type View = (map: MapName, key: string) => JsonValue | undefined
+
+export interface Refusal {
+  problem: DocProblem
+  map: MapName
+  key: string
+}
+
+const TEAM_FIELDS: Record<string, (raw: unknown) => boolean> = {
+  key: raw => typeof raw === 'string' && PREFIX.test(raw),
+  name: isText,
+  scale: isScale,
+  workflow: raw => readWorkflow(raw) !== undefined,
+}
+
+/** The problem of one change, or null. `actor` is who sends it. */
+export function checkChange(change: Change, view: View, actor: ActorKind): DocProblem | null {
+  const server = actor === ActorKind.Server
+  const { map, key, before, after } = change
+  switch (map) {
+    case 'team': {
+      if (key === 'key' && !server) return DocProblem.ServerOnly
+      const check = TEAM_FIELDS[key]
+      if (!check || (after !== undefined && !check(after))) return DocProblem.BadValue
+      return null
+    }
+    case 'aliases':
+      if (!server) return DocProblem.ServerOnly
+      if (parseKey(key) === null) return DocProblem.BadValue
+      return after === undefined || (typeof after === 'string' && isId(after))
+        ? null
+        : DocProblem.NotAnId
+    case 'issues': {
+      const [id = '', field = '', ...rest] = key.split('/')
+      if (!isId(id)) return DocProblem.NotAnId
+      if (field === 'key' && !server) return DocProblem.ServerOnly
+      if (rest.length > 0 || !isField(field)) return DocProblem.BadValue
+      if (after === undefined) return null
+      if (!FIELDS[field](after)) return DocProblem.BadValue
+      if (field === 'state') return checkState(id, before, after as string, view)
+      return null
+    }
+    case 'relations': {
+      const [from = '', kind = '', to = '', ...rest] = key.split('/')
+      if (!isId(from) || !isId(to)) return DocProblem.NotAnId
+      if (rest.length > 0 || from === to || RelationKind.valueFor(kind) === undefined)
+        return DocProblem.BadValue
+      return after === undefined || readOr(RelationValue, after) ? null : DocProblem.BadValue
+    }
+    case 'events': {
+      // The history only grows (FR-11): nobody changes or deletes a change of state.
+      if (before !== undefined) return DocProblem.HistoryChanged
+      const [id = '', event = '', ...rest] = key.split('/')
+      if (!isId(id)) return DocProblem.NotAnId
+      if (rest.length > 0 || !isText(event)) return DocProblem.BadValue
+      const read = readOr(EventValue, after)
+      return read && ActorKind.valueFor(read.actor.kind) ? null : DocProblem.BadValue
+    }
+  }
+}
+
+/** A state of the workflow; a move out of Triage needs a full estimate (FR-9). */
+function checkState(id: string, before: JsonValue | undefined, after: string, view: View) {
+  const workflow = readWorkflow(view('team', 'workflow')) ?? DEFAULT_WORKFLOW
+  const categoryOf = (state: unknown) => workflow.find(s => s.id === state)?.category
+  const to = categoryOf(after)
+  if (!to) return DocProblem.UnknownState
+  // A new issue, or an issue in a state that the workflow lost, counts as in Triage.
+  const from = categoryOf(before) ?? StateCategory.Triage
+  if (to === StateCategory.Triage || from !== StateCategory.Triage) return null
+  const estimate = readEstimate(view('issues', `${id}/estimate`)) ?? {}
+  const scale = readScale(view('team', 'scale'))
+  return checkEstimate(estimate, scale).length > 0 ? DocProblem.Estimate : null
+}
