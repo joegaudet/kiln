@@ -1,13 +1,16 @@
 import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { service } from '@ember/service'
+import { waitForPromise } from '@ember/test-waiters'
 import { hash } from '@ember/helper'
+import { on } from '@ember/modifier'
 import { LinkTo } from '@ember/routing'
-import { Badge, Button, Tabs } from '@ember-joinery/ember'
+import { Badge, Button, Tabs, toast } from '@ember-joinery/ember'
 import { TimelineKind, type PrFrame } from '@kiln/pr'
 import type { Ladder } from '@kiln/stacks'
 import type { Read } from '@kiln/github'
 import type StackListService from 'kiln/services/stack-list'
+import type ClipboardService from 'kiln/services/clipboard'
 import { prModels } from 'kiln/components/stack-list/text'
 import { safeHtmlOf } from 'kiln/modifiers/safe-html'
 import { Tab } from 'kiln/enums'
@@ -47,6 +50,7 @@ const reportUrl = (rung: Rung) => (rung.url.startsWith('https://') ? rung.url : 
  */
 export default class PolishTab extends Component<{ Args: { frame: PrFrame } }> {
   @service('stack-list') declare stackList: StackListService
+  @service declare clipboard: ClipboardService
 
   /** The round that the user selected, or null for the newest. */
   @tracked picked: string | null = null
@@ -75,6 +79,15 @@ export default class PolishTab extends Component<{ Args: { frame: PrFrame } }> {
     return `No rounds yet. Run polish-once on ${this.args.frame.pr.head}.`
   }
 
+  /** Copies the command of one polish round of this pull request (FR-27). */
+  runRound = (): Promise<void> =>
+    waitForPromise(
+      this.clipboard.write(`/polish-once pr=${this.args.frame.pr.number}`).then(
+        () => toast('Copied'),
+        () => toast.error('Kiln could not copy the command'),
+      ),
+    ).then(() => {})
+
   select = (value: string): void => {
     this.picked = value
   }
@@ -93,6 +106,7 @@ export default class PolishTab extends Component<{ Args: { frame: PrFrame } }> {
 
   <template>
     <section class='kiln-polish-tab' aria-label='Polish ladder' data-test-kiln-polish-tab>
+      <Button @variant='outline' {{on 'click' this.runRound}} data-test-kiln-run-round>Run a round</Button>
       {{#if this.hint}}
         <p class='kiln-insight-hint' data-test-kiln-insight-hint>
           {{this.hint.text}}.

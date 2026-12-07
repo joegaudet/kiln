@@ -86,6 +86,11 @@ export class PolishTabHarness extends ComponentHarness {
     return (await link.count()) === 0 ? null : link.attribute('href')
   }
 
+  /** Clicks "Run a round", which copies the polish-once command of the pull request (FR-27). */
+  async runRound(): Promise<void> {
+    await this.elementBy(testId('kiln-run-round')).click()
+  }
+
   /** The Coder insights hint (FR-24), or an empty text. */
   async hint(): Promise<string> {
     const hint = this.elementBy(testId('kiln-insight-hint'))
