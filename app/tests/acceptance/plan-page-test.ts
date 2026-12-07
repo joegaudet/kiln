@@ -132,24 +132,27 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
       const page = new PlanPageHarness(ember())
 
       await page.requirements.should.eql([
-        'FR-1 A virtual package WI-7 #224 Ready to merge No rounds',
-        'FR-3 The tests of the virtualizer WI-8 #229 To review #226 Approved 74 · stale, 1 open 81 · restacked, 1 open',
-        'NFR-1 Fast scroll WI-8 #229 To review #226 Approved 74 · stale, 1 open 81 · restacked, 1 open',
+        'FR-1 The grid renders only the rows in view & a buffer. WI-7 #224 Ready to merge No rounds',
+        'FR-3 The tests of the old virtualizer pass on the new one. WI-8 #229 To review #226 Approved 74 · stale, 1 open 81 · restacked, 1 open',
+        'NFR-1 A scroll of 10,000 rows keeps 60 frames a second. WI-8 #229 To review #226 Approved 74 · stale, 1 open 81 · restacked, 1 open',
       ])
       await page.prdMessage.should.equal('')
       await value(() => callsOf(host)).should.contain('KilnPage joegaudet')
       await a11yAuditChecked()
     })
 
-    test('the decisions show each decision of the PRD page (FR-19)', async function () {
+    test('the decisions show the ADRs of the pull requests and each decision of the PRD page (FR-19)', async function () {
       await startKiln(this.owner)
       await visit(LATTICE)
 
-      await new PlanPageHarness(ember()).decisions.should.eql(['DEC-2 Port the tests first'])
+      await new PlanPageHarness(ember()).decisions.should.eql([
+        'ADR-0003 Port the tests first In #226 and #229.',
+        'DEC-2 Port the tests first Covers FR-3. In #226 and #229.',
+      ])
       await a11yAuditChecked()
     })
 
-    test('a PRD page that GitHub cut shows no requirements and no decisions, and says so (FR-19)', async function () {
+    test('a PRD page that GitHub cut shows no requirements and no decisions of the page, and says so (FR-19)', async function () {
       const cut = { text: latticePlanPage().slice(0, 400), truncated: true as const }
       const page = 'joegaudet/ember-lattice:docs/prd/2026-12-01-lattice-plan/index.html'
       await startKiln(this.owner, fakeHost().respond('KilnPage', pageAnswer({ [page]: cut })))
@@ -158,7 +161,8 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
 
       await plan.prdMessage.should.equal('The PRD page is too large to read.')
       await plan.requirements.should.eql([])
-      await plan.decisions.should.eql([])
+      // The ADRs come from links.json, so they still show.
+      await plan.decisions.should.eql(['ADR-0003 Port the tests first In #226 and #229.'])
       await plan.items.should.eql([
         { title: 'WI-7 Add the virtual package', prs: ['#224'], ladders: 0 },
         { title: 'WI-8 Port the virtualizer tests', prs: ['#229', '#226'], ladders: 0 },
@@ -174,7 +178,10 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
       await new AccountSwitchHarness(ember()).select('jg-review')
 
       await value(() => callsOf(host)).should.contain('KilnPage jg-review')
-      await new PlanPageHarness(ember()).decisions.should.eql(['DEC-2 Port the tests first'])
+      await new PlanPageHarness(ember()).decisions.should.eql([
+        'ADR-0003 Port the tests first In #226 and #229.',
+        'DEC-2 Port the tests first Covers FR-3. In #226 and #229.',
+      ])
       await a11yAuditChecked()
     })
 
@@ -292,18 +299,47 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
       await visit(HAR_PLAN)
 
       await new PlanPageHarness(ember()).requirements.should.eql([
-        'FR-1 One browser for a suite WI-1 #141 Ready to merge 86 · none open',
-        'FR-2 One driver interface WI-2 #142 Re-review 84 · stale, 1 open',
-        'FR-3 Three browsers WI-3 #144 To review 100 · none open',
-        'FR-4 A trace for a failed test WI-3 #144 To review 100 · none open',
-        'FR-5 No Playwright type WI-2 #142 Re-review 84 · stale, 1 open',
-        'FR-6 The options of a suite WI-3 #144 To review 100 · none open',
-        'FR-7 Fixtures WI-4 #145 Draft No rounds',
-        'FR-8 A first suite WI-5 No pull request No branch',
-        'FR-9 The options in the guide WI-5 No pull request No branch',
-        'NFR-1 A fast start WI-1 #141 Ready to merge 86 · none open',
-        'NFR-2 No shared context WI-3 #144 To review 100 · none open',
-        'NFR-3 No new dependency WI-4 #145 Draft No rounds',
+        'FR-1 The runner starts one browser for a suite and stops it when the suite ends. WI-1 #141 Ready to merge 86 · none open',
+        'FR-2 A driver implements the one driver interface of the harness. WI-2 #142 Re-review 84 · stale, 1 open',
+        'FR-3 A suite runs in Chromium, Firefox and WebKit with no change to its tests. WI-3 #144 To review 100 · none open',
+        'FR-4 A failed test keeps its Playwright trace and a screenshot. WI-3 #144 To review 100 · none open',
+        'FR-5 The driver interface has no Playwright type in it. WI-2 #142 Re-review 84 · stale, 1 open',
+        'FR-6 The driver reads the browser, the viewport and the time limit from the suite. WI-3 #144 To review 100 · none open',
+        'FR-7 Fixtures give each test a fresh page and a signed-in user. WI-4 #145 Draft No rounds',
+        'FR-8 The guide shows a first suite with the driver in five steps. WI-5 No pull request No branch',
+        'FR-9 The guide lists each option of the driver with its default. WI-5 No pull request No branch',
+        'NFR-1 A suite of 200 tests starts its first test in 3 s or less. WI-1 #141 Ready to merge 86 · none open',
+        'NFR-2 No two tests share a browser context. WI-3 #144 To review 100 · none open',
+        'NFR-3 The fixtures add no runtime dependency to the harness. WI-4 #145 Draft No rounds',
+      ])
+      await a11yAuditChecked()
+    })
+
+    test('each section of the plan of Stack #5 gives its note, with the counts of the plan (board Plan)', async function () {
+      withHarHistory(this.owner)
+      await startKiln(this.owner, stack5Host())
+      await visit(HAR_PLAN)
+      const page = new PlanPageHarness(ember())
+
+      await page.notes.should.eql([
+        'Lengths of time, not dates.',
+        'Each one is one pull request. 4 of 5 have one.',
+        '7 of 9 FRs and 3 of 3 NFRs have a pull request.',
+        'One rung for each round. Each report is a page of the knowledge base.',
+      ])
+      await (await page.item('WI-5')).empty.should.equal('No pull request')
+      await a11yAuditChecked()
+    })
+
+    test('the decisions of the plan of Stack #5 have the ADRs of its pull requests, and what each one covers (board Plan)', async function () {
+      withHarHistory(this.owner)
+      await startKiln(this.owner, stack5Host())
+      await visit(HAR_PLAN)
+
+      await new PlanPageHarness(ember()).decisions.should.eql([
+        'ADR-0011 Drivers implement one interface In #142 and #144.',
+        'DEC-1 Three browsers from the first release Covers FR-3.',
+        'DEC-2 The runner owns the browser Covers FR-1, FR-2. In #141 and #142.',
       ])
       await a11yAuditChecked()
     })

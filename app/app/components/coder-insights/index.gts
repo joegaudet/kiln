@@ -124,6 +124,7 @@ export default class CoderInsights extends Component<{ Args: { repo: string } }>
                 >{{tile.value}}
                   {{#if tile.accent}}<span
                       class='kiln-stack-tile-accent'
+                      data-tone={{tile.tone}}
                     >{{tile.accent}}</span>{{/if}}</span>
                 <span
                   class='kiln-stack-tile-note'

@@ -6,6 +6,8 @@ import { on } from '@ember/modifier'
 import { htmlSafe } from '@ember/template'
 import { asBadge, asButton, Breadcrumb, Button, Card } from '@ember-joinery/ember'
 import {
+  cardStateOf,
+  CardState,
   ChecksSignal,
   ReviewSignal,
   workItemsOf,
@@ -46,6 +48,8 @@ interface Tile {
   value: string
   /** The small words after the value, for example "most likely 1.5". */
   accent: string
+  /** The colour of the accent: ok (green) for the mean health, as on board Main. */
+  tone?: 'ok'
   note: string
   /** The words of the link to the Plan page, or an empty text. */
   link: string
@@ -83,6 +87,8 @@ const numbers = (members: Member[]) =>
     .sort((a, b) => a - b)
     .map(n => `#${n}`)
     .join(', ')
+
+const AND = new Intl.ListFormat('en', { type: 'conjunction' })
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
@@ -183,7 +189,11 @@ export default class StackPage extends Component<{ Args: { repo: string; number:
         title: item.title,
         pr: member ? `#${member.pr.number}` : '',
         state,
-        word: WORD[state],
+        // A change request makes the short word Re-review, as on the card of the pull request.
+        word:
+          member && cardStateOf(member) === CardState.ReReview
+            ? CardState.ReReview.word
+            : WORD[state],
       }
     })
   }
@@ -244,6 +254,19 @@ export default class StackPage extends Component<{ Args: { repo: string; number:
       const where = best ? `${best.id}, ${best.pr || 'no pull request'}` : 'no work item'
       return { id, state, note: `${cards?.reqs.get(id)?.title ?? id}: ${where}` }
     })
+  }
+
+  /** The requirements that no pull request covers yet, by their work item: "FR-8 and FR-9 wait on WI-5." */
+  get waiting(): string {
+    const line = this.line
+    if (!line) return ''
+    const byItem = new Map<string, string[]>()
+    for (const req of this.requirements.filter(req => req.state === 'none'))
+      for (const row of this.rows.filter(row => this.reqsByItem.get(row.id)?.includes(req.id)))
+        byItem.set(row.id, [...(byItem.get(row.id) ?? []), req.id])
+    return [...byItem]
+      .map(([id, reqs]) => `${AND.format(reqs)} ${reqs.length === 1 ? 'waits' : 'wait'} on ${id}.`)
+      .join(' ')
   }
 
   /** "7 of 9 covered": the functional requirements with a pull request, as the board counts. */
@@ -344,6 +367,7 @@ export default class StackPage extends Component<{ Args: { repo: string; number:
       ...tile,
       value: healths.length ? String(Number(mean.toFixed(1))) : '?',
       accent: 'mean health',
+      tone: 'ok' as const,
       note: `${polished.length} of ${members.length} polished in ${count(rounds, 'round', 'rounds')}.${staleText}`,
     }
   }
@@ -474,6 +498,7 @@ export default class StackPage extends Component<{ Args: { repo: string; number:
             >{{tile.value}}
               {{#if tile.accent}}<span
                   class='kiln-stack-tile-accent'
+                  data-tone={{tile.tone}}
                 >{{tile.accent}}</span>{{/if}}</span>
             <span class='kiln-stack-tile-note'>
               <span data-test-kiln-stack-tile-note>{{tile.note}}</span>
@@ -588,7 +613,10 @@ export default class StackPage extends Component<{ Args: { repo: string; number:
                   {{/each}}
                 </ul>
                 <p class='kiln-stack-small'>The colour of each requirement is the state of the
-                  furthest pull request that covers it.</p>
+                  furthest pull request that covers it.
+                  {{#if this.waiting}}<span
+                      data-test-kiln-plan-req-wait
+                    >{{this.waiting}}</span>{{/if}}</p>
               </c.Content>
             </Card>
 

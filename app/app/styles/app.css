@@ -987,6 +987,14 @@ span.kiln-signal {
   grid-area: rail;
 }
 
+/* Next to the page, the rail is a card, as on board PullRequest. */
+.kiln-pr-layout > .kiln-rail {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+
 .kiln-pr-main {
   grid-area: main;
   min-width: 0;
@@ -1265,8 +1273,14 @@ span.kiln-signal {
 }
 
 .kiln-rail-pr[aria-current='page'] {
-  background: var(--muted);
   font-weight: 600;
+}
+
+/* The current pull request and its mini ladder sit in one amber block (board PullRequest). */
+.kiln-rail-item:has([aria-current='page']) {
+  border: 1.5px solid var(--kiln-amber);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--kiln-amber) 8%, var(--card));
 }
 
 .kiln-rail-pr:focus-visible {
@@ -1277,6 +1291,23 @@ span.kiln-signal {
 .kiln-rail-text {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* Next to the page, each title is one line, as on the board. The menu of a phone keeps the full title. */
+.kiln-pr-layout > .kiln-rail,
+.kiln-pr-layout > .kiln-rail :is(.kiln-rail-item, .kiln-rail-pr) {
+  min-width: 0;
+}
+
+.kiln-pr-layout > .kiln-rail .kiln-rail-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.kiln-pr-layout > .kiln-rail .kiln-rail-ladder {
+  padding-inline-start: 3rem;
+  padding-block-end: 0.375rem;
 }
 
 .kiln-pr-head {
@@ -2682,6 +2713,15 @@ span.kiln-signal {
   color: var(--kiln-amber);
 }
 
+/* The boards draw a good value in green (the mean health, a fall of the recurrence) and a count in muted text. */
+.kiln-stack-tile-accent[data-tone='ok'] {
+  color: var(--kiln-ok);
+}
+
+.kiln-stack-tile-accent[data-tone='plain'] {
+  color: var(--muted-foreground);
+}
+
 .kiln-stack-tile-note {
   font-size: 13px;
   color: var(--muted-foreground);
@@ -3045,7 +3085,8 @@ span.kiln-signal {
   gap: 0.5rem;
 }
 
-.kiln-plan-page-item-top code {
+.kiln-plan-page-item-top code,
+.kiln-plan-page-decision-id {
   color: var(--kiln-amber);
   font-weight: 600;
 }
@@ -3604,7 +3645,7 @@ span.kiln-signal {
 }
 
 .kiln-insight-recurrence {
-  flex: 1 1 240px;
+  flex: 1 1 280px;
   display: flex;
   justify-content: space-between;
   gap: 12px;

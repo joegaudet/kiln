@@ -69,6 +69,22 @@ const reqPrOf = (member: Member): ReqPr => {
   }
 }
 
+/** One decision of the plan: an ADR of its pull requests, or a decision of the PRD page. */
+interface DecisionRow {
+  id: string
+  title: string
+  /** What it covers and where it is, for example "Covers FR-3. In #144.". */
+  note: string
+}
+
+const AND = new Intl.ListFormat('en', { type: 'conjunction' })
+
+/** "In #141 and #142.", or an empty text with no pull request. */
+const inPrs = (members: Member[]) => {
+  const numbers = [...new Set(members.map(member => member.pr.number))].sort((a, b) => a - b)
+  return numbers.length ? `In ${AND.format(numbers.map(n => `#${n}`))}.` : ''
+}
+
 interface PlanCard {
   id: string
   title: string
@@ -209,7 +225,8 @@ export default class PlanPage extends Component<{
       const unique = [...new Map(members.map(member => [member.pr.id, member])).values()]
       return {
         id: req.id,
-        title: req.title,
+        // The statement of the requirement, as the board shows it; the heading when it has none.
+        title: req.text || req.title,
         items: items.join(' '),
         prs: unique.length ? unique.map(reqPrOf) : [NO_PR],
       }
@@ -249,8 +266,50 @@ export default class PlanPage extends Component<{
   /** The bars of a row of "Polish ladders of the plan". */
   rowBars = (member: Member) => barsOf(member.signals.polish, 8, 32)
 
-  get decisions(): PrdCard[] {
-    return [...(this.prd?.cards?.decisions.values() ?? [])]
+  /** The ADRs that the pull requests of the plan link, then the decisions of the PRD page (board Plan). */
+  get decisions(): DecisionRow[] {
+    const members = [...this.membersByItem.values()].flat()
+    const adrs = new Map<string, { title: string; members: Member[] }>()
+    for (const member of members)
+      for (const adr of this.stackList.linksOf(member.pr)?.adrs ?? []) {
+        const entry = adrs.get(adr.label) ?? { title: adr.title, members: [] }
+        entry.members.push(member)
+        adrs.set(adr.label, entry)
+      }
+    const decided = (card: PrdCard) =>
+      members.filter(member =>
+        (this.stackList.linksOf(member.pr)?.items ?? []).some(
+          item => item.prd.key === this.args.planKey && item.decisions.includes(card.id),
+        ),
+      )
+    return [
+      ...[...adrs].map(([id, adr]) => ({ id, title: adr.title, note: inPrs(adr.members) })),
+      ...[...(this.prd?.cards?.decisions.values() ?? [])].map(card => ({
+        id: card.id,
+        title: card.title,
+        note: [card.reqs.length ? `Covers ${card.reqs.join(', ')}.` : '', inPrs(decided(card))]
+          .filter(Boolean)
+          .join(' '),
+      })),
+    ]
+  }
+
+  /** "Each one is one pull request. 4 of 5 have one." */
+  get workNote(): string {
+    const withPr = this.cards.filter(card => card.members.length > 0).length
+    return `Each one is one pull request. ${withPr} of ${this.cards.length} have one.`
+  }
+
+  /** "7 of 9 FRs and 3 of 3 NFRs have a pull request." */
+  get reqNote(): string {
+    const rows = this.requirements
+    const of = (prefix: string) => {
+      const all = rows.filter(row => row.id.startsWith(prefix))
+      const covered = all.filter(row => row.prs.some(pr => pr.number !== '')).length
+      return all.length ? `${covered} of ${all.length} ${prefix.slice(0, -1)}s` : ''
+    }
+    const parts = [of('FR-'), of('NFR-')].filter(Boolean)
+    return parts.length ? `${parts.join(' and ')} have a pull request.` : ''
   }
 
   /** The route models of the first GitHub stack with a pull request of the plan, or null. */
@@ -320,7 +379,10 @@ export default class PlanPage extends Component<{
           </nav>
           <div class='kiln-plan-page-main'>
             <section aria-labelledby='kiln-plan-forecast'>
-              <h2 id='kiln-plan-forecast' class='kiln-plan-page-h2'>Forecast</h2>
+              <div class='kiln-plan-page-head'>
+                <h2 id='kiln-plan-forecast' class='kiln-plan-page-h2'>Forecast</h2>
+                <p class='kiln-muted' data-test-kiln-plan-page-note>Lengths of time, not dates.</p>
+              </div>
               <PlanForecast @items={{this.items}} />
             </section>
 
@@ -340,8 +402,11 @@ export default class PlanPage extends Component<{
             />
 
             <section aria-labelledby='kiln-plan-work'>
-              <h2 id='kiln-plan-work' class='kiln-plan-page-h2'>Work items, in the order of the
-                stack</h2>
+              <div class='kiln-plan-page-head'>
+                <h2 id='kiln-plan-work' class='kiln-plan-page-h2'>Work items, in the order of the
+                  stack</h2>
+                <p class='kiln-muted' data-test-kiln-plan-page-note>{{this.workNote}}</p>
+              </div>
               <ul class='kiln-plan-page-items'>
                 {{#each this.cards key='id' as |card|}}
                   <li class='kiln-plan-page-item' data-test-kiln-plan-page-item>
@@ -401,7 +466,10 @@ export default class PlanPage extends Component<{
                         {{/if}}
                       </div>
                     {{else}}
-                      <p class='kiln-muted' data-test-kiln-plan-page-no-pr>No pull request</p>
+                      <p data-test-kiln-plan-page-no-pr><span
+                          class='kiln-stack-state'
+                          data-state='none'
+                        >No pull request</span></p>
                     {{/each}}
                   </li>
                 {{/each}}
@@ -409,7 +477,12 @@ export default class PlanPage extends Component<{
             </section>
 
             <section aria-labelledby='kiln-plan-reqs'>
-              <h2 id='kiln-plan-reqs' class='kiln-plan-page-h2'>Requirements and where they stand</h2>
+              <div class='kiln-plan-page-head'>
+                <h2 id='kiln-plan-reqs' class='kiln-plan-page-h2'>Requirements and where they stand</h2>
+                {{#if this.reqNote}}
+                  <p class='kiln-muted' data-test-kiln-plan-page-note>{{this.reqNote}}</p>
+                {{/if}}
+              </div>
               {{#if this.prd.message}}
                 <p class='kiln-muted' data-test-kiln-plan-page-prd-message>{{this.prd.message}}</p>
               {{/if}}
@@ -462,8 +535,8 @@ export default class PlanPage extends Component<{
             <section aria-labelledby='kiln-plan-ladders'>
               <div class='kiln-plan-page-head'>
                 <h2 id='kiln-plan-ladders' class='kiln-plan-page-h2'>Polish ladders of the plan</h2>
-                <p class='kiln-muted'>One rung for each round. Each report is a page of the
-                  knowledge base.</p>
+                <p class='kiln-muted' data-test-kiln-plan-page-note>One rung for each round. Each
+                  report is a page of the knowledge base.</p>
               </div>
               {{! A list of rows: no Joinery or Lattice part draws a row of rungs. }}
               <ul class='kiln-plan-page-ladders'>
@@ -515,8 +588,11 @@ export default class PlanPage extends Component<{
               <ul class='kiln-plan-page-items'>
                 {{#each this.decisions key='id' as |decision|}}
                   <li class='kiln-plan-page-item' data-test-kiln-plan-page-decision>
-                    <b>{{decision.id}}</b>
-                    {{decision.title}}
+                    <p><code class='kiln-plan-page-decision-id'>{{decision.id}}</code></p>
+                    <h3 class='kiln-stack-plan-item-title'>{{decision.title}}</h3>
+                    {{#if decision.note}}
+                      <p class='kiln-muted'>{{decision.note}}</p>
+                    {{/if}}
                   </li>
                 {{/each}}
               </ul>

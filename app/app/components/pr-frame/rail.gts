@@ -51,7 +51,8 @@ const MiniLadder: TOC<{ Args: { polish: PolishSignal } }> = <template>
 /** The list of the rail: a link for each pull request of the stack. */
 const RailNav: TOC<{ Args: { label: string; items: RailItem[] } }> = <template>
   <nav class='kiln-rail' aria-label={{@label}} data-test-kiln-rail>
-    <h2 class='kiln-rail-title'>{{@label}}</h2>
+    <h2 class='kiln-rail-title' data-test-kiln-rail-title>{{@label}}
+      <span class='kiln-muted'>· {{@items.length}} pull requests</span></h2>
     <ol class='kiln-rail-list'>
       {{#each @items key='number' as |item|}}
         <li class='kiln-rail-item' data-test-kiln-rail-item>

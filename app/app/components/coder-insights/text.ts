@@ -126,6 +126,8 @@ export interface InsightTile {
   name: string
   value: string
   accent: string
+  /** The colour of the accent: ok (green) for a fall of the recurrence, plain (muted) for a count. */
+  tone?: 'ok' | 'plain'
   note: string
 }
 
@@ -141,6 +143,7 @@ export function tilesOf(rows: readonly InsightRow[]): InsightTile[] {
       name: 'Open insight pull requests',
       value: `${open.length}`,
       accent: `of ${OPEN_LIMIT} allowed`,
+      tone: 'plain',
       note: `${draft ? `#${draft.prNumber} is a draft. ` : ''}The argument open=${OPEN_LIMIT} sets the limit.`,
     },
     {
@@ -155,6 +158,7 @@ export function tilesOf(rows: readonly InsightRow[]): InsightTile[] {
       accent: first
         ? `${changeOf(first)! < 0 ? '↓' : '↑'} recurrence ${percent(changeOf(first)!)}`
         : '',
+      tone: first && changeOf(first)! < 0 ? 'ok' : undefined,
       note:
         first && bars
           ? `${first.title}: ${bars.before} before${first.prNumber === null ? '' : ` #${first.prNumber}`}, ${bars.after} after.`

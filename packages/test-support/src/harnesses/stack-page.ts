@@ -96,6 +96,12 @@ export class StackPageHarness extends ComponentHarness {
     return flat(await this.elementBy(testId('kiln-plan-coverage')).text())
   }
 
+  /** The requirements with no pull request and their work items, for example "FR-8 and FR-9 wait on WI-5.", or an empty text. */
+  async waiting(): Promise<string> {
+    const note = this.elementBy(testId('kiln-plan-req-wait'))
+    return (await note.count()) === 0 ? '' : flat(await note.text())
+  }
+
   /** Each decision of the stack, for example "DEC-2 The runner owns the browser … #141, #142". */
   async decisions(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-plan-decision')).texts()).map(flat)

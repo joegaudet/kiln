@@ -35,9 +35,24 @@ export const story = {
     })
     await step('The requirements table gives the health of each pull request', async () => {
       await page.requirements.should.contain(
-        'FR-1 One browser for a suite WI-1 #141 Ready to merge 86 · none open',
+        'FR-1 The runner starts one browser for a suite and stops it when the suite ends. WI-1 #141 Ready to merge 86 · none open',
       )
     })
+    await step('Each section gives its note, with the counts of the plan', async () => {
+      await page.notes.should.contain('Each one is one pull request. 4 of 5 have one.')
+      await page.notes.should.contain('7 of 9 FRs and 3 of 3 NFRs have a pull request.')
+    })
+    await step(
+      'The decisions have the ADRs of the pull requests, and what each one covers',
+      async () => {
+        await page.decisions.should.contain(
+          'ADR-0011 Drivers implement one interface In #142 and #144.',
+        )
+        await page.decisions.should.contain(
+          'DEC-1 Three browsers from the first release Covers FR-3.',
+        )
+      },
+    )
     await step('The polish ladders of the plan give a row for each pull request', async () => {
       await page.polishLadders.should.eql([
         {

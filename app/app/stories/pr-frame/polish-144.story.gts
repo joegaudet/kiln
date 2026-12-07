@@ -31,6 +31,9 @@ export const story = {
       await tab.gates.should.equal('Gates 3 ran pnpm lint · pnpm typecheck · pnpm test')
     })
     const frame = new PrFrameHarness(env)
+    await step('The rail names the stack and counts its pull requests', () =>
+      frame.railTitle.should.equal('Stack #5 · 4 pull requests'),
+    )
     await step('The rail shows a mini ladder for each pull request', async () => {
       await frame.railLadder(144).should.eql(['100 · 3 rounds', 3])
       await frame.railLadder(142).should.eql(['84 · stale', 1])

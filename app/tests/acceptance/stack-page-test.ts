@@ -265,7 +265,7 @@ module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hoo
     )
     await page.workItems.should.eql([
       'WI-1 The runner, on its own #141 Ready',
-      'WI-2 The driver interface #142 To review',
+      'WI-2 The driver interface #142 Re-review',
       'WI-3 The Playwright driver #144 To review',
       'WI-4 The fixtures #145 Draft',
       'WI-5 The guide of the driver No PR',
@@ -281,6 +281,7 @@ module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hoo
     const page = new StackPageHarness(ember())
 
     await page.coverage.should.equal('7 of 9 covered')
+    await page.waiting.should.equal('FR-8 and FR-9 wait on WI-5.')
     await page.requirements.should.eql([
       'FR-1 ready',
       'FR-2 review',

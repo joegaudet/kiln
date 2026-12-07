@@ -25,13 +25,16 @@ export const story = {
     })
     await step('Each requirement shows its work items and pull requests', async () => {
       await page.requirements.should.eql([
-        'FR-1 A virtual package WI-7 #224 Ready to merge No rounds',
-        'FR-3 The tests of the virtualizer WI-8 #229 To review #226 Approved 74 · stale, 1 open 81 · restacked, 1 open',
-        'NFR-1 Fast scroll WI-8 #229 To review #226 Approved 74 · stale, 1 open 81 · restacked, 1 open',
+        'FR-1 The grid renders only the rows in view & a buffer. WI-7 #224 Ready to merge No rounds',
+        'FR-3 The tests of the old virtualizer pass on the new one. WI-8 #229 To review #226 Approved 74 · stale, 1 open 81 · restacked, 1 open',
+        'NFR-1 A scroll of 10,000 rows keeps 60 frames a second. WI-8 #229 To review #226 Approved 74 · stale, 1 open 81 · restacked, 1 open',
       ])
     })
     await step('The decisions show', async () => {
-      await page.decisions.should.eql(['DEC-2 Port the tests first'])
+      await page.decisions.should.eql([
+        'ADR-0003 Port the tests first In #226 and #229.',
+        'DEC-2 Port the tests first Covers FR-3. In #226 and #229.',
+      ])
     })
   },
 }

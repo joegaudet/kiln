@@ -116,6 +116,11 @@ export class PrFrameHarness extends ComponentHarness {
     await tabs[0]!.click()
   }
 
+  /** The heading of the stack rail, for example "Stack #5 · 4 pull requests". */
+  async railTitle(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-rail-title')).text())
+  }
+
   /** The pull requests of the stack rail, top first, for example "4/4 #231 Add row pinning". */
   async rail(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-rail-pr')).texts()).map(flat)

@@ -31,6 +31,10 @@ export const story = {
     })
     await step('The requirements have the state of their pull request', async () => {
       await page.coverage.should.equal('7 of 9 covered')
+      await page.waiting.should.equal('FR-8 and FR-9 wait on WI-5.')
+    })
+    await step('A work item with a change request waits for a re-review', async () => {
+      await page.workItems.should.contain('WI-2 The driver interface #142 Re-review')
     })
   },
 }

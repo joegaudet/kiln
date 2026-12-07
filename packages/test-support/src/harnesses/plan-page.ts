@@ -130,7 +130,10 @@ export class PlanPageHarness extends ComponentHarness {
     return rows
   }
 
-  /** Each decision of the PRD page, its ID then its title, for example "DEC-2 Port the tests". */
+  /**
+   * Each decision of the plan: the ADRs of its pull requests, then the decisions of the PRD page.
+   * Its ID, its title, then what it covers, for example "DEC-1 Three browsers Covers FR-3. In #144.".
+   */
   async decisions(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-plan-page-decision')).texts()).map(flat)
   }
@@ -144,6 +147,11 @@ export class PlanPageHarness extends ComponentHarness {
   /** The line under the actions: the counts of the PRD and its epic, for example "9 FRs · 3 NFRs · 5 work items · epic HAR-58". */
   async meta(): Promise<string> {
     return flat(await this.elementBy(testId('kiln-plan-page-meta')).text())
+  }
+
+  /** The note next to the heading of each section, for example "Lengths of time, not dates.", in order. */
+  async notes(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-plan-page-note')).texts()).map(flat)
   }
 
   /** The links of the list "On this page", in order. */
