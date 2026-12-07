@@ -5,6 +5,7 @@
 import { createHmac } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { webhookSink, type AuditEntry } from '@benchdog-ts/core'
 import { MemoryServerBus } from '@dovetail-ts/server'
 import { PostgresDocPersistence } from '@dovetail-ts/server/postgres'
 import type { KilnDatabase } from '@kiln/db'
@@ -147,6 +148,23 @@ describe('POST /hooks/benchdog', () => {
     await app().app.fetch(hook(ENTRIES.halted))
     const rows = await db.selectFrom('kiln_team_members').selectAll().execute()
     expect(rows).toEqual([{ team: 'OPS', login: 'octocat' }])
+  })
+
+  it('takes an entry that the webhook sink of Benchdog signs and posts', async () => {
+    const server = app().app
+    const answers: number[] = []
+    const sink = webhookSink({
+      url: 'https://kiln-server.vercel.app/hooks/benchdog',
+      secret: SECRET,
+      fetch: async (url, init) => {
+        const res = await server.fetch(new Request(url, init))
+        answers.push(res.status)
+        return res
+      },
+    })
+    await sink.send(ENTRIES.halted as unknown as AuditEntry)
+    expect(answers).toEqual([200])
+    expect((await team('team:OPS')).issues().issues).toHaveLength(1)
   })
 
   it('answers 401 and files nothing for an entry with a wrong signature or none', async () => {

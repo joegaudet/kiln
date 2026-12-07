@@ -2,6 +2,7 @@
 // flags of Kiln (FR-2), Operate (FR-3, WI-6), the export (FR-13, WI-12) and the poll of the flag
 // sources (a cron job).
 // It logs the method, the path, the status and the time, and never a token or a body.
+import { verifyWebhookSignature } from '@benchdog-ts/core'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { HTTPException } from 'hono/http-exception'
@@ -212,13 +213,10 @@ export function createApp(deps: ServerDeps): Hono {
   // FR-19 and FR-20: the audit sink of Benchdog posts each entry of its audit log.
   app.post('/hooks/benchdog', async c => {
     const body = await c.req.text()
-    if (
-      !signatureOk(
-        body,
-        c.req.header('x-benchdog-signature'),
-        deps.env.KILN_BENCHDOG_WEBHOOK_SECRET,
-      )
-    )
+    const signature = c.req.header('x-benchdog-signature')
+    const secret = deps.env.KILN_BENCHDOG_WEBHOOK_SECRET
+    // With no secret or no signature, Kiln refuses the entry before it checks anything.
+    if (!secret || !signature || !(await verifyWebhookSignature(body, signature, secret)))
       return c.json({ error: 'The signature of Benchdog is wrong' }, 401)
     const result = await benchdogHook(body, { ...deps, owners: operate.owners })
     return result ? c.json(result) : c.json({ error: 'Kiln cannot read the audit entry' }, 400)
