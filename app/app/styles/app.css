@@ -21,8 +21,118 @@ body {
   border-bottom: 1px solid var(--border);
 }
 
+/*
+ * The Ember Workbench look of Kiln (FR-20): a warm canvas, and the amber of the Kiln gem for links,
+ * primary actions and focus. Kiln sets the Joinery tokens, in the pattern of the Benchdog dashboard.
+ * The light values skip .dark, so the dark theme of Joinery keeps its own.
+ */
+:root {
+  --kiln-canvas: #f6f4f1;
+  --kiln-amber: #b45309;
+  --kiln-amber-hover: #92400e;
+  --kiln-bar: #0b0b14;
+  --kiln-bar-ink: #f8fafc;
+  --kiln-bar-muted: #cbd5e1;
+  --kiln-bar-line: rgb(255 255 255 / 12%);
+}
+
+:root:not(.dark) {
+  --background: var(--kiln-canvas);
+  --foreground: #1c1917;
+  /* Darker than the zinc grey: 4.5:1 on the warm canvas. */
+  --muted-foreground: #57534e;
+  /* Darker than the Joinery red: 4.5:1 on the warm canvas. */
+  --destructive: #b91c1c;
+  --primary: var(--kiln-amber);
+  --primary-foreground: #fff;
+  --ring: var(--kiln-amber);
+  --wb-accent: var(--kiln-amber);
+}
+
+.dark {
+  --kiln-amber: #f59e0b;
+  --kiln-amber-hover: #fbbf24;
+  --primary: var(--kiln-amber);
+  --primary-foreground: #1c1917;
+  --ring: var(--kiln-amber);
+  --wb-accent: var(--kiln-amber);
+}
+
+/* No specificity: the page of the tests sets its own --font-sans for the phone layout (FR-24). */
+:where(:root) {
+  --font-sans: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Joinery's rules are in a cascade layer, so this rule must skip links that are buttons. */
+:where(a:not(.jn-button)) {
+  color: var(--kiln-amber);
+}
+
+:where(a:not(.jn-button)):hover {
+  color: var(--kiln-amber-hover);
+}
+
+/*
+ * The dark Workbench bar (FR-20), in the PWA and in the desktop title bar. The Joinery parts in the
+ * bar (the nav, the account menu) read the dark tokens of this scope.
+ */
+.kiln-bar,
+.kiln-title-bar {
+  --background: var(--kiln-bar);
+  --foreground: var(--kiln-bar-ink);
+  --muted-foreground: var(--kiln-bar-muted);
+  --muted: #2a2a35;
+  --accent: #2a2a35;
+  --accent-foreground: var(--kiln-bar-ink);
+  --border: var(--kiln-bar-line);
+  --input: var(--kiln-bar-line);
+  --primary: #f59e0b;
+  --primary-foreground: #1c1917;
+  --ring: #f59e0b;
+  --popover: #16161f;
+  --popover-foreground: var(--kiln-bar-ink);
+  min-height: 56px;
+  background: var(--kiln-bar);
+  color: var(--kiln-bar-ink);
+  border-bottom: 1px solid var(--kiln-bar-line);
+  color-scheme: dark;
+}
+
+/* The nav links of the bar: light grey, and white for the current page. */
+.kiln-nav a:not(.jn-button) {
+  color: var(--kiln-bar-muted);
+}
+
+.kiln-nav a:not(.jn-button):is(:hover, [aria-current='page']) {
+  color: var(--kiln-bar-ink);
+}
+
 .kiln-brand {
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.kiln-gem {
+  display: block;
+}
+
+/*
+ * A Joinery tab that is not selected has 60% of --foreground: 4.43:1 with the warm ink on --muted.
+ * The muted ink gives 4.5:1 or more.
+ */
+:root:not(.dark) .jn-tabs-trigger:not([aria-selected='true']) {
+  color: var(--muted-foreground);
+}
+
+/* The Workbench footer is the last row of the shell (FR-21). */
+.kiln-shell > .wb-footer {
+  grid-area: footer;
 }
 
 /* The account menu of the PWA goes to the end of the bar. */
@@ -1556,6 +1666,13 @@ span.kiln-signal {
 .kiln-bar .kiln-nav,
 .kiln-title-bar .kiln-nav {
   margin-inline-end: auto;
+}
+
+/* On a phone, the nav scrolls inside the bar, so the page does not scroll to the side (FR-24). */
+.kiln-bar .kiln-nav,
+.kiln-title-bar .kiln-nav {
+  min-width: 0;
+  overflow-x: auto;
 }
 
 /* The story stick of a plan (Kiln Tracker FR-7), and its list of plans. */

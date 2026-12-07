@@ -29,7 +29,7 @@ import {
   type RepoLinks,
   withPolish,
 } from '@kiln/stacks'
-import { pageQuery, readPage, type Read } from '@kiln/github'
+import { pageQuery, readPage, type ListKind, type Read } from '@kiln/github'
 import { parsePrdPage, type PrdCards } from 'kiln/prd-page'
 import type ClockService from 'kiln/services/clock'
 import type HostService from 'kiln/services/host'
@@ -51,6 +51,8 @@ export default class StackListService extends Service {
   @service declare clock: ClockService
   @service declare router: RouterService
 
+  /** The list that the page reads: Created, or Review requests (FR-20). */
+  @tracked kind: ListKind = 'created'
   @tracked list: LoadedList | null = null
   /** The message of the last read that failed, or null. */
   @tracked error: string | null = null
@@ -81,17 +83,18 @@ export default class StackListService extends Service {
   /** Reads the list of the account. An answer for an account that is not current is dropped. */
   load = async (): Promise<void> => {
     const account = this.host.account
+    const kind = this.kind
     const forceLinks = this.#forceLinks
     this.#forceLinks = false
     try {
-      const list = await waitForPromise(loadList(this.host.graphql, 'created'))
-      if (account !== this.host.account) return
+      const list = await waitForPromise(loadList(this.host.graphql, kind))
+      if (account !== this.host.account || kind !== this.kind) return
       // The last polish signals stay on the rows until the next read of the ladders.
       this.list = { ...list, groups: withPolish(list.groups, this.#polish) }
       this.error = null
       this.updatedAt = this.clock.clock.now()
     } catch (error) {
-      if (account !== this.host.account) return
+      if (account !== this.host.account || kind !== this.kind) return
       this.error = error instanceof Error ? error.message : String(error)
       return
     }
@@ -338,6 +341,15 @@ export default class StackListService extends Service {
     this.updatedAt = null
     this.#forgetLinks()
     await this.load()
+  }
+
+  /** Shows another list. The rows of the old list go at once, and the links and ladders stay. */
+  useKind(kind: ListKind): void {
+    if (kind === this.kind) return
+    this.kind = kind
+    this.list = null
+    this.error = null
+    this.updatedAt = null
   }
 
   /** Starts the refresh. Each call after the first does nothing. */
