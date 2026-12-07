@@ -53,6 +53,8 @@ export class Flag extends Enum {
   static Import = Flag.of('tracker.import')
   /** The story stick over the issues of a project or a cycle, with edits (FR-16, step 4). */
   static IssueStick = Flag.of('tracker.issue-stick')
+  /** The feature cycles in Insights (FR-32 to FR-36, release steps 5 and 7). */
+  static Cycles = Flag.of('tracker.cycles')
 }
 
 /** What the story stick shows (FR-7): the whole plan, or only what is left. */

@@ -5,6 +5,7 @@
 import type Owner from '@ember/owner'
 import {
   OPERATE_NOW,
+  cyclesAnswer,
   operateAnswer,
   DESKTOP,
   FakeClock,
@@ -38,6 +39,7 @@ import type PrFrameService from 'kiln/services/pr-frame'
 import type { PrRef } from 'kiln/services/pr-frame'
 import type StackListService from 'kiln/services/stack-list'
 import type OperateService from 'kiln/services/operate'
+import type CyclesService from 'kiln/services/cycles'
 import type TrackerService from 'kiln/services/tracker'
 import { yjsEngine } from '@dovetail-ts/crdt-yjs'
 import { ActorKind, TeamDoc } from '@kiln/tracker-docs'
@@ -242,6 +244,19 @@ export function withOperate(scenario: 'running' | 'halted' | 'not-owner' = 'runn
       )
     await lookup<HostService>(owner, 'service:host').use(host)
     await lookup<OperateService>(owner, 'service:operate').load()
+  }
+}
+
+/**
+ * The feature cycles of the team HAR (Kiln Tracker WI-32): the data set of the InsightsCycles
+ * board, with driver.playwright in its rollout or halted, or a team with 9 Live features.
+ */
+export function withCycles(scenario: 'running' | 'halted' | 'few' = 'running') {
+  return async ({ owner }: StorySetupContext): Promise<void> => {
+    lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
+    const host = storyHost().serve('GET', '/cycles', 200, cyclesAnswer({ scenario }))
+    await lookup<HostService>(owner, 'service:host').use(host)
+    await lookup<CyclesService>(owner, 'service:cycles').load()
   }
 }
 

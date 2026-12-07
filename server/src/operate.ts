@@ -237,7 +237,7 @@ async function filedIssues(db: KilnDatabase): Promise<OperateFiled[]> {
 }
 
 /** A JSON column: Postgres gives the value, PGlite may give the text. */
-const parsed = (raw: unknown): unknown => (typeof raw === 'string' ? JSON.parse(raw) : raw)
+export const parsed = (raw: unknown): unknown => (typeof raw === 'string' ? JSON.parse(raw) : raw)
 
 export class ControlError extends Error {
   override name = 'ControlError'

@@ -8,9 +8,10 @@ import { cors } from 'hono/cors'
 import { HTTPException } from 'hono/http-exception'
 import { sql } from 'kysely'
 import type { KilnDatabase } from '@kiln/db'
-import { FlagControl, type FlagEnv } from '@kiln/flags'
+import { FlagControl, type Deployment, type FlagEnv } from '@kiln/flags'
 import { defineValue, readValue, text } from '@kiln/github'
 import { allowedOrigins, owners, type ServerEnv } from './config.ts'
+import { cyclesAnswer } from './cycles.ts'
 import { exportWorkspace } from './export.ts'
 import { syncFlagIssues } from './flag-issues.ts'
 import { githubUser } from './github.ts'
@@ -53,6 +54,12 @@ export interface ServerDeps {
    * their moves and issues through it.
    */
   tracker?: Pick<Tracker, 'movePullRequest' | 'releaseFlag' | 'fileOps'>
+  /**
+   * The production deployments of the repos, for the features with no flag (GET /cycles).
+   * shortcut: no build sets it yet, so a feature with no flag stays in Wait. Record the
+   * `deployment_status` events of the GitHub App when a team works with no flags.
+   */
+  deployments?: () => Promise<Deployment[]>
   now: () => number
   log: (line: string) => void
 }
@@ -169,6 +176,24 @@ export function createApp(deps: ServerDeps): Hono {
       .orderBy('team')
       .execute()
     return c.json({ teams: rows.map(row => row.team) })
+  })
+
+  // WI-32 (FR-32 to FR-36): the feature cycles of a team of the user. With no `team`, the first
+  // team, in the order of GET /teams.
+  app.get('/cycles', async c => {
+    const login = await loginOf(c.req.header('authorization'))
+    if (login === null) throw new HTTPException(401, { message: 'Sign in first' })
+    const asked = c.req.query('team')
+    const member = await deps.db
+      .selectFrom('kiln_team_members')
+      .select('team')
+      .where('login', '=', login)
+      .$if(asked !== undefined, query => query.where('team', '=', asked as string))
+      .orderBy(sql`team = ${OPS_TEAM}`)
+      .orderBy('team')
+      .executeTakeFirst()
+    if (!member) throw new HTTPException(403, { message: 'You are not in this team' })
+    return c.json(await cyclesAnswer(deps, member.team))
   })
 
   // FR-13: each record of the workspace, from the projection, and each document snapshot.

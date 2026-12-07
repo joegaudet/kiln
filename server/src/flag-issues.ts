@@ -2,13 +2,37 @@
 // WI-18). It reads each flag source through @kiln/flags, so a read-only provider such as Waffle
 // moves issues too. It also reads the audit log of Benchdog: a delivery of the sink that failed
 // still moves the issues at the next run. Only the hook files the halts.
-import { benchdogSource, FlagStatus, withBake, type FlagHistory } from '@kiln/flags'
+import { benchdogSource, FlagSourceKind, FlagStatus, withBake, type FlagHistory } from '@kiln/flags'
 import { CycleEventKind } from '@kiln/tracker'
 import { OpsKind, ReleaseStep, releaseStepOf } from '@kiln/tracker-docs'
 import { BenchdogError } from './benchdog.ts'
 import { benchdogOf, operateAnswer, type OperateDeps } from './operate.ts'
 import { savedHistories } from './poll.ts'
 import type { Tracker } from './tracker.ts'
+
+/**
+ * The flag history of each flag at each source: the audit log of Benchdog first, then the saved
+ * history of each polled source, in the order of `FlagSourceKind`. When Benchdog does not
+ * answer, the other sources still count, and the next read tries again.
+ */
+export async function flagHistories(
+  deps: Pick<OperateDeps, 'db' | 'flagEnv' | 'fetch'>,
+): Promise<FlagHistory[]> {
+  const histories: FlagHistory[] = []
+  const benchdog = benchdogOf(deps)
+  const environment = deps.flagEnv.KILN_FLAGS_ENVIRONMENT
+  if (benchdog)
+    try {
+      const audit = () => benchdog.audit(environment)
+      histories.push(...(await benchdogSource({ audit, environment }).histories()))
+    } catch (error) {
+      if (!(error instanceof BenchdogError)) throw error
+    }
+  const saved = await savedHistories(deps.db)
+  for (const kind of FlagSourceKind.values as FlagSourceKind[])
+    histories.push(...(saved.get(kind)?.history.histories() ?? []))
+  return histories
+}
 
 /**
  * Moves the merged issues of each polled flag to In release at its first step over 0%, and to
@@ -22,20 +46,7 @@ export async function syncFlagIssues(
   const moved: string[] = []
   const filed: string[] = []
   const now = deps.now()
-  const histories: FlagHistory[] = []
-  for (const { history } of (await savedHistories(deps.db)).values())
-    histories.push(...history.histories())
-  const benchdog = benchdogOf(deps)
-  const environment = deps.flagEnv.KILN_FLAGS_ENVIRONMENT
-  if (benchdog)
-    try {
-      const audit = () => benchdog.audit(environment)
-      histories.push(...(await benchdogSource({ audit, environment }).histories()))
-    } catch (error) {
-      // Benchdog does not answer: the next run tries again.
-      if (!(error instanceof BenchdogError)) throw error
-    }
-  for (const flag of histories) {
+  for (const flag of await flagHistories(deps)) {
     const events = withBake(flag.events, { now })
     const release = events.find(event => releaseStepOf(event) === ReleaseStep.Release)
     const live = events.find(event => event.kind === CycleEventKind.Completed)

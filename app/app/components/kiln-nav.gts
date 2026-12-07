@@ -12,7 +12,7 @@ import type HostService from 'kiln/services/host'
 const STICK_ROUTES = new Set(['stick', 'stick-plan'])
 
 /**
- * The nav of Kiln in the bar: the stack list, the story stick, the issues and Operate, each when
+ * The nav of Kiln in the bar: the stack list, the story stick, the issues, Insights and Operate, each when
  * its flag is on (Kiln Tracker FR-2, FR-3, FR-7 and WI-13). With one page, the bar has no nav.
  */
 export default class KilnNav extends Component {
@@ -32,8 +32,16 @@ export default class KilnNav extends Component {
     return this.flags.on(Flag.Issues)
   }
 
+  get cycles(): boolean {
+    return this.flags.on(Flag.Cycles)
+  }
+
   get shown(): boolean {
-    return this.host.ready && (this.stick || this.operate || this.issues)
+    return this.host.ready && (this.stick || this.operate || this.issues || this.cycles)
+  }
+
+  get onCycles(): boolean {
+    return this.router.currentRouteName === 'cycles'
   }
 
   get onIssues(): boolean {
@@ -49,7 +57,7 @@ export default class KilnNav extends Component {
   }
 
   get onStacks(): boolean {
-    return !this.onStick && !this.onOperate && !this.onIssues
+    return !this.onStick && !this.onOperate && !this.onIssues && !this.onCycles
   }
 
   linkStyle = navigationMenuTriggerStyle()
@@ -84,6 +92,16 @@ export default class KilnNav extends Component {
                 data-test-kiln-nav-link
                 {{n.link active=this.onIssues}}
               >Issues</LinkTo>
+            </n.Item>
+          {{/if}}
+          {{#if this.cycles}}
+            <n.Item>
+              <LinkTo
+                @route='cycles'
+                class={{this.linkStyle}}
+                data-test-kiln-nav-link
+                {{n.link active=this.onCycles}}
+              >Insights</LinkTo>
             </n.Item>
           {{/if}}
           {{#if this.operate}}
