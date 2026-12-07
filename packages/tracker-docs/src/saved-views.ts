@@ -169,7 +169,8 @@ export interface BulkReport {
 
 /**
  * Sets one field of each issue of `ids` (the sheet, FR-21). Each issue is its own write, so the
- * document refuses only the issues that break a rule, and the report names them.
+ * document refuses only the issues that break a rule, and the report names them. An issue that
+ * is in the state already is not in the report.
  */
 export function bulkSet(
   doc: TeamDoc,
@@ -179,6 +180,8 @@ export function bulkSet(
 ): BulkReport {
   const report: BulkReport = { changed: [], refused: [] }
   for (const id of ids) {
+    // The history only grows, so a move to the same state would stay in it for ever.
+    if (edit.field === 'state' && doc.issue(id)?.state === edit.value) continue
     try {
       doc.set(id, edit.field, edit.value, author)
       report.changed.push(id)

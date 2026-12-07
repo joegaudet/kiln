@@ -206,6 +206,19 @@ describe('the bulk edit of the sheet (WI-20)', () => {
     expect(doc.issue(harId(67))!.state).toBe('triage')
   })
 
+  it('writes no change of state for an issue that is in that state already', () => {
+    const doc = har()
+    const before = doc.history(harId(63)).length
+    const report = bulkSet(
+      doc,
+      [harId(63), harId(64)],
+      { field: 'state', value: 'started' },
+      person(ME),
+    )
+    expect(report).toEqual({ changed: [harId(64)], refused: [] })
+    expect(doc.history(harId(63))).toHaveLength(before)
+  })
+
   it('sets the priority and the assignee, and a person cannot move issues to Live', () => {
     const doc = har()
     bulkSet(

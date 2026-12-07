@@ -60,8 +60,8 @@ import GuideStatus from 'docs-app/components/guide-status'
       <li>
         On the board, use
         <strong>Swimlanes</strong>
-        to show one row for each assignee, priority, project or cycle. Drag a card to another row,
-        or press Space and an arrow key, to set that field too.
+        to show one row for each assignee, priority, project or cycle. Press Space on a card, then
+        move it to another row with the arrow keys, to set that field too.
       </li>
       <li>
         The table shows each sub-issue as a row under its parent. Use the column buttons to show or
@@ -86,7 +86,8 @@ import GuideStatus from 'docs-app/components/guide-status'
       </li>
       <li>
         A view of the team is for each member. Only you can change or delete your own view. The team
-        document holds each view, so a member can read your views in an export.
+        document on the device of each member holds each view, so a member can read your views in
+        the data, and an owner sees them in an export.
       </li>
     </ul>
 
