@@ -2804,8 +2804,7 @@ span.kiln-signal {
   font-size: 0.875rem;
 }
 
-.kiln-plan-page-crumbs a,
-.kiln-plan-page-actions a {
+.kiln-plan-page-crumbs a {
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -2814,7 +2813,8 @@ span.kiln-signal {
 .kiln-plan-page-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
+  align-items: center;
+  gap: 0.75rem;
   margin: 0 0 1rem;
 }
 
@@ -2871,6 +2871,199 @@ span.kiln-signal {
   border-bottom: 1px solid var(--border);
   text-align: start;
   vertical-align: top;
+}
+
+/* The Plan page of the board Plan: the list "On this page" at the side, then the forecast, the
+   story stick, the work items, the requirements and the decisions. A phone has one column. */
+.kiln-plan-page-body {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.kiln-plan-page-main {
+  display: grid;
+  gap: 2rem;
+  min-width: 0;
+}
+
+.kiln-plan-page-toc {
+  position: sticky;
+  top: 1rem;
+}
+
+.kiln-plan-page-toc ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kiln-plan-page-toc a {
+  display: block;
+  padding: 0.5rem 0.625rem;
+  border-radius: 8px;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.kiln-plan-page-toc a:hover {
+  background: color-mix(in oklab, var(--kiln-amber) 10%, var(--card));
+  color: var(--kiln-amber-hover);
+}
+
+.kiln-plan-page-h2 {
+  margin: 0 0 0.75rem;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.kiln-plan-page-item-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.kiln-plan-page-item-top code {
+  color: var(--kiln-amber);
+  font-weight: 600;
+}
+
+.kiln-forecast {
+  display: grid;
+  gap: 1rem;
+}
+
+.kiln-forecast-lead {
+  border-color: color-mix(in oklab, var(--kiln-amber) 30%, var(--border));
+  background: color-mix(in oklab, var(--kiln-amber) 6%, var(--card));
+}
+
+.kiln-forecast-lead p {
+  margin: 0.25rem 0 0;
+}
+
+.kiln-forecast-title {
+  margin: 0 0 0.5rem;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.kiln-forecast-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.kiln-runs {
+  margin: 0;
+}
+
+.kiln-runs-plot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  block-size: 10rem;
+  padding-block-start: 1.5rem;
+  border-block-end: 1px solid var(--border);
+}
+
+.kiln-runs-bin {
+  flex: 1;
+  background: color-mix(in oklab, var(--kiln-amber) 55%, var(--card));
+}
+
+.kiln-runs-bin[data-outside='true'] {
+  background: color-mix(in oklab, var(--kiln-amber) 15%, var(--card));
+}
+
+.kiln-runs-mark {
+  position: absolute;
+  inset-block: 0;
+  padding-inline-start: 0.25rem;
+  border-inline-start: 1px dashed var(--muted-foreground);
+  font: 600 11px/1.2 var(--font-mono);
+  white-space: nowrap;
+}
+
+.kiln-runs-mark[data-median='true'] {
+  border-inline-start: 2px solid var(--kiln-amber-hover);
+  color: var(--kiln-amber-hover);
+}
+
+.kiln-runs-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-block: 0.25rem 0.5rem;
+  font: 11px/1.2 var(--font-mono);
+}
+
+.kiln-chances {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kiln-chance {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr) 3rem;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.kiln-chance b {
+  text-align: end;
+}
+
+.kiln-forecast-driver {
+  margin: 1rem 0 0;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--border);
+}
+
+.kiln-stick-why-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.kiln-stick-estimates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kiln-stick-estimate {
+  display: grid;
+  min-inline-size: 7rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.kiln-stick-estimate[data-median='true'] {
+  border-color: color-mix(in oklab, var(--kiln-amber) 40%, var(--border));
+  background: color-mix(in oklab, var(--kiln-amber) 8%, var(--card));
+}
+
+@media (width < 600px) {
+  .kiln-plan-page-body,
+  .kiln-forecast-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kiln-plan-page-toc {
+    position: static;
+  }
 }
 
 /* The Coder insights screen (FR-23 of the ladders and insights PRD): one card for each group, in

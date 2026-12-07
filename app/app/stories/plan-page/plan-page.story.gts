@@ -2,6 +2,7 @@ import type { PlayContext } from '@jig-ts/harnessed'
 import { PlanPageHarness } from '@kiln/test-support'
 import PlanPage from 'kiln/components/plan-page/index'
 import { polishHost, withPlan } from 'kiln/stories/seed'
+import WithPlanStick from 'kiln/stories/plan-page/plan-stick'
 
 /**
  * FR-19: the Plan page of the Lattice plan. Each work item shows its pull requests, and each
@@ -37,6 +38,12 @@ export const story = {
 
 export const template = <template>
   <div class='kiln-shell kiln-story'>
-    <PlanPage @repo='joegaudet/ember-lattice' @planKey='prd/2026-12-01-lattice-plan' />
+    <WithPlanStick as |stick|>
+      <PlanPage
+        @repo='joegaudet/ember-lattice'
+        @planKey='prd/2026-12-01-lattice-plan'
+        @stick={{stick}}
+      />
+    </WithPlanStick>
   </div>
 </template>

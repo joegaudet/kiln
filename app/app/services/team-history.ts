@@ -1,6 +1,6 @@
 import Service from '@ember/service'
 import { tracked } from '@glimmer/tracking'
-import type { TeamHistory } from '@kiln/tracker'
+import { rangeCheck, type LiveRecord, type RangeCheck, type TeamHistory } from '@kiln/tracker'
 
 /**
  * The history of each team from its Live issues (Kiln Tracker FR-24): the forecast of a plan
@@ -10,12 +10,22 @@ import type { TeamHistory } from '@kiln/tracker'
  */
 export default class TeamHistoryService extends Service {
   @tracked histories: ReadonlyMap<string, TeamHistory> = new Map()
+  @tracked checks: ReadonlyMap<string, RangeCheck> = new Map()
 
   /** The history of the team, or null. */
   of = (team: string): TeamHistory | null => this.histories.get(team) ?? null
 
-  use(team: string, history: TeamHistory): void {
+  /** The check of the ranges of the team (Kiln Tracker FR-25), or null. */
+  checkOf = (team: string): RangeCheck | null => this.checks.get(team) ?? null
+
+  /**
+   * The history of a team. With its Live issues, the service also checks their ranges at the
+   * median build time of one point of the history.
+   */
+  use(team: string, history: TeamHistory, live: readonly LiveRecord[] = []): void {
     this.histories = new Map(this.histories).set(team, history)
+    if (live.length > 0)
+      this.checks = new Map(this.checks).set(team, rangeCheck(live, history.perPoint.median))
   }
 }
 

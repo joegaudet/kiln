@@ -89,6 +89,53 @@ export class PlanPageHarness extends ComponentHarness {
     return (await message.count()) === 0 ? '' : flat(await message.text())
   }
 
+  /** The line under the actions: the counts of the PRD and its epic, for example "9 FRs · 3 NFRs · 5 work items · epic HAR-58". */
+  async meta(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-plan-page-meta')).text())
+  }
+
+  /** The links of the list "On this page", in order. */
+  async sections(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-plan-page-section-link')).texts()).map(flat)
+  }
+
+  /** The points of each work item card, for example "3 to 13 points, median 5". */
+  async points(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-plan-page-item-points')).texts()).map(flat)
+  }
+
+  /** The headline of the forecast, for example "What is left lands in 1 to 3 weeks, most likely 1.5.", or an empty text. */
+  async forecast(): Promise<string> {
+    const title = this.elementBy(testId('kiln-plan-forecast-title'))
+    return (await title.count()) === 0 ? '' : flat(await title.text())
+  }
+
+  /** The lines under the headline of the forecast: the runs and the times, then the check of the ranges. */
+  async forecastNotes(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-plan-forecast-note')).texts()).map(flat)
+  }
+
+  /** The marks of the chart of the runs, for example `['P10 13', 'Median 18', 'P90 28']`. */
+  async runMarks(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-plan-runs-mark')).texts()).map(flat)
+  }
+
+  /** The count of the bars of the chart of the runs. */
+  async runBins(): Promise<number> {
+    return this.elementBy(testId('kiln-plan-runs-bin')).count()
+  }
+
+  /** Each row of the chance to land, for example "Within 2 weeks 71%". */
+  async chances(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-plan-chance')).texts()).map(flat)
+  }
+
+  /** The item that sets the span most often, in words, or an empty text. */
+  async driver(): Promise<string> {
+    const driver = this.elementBy(testId('kiln-plan-driver'))
+    return (await driver.count()) === 0 ? '' : flat(await driver.text())
+  }
+
   /** The message of a plan that Kiln cannot show, or an empty text. */
   async message(): Promise<string> {
     const message = this.elementBy(testId('kiln-plan-page-message'))

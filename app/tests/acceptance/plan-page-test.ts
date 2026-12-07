@@ -1,6 +1,7 @@
 import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
 import { currentURL, visit } from '@ember/test-helpers'
+import type Owner from '@ember/owner'
 import { ember } from '@harnessed-ts/ember'
 import {
   laddersAnswer,
@@ -19,13 +20,28 @@ import {
   PlanPageHarness,
   ShellHarness,
   StickPlansHarness,
+  StoryStickHarness,
 } from '@kiln/test-support'
-import { callsOf, fakeHost, startKiln, withPolish } from 'kiln/tests/helpers/kiln'
+import {
+  atWidth,
+  callsOf,
+  fakeHost,
+  resetWidth,
+  startKiln,
+  withPolish,
+} from 'kiln/tests/helpers/kiln'
+import { HAR_HISTORY, HAR_LIVE, stack5Host } from 'kiln/stories/seed'
+import type TeamHistoryService from 'kiln/services/team-history'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
 const NOTEBOOK = '/plan/joegaudet/ember-lattice/prd/2026-11-03-notebook-export-jobs'
 const LATTICE = '/plan/joegaudet/ember-lattice/prd/2026-12-01-lattice-plan'
+const HAR_PLAN = '/plan/joegaudet/harnessed/prd/2026-12-01-playwright-driver'
+
+/** Gives the history and the Live issues of HAR to Kiln: the forecast needs them (Kiln Tracker FR-24, FR-25). */
+const withHarHistory = (owner: Owner) =>
+  (owner.lookup('service:team-history') as TeamHistoryService).use('HAR', HAR_HISTORY, HAR_LIVE)
 
 /** Stack #12 and Stack #40, ember-lattice with the notebook plan, and a round on each of #401-#405. */
 function notebookHost(nodes = [...stack12Nodes(), ...notebookNodes()]): FakeHost {
@@ -171,6 +187,117 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
       await page.message.should.equal(
         'The knowledge base of joegaudet/ember-lattice has no plan prd/2026-01-01-gone.',
       )
+      await a11yAuditChecked()
+    })
+  })
+
+  module('the forecast and the story stick of the Plan page (board Plan)', function (hooks) {
+    setupApplicationTest(hooks)
+    hooks.afterEach(() => resetWidth())
+
+    test('the forecast says when what is left lands, from the runs of the tracker engine (FR-19, Kiln Tracker FR-24, FR-25)', async function () {
+      withHarHistory(this.owner)
+      await startKiln(this.owner, stack5Host())
+      await visit(HAR_PLAN)
+      const page = new PlanPageHarness(ember())
+
+      await page.title.should.equal('Playwright driver')
+      await page.meta.should.equal('9 FRs · 3 NFRs · 5 work items · epic HAR-58')
+      await page.sections.should.eql([
+        'Forecast',
+        'Story stick',
+        'Work items',
+        'Requirements',
+        'Decisions',
+      ])
+      await page.forecast.should.equal('What is left lands in 1 to 3 weeks, most likely 1.5.')
+      await page.forecastNotes.should.eql([
+        '2,000 seeded runs of the ranges, by blockers only. Build time 0.4 to 1.6 days for each point, most likely 0.8, from 28 Live issues of HAR. Ship time from merge to Live 1.1 to 4 days.',
+        '22 of 28 Live issues of HAR landed inside their range (79%). The target is 80%, so the range hints get wider.',
+      ])
+      await page.chances.should.eql([
+        'Within 1 week 10%',
+        'Within 2 weeks 67%',
+        'Within 3 weeks 90%',
+      ])
+      await page.runMarks.should.eql(['P10 13', 'Median 18', 'P90 28'])
+      await page.runBins.should.equal(15)
+      await page.driver.should.equal(
+        'WI-3 sets the span in 100% of the runs: its range is 3 to 13 points. A smaller range for WI-3 makes the forecast shorter.',
+      )
+      await a11yAuditChecked()
+    })
+
+    test('a team with no history gets no forecast, and the page says why (FR-19, Kiln Tracker FR-24)', async function () {
+      await startKiln(this.owner, stack5Host())
+      await visit(HAR_PLAN)
+      const page = new PlanPageHarness(ember())
+
+      await page.forecast.should.equal('')
+      await page.forecastNotes.should.eql([
+        'Kiln has no history of HAR, so it gives no forecast. The story stick shows the points.',
+      ])
+      await page.chances.should.eql([])
+      await a11yAuditChecked()
+    })
+
+    test('each work item card gives its points from the three estimates (FR-19)', async function () {
+      withHarHistory(this.owner)
+      await startKiln(this.owner, stack5Host())
+      await visit(HAR_PLAN)
+
+      await new PlanPageHarness(ember()).points.should.eql([
+        '2 to 5 points, median 3',
+        '3 to 8 points, median 5',
+        '3 to 13 points, median 5',
+        '2 to 8 points, median 3',
+        '1 to 5 points, median 2',
+      ])
+      await a11yAuditChecked()
+    })
+
+    test('the story stick of the plan shows the selected bar with its estimates and the link to its issue, and clears it (FR-19, Kiln Tracker FR-7)', async function () {
+      withHarHistory(this.owner)
+      await startKiln(this.owner, stack5Host())
+      await visit(`${HAR_PLAN}?item=WI-3`)
+      const stick = new StoryStickHarness(ember())
+
+      await stick.estimates.should.eql(['Minimum 3', 'Median 5', 'Maximum 13'])
+      await stick.issueLink.should.equal('Open HAR-62')
+      await stick.reasons.should.contain('WI-3 The Playwright driver')
+      await stick.clearSelection()
+
+      await value(currentURL).should.equal(HAR_PLAN)
+      await stick.issueLink.should.equal('')
+      await a11yAuditChecked()
+    })
+
+    test('What is left shows only the open work in the story stick of the plan (FR-19, Kiln Tracker FR-7)', async function () {
+      withHarHistory(this.owner)
+      await startKiln(this.owner, stack5Host())
+      await visit(HAR_PLAN)
+      const stick = new StoryStickHarness(ember())
+
+      await stick.choose('What is left')
+
+      await value(currentURL).should.equal(`${HAR_PLAN}?view=left`)
+      await stick.choices.should.eql(['By blockers only', 'What is left'])
+      await a11yAuditChecked()
+    })
+
+    test('on a phone the Plan page keeps the forecast and the stick in one column (FR-19)', async function () {
+      withHarHistory(this.owner)
+      await startKiln(this.owner, stack5Host())
+      await atWidth(390)
+      await visit(HAR_PLAN)
+      const page = new PlanPageHarness(ember())
+
+      await page.forecast.should.equal('What is left lands in 1 to 3 weeks, most likely 1.5.')
+      await page.chances.should.eql([
+        'Within 1 week 10%',
+        'Within 2 weeks 67%',
+        'Within 3 weeks 90%',
+      ])
       await a11yAuditChecked()
     })
   })

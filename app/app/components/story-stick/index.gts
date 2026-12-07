@@ -2,7 +2,8 @@ import Component from '@glimmer/component'
 import { cached } from '@glimmer/tracking'
 import { service } from '@ember/service'
 import { htmlSafe, type SafeString } from '@ember/template'
-import { Alert, Empty, ToggleGroup } from '@ember-joinery/ember'
+import { on } from '@ember/modifier'
+import { Alert, Button, Empty, ToggleGroup } from '@ember-joinery/ember'
 import { LatticeTimeline } from '@ember-lattice/ember'
 import { workItemsOf, type PlanWorkItem, type RepoLinks } from '@kiln/stacks'
 import {
@@ -20,6 +21,7 @@ import {
   type StickReasons,
   type StickRequest,
 } from '@kiln/tracker'
+import LinkOut from 'kiln/components/stack-list/link-out'
 import { LANE_CHOICES } from 'kiln/controllers/stick-plan'
 import { StickView } from 'kiln/enums'
 import type StickRangeService from 'kiln/services/stick-range'
@@ -40,6 +42,8 @@ export interface StoryStickSignature {
     onLanesChange: (lanes: number) => void
     onViewChange: (view: StickView) => void
     onSelect: (id: string | null) => void
+    /** The stick is a section of the Plan page: an h2, and no line with the plan. */
+    inPage?: boolean
   }
 }
 
@@ -193,6 +197,31 @@ export default class StoryStick extends Component<StoryStickSignature> {
     return this.reasons === null ? null : this.args.selected
   }
 
+  /** The three estimates of the selected bar, for the tiles of the panel. */
+  get estimates(): Array<{ name: string; value: number; median: boolean }> {
+    const bar = this.reasons && this.stick.bars.find(candidate => candidate.id === this.selectedId)
+    if (!bar) return []
+    const { min, median, max } = bar.estimate
+    return [
+      { name: 'Minimum', value: min, median: false },
+      { name: 'Median', value: median, median: true },
+      { name: 'Maximum', value: max, median: false },
+    ]
+  }
+
+  /** The issue of the selected bar: its https link from links.json and its key, or null. */
+  get issue(): { url: string; text: string } | null {
+    const id = this.selectedId
+    const url = id === null ? null : this.file?.items[`${this.key}#${id}`]?.issue
+    if (!url) return null
+    const key = /[A-Z][A-Z0-9]*-\d+/.exec(url)?.[0]
+    return { url, text: key ? `Open ${key}` : 'Open the issue' }
+  }
+
+  clear = (): void => {
+    this.args.onSelect(null)
+  }
+
   get label(): string {
     return `The story stick of ${this.title}`
   }
@@ -229,12 +258,16 @@ export default class StoryStick extends Component<StoryStickSignature> {
   <template>
     <section class='kiln-stick' aria-labelledby='kiln-stick-title' data-test-kiln-stick>
       <div class='kiln-stick-head'>
-        <h1 id='kiln-stick-title' class='kiln-title' data-test-kiln-title>Story stick</h1>
-        <p class='kiln-stick-plan'>
-          <span class='kiln-muted'>Plan</span>
-          <strong data-test-kiln-stick-plan-title>{{this.title}}</strong>
-          <span class='kiln-muted'>{{@repo}}</span>
-        </p>
+        {{#if @inPage}}
+          <h2 id='kiln-stick-title' class='kiln-plan-page-h2'>Story stick</h2>
+        {{else}}
+          <h1 id='kiln-stick-title' class='kiln-title' data-test-kiln-title>Story stick</h1>
+          <p class='kiln-stick-plan'>
+            <span class='kiln-muted'>Plan</span>
+            <strong data-test-kiln-stick-plan-title>{{this.title}}</strong>
+            <span class='kiln-muted'>{{@repo}}</span>
+          </p>
+        {{/if}}
       </div>
       {{#if this.notice}}
         <Empty class='kiln-empty' data-test-kiln-stick-notice as |e|>
@@ -361,12 +394,35 @@ export default class StoryStick extends Component<StoryStickSignature> {
           data-test-kiln-stick-why
         >
           {{#if this.reasons}}
-            <h2 id='kiln-stick-why-title' data-test-kiln-stick-reason>{{this.reasons.title}}</h2>
+            <div class='kiln-stick-why-head'>
+              <h2 id='kiln-stick-why-title' data-test-kiln-stick-reason>{{this.reasons.title}}</h2>
+              <Button @variant='outline' @size='sm' {{on 'click' this.clear}}>Clear the selection</Button>
+            </div>
             <p class='kiln-muted' data-test-kiln-stick-reason>{{this.reasons.place}}</p>
+            {{#if this.estimates.length}}
+              {{! Three small tiles: a Joinery Card has a header and a body, too much here. }}
+              <ul class='kiln-stick-estimates' aria-label='Estimates in points'>
+                {{#each this.estimates as |estimate|}}
+                  <li
+                    class='kiln-stick-estimate'
+                    data-median={{if estimate.median 'true'}}
+                    data-test-kiln-stick-estimate
+                  ><span class='kiln-muted'>{{estimate.name}}</span>
+                    <b>{{estimate.value}}</b></li>
+                {{/each}}
+              </ul>
+            {{/if}}
             {{#each this.reasons.lines as |line|}}
               <p data-test-kiln-stick-reason>{{line}}</p>
             {{/each}}
             <p class='kiln-muted' data-test-kiln-stick-reason>{{this.reasons.links}}</p>
+            {{#if this.issue}}
+              <LinkOut
+                @url={{this.issue.url}}
+                @text={{this.issue.text}}
+                data-test-kiln-stick-issue
+              />
+            {{/if}}
           {{else}}
             <h2 id='kiln-stick-why-title' data-test-kiln-stick-reason>Select a bar</h2>
             <p class='kiln-muted' data-test-kiln-stick-reason>

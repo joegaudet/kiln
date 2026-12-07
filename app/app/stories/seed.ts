@@ -41,7 +41,7 @@ import {
   type NetworkProfile,
 } from '@kiln/host'
 import { REST, type ListNode } from '@kiln/github'
-import type { TeamHistory } from '@kiln/tracker'
+import type { LiveRecord, TeamHistory } from '@kiln/tracker'
 import { Flag } from 'kiln/enums'
 import type ClipboardService from 'kiln/services/clipboard'
 import type ClockService from 'kiln/services/clock'
@@ -137,10 +137,34 @@ export const HAR_HISTORY: TeamHistory = {
   ship: { min: 1.1, median: 2, max: 4 },
 }
 
+const DAY = 86_400_000
+
+/**
+ * The 28 Live issues of HAR for the check of the ranges (Kiln Tracker FR-25): each has the range
+ * 2 to 5 points. 22 merged in 2.4 days, inside 1.6 to 4 days at 0.8 days for each point. 6 merged
+ * in 6 days, outside. shortcut: HAR_HISTORY and these records are two fixtures, so the history
+ * does not come from the records; make one fixture when the tracker server sends the Live issues.
+ */
+export const HAR_LIVE: LiveRecord[] = Array.from({ length: 28 }, (_, n) => {
+  const startedAt = START - (n + 2) * 7 * DAY
+  const mergedAt = startedAt + (n < 22 ? 2.4 : 6) * DAY
+  return {
+    estimate: { min: 2, median: 3, max: 5 },
+    startedAt,
+    reviewAt: mergedAt - DAY,
+    mergedAt,
+    liveAt: mergedAt + 2 * DAY,
+  }
+})
+
 /** A story setup: Stack #5 of joegaudet/harnessed, its PRD page and the history of HAR (board Main). */
 export function withStack5() {
   return async (context: StorySetupContext): Promise<void> => {
-    lookup<TeamHistoryService>(context.owner, 'service:team-history').use('HAR', HAR_HISTORY)
+    lookup<TeamHistoryService>(context.owner, 'service:team-history').use(
+      'HAR',
+      HAR_HISTORY,
+      HAR_LIVE,
+    )
     await withStack('joegaudet/harnessed', 5, stack5Host)(context)
   }
 }

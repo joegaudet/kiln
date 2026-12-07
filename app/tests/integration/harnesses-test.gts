@@ -420,6 +420,92 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
+  test('PlanPageHarness reads the meta line, the sections, the points, the forecast, the runs, the chances and the driver (FR-19)', async function () {
+    await render(
+      <template>
+        <article data-test-kiln-plan-page style='color: #111; background: #fff'>
+          <p data-test-kiln-plan-page-meta>9 FRs · 3 NFRs · epic HAR-58</p>
+          <nav aria-label='On this page'>
+            <a href='#forecast' data-test-kiln-plan-page-section-link>Forecast</a>
+            <a href='#work' data-test-kiln-plan-page-section-link>Work items</a>
+          </nav>
+          <h2 data-test-kiln-plan-forecast-title>What is left lands in 1 to 3 weeks.</h2>
+          <p data-test-kiln-plan-forecast-note>2,000 seeded runs.</p>
+          <p data-test-kiln-plan-forecast-note>22 of 28 inside.</p>
+          <span data-test-kiln-plan-runs-mark>P10 13</span>
+          <span data-test-kiln-plan-runs-bin></span>
+          <span data-test-kiln-plan-runs-bin></span>
+          <p data-test-kiln-plan-chance>Within 1 week 9%</p>
+          <p data-test-kiln-plan-driver>WI-3 sets the span.</p>
+          <p data-test-kiln-plan-page-item-points>3 to 13 points, median 5</p>
+        </article>
+      </template>,
+    )
+
+    const page = new PlanPageHarness(ember())
+    await page.meta.should.equal('9 FRs · 3 NFRs · epic HAR-58')
+    await page.sections.should.eql(['Forecast', 'Work items'])
+    await page.forecast.should.equal('What is left lands in 1 to 3 weeks.')
+    await page.forecastNotes.should.eql(['2,000 seeded runs.', '22 of 28 inside.'])
+    await page.runMarks.should.eql(['P10 13'])
+    await page.runBins.should.equal(2)
+    await page.chances.should.eql(['Within 1 week 9%'])
+    await page.driver.should.equal('WI-3 sets the span.')
+    await page.points.should.eql(['3 to 13 points, median 5'])
+    await a11yAuditChecked()
+  })
+
+  test('PlanPageHarness reads an empty forecast and an empty driver when the page has none (FR-19)', async function () {
+    await render(
+      <template>
+        <article data-test-kiln-plan-page style='color: #111; background: #fff'>
+          <h1 data-test-kiln-plan-page-title>Lattice plan</h1>
+        </article>
+      </template>,
+    )
+
+    const page = new PlanPageHarness(ember())
+    await page.forecast.should.equal('')
+    await page.driver.should.equal('')
+    await page.chances.should.eql([])
+    await a11yAuditChecked()
+  })
+
+  test('StoryStickHarness reads the estimates and the issue link of the selected bar, and clears it', async function () {
+    let cleared = 0
+    const clear = () => cleared++
+    await render(
+      <template>
+        <div data-test-kiln-stick style='color: #111; background: #fff'>
+          <span data-test-kiln-stick-estimate>Minimum 3</span>
+          <span data-test-kiln-stick-estimate>Median 5</span>
+          <a href='https://linear.app/workbench/issue/HAR-62' data-test-kiln-stick-issue>Open HAR-62</a>
+          <button type='button' {{on 'click' clear}}>Clear the selection</button>
+        </div>
+      </template>,
+    )
+
+    const stick = new StoryStickHarness(ember())
+    await stick.estimates.should.eql(['Minimum 3', 'Median 5'])
+    await stick.issueLink.should.equal('Open HAR-62')
+    await stick.clearSelection()
+    await value(() => cleared).should.equal(1)
+    await a11yAuditChecked()
+  })
+
+  test('StoryStickHarness reads an empty issue link when the panel has none', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-stick style='color: #111; background: #fff'>
+          <p>Select a bar</p>
+        </div>
+      </template>,
+    )
+
+    await new StoryStickHarness(ember()).issueLink.should.equal('')
+    await a11yAuditChecked()
+  })
+
   test('LadderStripHarness reads the rounds, the status, the bars, the health, the open count and the action (FR-14, FR-15)', async function () {
     await render(
       <template>
