@@ -311,13 +311,13 @@ export class TeamDoc {
 
   /**
    * Deletes each field of an issue and each of its relations. Its changes of state stay in the
-   * history (FR-11).
+   * history (FR-11). The key stays: only the server writes it, and a number is never used again.
    */
   deleteIssue(id: string, author: Author): void {
     const fields = this.doc
       .map('issues')
       .entries()
-      .filter(([key]) => key.startsWith(`${id}/`))
+      .filter(([key]) => key.startsWith(`${id}/`) && key !== `${id}/key`)
       .map(([key]): Write => ['issues', key, undefined, author.origin])
     const relations = this.doc
       .map('relations')

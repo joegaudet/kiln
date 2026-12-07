@@ -22,8 +22,10 @@ const later: Author = { ...owner, at: 5000 }
 
 const PLAN = 'joegaudet/kiln/prd/2026-12-06-kiln-tracker'
 
-/** Three work items of the tracker PRD: WI-8 and WI-12 block WI-14. */
-/** The plan with changes to work items by ID. Null takes the work item out of the plan. */
+/**
+ * Three work items of the tracker PRD: WI-8 and WI-12 block WI-14. The plan has changes to work
+ * items by ID. Null takes the work item out of the plan.
+ */
 function plan(changes: Record<string, Partial<PlanImport['items'][number]> | null> = {}) {
   const items: PlanImport['items'] = [
     {
@@ -244,5 +246,24 @@ describe('deleteImport', () => {
     // The relations of a deleted issue go with it.
     expect(doc.relations().filter(r => r.kind === RelationKind.Blocks)).toHaveLength(2)
     expect(doc.issues().dropped).toBe(0)
+  })
+
+  // After the first sync, each issue has a key from the server. Only the server writes a key.
+  it('deletes the issues that have keys from the server, and keeps each key for a new import', async () => {
+    const doc = team()
+    await importPlan(doc, plan(), owner)
+    const ids = await importIds(PLAN, ['WI-8', 'WI-12', 'WI-14'])
+    ;['WI-8', 'WI-12', 'WI-14'].forEach((item, i) => doc.giveKey(ids.get(item)!, `KLN-${i + 1}`))
+
+    const before = doc.doc.encodeStateVector()
+    expect(deleteImport(doc, PLAN, later).deleted).toEqual(['WI-8', 'WI-12', 'WI-14'])
+    expect(doc.issues().issues).toEqual([])
+    const stored = team()
+    stored.doc.applyUpdate(doc.doc.encodeUpdate())
+    expect(checkUpdate(stored.doc, doc.doc.encodeUpdate(before), later.actor)).toEqual([])
+
+    // A number is never used again: the issue of a new import gets its old key back.
+    await importPlan(doc, plan(), later)
+    expect(doc.issue(ids.get('WI-14')!)?.key).toBe('KLN-3')
   })
 })
