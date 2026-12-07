@@ -12,7 +12,7 @@ import {
 import { StateCategory, type StateChange } from '@kiln/tracker'
 import { DEFAULT_WORKFLOW, readWorkflow } from '@kiln/tracker-docs'
 import { flagHistories } from './flag-issues.ts'
-import type { OperateDeps } from './operate.ts'
+import { parsed, type OperateDeps } from './operate.ts'
 
 export interface CyclesDeps extends Pick<OperateDeps, 'db' | 'flagEnv' | 'fetch' | 'now'> {
   /**
@@ -21,8 +21,6 @@ export interface CyclesDeps extends Pick<OperateDeps, 'db' | 'flagEnv' | 'fetch'
    */
   deployments?: () => Promise<Deployment[]>
 }
-
-const parsed = (raw: unknown): unknown => (typeof raw === 'string' ? JSON.parse(raw) : raw)
 
 /** The feature cycles of the team `team` (a key of `kiln_team_members`). */
 export async function cyclesAnswer(deps: CyclesDeps, team: string): Promise<CyclesAnswer> {
