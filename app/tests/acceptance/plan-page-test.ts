@@ -5,15 +5,22 @@ import { ember } from '@harnessed-ts/ember'
 import {
   laddersAnswer,
   latticeDocs,
+  latticePlanPage,
   linksAnswer,
   notebookLinks,
   notebookNodes,
   notebookPolish,
+  pageAnswer,
   stack12Nodes,
   type FakeHost,
 } from '@kiln/host'
-import { PlanPageHarness, ShellHarness, StickPlansHarness } from '@kiln/test-support'
-import { fakeHost, startKiln, withPolish } from 'kiln/tests/helpers/kiln'
+import {
+  AccountSwitchHarness,
+  PlanPageHarness,
+  ShellHarness,
+  StickPlansHarness,
+} from '@kiln/test-support'
+import { callsOf, fakeHost, startKiln, withPolish } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
@@ -100,6 +107,58 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
       await (await new PlanPageHarness(ember()).item('WI-3')).openPr()
 
       await value(currentURL).should.equal('/pr/joegaudet/ember-lattice/403/conversation')
+      await a11yAuditChecked()
+    })
+
+    test('the requirements table shows each requirement of the PRD page with its work items and pull requests (FR-19)', async function () {
+      const { host } = await startKiln(this.owner, withPolish(fakeHost()))
+      await visit(LATTICE)
+      const page = new PlanPageHarness(ember())
+
+      await page.requirements.should.eql([
+        'FR-1 A virtual package WI-7 #224',
+        'FR-3 The tests of the virtualizer WI-8 #229 #226',
+        'NFR-1 Fast scroll WI-8 #229 #226',
+      ])
+      await page.prdMessage.should.equal('')
+      await value(() => callsOf(host)).should.contain('KilnPage joegaudet')
+      await a11yAuditChecked()
+    })
+
+    test('the decisions show each decision of the PRD page (FR-19)', async function () {
+      await startKiln(this.owner)
+      await visit(LATTICE)
+
+      await new PlanPageHarness(ember()).decisions.should.eql(['DEC-2 Port the tests first'])
+      await a11yAuditChecked()
+    })
+
+    test('a PRD page that GitHub cut shows no requirements and no decisions, and says so (FR-19)', async function () {
+      const cut = { text: latticePlanPage().slice(0, 400), truncated: true as const }
+      const page = 'joegaudet/ember-lattice:docs/prd/2026-12-01-lattice-plan/index.html'
+      await startKiln(this.owner, fakeHost().respond('KilnPage', pageAnswer({ [page]: cut })))
+      await visit(LATTICE)
+      const plan = new PlanPageHarness(ember())
+
+      await plan.prdMessage.should.equal('The PRD page is too large to read.')
+      await plan.requirements.should.eql([])
+      await plan.decisions.should.eql([])
+      await plan.items.should.eql([
+        { title: 'WI-7 Add the virtual package', prs: ['#224'], ladders: 0 },
+        { title: 'WI-8 Port the virtualizer tests', prs: ['#229', '#226'], ladders: 0 },
+      ])
+      await a11yAuditChecked()
+    })
+
+    test('an account switch on the Plan page reads the PRD page again for the new account (FR-19)', async function () {
+      const host = fakeHost(undefined, ['joegaudet', 'jg-review'])
+      await startKiln(this.owner, host)
+      await visit(LATTICE)
+
+      await new AccountSwitchHarness(ember()).select('jg-review')
+
+      await value(() => callsOf(host)).should.contain('KilnPage jg-review')
+      await new PlanPageHarness(ember()).decisions.should.eql(['DEC-2 Port the tests first'])
       await a11yAuditChecked()
     })
 

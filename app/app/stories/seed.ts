@@ -159,6 +159,14 @@ export function withStack(repo: string, number: number, host: () => FakeHost = (
   }
 }
 
+/** A story setup: the list, then the PRD page of one plan (FR-19). */
+export function withPlan(repo: string, key: string, host: () => FakeHost = () => storyHost()) {
+  return async (context: StorySetupContext): Promise<void> => {
+    await withList(host)(context)
+    await lookup<StackListService>(context.owner, 'service:stack-list').readPrdPage(repo, key)
+  }
+}
+
 /** The performance mark that `scripts/perf.mjs` measures from (NFR-5). */
 export const PERF_START = 'kiln-perf-start'
 

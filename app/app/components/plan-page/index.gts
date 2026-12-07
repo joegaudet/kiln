@@ -6,7 +6,15 @@ import { stackModels } from 'kiln/components/stack-list/group-head'
 import LadderStrip from 'kiln/components/stack-list/ladder-strip'
 import LinkOut from 'kiln/components/stack-list/link-out'
 import { prModels } from 'kiln/components/stack-list/text'
+import type { PrdCard } from 'kiln/prd-page'
 import type StackListService from 'kiln/services/stack-list'
+
+interface ReqRow {
+  id: string
+  title: string
+  items: string
+  prs: string
+}
 
 interface PlanCard {
   id: string
@@ -18,7 +26,8 @@ interface PlanCard {
 
 /**
  * The Plan page (FR-19 of the ladders and insights PRD): one plan of the knowledge base of a repo,
- * with each work item, its pull requests and their polish ladders. The ladders are the polish
+ * with each work item, its pull requests and their polish ladders. The requirements table and the
+ * decisions come from the PRD page at the head of the default branch (DEC-12). The ladders are the polish
  * signals of the list (FR-14), so the page makes no query of its own.
  * shortcut: only the pull requests of the Created list show; read the pull requests of the plan
  * by their issues when the owner wants the pull requests of other authors.
@@ -68,6 +77,32 @@ export default class PlanPage extends Component<{ Args: { repo: string; planKey:
         members: byItem.get(key) ?? [],
       }
     })
+  }
+
+  get prd() {
+    return this.stackList.prdPageOf(this.args.repo, this.args.planKey)
+  }
+
+  /** Each requirement of the PRD page, with the work items that cover it and their pull requests. */
+  get requirements(): ReqRow[] {
+    const cards = this.prd?.cards
+    if (!cards) return []
+    const byItem = this.membersByItem
+    const work = [...cards.work.values()]
+    return [...cards.reqs.values()].map(req => {
+      const items = work.filter(item => item.reqs.includes(req.id)).map(item => item.id)
+      const prs = items.flatMap(id => byItem.get(`${this.args.planKey}#${id}`) ?? [])
+      return {
+        id: req.id,
+        title: req.title,
+        items: items.join(' '),
+        prs: [...new Set(prs.map(member => `#${member.pr.number}`))].join(' '),
+      }
+    })
+  }
+
+  get decisions(): PrdCard[] {
+    return [...(this.prd?.cards?.decisions.values() ?? [])]
   }
 
   /** The route models of the first GitHub stack with a pull request of the plan, or null. */
@@ -144,6 +179,42 @@ export default class PlanPage extends Component<{ Args: { repo: string; planKey:
             </li>
           {{/each}}
         </ul>
+        <h2 class='kiln-plan-title kiln-plan-page-section'>Requirements</h2>
+        {{#if this.prd.message}}
+          <p class='kiln-muted' data-test-kiln-plan-page-prd-message>{{this.prd.message}}</p>
+        {{/if}}
+        {{#if this.requirements.length}}
+          <div class='kiln-plan-page-table'>
+            <table>
+              <thead>
+                <tr><th scope='col'>ID</th><th scope='col'>Requirement</th><th scope='col'>Work item</th><th
+                    scope='col'
+                  >Pull request</th></tr>
+              </thead>
+              <tbody>
+                {{#each this.requirements key='id' as |req|}}
+                  <tr data-test-kiln-plan-page-req>
+                    <th scope='row'>{{req.id}}</th>
+                    <td>{{req.title}}</td>
+                    <td>{{req.items}}</td>
+                    <td>{{req.prs}}</td>
+                  </tr>
+                {{/each}}
+              </tbody>
+            </table>
+          </div>
+        {{/if}}
+        {{#if this.decisions.length}}
+          <h2 class='kiln-plan-title kiln-plan-page-section'>Decisions</h2>
+          <ul class='kiln-plan-page-items'>
+            {{#each this.decisions key='id' as |decision|}}
+              <li class='kiln-plan-page-item' data-test-kiln-plan-page-decision>
+                <b>{{decision.id}}</b>
+                {{decision.title}}
+              </li>
+            {{/each}}
+          </ul>
+        {{/if}}
       {{/if}}
     </article>
   </template>

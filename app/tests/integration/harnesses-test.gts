@@ -278,7 +278,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('PlanPageHarness reads the title, each work item card, one card by ID and the message (FR-19)', async function () {
+  test('PlanPageHarness reads the title, each work item card, one card by ID, the requirements, the decisions and the messages (FR-19)', async function () {
     await render(
       <template>
         <article data-test-kiln-plan-page style='color: #111; background: #fff'>
@@ -297,6 +297,18 @@ module('Integration | the Kiln harnesses', function (hooks) {
               <p data-test-kiln-plan-page-no-pr>No pull request</p>
             </li>
           </ul>
+          <p data-test-kiln-plan-page-prd-message>The PRD page is too large to read.</p>
+          <table>
+            <tbody>
+              <tr data-test-kiln-plan-page-req>
+                <th scope='row'>FR-1</th>
+                <td>The job</td>
+                <td>WI-1</td>
+                <td>#401</td>
+              </tr>
+            </tbody>
+          </table>
+          <p data-test-kiln-plan-page-decision><b>DEC-1</b> One queue</p>
         </article>
       </template>,
     )
@@ -311,6 +323,9 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await item.empty.should.equal('No pull request')
     await (await page.item('WI-1')).empty.should.equal('')
     await page.message.should.equal('')
+    await page.requirements.should.eql(['FR-1 The job WI-1 #401'])
+    await page.decisions.should.eql(['DEC-1 One queue'])
+    await page.prdMessage.should.equal('The PRD page is too large to read.')
     await a11yAuditChecked()
   })
 

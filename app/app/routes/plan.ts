@@ -18,7 +18,8 @@ interface Params {
 
 /**
  * The Plan page of one plan (FR-19 of the ladders and insights PRD). The page reads the list when
- * it has none, then the links of the repo. With no account, the page shows the list.
+ * it has none, the links of the repo, and then the PRD page of the plan. With no account, the
+ * page shows the list.
  */
 export default class PlanRoute extends Route<PlanModel | null> {
   @service declare host: HostService
@@ -34,6 +35,7 @@ export default class PlanRoute extends Route<PlanModel | null> {
     const repo = `${params.owner}/${params.repo}`
     if (this.stackList.list === null) await this.stackList.load()
     await this.stackList.ensureLinks(repo)
+    await this.stackList.readPrdPage(repo, params.key)
     return { repo, key: params.key }
   }
 }

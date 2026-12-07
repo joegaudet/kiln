@@ -70,6 +70,25 @@ export class PlanPageHarness extends ComponentHarness {
     throw new Error(`The Plan page has no work item ${id}`)
   }
 
+  /**
+   * Each row of the requirements table: the ID, the title, the work items and the pull
+   * requests, for example "FR-3 The tests of the virtualizer WI-8 #229 #226".
+   */
+  async requirements(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-plan-page-req')).texts()).map(flat)
+  }
+
+  /** Each decision of the PRD page, its ID then its title, for example "DEC-2 Port the tests". */
+  async decisions(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-plan-page-decision')).texts()).map(flat)
+  }
+
+  /** Why the page shows no requirement and no decision from the PRD page, or an empty text. */
+  async prdMessage(): Promise<string> {
+    const message = this.elementBy(testId('kiln-plan-page-prd-message'))
+    return (await message.count()) === 0 ? '' : flat(await message.text())
+  }
+
   /** The message of a plan that Kiln cannot show, or an empty text. */
   async message(): Promise<string> {
     const message = this.elementBy(testId('kiln-plan-page-message'))

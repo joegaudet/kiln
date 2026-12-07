@@ -1929,9 +1929,37 @@ span.kiln-signal {
   margin-top: 0;
 }
 
+.kiln-plan-page-item > p {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.875rem;
+}
+
 .kiln-plan-page-pr {
   display: grid;
   gap: 0.25rem;
   padding-block: 0.5rem;
   border-top: 1px solid var(--border);
+}
+
+.kiln-plan-page-section {
+  margin-top: 1.5rem;
+}
+
+/* The requirements table scrolls by itself on a phone, so the page does not scroll to the side. */
+.kiln-plan-page-table {
+  overflow-x: auto;
+}
+
+.kiln-plan-page-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.kiln-plan-page-table th,
+.kiln-plan-page-table td {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
 }

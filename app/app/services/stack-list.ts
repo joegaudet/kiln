@@ -237,37 +237,47 @@ export default class StackListService extends Service {
 
   /**
    * Reads the PRD page of each plan of a stack at the head of the default branch, once (FR-18,
-   * DEC-12). A page that GitHub cut is not parsed (spike FW-4).
+   * DEC-12).
    */
   readPlanPages = (group: Group): Promise<void> =>
     waitForPromise(
       (async () => {
+        for (const line of this.planOf(group)) await this.readPrdPage(group.repo, line.prd.key)
+      })(),
+    )
+
+  /**
+   * Reads the PRD page of one plan at the head of the default branch, once: the stack page (FR-18)
+   * and the Plan page (FR-19). A read that failed is read again. A page that GitHub cut is not
+   * parsed (spike FW-4).
+   */
+  readPrdPage = (repo: string, prd: string): Promise<void> =>
+    waitForPromise(
+      (async () => {
         const account = this.host.account
-        for (const line of this.planOf(group)) {
-          const path = this.pagePathOf(group.repo, line.prd.key)
-          const key = `${group.repo}:${path}`
-          if (path === null || (this.prdPages.has(key) && !this.#failedPages.has(key))) continue
-          let read: PrdRead
-          let failed = false
-          try {
-            const { query, variables } = pageQuery(group.repo, path)
-            const answer = await this.host.graphql(query, variables)
-            const page = readPage(answer.data as Parameters<typeof readPage>[0])
-            read =
-              page === null
-                ? { cards: null, message: `Kiln cannot find ${path} on the default branch.` }
-                : page.truncated
-                  ? { cards: null, message: 'The PRD page is too large to read.' }
-                  : { cards: parsePrdPage(page.text), message: null }
-          } catch (error) {
-            read = { cards: null, message: error instanceof Error ? error.message : String(error) }
-            failed = true
-          }
-          if (account !== this.host.account) return
-          if (failed) this.#failedPages.add(key)
-          else this.#failedPages.delete(key)
-          this.prdPages = new Map(this.prdPages).set(key, read)
+        const path = this.pagePathOf(repo, prd)
+        const key = `${repo}:${path}`
+        if (path === null || (this.prdPages.has(key) && !this.#failedPages.has(key))) return
+        let read: PrdRead
+        let failed = false
+        try {
+          const { query, variables } = pageQuery(repo, path)
+          const answer = await this.host.graphql(query, variables)
+          const page = readPage(answer.data as Parameters<typeof readPage>[0])
+          read =
+            page === null
+              ? { cards: null, message: `Kiln cannot find ${path} on the default branch.` }
+              : page.truncated
+                ? { cards: null, message: 'The PRD page is too large to read.' }
+                : { cards: parsePrdPage(page.text), message: null }
+        } catch (error) {
+          read = { cards: null, message: error instanceof Error ? error.message : String(error) }
+          failed = true
         }
+        if (account !== this.host.account) return
+        if (failed) this.#failedPages.add(key)
+        else this.#failedPages.delete(key)
+        this.prdPages = new Map(this.prdPages).set(key, read)
       })(),
     )
 
@@ -313,8 +323,10 @@ export default class StackListService extends Service {
       return
     }
     await this.switchAccount(login)
-    // The stack page reads its PRD pages in its model hook, so it reads them again here (FR-18).
-    if (this.router.currentRouteName === 'stack') await this.router.refresh('stack')
+    // The stack page and the Plan page read their PRD pages in their model hooks, so they read
+    // them again here (FR-18, FR-19).
+    const route = this.router.currentRouteName
+    if (route === 'stack' || route === 'plan') await this.router.refresh(route)
   }
 
   /** Uses another account for the lists. The list of the old account goes at once. */

@@ -431,8 +431,8 @@ export function linksAnswer(repos: Record<string, Record<string, string>> = {}) 
 
 /**
  * The PRD page of the Lattice plan, in the markup of skillsaw prd build: a card `article.req` for
- * each requirement and a card `article.work` for each work item (FR-18 of the ladders and
- * insights PRD). The script shows that Kiln reads only the text of the page.
+ * each requirement, a card `article.work` for each work item (FR-18 of the ladders and insights
+ * PRD) and a card `article.decision` for each decision (FR-19). The script shows that Kiln reads only the text of the page.
  */
 export function latticePlanPage(): string {
   const req = (id: string, title: string, text: string) =>
@@ -453,6 +453,12 @@ export function latticePlanPage(): string {
     '<section id="work">',
     work('WI-7', 'FR-1', 'Add the virtual package'),
     work('WI-8', 'FR-3 NFR-1', 'Port the virtualizer tests'),
+    '</section>',
+    '<section id="decisions">',
+    '  <article class="decision" id="DEC-2" data-kind="technical" data-reqs="FR-3">',
+    '    <h3><span class="decision-id">DEC-2</span>Port the tests first</h3>',
+    '    <p>The old tests show what the new virtualizer must do.</p>',
+    '  </article>',
     '</section></body></html>',
   ].join('\n')
 }
