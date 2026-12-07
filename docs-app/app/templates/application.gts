@@ -1,6 +1,7 @@
 import { LinkTo } from '@ember/routing'
 import WorkbenchFooter from 'docs-app/components/workbench-footer'
 import GuidePalette from 'docs-app/guide-palette'
+import { headingAnchors } from 'docs-app/heading-anchors'
 import { APP, DEMO, DOCS, GROUPS, REPO, SITE } from 'docs-app/pages'
 
 const LOGO = `${import.meta.env.BASE_URL}logo.svg`
@@ -39,7 +40,7 @@ const LOGO = `${import.meta.env.BASE_URL}logo.svg`
           </ul>
         {{/each}}
       </nav>
-      <main class='guide-main' data-test-kiln-guide-page>
+      <main class='guide-main' data-test-kiln-guide-page {{headingAnchors}}>
         {{outlet}}
       </main>
     </div>

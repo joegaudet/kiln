@@ -28,6 +28,8 @@ typecheck, the unit tests (Vitest) and the Ember tests (`app`, in headless Chrom
 Ember tests of the guide (`docs-app`). CI runs
 `pnpm gate` and nothing else. `pnpm gate --from <step>` starts at one step.
 
+Before a change to the site, the guide or a demo, read https://ember-workbench.dev/BRAND.md.
+
 `pages.yml` deploys the site of Kiln to GitHub Pages under `/kiln/` (`https://joegaudet.com/kiln/`).
 `pnpm site` (`scripts/site.mjs`) copies the parts into `dist-site` and checks the links:
 

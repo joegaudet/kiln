@@ -39,7 +39,7 @@ const slug = (heading: string) =>
     .replace(/ /g, '-')
 
 /** Gives each heading its anchor. A page can repeat a heading: MiniSearch needs unique ids, and GitHub adds -1, -2. */
-const anchors = () => {
+export const anchors = () => {
   const seen = new Map<string, number>()
   return (heading: string) => {
     const base = slug(heading)
