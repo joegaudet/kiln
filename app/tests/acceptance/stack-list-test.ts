@@ -135,6 +135,17 @@ module('Acceptance | the stack list', function (hooks) {
     await a11yAuditChecked()
   })
 
+  test('a single pull request in the Cards view has no rail foot: it is not a stack (board Main)', async function () {
+    await useHost(this.owner, [listNode({ number: 7, title: 'Fix the docs' })])
+
+    await visit('/?view=cards')
+
+    const cards = new StackListHarness(ember()).cards
+    await cards.railFoot.should.equal('')
+    await cards.head(7).should.equal('Ready to merge 4 checks +10 −2 joegaudet · 4 h ago')
+    await a11yAuditChecked()
+  })
+
   test('an empty list says so', async function () {
     await useHost(this.owner, [])
 

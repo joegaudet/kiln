@@ -13,6 +13,7 @@ import {
   PolishTabHarness,
   FilesHarness,
   PlanPageHarness,
+  NavSheetHarness,
   PrFrameHarness,
   ShellHarness,
   StackListHarness,
@@ -109,6 +110,44 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await notice.description.should.equal('It shows recorded data.')
     await notice.appUrl.should.equal('../app/')
     await notice.siteUrl.should.equal('../')
+    await a11yAuditChecked()
+  })
+
+  test('ShellHarness reads the links that show and the menu, and NavSheetHarness reads the sheet (FR-24)', async function () {
+    let opened = 0
+    const open = () => opened++
+    await render(
+      <template>
+        <div data-test-kiln-shell style='color: #111; background: #fff'>
+          <button
+            type='button'
+            aria-expanded='true'
+            data-test-kiln-nav-menu
+            {{on 'click' open}}
+          >Open menu</button>
+          <nav aria-label='Kiln'>
+            <a href='#/' hidden data-test-kiln-nav-link>Stacks</a>
+            <a href='#/plans' data-test-kiln-nav-link>Plans</a>
+          </nav>
+          <div data-test-kiln-nav-sheet>
+            <nav aria-label='Kiln pages'>
+              <a href='#/' aria-current='page' data-test-kiln-nav-sheet-link>Stacks</a>
+              <a href='#/plans' data-test-kiln-nav-sheet-link>Plans</a>
+            </nav>
+          </div>
+        </div>
+      </template>,
+    )
+    const shell = new ShellHarness(ember())
+    await shell.navShown.should.eql(['Plans'])
+    await shell.menuShown.should.equal(true)
+    await shell.menuOpen.should.equal(true)
+    await shell.openMenu()
+    await value(() => opened).should.equal(1)
+
+    const sheet = new NavSheetHarness(ember())
+    await sheet.links.should.eql(['Stacks', 'Plans'])
+    await sheet.current.should.equal('Stacks')
     await a11yAuditChecked()
   })
 

@@ -132,9 +132,13 @@ abstract class GroupHarness extends ComponentHarness {
     return (await prOf(this.prs, number)).head()
   }
 
-  /** The foot of the rail, for example "main at 3e9f0c2 · the stack needs no restack". */
+  /**
+   * The foot of the rail, for example "main at 3e9f0c2 · the stack needs no restack", or an
+   * empty text: a single pull request has no rail.
+   */
   async railFoot(): Promise<string> {
-    return (await this.elementBy(testId('kiln-rail-foot')).text()).replace(/\s+/g, ' ').trim()
+    const foot = this.elementBy(testId('kiln-rail-foot'))
+    return (await foot.count()) === 0 ? '' : (await foot.text()).replace(/\s+/g, ' ').trim()
   }
 
   /** What the ladder strip of one pull request shows, or null with no ladder (FR-14, FR-15). */
