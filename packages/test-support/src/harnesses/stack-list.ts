@@ -79,6 +79,11 @@ abstract class GroupHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-group-label')).text()).trim()
   }
 
+  /** Opens the stack page of a GitHub stack: its label is a link (FR-17). */
+  async openStack(): Promise<void> {
+    await this.elementBy(testId('kiln-stack-link')).click()
+  }
+
   /** The text of the merge line, for example "Ready to merge: #224". */
   async mergeLine(): Promise<string> {
     return (await this.elementBy(testId('kiln-merge-line')).text()).trim()

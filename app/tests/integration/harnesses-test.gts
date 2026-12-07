@@ -12,6 +12,7 @@ import {
   PrFrameHarness,
   ShellHarness,
   StackListHarness,
+  StackPageHarness,
   StickPlansHarness,
   StoryStickHarness,
   TreeHarness,
@@ -241,6 +242,38 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await tab.hintLink.should.equal(null)
     await tab.reportLink.should.equal(null)
     await tab.empty.should.equal('No rounds yet.')
+    await a11yAuditChecked()
+  })
+
+  test('StackPageHarness reads the title, the tiles, the requirements of one item, the message and the columns (FR-17, FR-18)', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-stack-page style='color: #111; background: #fff'>
+          <div data-test-kiln-stack-main style='block-size: 40px'>
+            <p data-test-kiln-stack-overline>Stack #12 · 4 pull requests</p>
+            <h1 data-test-kiln-stack-title>Lattice plan</h1>
+            <p data-test-kiln-stack-tile>Plan <b>2 work items</b></p>
+            <span data-test-kiln-pr-number>#226</span>
+          </div>
+          <aside data-test-kiln-stack-plan aria-label='Plan'>
+            <h2 data-test-kiln-plan-item-title>WI-7 Add</h2>
+            <p data-test-kiln-plan-req data-item='WI-7'>FR-1 A text</p>
+            <p data-test-kiln-plan-req data-item='WI-8'>FR-3</p>
+          </aside>
+        </div>
+      </template>,
+    )
+
+    const page = new StackPageHarness(ember())
+    await page.title.should.equal('Lattice plan')
+    await page.overline.should.equal('Stack #12 · 4 pull requests')
+    await page.tiles.should.eql(['Plan 2 work items'])
+    await page.prs.should.eql(['#226'])
+    await page.hasPlanPanel.should.equal(true)
+    await page.workItems.should.eql(['WI-7 Add'])
+    await page.requirementsOf('WI-7').should.eql(['FR-1 A text'])
+    await page.planMessage.should.equal('')
+    await page.columns.should.equal(1)
     await a11yAuditChecked()
   })
 

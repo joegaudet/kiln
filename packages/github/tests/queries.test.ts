@@ -6,6 +6,8 @@ import {
   PR_HISTORY_QUERY,
   laddersQuery,
   linksQuery,
+  pageQuery,
+  readPage,
   listSearch,
   readLadders,
   readLinks,
@@ -46,6 +48,12 @@ describe('the queries are valid against the GitHub schema', () => {
     expect(validate(query).map(e => e.message)).toEqual([])
   })
 
+  it('the page query of a PRD (FR-18)', () => {
+    expect(validate(pageQuery('o/r', 'docs/prd/x/index.html').query).map(e => e.message)).toEqual(
+      [],
+    )
+  })
+
   it('the query of the PR frame', () => {
     expect(validate(PR_QUERY).map(e => e.message)).toEqual([])
   })
@@ -64,6 +72,7 @@ describe('the queries are valid against the GitHub schema', () => {
       restackQuery([]).query,
       linksQuery([]).query,
       laddersQuery([]).query,
+      pageQuery('o/r', 'p').query,
       PR_QUERY,
       PR_HISTORY_QUERY,
     ])
@@ -160,6 +169,34 @@ describe('linksQuery', () => {
       l1: 'HEAD:skillsaw/links.json',
       t1: 'HEAD:skillsaw/tree.json',
     })
+  })
+})
+
+describe('pageQuery (FR-18)', () => {
+  it('reads one page at the head of the default branch', () => {
+    const { query, variables } = pageQuery(
+      'joegaudet/ember-lattice',
+      'docs/prd/2026-12-01-lattice-plan/index.html',
+    )
+    expect(query).toMatch(/^query KilnPage\(/)
+    expect(variables).toEqual({
+      owner: 'joegaudet',
+      name: 'ember-lattice',
+      expression: 'HEAD:docs/prd/2026-12-01-lattice-plan/index.html',
+    })
+  })
+
+  it('gives the text, the cut of a big page, and null for a page that is not there', () => {
+    expect(readPage({ repository: { object: { text: '<p>', isTruncated: false } } })).toEqual({
+      text: '<p>',
+      truncated: false,
+    })
+    expect(readPage({ repository: { object: { text: '<p', isTruncated: true } } })).toEqual({
+      text: '<p',
+      truncated: true,
+    })
+    expect(readPage({ repository: { object: null } })).toBeNull()
+    expect(readPage({ repository: null })).toBeNull()
   })
 })
 

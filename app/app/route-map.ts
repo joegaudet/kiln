@@ -10,6 +10,8 @@ interface RouterDsl {
 export function kilnRoutes(this: RouterDsl): void {
   // The PR frame (FR-9, DEC-22): #/pr/joegaudet/ember-lattice/226/conversation.
   this.route('pr', { path: '/pr/:owner/:repo/:number/:tab' })
+  // The stack page (FR-17 of the ladders and insights PRD): #/stack/joegaudet/ember-lattice/12.
+  this.route('stack', { path: '/stack/:owner/:repo/:number' })
   // The story stick (Kiln Tracker FR-7), behind the flag tracker.story-stick: the plans of the
   // repos of the list, and the stick of one plan (#/stick/joegaudet/ember-lattice/<folder>).
   this.route('stick')
