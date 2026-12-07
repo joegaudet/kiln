@@ -148,6 +148,20 @@ The Electron binary downloads when it starts for the first time.
   with a seed. The vectors of the plan in `spec/vectors` come from the engine of the one-pager
   mock-up. `spec/gen-feature-cycles.mjs` makes the history of the feature vectors. Each project
   with the engine runs them (NFR-2 and NFR-9).
+- `packages/tracker-docs`: the schema of the team document of the tracker (Tracker WI-11). It
+  uses only the `DocEngine` interface of Dovetail, and the tests run on the Yjs engine (DEC-12).
+  - The room `team:<KEY>` has the document `issues` and one text `issue:<ID>` for each issue.
+  - The team document has the maps `team`, `issues` (`<id>/<field>`), `relations`
+    (`<from>/<kind>/<to>`), `events` (`<id>/<event id>`) and `aliases`. Each fact is one key, so
+    two peers never lose a change.
+  - `TeamDoc` has the readers and the writers. A reader drops an entry that it cannot read.
+  - `checkChange` is the one check of a change. The writers of `TeamDoc` and `checkUpdate` (for
+    `validateUpdate` of the server) both use it.
+  - Only the server writes keys and aliases. Nobody changes or deletes an entry of `events`.
+  - A client writes events, relations and issues only in its own name (`Actor`). Only the
+    server writes as GitHub or Benchdog. An agent cannot move an issue to Done, In release or
+    Live (FR-28). The author and the time of creation of an issue do not change.
+  - The history entries have the origin `HISTORY_ORIGIN`, so an undo keeps them.
 - `packages/db`: the Postgres of the Kiln server (Kiln Tracker DEC-16, NFR-10 and WI-34).
   - `config.ts` reads `KILN_DATABASE_URL` and finds the provider by the host: Neon, Supabase or
     any Postgres. It sets the pool mode, the URL of the migrations and TLS. TLS checks the
