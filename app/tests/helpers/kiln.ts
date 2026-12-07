@@ -6,6 +6,7 @@ import {
   fakeMainProcess,
   laddersAnswer,
   linksAnswer,
+  pageAnswer,
   listAnswer,
   prAnswer,
   prNode,
@@ -35,6 +36,7 @@ export function fakeHost(nodes: ListNode[] = stack12Nodes(), logins = ['joegaude
       .respond('KilnList', listAnswer(nodes))
       .respond('KilnRestack', restackAnswer({ 'virtual/port-tests': 2 }))
       .respond('KilnLinks', linksAnswer())
+      .respond('KilnPage', pageAnswer())
       // ember-lattice has a knowledge base, so the list reads the ladders. These heads have none.
       .respond('KilnLadders', laddersAnswer()),
   )

@@ -6,6 +6,7 @@ import {
   CompareCache,
   LaddersCache,
   createRefresher,
+  GroupKind,
   knownKeys,
   LinksCache,
   loadLinks,
@@ -28,9 +29,13 @@ import {
   type RepoLinks,
   withPolish,
 } from '@kiln/stacks'
-import type { Read } from '@kiln/github'
+import { pageQuery, readPage, type Read } from '@kiln/github'
+import { parsePrdPage, type PrdCards } from 'kiln/prd-page'
 import type ClockService from 'kiln/services/clock'
 import type HostService from 'kiln/services/host'
+
+/** The read of a PRD page: its cards, or the message of a read that gave none (FR-18). */
+export type PrdRead = { cards: PrdCards; message: null } | { cards: null; message: string }
 
 // Each read of the frame writes the ladder again, so the key has no head commit.
 const ladderKey = (pr: { repo: string; number: number }) => `${pr.repo}#${pr.number}`
@@ -64,6 +69,8 @@ export default class StackListService extends Service {
   #compares = new CompareCache()
   /** The ladder of each pull request that the PR frame read, by repo and number (FR-16). */
   @tracked frameLadders: Map<string, Read<Ladder> | null> = new Map()
+  /** The PRD pages that the stack page read, by repo and path. In memory only (NFR-8 of Kiln). */
+  @tracked prdPages: Map<string, PrdRead> = new Map()
   /** The polish signal of each pull request, by node id. */
   #polish = new Map<string, PolishSignal>()
   /** Refresh reads the links again, with the list. */
@@ -208,6 +215,56 @@ export default class StackListService extends Service {
         .flatMap(group => group.members.map(member => [member.pr.head, member.pr.number] as const)),
     )
 
+  /** The group of a GitHub stack of the list, by repo and stack number, or null (FR-17). */
+  stackOf = (repo: string, number: number): Group | null =>
+    this.list?.groups.find(
+      group => group.kind === GroupKind.Stack && group.key === `${repo}#stack-${number}`,
+    ) ?? null
+
+  /** The path of the PRD page of a plan in the repo, or null. */
+  pagePathOf = (repo: string, prd: string): string | null => {
+    const links = this.repoLinks.get(repo)
+    return links?.state === 'ok' ? (links.docs.links.pages[prd]?.path ?? null) : null
+  }
+
+  /** The read of the PRD page of a plan in the repo, or null while it is not read (FR-18). */
+  prdPageOf = (repo: string, prd: string): PrdRead | null => {
+    const path = this.pagePathOf(repo, prd)
+    return path === null ? null : (this.prdPages.get(`${repo}:${path}`) ?? null)
+  }
+
+  /**
+   * Reads the PRD page of each plan of a stack at the head of the default branch, once (FR-18,
+   * DEC-12). A page that GitHub cut is not parsed (spike FW-4).
+   */
+  readPlanPages = (group: Group): Promise<void> =>
+    waitForPromise(
+      (async () => {
+        const account = this.host.account
+        for (const line of this.planOf(group)) {
+          const path = this.pagePathOf(group.repo, line.prd.key)
+          const key = `${group.repo}:${path}`
+          if (path === null || this.prdPages.has(key)) continue
+          let read: PrdRead
+          try {
+            const { query, variables } = pageQuery(group.repo, path)
+            const answer = await this.host.graphql(query, variables)
+            const page = readPage(answer.data as Parameters<typeof readPage>[0])
+            read =
+              page === null
+                ? { cards: null, message: `Kiln cannot find ${path} on the default branch.` }
+                : page.truncated
+                  ? { cards: null, message: 'The PRD page is too large to read.' }
+                  : { cards: parsePrdPage(page.text), message: null }
+          } catch (error) {
+            read = { cards: null, message: error instanceof Error ? error.message : String(error) }
+          }
+          if (account !== this.host.account) return
+          this.prdPages = new Map(this.prdPages).set(key, read)
+        }
+      })(),
+    )
+
   /** The plan line of a group. */
   planOf = (group: Group): PlanLine[] =>
     planLines(group.members.map(member => this.linksOf(member.pr)))
@@ -233,6 +290,7 @@ export default class StackListService extends Service {
     this.#compares.clear()
     this.#polish = new Map()
     this.frameLadders = new Map()
+    this.prdPages = new Map()
     this.repoLinks = new Map()
     this.linksOpen = null
   }

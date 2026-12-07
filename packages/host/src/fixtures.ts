@@ -428,3 +428,57 @@ export function linksAnswer(repos: Record<string, Record<string, string>> = {}) 
     return { data, rateLimit: { cost: 1, remaining: 4988, resetAt: '2026-12-04T21:00:00Z' } }
   }
 }
+
+/**
+ * The PRD page of the Lattice plan, in the markup of skillsaw prd build: a card `article.req` for
+ * each requirement and a card `article.work` for each work item (FR-18 of the ladders and
+ * insights PRD). The script shows that Kiln reads only the text of the page.
+ */
+export function latticePlanPage(): string {
+  const req = (id: string, title: string, text: string) =>
+    `  <article class="req" id="${id}">\n    <h3><span class="req-id">${id}</span>${title}</h3>\n    <p>${text}</p>\n    <ul class="ac"><li><b>Given</b> a grid</li></ul>\n  </article>`
+  const work = (id: string, reqs: string, title: string) =>
+    `  <article class="work" id="${id}" data-depends="" data-reqs="${reqs}" data-estimate="3" data-team="Lattice" data-issue="">\n    <h3><span class="work-id">${id}</span>${title}</h3>\n    <p>The work of ${id}.</p>\n  </article>`
+  return [
+    '<!doctype html><html><head><title>Lattice plan</title><script>window.ran = true</script></head><body>',
+    '<section id="requirements">',
+    req('FR-1', 'A virtual package', 'The grid renders only the rows in view &amp; a buffer.'),
+    req(
+      'FR-3',
+      'The tests of the virtualizer',
+      'The tests of the old virtualizer pass on the new one.',
+    ),
+    req('NFR-1', 'Fast scroll', 'A scroll of 10,000 rows keeps 60 frames a second.'),
+    '</section>',
+    '<section id="work">',
+    work('WI-7', 'FR-1', 'Add the virtual package'),
+    work('WI-8', 'FR-3 NFR-1', 'Port the virtualizer tests'),
+    '</section></body></html>',
+  ].join('\n')
+}
+
+/**
+ * The answer of the page query (KilnPage), from its variables: the text of each page by
+ * `owner/name:path`. A page that is not in `pages` is not there. A page with `truncated` comes
+ * back cut, as GitHub cuts a blob over 512,000 bytes (spike FW-4).
+ */
+export function pageAnswer(
+  pages: Record<string, string | { text: string; truncated: true }> = {
+    'joegaudet/ember-lattice:docs/prd/2026-12-01-lattice-plan/index.html': latticePlanPage(),
+  },
+) {
+  return (variables: Record<string, unknown>): GraphQLAnswer<unknown> => {
+    const key = `${String(variables.owner)}/${String(variables.name)}:${String(variables.expression).replace(/^HEAD:/, '')}`
+    const page = pages[key]
+    const object =
+      page === undefined
+        ? null
+        : typeof page === 'string'
+          ? { text: page, isTruncated: false }
+          : { text: page.text, isTruncated: true }
+    return {
+      data: { repository: { object } },
+      rateLimit: { cost: 1, remaining: 4987, resetAt: '2026-12-04T21:00:00Z' },
+    }
+  }
+}

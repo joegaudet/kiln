@@ -13,6 +13,7 @@ import {
   latticeDocs,
   latticeLinksV2,
   linksAnswer,
+  pageAnswer,
   listAnswer,
   perfFiles,
   perfListNodes,
@@ -57,6 +58,7 @@ export function storyHost(
     .respond('KilnList', listAnswer(nodes))
     .respond('KilnRestack', restackAnswer({ 'virtual/port-tests': 2 }))
     .respond('KilnLinks', linksAnswer())
+    .respond('KilnPage', pageAnswer())
     .respond('KilnLadders', laddersAnswer())
     .respond('KilnPr', prAnswer())
   for (const [operation, answer] of prRest()) host.respond(operation, answer)
@@ -144,6 +146,16 @@ export function withPr(ref: PrRef, host: () => FakeHost = () => storyHost()) {
   return async (context: StorySetupContext): Promise<void> => {
     await withList(host)(context)
     await lookup<PrFrameService>(context.owner, 'service:pr-frame').open(ref)
+  }
+}
+
+/** A story setup: the list, then the PRD pages of one GitHub stack of it (FR-17, FR-18). */
+export function withStack(repo: string, number: number, host: () => FakeHost = () => storyHost()) {
+  return async (context: StorySetupContext): Promise<void> => {
+    await withList(host)(context)
+    const stacks = lookup<StackListService>(context.owner, 'service:stack-list')
+    const group = stacks.stackOf(repo, number)
+    if (group) await stacks.readPlanPages(group)
   }
 }
 
