@@ -271,6 +271,8 @@ export function withIssues(
     presence?: boolean
     /** The flag tracker.views, with HAR-63 and HAR-64 as sub-issues of HAR-62 (WI-20). */
     views?: boolean
+    /** The flag tracker.palette (WI-21). */
+    palette?: boolean
   } = {},
 ) {
   return async ({ owner }: StorySetupContext): Promise<void> => {
@@ -280,8 +282,12 @@ export function withIssues(
     await lookup<HostService>(owner, 'service:host').use(storyHost().withTeam(team))
     const tracker = lookup<TrackerService>(owner, 'service:tracker')
     await tracker.use(team)
+    if (options.views || options.palette)
+      lookup<FlagsService>(owner, 'service:flags').use({
+        [Flag.Views.value]: options.views ?? false,
+        [Flag.Palette.value]: options.palette ?? false,
+      })
     if (options.views) {
-      lookup<FlagsService>(owner, 'service:flags').use({ [Flag.Views.value]: true })
       for (const n of [63, 64]) tracker.setField(harId(n), 'parent', harId(62), 'the parent')
     }
     if (options.select) tracker.select(harId(options.select))

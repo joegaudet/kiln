@@ -243,20 +243,10 @@ export const MIGRATIONS: Readonly<Record<string, Migration>> = {
   '2026-12-07-03-issue-search': {
     async up(db: Kysely<unknown>) {
       await sql`create extension if not exists pg_trgm`.execute(db)
-      await db.schema
-        .createView('tracker_issue_search')
-        .as(
-          db
-            .selectFrom('tracker_issues')
-            .select([
-              sql<string>`issue`.as('id'),
-              'workspace',
-              'team',
-              sql<string>`coalesce(key, '')`.as('key'),
-              'title',
-            ]),
-        )
-        .execute()
+      await sql`
+        create view tracker_issue_search as
+        select issue as id, workspace, team, coalesce(key, '') as key, title from tracker_issues
+      `.execute(db)
     },
     async down(db: Kysely<unknown>) {
       await db.schema.dropView('tracker_issue_search').execute()

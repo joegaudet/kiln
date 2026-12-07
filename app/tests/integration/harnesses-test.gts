@@ -1,6 +1,7 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'ember-qunit'
 import { render } from '@ember/test-helpers'
+import { on } from '@ember/modifier'
 import { configure, getConfig } from '@harnessed-ts/core'
 import { ember } from '@harnessed-ts/ember'
 import {
@@ -318,6 +319,39 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await page.selectedCount.should.equal('2 issues selected')
     await page.bulkReport.should.equal('')
     await a11yAuditChecked()
+  })
+
+  test('IssuesHarness finds the button of the palette, clicks it and presses Mod+K (WI-21)', async function () {
+    const keys: string[] = []
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'k') keys.push(`${event.metaKey || event.ctrlKey}+k`)
+    }
+    const onClick = () => keys.push('click')
+    await render(
+      <template>
+        {{! template-lint-disable no-invalid-interactive }}
+        <section data-test-kiln-issues style='color: #111; background: #fff' {{on 'keydown' onKey}}>
+          <button type='button' {{on 'click' onClick}}>Search or run a command ⌘K</button>
+        </section>
+      </template>,
+    )
+
+    const page = new IssuesHarness(ember())
+    await page.hasPaletteButton.should.equal(true)
+    await page.openPalette()
+    await page.pressPaletteKey()
+    await value(() => keys).should.eql(['click', 'true+k'])
+    await a11yAuditChecked()
+  })
+
+  test('IssuesHarness says when the page has no button of the palette (WI-21)', async function () {
+    await render(
+      <template>
+        <section data-test-kiln-issues></section>
+      </template>,
+    )
+
+    await new IssuesHarness(ember()).hasPaletteButton.should.equal(false)
   })
 
   test('IssuePanelHarness reads the estimate, the stages and the fields, and the empty texts', async function () {

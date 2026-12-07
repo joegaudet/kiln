@@ -8,7 +8,8 @@ import GuideStatus from 'docs-app/components/guide-status'
     <GuideStatus @state='In progress'>
       The issue list, the board and the issue panel are built, behind the flag tracker.issues. The
       swimlanes, the table, the sheet and the saved views are built, behind the flag tracker.views.
-      The co-edit of the issue text and its named versions are not built.
+      The palette and search are built, behind the flag tracker.palette. The co-edit of the issue
+      text and its named versions are not built.
     </GuideStatus>
 
     <h2>An issue</h2>
@@ -90,6 +91,36 @@ import GuideStatus from 'docs-app/components/guide-status'
         the data, and an owner sees them in an export.
       </li>
     </ul>
+
+    <h2>The palette and search</h2>
+    <p>
+      Press
+      <kbd>⌘K</kbd>
+      (<kbd>Ctrl+K</kbd>
+      on Windows and Linux), or click
+      <strong>Search or run a command</strong>
+      at the top of the issues. Type a few letters of a command or of an issue.
+    </p>
+    <p>When an issue is open in the panel, the palette has these commands for it:</p>
+    <ul>
+      <li><strong>Set the estimates of HAR-62</strong>: type three points, for example
+        <code>3 5 8</code>.</li>
+      <li><strong>Set the state of HAR-62</strong>: choose a state. In release and Live are not in
+        the list, because GitHub and Benchdog set them.</li>
+      <li><strong>Set the priority of HAR-62</strong>: choose a priority.</li>
+      <li><strong>Assign HAR-62</strong>: choose a person of the team, or No assignee.</li>
+    </ul>
+    <p>
+      Each command is a change of the team document, as an edit in the panel is. Press
+      <kbd>⌘Z</kbd>
+      to undo it. With no network, the change waits in the local copy.
+    </p>
+    <p>
+      Search finds the issues of your team by key, by old key and by title. It reads the local copy,
+      so it works with no network. With the network, it also finds the issues of your other teams on
+      the server. Choose an issue of your team to open it in the panel. An issue of another team
+      only shows in the list: Kiln opens one team now.
+    </p>
 
     <h2>The issue panel</h2>
     <ul>

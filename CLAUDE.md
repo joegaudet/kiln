@@ -333,6 +333,24 @@ The views of the issues (Tracker WI-20, FR-21) are behind the flag `tracker.view
   `owner` is for that person only: nobody else writes or deletes it. A view with no owner is for
   the team. `checkChange` checks each view, so the server refuses the same views.
 
+The palette and search (Tracker WI-21, FR-22) are behind the flag `tracker.palette`:
+
+- The page has the `CommandPalette` of `@scribe-ts/palette`, opened with Mod+K or the button
+  **Search or run a command**. `components/issues/palette.ts` has the commands and the search.
+- `issueCommands` gives the commands of the issue of the panel. The palette reads `commands`
+  through a getter, so each title names the issue now. Each run writes through the `tracker`
+  service, so Mod+Z of the page takes it back. Kiln does not use the `UndoStack` of Scribe.
+  After a run the button of the palette gets the focus, so Mod+Z reaches the page.
+- `IssueSearch` reads the local team document with `@scribe-ts/local` (MiniSearch): the key,
+  the title and the old keys of `TeamDoc.aliases()`. Online, it also asks the server with
+  `@scribe-ts/postgres` through the `kilnServer` port, for the other teams only. A 200 answer must
+  read as a Millwork value.
+- `POST /scribe/search-results` of the server (`server/src/search.ts`) is the search endpoint of
+  `@scribe-ts/server` on the view `tracker_issue_search`. It needs a session (401), and its
+  filter keeps each hit in the teams of the user. The migration adds `pg_trgm`, so a PGlite of a
+  test needs the extension: use `newPGlite()` of `packages/db/tests/pglite.ts`.
+- Test the palette with `PaletteHarness` of `@scribe-ts/test-support`.
+
 ## The feature cycles
 
 `#/insights/cycles` (Tracker WI-32, behind the flag `tracker.cycles`) is the InsightsCycles
