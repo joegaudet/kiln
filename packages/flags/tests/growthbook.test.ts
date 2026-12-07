@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FlagSourceKind } from '@kiln/flags'
-import { growthbookExposures, growthbookSource, type GrowthBookFeature } from '../src/growthbook.ts'
+import { growthbookExposures, growthbookSource, readGrowthBookPage } from '../src/growthbook.ts'
 // Two pages of GET /api/v1/features. The fields follow the FeatureV1 and PaginationFields schemas
 // of the GrowthBook OpenAPI spec, because the spec gives no example answer:
 // https://github.com/growthbook/growthbook/blob/d5221699606693b6607c8e49f32b9c09d845473e/packages/back-end/generated/spec.yaml
@@ -16,7 +16,9 @@ const only = <T>(list: readonly T[]): T => {
 
 const HOUR = 3_600_000
 const T0 = Date.UTC(2026, 11, 1)
-const features = [...page1.features, ...page2.features] as GrowthBookFeature[]
+const features = [readGrowthBookPage(page1), readGrowthBookPage(page2)].flatMap(
+  page => page.features,
+)
 
 /** A fetch that answers with the pages of the fixtures, by the offset of the request. */
 function pagedFetch(asked: URL[]): typeof fetch {
@@ -56,7 +58,7 @@ describe('growthbookSource', () => {
   it('reads each page of the features, with the token and the project', async () => {
     const asked: URL[] = []
     const source = growthbookSource({
-      url: 'https://gb.example.com/api',
+      url: 'https://gb.example.com',
       token: 'secret',
       project: 'prj_web',
       fetch: pagedFetch(asked),
@@ -80,7 +82,7 @@ describe('growthbookSource', () => {
 
   it('makes steps, a kill and a removal from the changes between polls', async () => {
     let now = T0
-    const feature = structuredClone(page1.features[0]) as GrowthBookFeature
+    const feature = structuredClone(only(page1.features.slice(0, 1)))
     const production = feature.environments.production!
     const rollout = production.rules[0] as { coverage: number }
     const source = growthbookSource({
@@ -107,6 +109,15 @@ describe('growthbookSource', () => {
       ['killed', 0],
       ['removed', undefined],
     ])
+  })
+
+  it('throws with the provider and the field when an answer is bad', async () => {
+    const feature = { ...only(page1.features.slice(0, 1)), archived: 'no' }
+    const source = growthbookSource({
+      token: 'secret',
+      fetch: async () => Response.json({ features: [feature], hasMore: false, nextOffset: null }),
+    })
+    await expect(source.poll()).rejects.toThrow(/GrowthBook.*features\.archived/)
   })
 
   it('throws with the status when the API refuses', async () => {

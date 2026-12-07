@@ -32,4 +32,15 @@ export {
   type WaffleSwitchRow,
   type WaffleTables,
 } from './waffle.ts'
+export {
+  GrowthBookRuleType,
+  growthbookExposures,
+  growthbookSource,
+  readGrowthBookPage,
+  type GrowthBookEnvironment,
+  type GrowthBookFeature,
+  type GrowthBookRule,
+  type GrowthBookSourceOptions,
+  type GrowthBookVariation,
+} from './growthbook.ts'
 export { configuredSources, flagManifest, readFlagEnv, type FlagEnv } from './config.ts'
