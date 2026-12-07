@@ -37,3 +37,22 @@ export class FrameLayout extends Enum {
   static Panes = FrameLayout.of('panes')
   static Desktop = FrameLayout.of('desktop')
 }
+
+/**
+ * The Benchdog flags of Kiln (Kiln Tracker FR-2). Each release step of the tracker is behind one
+ * flag. The value is the flag key in Benchdog.
+ */
+export class Flag extends Enum {
+  /** The story stick of a plan (FR-7, release step 2). */
+  static StoryStick = Flag.of('tracker.story-stick')
+}
+
+/** What the story stick shows (FR-7): the whole plan, or only what is left. */
+export class StickView extends Enum {
+  static All = StickView.of('all')
+  static Left = StickView.of('left')
+
+  override get label(): string {
+    return this === StickView.All ? 'The whole plan' : 'What is left'
+  }
+}

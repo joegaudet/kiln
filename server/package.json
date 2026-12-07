@@ -1,0 +1,25 @@
+{
+  "name": "@kiln/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The Kiln server (Kiln Tracker WI-4): sessions from the token of the Kiln GitHub App, and the Dovetail rooms of the teams, as Vercel functions on Postgres.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@dovetail-ts/server": "1.1.1",
+    "@kiln/db": "workspace:*",
+    "@kiln/github": "workspace:*",
+    "@kiln/tracker": "workspace:*",
+    "@till-ts/core": "0.1.0",
+    "hono": "^4.13.23",
+    "kysely": "0.29.9",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "@types/pg": "8.23.1",
+    "vitest": "^5.1.2"
+  }
+}

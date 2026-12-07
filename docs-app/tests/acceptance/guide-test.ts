@@ -35,7 +35,7 @@ const PAGES: [name: string, heading: string, status: string][] = [
   [
     'Estimates and the story stick',
     'Estimates and the story stick',
-    'Planned. The schedule and the simulation are built and tested. The story stick is not built.',
+    'In progress. The story stick of a plan is built, behind a flag. Only the demo turns the flag on.',
   ],
   [
     'Forecasts and the range check',
@@ -117,10 +117,15 @@ module('Acceptance | the guide', function (hooks) {
     await page.linksOut().should.include(`Knowledge base → ${SITE}docs/`)
   })
 
-  test('the demo page links to the demo and to the four screens of the tracker plan', async function () {
+  test('the demo page links to the demo, to its story stick and to the four screens of the tracker plan', async function () {
     await visit('/demo')
     const page = new GuidePageHarness(ember())
     await page.linksOut().should.include(`Open the demo → ${SITE}demo/`)
+    await page
+      .linksOut()
+      .should.include(
+        `Open the story stick → ${SITE}demo/#/stick/joegaudet/ember-lattice/2026-12-04-template-configuration`,
+      )
     await page.linksOut().should.include(`The issue list → ${MOCKUPS}issues.html`)
     await page.linksOut().should.include(`The story stick → ${MOCKUPS}story-stick.html`)
     await page.linksOut().should.include(`Feature cycles → ${MOCKUPS}cycles.html`)

@@ -1,8 +1,8 @@
 import { LinkTo } from '@ember/routing'
 import { Button } from '@ember-joinery/ember'
-import { DEMO, MOCKUPS } from 'docs-app/pages'
+import { DEMO, DEMO_STICK, MOCKUPS } from 'docs-app/pages'
 
-/** The demo at /kiln/demo/: the app on recorded data, and the screens of the tracker plan. */
+/** The demo at /kiln/demo/: the app on recorded data, its story stick, and the screens of the tracker plan. */
 <template>
   <article class='guide-prose'>
     <h1>Try the demo</h1>
@@ -35,6 +35,21 @@ import { DEMO, MOCKUPS } from 'docs-app/pages'
       diff of its files.
     </p>
 
+    <h2>The story stick</h2>
+    <p>
+      The demo turns on the flag of the story stick. Select
+      <strong>Story stick</strong>
+      in the bar. The demo has two plans of Lattice. The template plan has eleven work items with
+      three estimates each.
+    </p>
+    <p>
+      The estimates, the teams and the states of the template plan are samples. The plan itself does
+      not have them yet.
+    </p>
+    <div class='guide-actions'>
+      <Button @as='a' @variant='outline' href={{DEMO_STICK}}>Open the story stick</Button>
+    </div>
+
     <h2>What the demo does not do</h2>
     <ul>
       <li>The demo has only the recorded data. A part with no recorded answer shows an error.</li>
@@ -48,8 +63,8 @@ import { DEMO, MOCKUPS } from 'docs-app/pages'
 
     <h2>The screens of the tracker</h2>
     <p>
-      The tracker has no screens yet. The one-pager of the tracker has mock-ups of four screens.
-      They are pictures in HTML, with sample data:
+      The story stick is the only screen of the tracker in Kiln. The one-pager of the tracker has
+      mock-ups of four screens. They are pictures in HTML, with sample data:
     </p>
     <ul>
       <li><a href='{{MOCKUPS}}issues.html'>The issue list</a>: issues with keys, states and three

@@ -3,6 +3,7 @@ import { AppShell, TitleBar } from '@ember-joinery/ember'
 import AccountMenu from 'kiln/components/account-menu'
 import AccountSwitch from 'kiln/components/account-switch'
 import DemoNotice from 'kiln/components/demo-notice'
+import KilnNav from 'kiln/components/kiln-nav'
 import UpdatePrompt from 'kiln/components/update-prompt'
 import type ApplicationController from 'kiln/controllers/application'
 
@@ -22,6 +23,7 @@ const ApplicationTemplate: TOC<{ Args: { controller: ApplicationController } }> 
         >
           <bar.Leading>
             <span class='kiln-brand' data-test-kiln-brand>Kiln</span>
+            <KilnNav />
           </bar.Leading>
           <bar.Trailing data-no-drag>
             <AccountSwitch />
@@ -32,6 +34,7 @@ const ApplicationTemplate: TOC<{ Args: { controller: ApplicationController } }> 
     {{else}}
       <shell.Header class='kiln-bar'>
         <span class='kiln-brand' data-test-kiln-brand>Kiln</span>
+        <KilnNav />
         <AccountSwitch />
         <AccountMenu />
       </shell.Header>
