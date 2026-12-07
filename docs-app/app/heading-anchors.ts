@@ -1,4 +1,5 @@
-import { modifier } from 'ember-modifier'
+import { capabilities, setModifierManager } from '@ember/modifier'
+import type { ModifierLike } from '@glint/template'
 import { anchors } from 'docs-app/guide-palette'
 
 /**
@@ -32,7 +33,7 @@ const parts = () => {
  * Links the headings of each page that renders in the element. A link, or a URL with a section,
  * scrolls to its heading: the browser does not, because the page renders after the URL changes.
  */
-export const headingAnchors = modifier((element: HTMLElement) => {
+function install(element: HTMLElement): () => void {
   let pending = parts().id
   const run = () => {
     linkHeadings(element, parts().route)
@@ -55,4 +56,22 @@ export const headingAnchors = modifier((element: HTMLElement) => {
     observer.disconnect()
     element.removeEventListener('click', scroll)
   }
-})
+}
+
+/**
+ * `{{headingAnchors}}` on the element of the pages. Ember has no manager for a plain function, and
+ * the guide needs no other modifier, so this small manager replaces the ember-modifier package.
+ * The manager gives the behaviour; the cast gives Glint the type of the modifier in the template.
+ */
+export const headingAnchors = setModifierManager(
+  () => ({
+    capabilities: capabilities('3.22'),
+    createModifier: () => ({ remove: () => {} }),
+    installModifier: (state: { remove: () => void }, element: Element) => {
+      state.remove = install(element as HTMLElement)
+    },
+    updateModifier: () => {},
+    destroyModifier: (state: { remove: () => void }) => state.remove(),
+  }),
+  {},
+) as unknown as ModifierLike<{ Element: HTMLElement }>

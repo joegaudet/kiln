@@ -137,7 +137,7 @@ module('Acceptance | the guide', function (hooks) {
         'Planned: a link to the comments',
         'Planned: the Linked panel',
         'From a plan to a release',
-        'Each app has its own GitHub App',
+        'Three apps, three GitHub Apps',
       ])
   })
 

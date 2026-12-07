@@ -389,9 +389,6 @@ importers:
       ember-load-initializers:
         specifier: ^3.0.1
         version: 3.0.1(ember-source@7.3.1(@glimmer/component@2.2.1)(supports-color@7.2.0))
-      ember-modifier:
-        specifier: ^4.3.0
-        version: 4.3.0(@babel/core@7.29.17(supports-color@7.2.0))
       ember-qunit:
         specifier: ^9.2.0
         version: 9.2.1(@ember/test-helpers@5.8.1(@babel/core@7.29.17(supports-color@7.2.0)))(qunit@2.26.0)
