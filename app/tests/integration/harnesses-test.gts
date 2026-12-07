@@ -8,6 +8,7 @@ import {
   FilesHarness,
   IssuePanelHarness,
   IssuesHarness,
+  IssueStickHarness,
   OperateHarness,
   PrFrameHarness,
   ShellHarness,
@@ -185,6 +186,31 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await page.canImport.should.equal(false)
     await page.message.should.equal('This plan files its issues in the Kiln team LAT.')
     await page.report.should.eql([])
+    await a11yAuditChecked()
+  })
+
+  test('IssueStickHarness reads the empty texts: no stick, no critical line, no error', async function () {
+    await render(
+      <template>
+        <section data-test-kiln-issue-stick style='color: #111; background: #fff'>
+          <p data-test-kiln-issue-stick-eyebrow>Project · HAR</p>
+          <h1 data-test-kiln-issue-stick-title>Nothing</h1>
+          <div data-test-kiln-issue-stick-empty>
+            <p>No issue to place</p>
+            <p>HAR has no open issue in Nothing.</p>
+          </div>
+        </section>
+      </template>,
+    )
+
+    const page = new IssueStickHarness(ember())
+    await page.eyebrow.should.equal('Project · HAR')
+    await page.title.should.equal('Nothing')
+    await page.empty.should.equal('No issue to place HAR has no open issue in Nothing.')
+    await page.critical.should.equal('')
+    await page.error.should.equal('')
+    await page.forecast.should.eql([])
+    await page.chances.should.eql([])
     await a11yAuditChecked()
   })
 

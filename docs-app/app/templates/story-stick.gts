@@ -6,7 +6,9 @@ import { DEMO_STICK, MOCKUPS } from 'docs-app/pages'
   <article class='guide-prose'>
     <h1>Estimates and the story stick</h1>
     <GuideStatus @state='In progress'>
-      The story stick of a plan is built, behind a flag. Only the demo turns the flag on.
+      The story stick of a plan and the stick over the issues of a project or a cycle are built,
+      behind flags. The stick of a view, the drag to a lane and the arrow of a blocker are not
+      built.
     </GuideStatus>
     <p>
       A Gantt chart turns points into days. The story stick does not: it shows the plan in points,
@@ -65,10 +67,40 @@ import { DEMO_STICK, MOCKUPS } from 'docs-app/pages'
       <a href='{{DEMO_STICK}}'>the demo</a>
       turns it on.
     </p>
+    <h2>The stick over issues</h2>
     <p>
-      Later, the stick will show the issues of a project, a cycle or a view. You will drag the end
-      of a bar to change the median, drag a bar to another lane to assign it, and draw an arrow to
-      add a blocker.
+      The stick of a project or a cycle draws the issues of your team. Each assignee is a lane. The
+      Forecast panel above the stick says when what is left lands. It is in lengths of time, not
+      dates.
+    </p>
+    <ol>
+      <li>Open an issue in <strong>Issues</strong>.</li>
+      <li>Select the plan of the issue, for example
+        <strong>Playwright driver</strong>. Kiln opens the stick of that project.</li>
+      <li>Drag the end of a bar to change the median. Or select the bar, then press Shift and the
+        Right or the Left arrow key.</li>
+      <li>Select a bar. In the panel, set the
+        <strong>Median</strong>, move the issue to another
+        <strong>Lane</strong>, or
+        <strong>Add a blocker</strong>.</li>
+      <li>Press Mod+Z to undo your last edit. The undo does not change the edits of other people.</li>
+    </ol>
+    <p>
+      A new median snaps to the scale of the team. When the median goes above the maximum, the
+      maximum moves to the median. The panel offers only blockers that make no loop.
+    </p>
+    <p>
+      The address of the stick of a project is
+      <code>#/issues/stick?project=&lt;project&gt;</code>. For a cycle, use
+      <code>?cycle=&lt;cycle&gt;</code>. The flags
+      <code>tracker.issues</code>
+      and
+      <code>tracker.issue-stick</code>
+      turn it on.
+    </p>
+    <p>
+      Kiln does not have the stick of a view yet. You cannot drag a bar to another lane or draw an
+      arrow for a blocker yet: use the panel.
     </p>
     <p>See the <a href='{{MOCKUPS}}story-stick.html'>mock-up of the story stick</a>.</p>
   </article>

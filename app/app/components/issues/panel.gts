@@ -1,8 +1,9 @@
 import Component from '@glimmer/component'
 import type { TOC } from '@ember/component/template-only'
 import { tracked } from '@glimmer/tracking'
-import { fn } from '@ember/helper'
+import { fn, hash } from '@ember/helper'
 import { on } from '@ember/modifier'
+import { LinkTo } from '@ember/routing'
 import { service } from '@ember/service'
 import { Avatar, Badge, Button, Card, Label, NativeSelect } from '@ember-joinery/ember'
 import { ago } from '@kiln/pr'
@@ -16,6 +17,8 @@ import {
   stagesOf,
   type IssueRow,
 } from '@kiln/tracker-docs'
+import { Flag } from 'kiln/enums'
+import type FlagsService from 'kiln/services/flags'
 import type TrackerService from 'kiln/services/tracker'
 import { effectText, hint, moveText, presenceText, stageDays } from './text.ts'
 
@@ -51,6 +54,12 @@ export interface IssuePanelSignature {
  */
 export default class IssuePanel extends Component<IssuePanelSignature> {
   @service declare tracker: TrackerService
+  @service declare flags: FlagsService
+
+  /** The plan of the issue links to its story stick (Tracker WI-16). */
+  get stickOn(): boolean {
+    return this.flags.on(Flag.IssueStick)
+  }
 
   /** An estimate that the form refuses stays here, with its problem, and not in the document. */
   @tracked draft: { id: string; estimate: EstimateInput; problem: string } | null = null
@@ -299,7 +308,15 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
         <dt data-test-kiln-issue-field-name>Plan</dt>
         <dd data-test-kiln-issue-field-value>
           {{#if this.row.project}}
-            <Badge @variant='secondary'>{{this.row.project}}</Badge>
+            {{#if this.stickOn}}
+              <LinkTo
+                @route='issue-stick'
+                @query={{hash project=this.row.project cycle=null}}
+                data-test-kiln-issue-plan-link
+              >{{this.row.project}}</LinkTo>
+            {{else}}
+              <Badge @variant='secondary'>{{this.row.project}}</Badge>
+            {{/if}}
           {{else}}
             <span class='kiln-muted'>Not in a plan</span>
           {{/if}}

@@ -1,29 +1,11 @@
 import Component from '@glimmer/component'
 import { cached } from '@glimmer/tracking'
-import { service } from '@ember/service'
-import { htmlSafe, type SafeString } from '@ember/template'
-import { Alert, Empty, ToggleGroup } from '@ember-joinery/ember'
-import { LatticeTimeline } from '@ember-lattice/ember'
+import { Empty } from '@ember-joinery/ember'
 import { workItemsOf, type PlanWorkItem, type RepoLinks } from '@kiln/stacks'
-import {
-  bandOf,
-  loopOf,
-  mainTeamOf,
-  PlaceMode,
-  reasonsOf,
-  statsOf,
-  stickOf,
-  type SpanRange,
-  type Stick,
-  type StickBand,
-  type StickBar,
-  type StickReasons,
-  type StickRequest,
-} from '@kiln/tracker'
-import { LANE_CHOICES } from 'kiln/controllers/stick-plan'
-import { StickView } from 'kiln/enums'
+import type { PlaceMode } from '@kiln/tracker'
+import type { StickView } from 'kiln/enums'
+import StickChart from './chart.gts'
 import PlanImport from './plan-import.gts'
-import type StickRangeService from 'kiln/services/stick-range'
 
 export interface StoryStickSignature {
   Args: {
@@ -50,20 +32,6 @@ interface Notice {
   text: string
 }
 
-/** The px of a row of the timeline, as LatticeTimeline draws it by default. */
-const ROW = 32
-/** The px of each point on the axis. */
-const SCALE = 20
-/** The px under the rows for the scroll bar of the track. */
-const SCROLLBAR = 16
-
-const MODE_WORDS: Record<string, string> = {
-  blockers: 'By blockers only',
-  lanes: 'One bar at a time in each lane',
-}
-const modeWord = (mode: PlaceMode) => MODE_WORDS[mode.value] ?? mode.value
-const laneText = (lanes: number) => String(lanes)
-
 /**
  * The story stick of one plan (Kiln Tracker FR-7): its work items on an axis of points, read
  * only. The schedule engine places the bars with the medians, and a Web Worker gives the range of
@@ -71,12 +39,6 @@ const laneText = (lanes: number) => String(lanes)
  * the URL keeps them. A selected bar gives its reasons in the panel.
  */
 export default class StoryStick extends Component<StoryStickSignature> {
-  @service('stick-range') declare stickRange: StickRangeService
-
-  modes = PlaceMode.values
-  views = StickView.values
-  laneChoices = LANE_CHOICES
-
   get key(): string {
     return `prd/${this.args.plan}`
   }
@@ -115,7 +77,7 @@ export default class StoryStick extends Component<StoryStickSignature> {
         title: 'Kiln found no plan',
         text: `The knowledge base of ${repo} has no plan ${plan}.`,
       }
-    if (!this.stick.estimated)
+    if (!this.estimated)
       return {
         title: 'This plan has no estimates',
         text:
@@ -126,105 +88,12 @@ export default class StoryStick extends Component<StoryStickSignature> {
     return null
   }
 
-  /** The team that gets the lane choice: the team with the most open items. */
-  @cached
-  get mainTeam(): string | null {
-    return mainTeamOf(this.items)
-  }
-
-  get inLanes(): boolean {
-    return this.args.mode === PlaceMode.Lanes && this.mainTeam !== null
-  }
-
-  get lanes(): Record<string, number> | undefined {
-    return this.inLanes ? { [this.mainTeam!]: this.args.lanes } : undefined
-  }
-
-  get remaining(): boolean {
-    return this.args.view === StickView.Left
-  }
-
-  @cached
-  get stick(): Stick {
-    return stickOf(this.items, {
-      mode: this.args.mode,
-      lanes: this.lanes,
-      remaining: this.remaining,
-    })
-  }
-
-  @cached
-  get request(): StickRequest {
-    return {
-      items: this.items,
-      mode: this.args.mode.value,
-      lanes: this.lanes,
-      remaining: this.remaining,
-    }
-  }
-
-  /** The range of the span from the Web Worker, or null while it runs. */
-  @cached
-  get range(): SpanRange | null {
-    return this.notice === null ? this.stickRange.of(this.request) : null
-  }
-
-  @cached
-  get band(): StickBand {
-    return bandOf(this.stick, this.range)
-  }
-
-  @cached
-  get stats(): string[] {
-    return statsOf(this.stick, this.range)
-  }
-
-  get loop(): Notice | null {
-    return loopOf(this.stick)
-  }
-
-  @cached
-  get reasons(): StickReasons | null {
-    const id = this.args.selected
-    if (id === null || !this.stick.bars.some(bar => bar.id === id)) return null
-    return reasonsOf(this.stick, id, this.range?.share ?? null)
-  }
-
-  get selectedId(): string | null {
-    return this.reasons === null ? null : this.args.selected
+  get estimated(): boolean {
+    return this.items.some(item => item.estimate !== null)
   }
 
   get label(): string {
     return `The story stick of ${this.title}`
-  }
-
-  /** The height of the timeline: each row, the axis row and the band, up to 70% of the window. */
-  @cached
-  get heightStyle(): SafeString {
-    const groups = new Set(this.stick.bars.map(bar => bar.group)).size
-    const rows = this.stick.bars.length + groups + 1 + 2
-    return htmlSafe(`--kiln-stick-height: ${rows * ROW + SCROLLBAR}px`)
-  }
-
-  scale = SCALE
-
-  changeMode = (value: string | string[]): void => {
-    const mode = typeof value === 'string' ? PlaceMode.valueFor(value) : undefined
-    if (mode !== undefined) this.args.onModeChange(mode)
-  }
-
-  changeLanes = (value: string | string[]): void => {
-    const lanes = typeof value === 'string' ? Number(value) : NaN
-    if ((LANE_CHOICES as readonly number[]).includes(lanes)) this.args.onLanesChange(lanes)
-  }
-
-  changeView = (value: string | string[]): void => {
-    const view = typeof value === 'string' ? StickView.valueFor(value) : undefined
-    if (view !== undefined) this.args.onViewChange(view)
-  }
-
-  select = (bar: StickBar): void => {
-    this.args.onSelect(bar.id)
   }
 
   <template>
@@ -252,137 +121,18 @@ export default class StoryStick extends Component<StoryStickSignature> {
           </e.Header>
         </Empty>
       {{else}}
-        <p class='kiln-muted kiln-stick-lead'>
-          The axis counts points of difficulty. No date shows.
-        </p>
-        <div class='kiln-stick-tools'>
-          <div class='kiln-stick-choice'>
-            <span id='kiln-stick-mode-label' class='kiln-muted'>Place the bars</span>
-            <ToggleGroup
-              @type='single'
-              @value={{@mode.value}}
-              @onValueChange={{this.changeMode}}
-              @variant='outline'
-              @size='sm'
-              aria-labelledby='kiln-stick-mode-label'
-              as |g|
-            >
-              {{#each this.modes as |mode|}}
-                <g.Item @value={{mode.value}}>{{modeWord mode}}</g.Item>
-              {{/each}}
-            </ToggleGroup>
-          </div>
-          {{#if this.inLanes}}
-            <div class='kiln-stick-choice'>
-              <span
-                id='kiln-stick-lanes-label'
-                class='kiln-muted'
-                data-test-kiln-stick-lanes-label
-              >Lanes of {{this.mainTeam}}</span>
-              <ToggleGroup
-                @type='single'
-                @value={{laneText @lanes}}
-                @onValueChange={{this.changeLanes}}
-                @variant='outline'
-                @size='sm'
-                aria-labelledby='kiln-stick-lanes-label'
-                as |g|
-              >
-                {{#each this.laneChoices as |lanes|}}
-                  <g.Item @value={{laneText lanes}}>{{lanes}}</g.Item>
-                {{/each}}
-              </ToggleGroup>
-              <small class='kiln-muted'>Each agent adds a lane.</small>
-            </div>
-          {{/if}}
-          <div class='kiln-stick-choice'>
-            <span id='kiln-stick-view-label' class='kiln-muted'>Show</span>
-            <ToggleGroup
-              @type='single'
-              @value={{@view.value}}
-              @onValueChange={{this.changeView}}
-              @variant='outline'
-              @size='sm'
-              aria-labelledby='kiln-stick-view-label'
-              as |g|
-            >
-              {{#each this.views as |view|}}
-                <g.Item @value={{view.value}}>{{view.label}}</g.Item>
-              {{/each}}
-            </ToggleGroup>
-          </div>
-        </div>
-        <p
-          class='kiln-stick-stats'
-          role='status'
-          data-range={{if this.range 'ready' 'running'}}
-          data-test-kiln-stick-stats
-        >
-          {{#each this.stats as |stat|}}
-            <span data-test-kiln-stick-stat>{{stat}}</span>
-          {{/each}}
-        </p>
-        {{#if this.loop}}
-          <Alert
-            @variant='destructive'
-            class='kiln-notice kiln-error'
-            data-test-kiln-stick-loop
-            as |alert|
-          >
-            <alert.Title>{{this.loop.title}}</alert.Title>
-            <alert.Description>{{this.loop.text}}</alert.Description>
-          </Alert>
-        {{/if}}
-        <div class='kiln-stick-frame' style={{this.heightStyle}}>
-          <LatticeTimeline
-            @items={{this.stick.bars}}
-            @label={{this.label}}
-            @scale={{this.scale}}
-            @itemHeader='Work item'
-            @axisLabel='Points of difficulty'
-            @band={{this.band}}
-            @selectedId={{this.selectedId}}
-            @onSelect={{this.select}}
-            as |bar|
-          >
-            <span class='kiln-stick-row'><b>{{bar.id}}</b> {{bar.title}}</span>
-          </LatticeTimeline>
-        </div>
-        {{! The legend of the tones of the stick. No Joinery or Lattice part draws a legend. }}
-        <ul class='kiln-stick-legend' aria-label='Legend'>
-          <li data-test-kiln-stick-key><i class='kiln-key' data-tone='done'></i>Done</li>
-          <li data-test-kiln-stick-key><i class='kiln-key' data-tone='review'></i>In review</li>
-          <li data-test-kiln-stick-key><i class='kiln-key' data-tone='started'></i>Started</li>
-          <li data-test-kiln-stick-key><i class='kiln-key' data-tone='todo'></i>To do</li>
-          <li data-test-kiln-stick-key><i class='kiln-key' data-key='critical'></i>Critical path</li>
-          <li data-test-kiln-stick-key><i class='kiln-key' data-key='range'></i>Range: minimum to
-            maximum</li>
-          <li data-test-kiln-stick-key><i class='kiln-key' data-key='band'></i>The plan ends:
-            minimum to maximum, with the median</li>
-          <li data-test-kiln-stick-key><i class='kiln-key' data-tone='defaulted'></i>No estimate:
-            the team default</li>
-        </ul>
-        <aside
-          class='kiln-stick-why'
-          aria-labelledby='kiln-stick-why-title'
-          aria-live='polite'
-          data-test-kiln-stick-why
-        >
-          {{#if this.reasons}}
-            <h2 id='kiln-stick-why-title' data-test-kiln-stick-reason>{{this.reasons.title}}</h2>
-            <p class='kiln-muted' data-test-kiln-stick-reason>{{this.reasons.place}}</p>
-            {{#each this.reasons.lines as |line|}}
-              <p data-test-kiln-stick-reason>{{line}}</p>
-            {{/each}}
-            <p class='kiln-muted' data-test-kiln-stick-reason>{{this.reasons.links}}</p>
-          {{else}}
-            <h2 id='kiln-stick-why-title' data-test-kiln-stick-reason>Select a bar</h2>
-            <p class='kiln-muted' data-test-kiln-stick-reason>
-              Click a bar, or move to it with the arrow keys and press Enter. The panel gives its
-              three estimates, why it starts there, and how often it sets the span.
-            </p>
-          {{/if}}
-        </aside>
+        <StickChart
+          @items={{this.items}}
+          @label={{this.label}}
+          @mode={{@mode}}
+          @lanes={{@lanes}}
+          @view={{@view}}
+          @selected={{@selected}}
+          @onModeChange={{@onModeChange}}
+          @onLanesChange={{@onLanesChange}}
+          @onViewChange={{@onViewChange}}
+          @onSelect={{@onSelect}}
+        />
       {{/if}}
     </section>
   </template>

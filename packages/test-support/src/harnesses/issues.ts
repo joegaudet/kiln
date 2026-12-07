@@ -168,6 +168,11 @@ export class IssuePanelHarness extends ComponentHarness {
     await this.elementBy(role('button', { name: new RegExp(`^${key} `) })).click()
   }
 
+  /** Opens the story stick of the plan of the issue (Tracker WI-16). */
+  async openPlan(): Promise<void> {
+    await this.elementBy(testId('kiln-issue-plan-link')).click()
+  }
+
   /** The text of the card "Effect on the plan", or an empty text. */
   async effect(): Promise<string> {
     const effect = this.elementBy(testId('kiln-issue-effect'))

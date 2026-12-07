@@ -295,6 +295,19 @@ The story stick of a plan has the button **Import into <KEY>** (Tracker WI-14, b
 opens the team with `tracker.open`, as the route `issues` does. A plan whose `links.json` has the
 tracker kind `kiln` and another space does not go into the team.
 
+## The story stick over issues
+
+`#/issues/stick?project=<project>` (or `?cycle=<cycle>`) is the stick over the issues of the team
+(Tracker WI-16, FR-16, behind the flags `tracker.issues` and `tracker.issue-stick`). The plan of
+an issue in the issue panel links to it. `issueStick` of `@kiln/tracker-docs` gives the items:
+the key is the ID of the bar, and each assignee is a lane. `StickChart`
+(`app/app/components/story-stick/chart.gts`) draws the stick of a plan and the stick over issues.
+`StickForecast` is the forecast panel of the Plan board; the Web Worker of the stick gives its
+`outlookOf`. The edits go through the writers of `TeamDoc` with the undo of the person: the
+median (a drag of the end of a bar, Shift+Arrow on a bar, or the panel), the lane (the
+assignee) and a new blocker (only `blockerChoices`, so no loop). LatticeTimeline has no drag:
+the page reads the pointer on the bar that Lattice draws.
+
 ## Jig stories
 
 Each component of the page has Jig stories in `app/app/stories/`, as `<name>.story.gts`. A story

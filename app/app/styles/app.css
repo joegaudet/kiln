@@ -1663,6 +1663,148 @@ span.kiln-signal {
   margin: 0;
 }
 
+/* The story stick over issues and its forecast panel (Kiln Tracker WI-16): the Plan board. */
+.kiln-issue-stick {
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem 1rem 3rem;
+  max-inline-size: 86rem;
+  margin-inline: auto;
+  min-inline-size: 0;
+}
+
+.kiln-issue-stick-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.kiln-issue-stick-head p,
+.kiln-forecast p {
+  margin: 0;
+}
+
+.kiln-issue-stick-chart {
+  padding: 0;
+}
+
+.kiln-forecast {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.kiln-forecast-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+}
+
+.kiln-forecast-words {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.kiln-forecast-headline {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.kiln-forecast-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 0.75rem;
+}
+
+.kiln-forecast-figure {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.kiln-forecast-caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+/* The bars of the plan end: each one is a share of the height of the box. */
+.kiln-forecast-bins {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  block-size: 8rem;
+  padding-block-start: 1.25rem;
+  border-block-end: 1px solid var(--border);
+}
+
+.kiln-forecast-bin {
+  flex: 1;
+  min-block-size: 1px;
+  background: var(--primary);
+  border-radius: 2px 2px 0 0;
+}
+
+.kiln-forecast-bin[data-outside='true'] {
+  background: color-mix(in oklch, var(--primary) 30%, var(--background));
+}
+
+.kiln-forecast-mark {
+  position: absolute;
+  inset-block: 0;
+  border-inline-start: 1px dashed var(--foreground);
+  font-size: 0.75rem;
+}
+
+.kiln-forecast-mark span {
+  position: absolute;
+  inset-block-start: 0;
+  padding-inline-start: 0.25rem;
+  white-space: nowrap;
+}
+
+.kiln-forecast-chances {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.kiln-forecast-chances ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kiln-forecast-chances li {
+  display: grid;
+  grid-template-columns: 5rem 1fr 3rem;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.kiln-forecast-value {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.kiln-stick-edits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+}
+
+/* The end of a bar of the stick over issues takes a drag. */
+.kiln-issue-stick .lt-timeline-bar {
+  border-inline-end: 4px solid color-mix(in oklch, var(--primary) 60%, transparent);
+  cursor: ew-resize;
+}
+
 /*
  * Operate (Kiln Tracker FR-3, WI-6): the layout of the Operate design board on the Joinery
  * tokens. The words of each badge carry the meaning; the tone only helps.
