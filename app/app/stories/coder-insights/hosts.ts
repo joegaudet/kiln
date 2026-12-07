@@ -1,21 +1,13 @@
-import { listNode, PWA, stack12Nodes } from '@kiln/host'
-import { gh, storyHost } from 'kiln/stories/seed'
+import { PWA } from '@kiln/host'
+import { harnessedInsightsHost } from 'kiln/stories/seed'
 
 /**
- * Stack #12, and the open insight pull request #250 of the listed group raw-colors-in-css. The
- * links of ember-lattice have the 4 groups of FR-10: open, measured, listed and dismissed.
+ * The data set of the board InsightsCoder: Stack #5 of joegaudet/harnessed, the draft insight pull
+ * request #147, and the 4 groups of links.json: open, listed, measured and dismissed.
  */
-export const insightNodes = () => [
-  ...stack12Nodes(),
-  listNode({
-    number: 250,
-    title: 'Coder insights: A raw color in the CSS',
-    headRefName: 'insights/raw-colors-in-css',
-  }),
-]
+export const insightsHost = () => harnessedInsightsHost()
 
-/** The desktop host with the open insight pull request #250. */
-export const insightsHost = () => storyHost(insightNodes())
+/** The PWA host of the same data set. */
+export const insightsPwaHost = () => harnessedInsightsHost(PWA)
 
-/** The PWA host with the open insight pull request #250. */
-export const insightsPwaHost = () => storyHost(insightNodes(), gh('joegaudet'), PWA)
+export const REPO = 'joegaudet/harnessed'

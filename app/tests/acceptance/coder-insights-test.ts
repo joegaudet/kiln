@@ -49,42 +49,35 @@ module('Acceptance | the Coder insights screen (FR-23, FR-25, NFR-8)', function 
     await visit(SCREEN)
     const screen = new CoderInsightsHarness(ember())
 
-    await screen.title.should.equal('Coder insights of joegaudet/ember-lattice')
-    await screen.rows.should.eql([
-      {
-        title: 'A raw color in the CSS',
-        kind: 'Check',
-        state: 'Listed',
-        evidence: ['#205', '#214', '#221'],
-        pr: '',
-        recurrence: '',
-      },
-      {
-        title: 'A console.log stays in src',
-        kind: 'Check',
-        state: 'Merged',
-        evidence: ['#212', '#219', '#223', '#230'],
-        pr: '#241',
-        recurrence: '',
-      },
-      {
-        title: 'A dialog does not return the focus',
-        kind: 'Review guide',
-        state: 'Measured',
-        evidence: ['#188', '#195', '#201', '#226'],
-        pr: '#210',
-        recurrence:
-          'Recurrence: 3 of the 10 polished pull requests before, 1 of the 10 after (−67%)',
-      },
-      {
-        title: 'A test skips the a11y audit',
-        kind: 'Rule',
-        state: 'Dismissed',
-        evidence: ['#190', '#207', '#218'],
-        pr: '',
-        recurrence: '',
-      },
+    await screen.overline.should.equal('joegaudet/ember-lattice · TEAM LAT')
+    await screen.title.should.equal('Insights')
+    const rows = await screen.rows()
+    await value(() =>
+      rows.map(row => [row.title, row.kind, row.state, row.evidence.join(' '), row.pr]),
+    ).should.eql([
+      [
+        'A raw color in the CSS',
+        'Check',
+        'Listed',
+        '#205 #214 #221',
+        'No pull request yet. The next run opens one.',
+      ],
+      ['A console.log stays in src', 'Check', 'Merged', '#212 #219 #223 #230', '#241'],
+      ['A dialog does not return the focus', 'Guide', 'Measured', '#188 #195 #201 #226', '#210'],
+      [
+        'A test skips the a11y audit',
+        'Rule',
+        'Dismissed',
+        '#190 #207 #218',
+        'No pull request. The group is dismissed.',
+      ],
     ])
+    await value(() => rows[2]!.recurrence).should.eql({
+      before: '3 of 10',
+      after: '1 of 10',
+      change: '−67%',
+      note: 'Over 10 pull requests after #210.',
+    })
     await a11yAuditChecked()
   })
 

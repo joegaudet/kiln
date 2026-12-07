@@ -1,7 +1,13 @@
 // The Coder insights of a repo (FR-23 and FR-25 of the ladders and insights PRD): the groups of
 // links.json, with the open insight pull requests of the list on top (DEC-13).
-import type { Read } from '@kiln/github'
-import type { LinksFile } from './links.ts'
+import type { Read, StatusState } from '@kiln/github'
+import type {
+  InsightDismissal,
+  InsightFinding,
+  InsightRecurrence,
+  InsightReplay,
+  LinksFile,
+} from './links.ts'
 import type { PullRequest } from './model.ts'
 
 /** One Coder insights group of a repo, with its live state. */
@@ -19,8 +25,20 @@ export interface InsightRow {
   evidence: number[]
   /** The recurrence text, or null with no recurrence. */
   recurrence: string | null
+  /** The counts of the recurrence: [pull requests in the group, polished pull requests]. */
+  counts: { before: number[]; after: number[] } | null
   /** True when the state comes from GitHub: the list, or the live read of the pull request. */
   live: boolean
+  /** The insight pull request of the list is a draft. */
+  draft: boolean
+  /** The checks of the insight pull request of the list, or null. */
+  checks: StatusState | null
+  /** The title of the insight pull request of the list, or null. */
+  prTitle: string | null
+  why: string | null
+  findings: InsightFinding[]
+  replay: InsightReplay | null
+  dismissed: InsightDismissal | null
 }
 
 const PREFIX = 'Coder insights:'
@@ -48,12 +66,16 @@ export function recurrenceText(
   const [before = 0, beforeOf = 0] = recurrence.before
   const [after = 0, afterOf = 0] = recurrence.after
   const head = `${before} of the ${beforeOf} polished pull requests before`
+  if (afterOf === 0) return `${head}, none after yet`
   if (afterOf < 10) return `${head}, ${after} of ${afterOf} so far`
   const tail = `${head}, ${after} of the ${afterOf} after`
   if (before === 0 || beforeOf === 0) return tail
   const change = Math.round(((after / afterOf - before / beforeOf) / (before / beforeOf)) * 100)
   return `${tail} (${change < 0 ? `−${-change}` : `+${change}`}%)`
 }
+
+const countsOf = (recurrence: Read<InsightRecurrence> | null) =>
+  recurrence ? { before: [...recurrence.before], after: [...recurrence.after] } : null
 
 /**
  * The groups of one repo, with the live state (FR-23, DEC-13). An open insight pull request of the
@@ -90,7 +112,15 @@ export function insightRows(
       prNumber: live?.number ?? number,
       evidence: [...group.evidence],
       recurrence: recurrenceText(group.recurrence),
+      counts: countsOf(group.recurrence),
       live: live !== undefined || read !== undefined,
+      draft: live?.isDraft ?? false,
+      checks: live?.checks ?? null,
+      prTitle: live?.title ?? null,
+      why: group.why,
+      findings: [...group.findings],
+      replay: group.replay,
+      dismissed: group.dismissed,
     }
   })
   for (const [id, pr] of open)
@@ -103,7 +133,15 @@ export function insightRows(
       prNumber: pr.number,
       evidence: [],
       recurrence: null,
+      counts: null,
       live: true,
+      draft: pr.isDraft,
+      checks: pr.checks,
+      prTitle: pr.title,
+      why: null,
+      findings: [],
+      replay: null,
+      dismissed: null,
     })
   return rows.sort((a, b) => rank(a.state) - rank(b.state))
 }

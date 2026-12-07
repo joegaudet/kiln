@@ -694,25 +694,52 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('CoderInsightsHarness reads the title, each group, the state of one group, the run note and the message (FR-23)', async function () {
+  test('CoderInsightsHarness reads the head, the tabs, the tiles, the run bar, each group and the steps (FR-23)', async function () {
     await render(
       <template>
         <article data-test-kiln-coder-insights style='color: #111; background: #fff'>
-          <h1 data-test-kiln-coder-insights-title>Coder insights of a/b</h1>
+          <p data-test-kiln-coder-insights-overline>a/b · TEAM AB</p>
+          <h1 data-test-kiln-coder-insights-title>Insights</h1>
+          <a href='#x' data-test-kiln-insights-tab>Coder insights 2</a>
+          <ul>
+            <li>
+              <span data-test-kiln-insights-tile-name>Groups that pass</span>
+              <span data-test-kiln-insights-tile-value>1</span>
+              <span data-test-kiln-insights-tile-note>The dismissed group does not count.</span>
+            </li>
+          </ul>
+          <button type='button' data-test-kiln-insights-run>Run Coder insights</button>
+          <code data-test-kiln-insights-run-arg>days=60</code>
           <p data-test-kiln-coder-insights-run-note>Run Coder insights in the Kiln desktop app</p>
+          <strong data-test-kiln-insights-step>Find the group.</strong>
           <ul>
             <li data-test-kiln-insight-row>
               <h2><span data-test-kiln-insight-title>A console.log stays in src</span></h2>
               <span data-test-kiln-insight-kind>Check</span>
-              <span data-test-kiln-insight-state>Merged</span>
-              <a href='https://github.com/a/b/pull/212' data-test-kiln-insight-evidence>#212</a>
-              <a href='https://github.com/a/b/pull/219' data-test-kiln-insight-evidence>#219</a>
-              <a href='https://github.com/a/b/pull/241' data-test-kiln-insight-pr>#241</a>
-              <p data-test-kiln-insight-recurrence>Recurrence: 3 of 10</p>
+              <span data-test-kiln-insight-state>Open</span>
+              <code data-test-kiln-insight-branch>insights/console-log-in-src</code>
+              <p data-test-kiln-insight-why>Why a check: ESLint finds it.</p>
+              <span data-test-kiln-insight-evidence>#212 round 2</span>
+              <p data-test-kiln-insight-facts>1 pull request</p>
+              <a href='https://github.com/a/b/pull/241' data-test-kiln-insight-pr>#241 Coder
+                insights: no console.log</a>
+              <span data-test-kiln-insight-pr-chip>Draft</span>
+              <p data-test-kiln-insight-pr-note>Open · checks pass · live from GitHub</p>
+              <span data-test-kiln-insight-before>4 of 10</span>
+              <span data-test-kiln-insight-after>None yet</span>
+              <p data-test-kiln-insight-change>Not measured</p>
+              <p data-test-kiln-insight-recurrence-note>Counts start when #241 merges.</p>
+              <button type='button' data-test-kiln-insight-toggle>Hide the findings</button>
+              <span data-test-kiln-insight-finding-round>#212 round 2</span>
+              <span data-test-kiln-insight-finding-text>A console.log stays.</span>
+              <code data-test-kiln-insight-finding-path>src/a.ts:1</code>
+              <span data-test-kiln-insight-finding-state>Fixed</span>
+              <p data-test-kiln-insight-replay>Replay: 1 of 1 evidence lines flagged.</p>
             </li>
             <li data-test-kiln-insight-row>
               <h2><span data-test-kiln-insight-title>A TODO stays</span></h2>
-              <span data-test-kiln-insight-state>Open</span>
+              <span data-test-kiln-insight-state>Dismissed</span>
+              <p data-test-kiln-insight-dismissed>Dismissed on 2026-11-20.</p>
             </li>
           </ul>
         </article>
@@ -720,21 +747,60 @@ module('Integration | the Kiln harnesses', function (hooks) {
     )
     const screen = new CoderInsightsHarness(ember())
 
-    await screen.title.should.equal('Coder insights of a/b')
+    await screen.overline.should.equal('a/b · TEAM AB')
+    await screen.title.should.equal('Insights')
+    await screen.tabs.should.eql(['Coder insights 2'])
+    await screen.tiles.should.eql([
+      { name: 'Groups that pass', value: '1', note: 'The dismissed group does not count.' },
+    ])
+    await screen.runButtons.should.equal(1)
+    await screen.runArgs.should.eql(['days=60'])
     await screen.runNote.should.equal('Run Coder insights in the Kiln desktop app')
+    await screen.steps.should.eql(['Find the group.'])
     await screen.message.should.equal('')
-    await screen.stateOf('A TODO stays').should.equal('Open')
+    await screen.stateOf('A TODO stays').should.equal('Dismissed')
     await screen.rows.should.eql([
       {
         title: 'A console.log stays in src',
         kind: 'Check',
-        state: 'Merged',
-        evidence: ['#212', '#219'],
-        pr: '#241',
-        recurrence: 'Recurrence: 3 of 10',
+        state: 'Open',
+        branch: 'insights/console-log-in-src',
+        why: 'Why a check: ESLint finds it.',
+        evidence: ['#212 round 2'],
+        facts: '1 pull request',
+        pr: '#241 Coder insights: no console.log',
+        prChip: 'Draft',
+        prNote: 'Open · checks pass · live from GitHub',
+        recurrence: {
+          before: '4 of 10',
+          after: 'None yet',
+          change: 'Not measured',
+          note: 'Counts start when #241 merges.',
+        },
       },
-      { title: 'A TODO stays', kind: '', state: 'Open', evidence: [], pr: '', recurrence: '' },
+      {
+        title: 'A TODO stays',
+        kind: '',
+        state: 'Dismissed',
+        branch: '',
+        why: '',
+        evidence: [],
+        facts: '',
+        pr: '',
+        prChip: '',
+        prNote: '',
+        recurrence: { before: '', after: '', change: '', note: '' },
+      },
     ])
+    const check = await screen.group('A console.log stays in src')
+    await check.toggleText.should.equal('Hide the findings')
+    await check.findings.should.eql([
+      { round: '#212 round 2', text: 'A console.log stays.', path: 'src/a.ts:1', state: 'Fixed' },
+    ])
+    await check.replay.should.equal('Replay: 1 of 1 evidence lines flagged.')
+    const other = await screen.group('A TODO stays')
+    await other.dismissed.should.equal('Dismissed on 2026-11-20.')
+    await other.replay.should.equal('')
     await a11yAuditChecked()
   })
 

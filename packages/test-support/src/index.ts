@@ -22,7 +22,10 @@ export { PlanItemHarness, PlanPageHarness, type PlanItemSummary } from './harnes
 export {
   CoderInsightsHarness,
   InsightRowHarness,
+  type InsightFindingSummary,
+  type InsightRecurrenceSummary,
   type InsightRowSummary,
+  type InsightTileSummary,
 } from './harnesses/coder-insights'
 export { LadderStripHarness, type LadderStripSummary } from './harnesses/ladder-strip'
 export {

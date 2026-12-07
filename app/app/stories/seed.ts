@@ -10,6 +10,8 @@ import {
   fakeMainProcess,
   FOUR_G,
   harnessedDocs,
+  harnessedInsightNodes,
+  harnessedLinksWithInsights,
   harnessedPlanPage,
   harnessedPolishRest,
   harnessedPolishTree,
@@ -123,6 +125,25 @@ export function stack5Host(capabilities: Capabilities = DESKTOP): FakeHost {
     )
   for (const [operation, answer] of harnessedPolishRest()) host.respond(operation, answer)
   return host
+}
+
+/**
+ * Stack #5 of joegaudet/harnessed, the draft insight pull request #147, and links.json with the
+ * Coder insights of the board InsightsCoder (FR-23). Only the insights screens use it: the boards
+ * Main and PullRequest show no insights.
+ */
+export function harnessedInsightsHost(capabilities: Capabilities = DESKTOP): FakeHost {
+  return stack5Host(capabilities)
+    .respond('KilnList', listAnswer(harnessedInsightNodes()))
+    .respond(
+      'KilnLinks',
+      linksAnswer({
+        'joegaudet/harnessed': {
+          ...harnessedDocs(),
+          'docs/links.json': JSON.stringify(harnessedLinksWithInsights()),
+        },
+      }),
+    )
 }
 
 /**

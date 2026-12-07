@@ -49,12 +49,12 @@ module('Acceptance | the Workbench bar and footer of Kiln', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('the bar has the links Stacks, Plans and Review requests, and Review requests reads that list (FR-20)', async function () {
+  test('the bar has the links Stacks, Review requests, Plans and Insights, and Review requests reads that list (FR-20)', async function () {
     const { host } = await startKiln(this.owner)
     await visit('/')
     const shell = new ShellHarness(ember())
 
-    await shell.nav.should.eql(['Stacks', 'Review requests', 'Plans'])
+    await shell.nav.should.eql(['Stacks', 'Review requests', 'Plans', 'Insights'])
     await shell.navCurrent.should.equal('Stacks')
 
     await shell.openNav('Review requests')

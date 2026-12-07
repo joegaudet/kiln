@@ -3066,49 +3066,455 @@ span.kiln-signal {
   }
 }
 
-/* The Coder insights screen (FR-23 of the ladders and insights PRD): one card for each group, in
-   the cards of the Plan page. */
-.kiln-insights-rows {
-  display: grid;
-  gap: 0.75rem;
-  margin: 1rem 0 0;
+/* The Coder insights screen (FR-23 of the ladders and insights PRD, board InsightsCoder): the tabs,
+   three tiles, the run bar, then the cards of the groups next to the steps of a fix. The steps
+   wrap below the groups when the two do not fit, so a phone has one column (NFR-8). */
+.kiln-insights {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kiln-insights-head .kiln-stack-title {
+  margin: 4px 0 0;
+}
+
+.kiln-insights-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 16px;
+}
+
+.kiln-insights-intro {
+  margin: 0;
+  max-width: 760px;
+  color: var(--muted-foreground);
+}
+
+.kiln-insights-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.kiln-insights-run-note {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.kiln-insights-args {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.kiln-insights-title {
+.kiln-insights-arg,
+.kiln-insights-kind-chip {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--kiln-tint, #fdf3e7);
+  color: var(--kiln-amber-hover);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dark :is(.kiln-insights-arg, .kiln-insights-kind-chip) {
+  background: var(--muted);
+  color: var(--kiln-amber);
+}
+
+.kiln-insights-run-text {
+  flex: 1 1 260px;
   margin: 0;
-  font-size: 1rem;
+  font-size: 13px;
 }
 
-.kiln-insights-tags {
+.kiln-insights-body {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
-  margin: 0.5rem 0;
+  align-items: flex-start;
+  gap: 24px;
 }
 
-.kiln-insights-line {
+.kiln-insights-groups {
+  flex: 999 1 560px;
+  min-width: 0;
+}
+
+.kiln-insights-how {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+.kiln-insights-groups-head {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
-  margin: 0.25rem 0 0;
-  font-size: 0.875rem;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+  font-size: 13px;
 }
 
-.kiln-insights-line a,
+.kiln-insights-h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.kiln-insights-rows {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kiln-insight-card[data-state='open'] {
+  border: 2px solid var(--kiln-amber);
+}
+
+.kiln-insight-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.kiln-insight-branch,
+.kiln-insight-finding-body code {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 12px;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.kiln-insight-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.kiln-insight-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.kiln-insight-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--kiln-amber-hover);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dark .kiln-insight-toggle {
+  color: var(--kiln-amber);
+}
+
+.kiln-insight-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kiln-insight-body p {
+  margin: 0;
+}
+
+.kiln-insight-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.kiln-insight-main {
+  flex: 999 1 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.kiln-insight-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.kiln-insight-evidence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kiln-insight-evidence-chip,
+.kiln-insight-finding-round {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 12px;
+  color: var(--kiln-amber-hover);
+}
+
+.dark :is(.kiln-insight-evidence-chip, .kiln-insight-finding-round) {
+  color: var(--kiln-amber);
+}
+
+.kiln-insight-facts,
+.kiln-insight-pr-note,
+.kiln-insight-recurrence-note {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.kiln-insight-pr-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.kiln-insight-pr {
+  font-weight: 600;
+  color: var(--kiln-amber-hover);
+}
+
+.dark .kiln-insight-pr {
+  color: var(--kiln-amber);
+}
+
+/* The state chips: the word carries the meaning, the colour helps. */
+.kiln-insight-chip {
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.kiln-insight-chip[data-state='open'] {
+  background: color-mix(in srgb, var(--kiln-info) 8%, var(--card));
+  color: var(--kiln-info);
+}
+
+.kiln-insight-chip[data-state='listed'] {
+  background: color-mix(in srgb, var(--kiln-warn) 12%, var(--card));
+  color: var(--kiln-warn);
+}
+
+.kiln-insight-chip:is([data-state='measured'], [data-state='merged'], [data-state='fixed']) {
+  background: color-mix(in srgb, var(--kiln-ok) 10%, var(--card));
+  color: var(--kiln-ok);
+}
+
+.kiln-insight-chip:is([data-state='dismissed'], [data-state='draft'], [data-state='accepted']) {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.kiln-insight-recurrence {
+  flex: 1 1 240px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--muted);
+}
+
+.kiln-insight-change {
+  font-weight: 600;
+}
+
+.kiln-insight-change-measured {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--kiln-ok);
+}
+
+.kiln-insight-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.kiln-insight-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.kiln-insight-bar-count {
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--foreground);
+}
+
+.kiln-insight-bar {
+  display: block;
+  width: 28px;
+  border-radius: 4px 4px 0 0;
+  background: var(--kiln-amber);
+}
+
+.kiln-insight-bar-light {
+  background: #f3d9b8;
+}
+
+.kiln-insight-bar-empty {
+  border: 1px dashed var(--kiln-amber);
+  background: none;
+}
+
+.kiln-insight-findings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.kiln-insight-finding-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.kiln-insight-finding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px 16px;
+  padding: 10px 12px;
+}
+
+.kiln-insight-finding + .kiln-insight-finding {
+  border-top: 1px solid var(--border);
+}
+
+.kiln-insight-finding-round {
+  flex: 0 0 100px;
+}
+
+.kiln-insight-finding-body {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kiln-insight-replay {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--kiln-ok) 10%, var(--card));
+  color: var(--kiln-ok);
+}
+
+.kiln-insight-dismissed {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--muted);
+}
+
+.kiln-insights-kinds,
+.kiln-insights-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kiln-insights-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.kiln-insights-kinds li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kiln-insights-steps {
+  display: grid;
+  gap: 14px;
+  counter-reset: kiln-step;
+}
+
+.kiln-insights-steps li {
+  position: relative;
+  padding-inline-start: 40px;
+  counter-increment: kiln-step;
+}
+
+.kiln-insights-steps li::before {
+  content: counter(kiln-step);
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--kiln-amber);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.dark .kiln-insights-steps li::before {
+  color: #1c1917;
+}
+
+.kiln-insights-how-foot {
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
 .kiln-insights-link {
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
-}
-
-.kiln-insights-run-note {
-  margin: 0.75rem 0 0;
-  padding: 0.5rem 0.75rem;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius, 0.5rem);
-  font-size: 0.875rem;
 }
 
 /* The link to the screen in the group head and on the repo row, with the badge (FR-25). */

@@ -63,7 +63,7 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
       await visit('/')
       const shell = new ShellHarness(ember())
 
-      await shell.nav.should.eql(['Stacks', 'Review requests', 'Plans'])
+      await shell.nav.should.eql(['Stacks', 'Review requests', 'Plans', 'Insights'])
       await shell.navCurrent.should.equal('Stacks')
       await a11yAuditChecked()
     })
