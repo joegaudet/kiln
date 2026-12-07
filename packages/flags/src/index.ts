@@ -49,4 +49,13 @@ export {
   type LaunchDarklyOptions,
   type LaunchDarklySourceOptions,
 } from './launchdarkly.ts'
+export {
+  statsigExposures,
+  statsigSource,
+  type StatsigCondition,
+  type StatsigGate,
+  type StatsigGatesPage,
+  type StatsigRule,
+  type StatsigSourceOptions,
+} from './statsig.ts'
 export { configuredSources, flagManifest, readFlagEnv, type FlagEnv } from './config.ts'

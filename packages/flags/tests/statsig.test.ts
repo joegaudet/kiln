@@ -37,7 +37,7 @@ function fakeStatsig(pages: StatsigGatesPage[]) {
 const page = (data: StatsigGatesPage['data']): StatsigGatesPage => ({
   ...page2,
   data,
-  pagination: { ...page2.pagination, pageNumber: 1, previousPage: null },
+  pagination: { nextPage: null },
 })
 
 describe('statsigExposures', () => {
@@ -127,6 +127,14 @@ describe('statsigSource', () => {
       ['killed', 31, 0],
       ['removed', 32, undefined],
     ])
+  })
+
+  it('throws with the provider and the field when an answer is bad', async () => {
+    const bad = { ...page1, data: [{ ...page1.data[0]!, isEnabled: 'yes' }] }
+    const source = statsigSource({ token: 'k', fetch: async () => Response.json(bad) })
+    await expect(source.poll()).rejects.toThrow(
+      /^Kiln cannot read the answer of Statsig: .*isEnabled/,
+    )
   })
 
   it('throws with the status when Statsig refuses', async () => {
