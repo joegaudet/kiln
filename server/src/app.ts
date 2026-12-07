@@ -6,18 +6,11 @@ import { cors } from 'hono/cors'
 import { HTTPException } from 'hono/http-exception'
 import { sql } from 'kysely'
 import type { KilnDatabase } from '@kiln/db'
-import type { FlagEnv } from '@kiln/flags'
+import { FlagControl, type FlagEnv } from '@kiln/flags'
 import { defineValue, readValue, text } from '@kiln/github'
 import { allowedOrigins, owners, type ServerEnv } from './config.ts'
 import { githubUser } from './github.ts'
-import {
-  CONTROLS,
-  ControlError,
-  kilnFlags,
-  operateAnswer,
-  runControl,
-  type Control,
-} from './operate.ts'
+import { ControlError, kilnFlags, operateAnswer, runControl } from './operate.ts'
 import { cronAllowed, pollFlags } from './poll.ts'
 import { createSession, findSession } from './sessions.ts'
 
@@ -111,8 +104,8 @@ export function createApp(deps: ServerDeps): Hono {
   })
 
   app.post('/operate/flags/:key/:control', async c => {
-    const control = c.req.param('control') as Control
-    if (!CONTROLS.includes(control)) return c.json({ error: 'No such control' }, 404)
+    const control = FlagControl.valueFor(c.req.param('control'))
+    if (!control) return c.json({ error: 'No such control' }, 404)
     const login = await ownerOf(c.req.header('authorization'))
     const environment = c.req.query('env') || deps.flagEnv.KILN_FLAGS_ENVIRONMENT
     try {

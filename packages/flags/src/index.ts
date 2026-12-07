@@ -74,6 +74,7 @@ export {
 } from './unleash.ts'
 export { configuredSources, flagManifest, readFlagEnv, type FlagEnv } from './config.ts'
 export {
+  FlagControl,
   FlagStatus,
   OperateAnswerValue,
   ROLLOUT_STEPS,

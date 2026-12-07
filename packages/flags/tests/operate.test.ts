@@ -1,7 +1,7 @@
 // The answer of GET /operate (Kiln Tracker WI-6): the server writes it, and the app reads it as a
 // Millwork value. The steps of a rollout are those of the Operate board.
 import { describe, expect, it } from 'vitest'
-import { FlagStatus, ROLLOUT_STEPS, nextStep, readOperateAnswer } from '@kiln/flags'
+import { FlagControl, FlagStatus, ROLLOUT_STEPS, nextStep, readOperateAnswer } from '@kiln/flags'
 
 const answer = {
   environment: 'production',
@@ -60,6 +60,14 @@ describe('the answer of Operate', () => {
   it('knows each status of a flag', () => {
     expect(FlagStatus.valueFor('rolling-out')).toBe(FlagStatus.RollingOut)
     expect(FlagStatus.Halted.word).toBe('Halted')
+  })
+})
+
+describe('the controls of a Benchdog rollout', () => {
+  it('are step, halt and restart, the last part of POST /operate/flags/{key}/{control}', () => {
+    expect(FlagControl.values.map(control => control.value)).toEqual(['step', 'halt', 'restart'])
+    expect(FlagControl.valueFor('halt')).toBe(FlagControl.Halt)
+    expect(FlagControl.valueFor('delete')).toBeUndefined()
   })
 })
 

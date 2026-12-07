@@ -25,6 +25,16 @@ export function nextStep(percent: number): number | null {
   return ROLLOUT_STEPS.find(step => step > percent) ?? null
 }
 
+/** The controls of a Benchdog rollout: the last part of POST /operate/flags/{key}/{control}. */
+export class FlagControl extends Enum {
+  /** To the next step of 5%, 25%, 50% and 100%. */
+  static Step = FlagControl.of('step')
+  /** The kill of Benchdog: each actor gets the off value. */
+  static Halt = FlagControl.of('halt')
+  /** A halted rollout starts again at 5%. */
+  static Restart = FlagControl.of('restart')
+}
+
 /** The state of a flag in one environment. The tone is the colour of its badge, with the word. */
 export class FlagStatus extends Enum {
   readonly word: string

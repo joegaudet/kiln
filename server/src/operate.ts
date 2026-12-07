@@ -3,6 +3,7 @@
 // @kiln/flags, and the answer never holds a token or the URL of a database.
 import { clientPayload, type AuditEntry, type ClientPayload, type Flag } from '@benchdog-ts/core'
 import {
+  FlagControl,
   FlagSourceKind,
   FlagStatus,
   benchdogSource,
@@ -183,10 +184,6 @@ export async function operateAnswer(deps: OperateDeps, requested?: string): Prom
   }
 }
 
-/** The controls of a Benchdog rollout in Operate. */
-export const CONTROLS = ['step', 'halt', 'restart'] as const
-export type Control = (typeof CONTROLS)[number]
-
 export class ControlError extends Error {
   override name = 'ControlError'
   constructor(
@@ -205,19 +202,20 @@ export async function runControl(
   deps: OperateDeps,
   environment: string,
   key: string,
-  control: Control,
+  control: FlagControl,
   login: string,
 ): Promise<void> {
   const benchdog = benchdogOf(deps)
   if (!benchdog) throw new ControlError('The server has no Benchdog', 404)
   try {
-    if (control === 'halt')
+    if (control === FlagControl.Halt)
       return await benchdog.kill(environment, key, `${login} halted ${key} in Kiln`)
     const { flag, etag } = await benchdog.flag(environment, key)
-    const percent = control === 'restart' ? 5 : nextStep(Math.round(exposureOfFlag(flag) * 100))
+    const percent =
+      control === FlagControl.Restart ? 5 : nextStep(Math.round(exposureOfFlag(flag) * 100))
     if (percent === null) throw new ControlError(`The rollout of ${key} is at 100%`, 409)
     const reason =
-      control === 'restart'
+      control === FlagControl.Restart
         ? `${login} started ${key} again at 5% in Kiln`
         : `${login} stepped ${key} to ${percent}% in Kiln`
     const next: Flag = {
