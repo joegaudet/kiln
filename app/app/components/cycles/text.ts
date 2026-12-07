@@ -134,6 +134,12 @@ export function headlineOf(answer: CyclesAnswer, current: CurrentWire): string {
 
 const runsWord = (n: number) => n.toLocaleString('en-US')
 
+/** The words of FR-35 when no similar feature took as long in the stage now. */
+function beyondWord(stage: CycleStage): string {
+  const took = stage === CycleStage.Wait ? 'waited as long' : `took as long in its ${stage.value}`
+  return `No similar feature ${took}, so Kiln adds no days for the ${stage.value}.`
+}
+
 /** The text under the prediction. */
 export function noteOf(answer: CyclesAnswer, current: CurrentWire): string {
   const { prediction } = current
@@ -156,8 +162,7 @@ export function noteOf(answer: CyclesAnswer, current: CurrentWire): string {
   parts.push(
     `From ${runsWord(prediction.runs)} runs over the ${prediction.neighbours.length} Live features most like it.`,
   )
-  if (prediction.beyond)
-    parts.push('No similar feature took as long in this stage, so Kiln adds no days for it.')
+  if (prediction.beyond) parts.push(beyondWord(stage))
   return parts.join(' ')
 }
 
