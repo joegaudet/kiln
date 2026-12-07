@@ -59,7 +59,7 @@ function vectorInput(name: string): CyclesInput {
   const histories: FlagHistory[] = []
   const issues: FeatureIssue[] = []
   const changes: StateChange[] = []
-  const flags: CyclesInput['flags'] = {}
+  const flags: Record<string, { guards: number; approval: boolean }> = {}
   for (const feature of all) {
     const parts = split(feature.events)
     histories.push({

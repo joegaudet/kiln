@@ -159,7 +159,12 @@ function featuresOf(input: CyclesInput): Feature[] {
   })
 }
 
-const IN_FLIGHT = [CycleStage.Build, CycleStage.Wait, CycleStage.Rollout, CycleStage.Bake]
+const IN_FLIGHT: readonly CycleStage[] = [
+  CycleStage.Build,
+  CycleStage.Wait,
+  CycleStage.Rollout,
+  CycleStage.Bake,
+]
 
 /** The feature that is furthest in its cycle. A tie goes to the feature that got there first. */
 function nowOf(features: readonly Feature[]): Feature | undefined {
