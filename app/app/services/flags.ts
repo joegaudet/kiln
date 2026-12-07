@@ -16,6 +16,7 @@ export const KILN_FLAGS = defineFlags({
   'tracker.story-stick': { type: 'boolean' },
   'tracker.operate': { type: 'boolean' },
   'tracker.issues': { type: 'boolean' },
+  'tracker.import': { type: 'boolean' },
 })
 
 /** The part of a Benchdog client payload (GET /flags of the Kiln server) that Kiln reads. */

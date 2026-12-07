@@ -5,7 +5,7 @@
 // The ID of each issue comes from the plan and the work item (a UUID version 5). So a second
 // import changes the same issues, also when two peers import before they sync: FR-14 says that
 // an import makes no copy.
-import { checkEstimate } from '@kiln/tracker'
+import { checkEstimate, type EstimateInput } from '@kiln/tracker'
 import { RelationKind } from './enums.ts'
 import { DEFAULT_WORKFLOW } from './schema.ts'
 import type { Author, TeamDoc } from './team-doc.ts'
@@ -68,10 +68,11 @@ export async function importIds(
   return new Map(items.map((item, i) => [item, ids[i]!]))
 }
 
-const sameEstimate = (
-  a: ImportItem['estimate'],
-  b: { min: number | null; median: number | null; max: number | null },
-) => a !== null && a.min === b.min && a.median === b.median && a.max === b.max
+const sameEstimate = (a: ImportItem['estimate'], b: EstimateInput) =>
+  a !== null &&
+  a.min === (b.min ?? null) &&
+  a.median === (b.median ?? null) &&
+  a.max === (b.max ?? null)
 
 /**
  * Writes the work items of `plan` into the team document. A new work item becomes an issue in

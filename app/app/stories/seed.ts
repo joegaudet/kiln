@@ -40,7 +40,9 @@ import type StackListService from 'kiln/services/stack-list'
 import type OperateService from 'kiln/services/operate'
 import type TrackerService from 'kiln/services/tracker'
 import { yjsEngine } from '@dovetail-ts/crdt-yjs'
+import { ActorKind, TeamDoc } from '@kiln/tracker-docs'
 import { HAR_NOW, harId, harTeam } from '@kiln/tracker-docs/testing'
+import type FlagsService from 'kiln/services/flags'
 
 /** 14:02 UTC on the day of the plan. */
 export const START = Date.UTC(2026, 11, 4, 14, 2)
@@ -173,6 +175,27 @@ function withPlanLinks(host: FakeHost, links: object): FakeHost {
  */
 export function withStick(links: object = latticeLinksV2()) {
   return withList(() => stickHost(links))
+}
+
+/**
+ * The story stick of the template plan with the import on (Kiln Tracker FR-14, WI-14): the flag
+ * tracker.import, and an empty team KLN in memory.
+ */
+export function withPlanImport() {
+  return async (context: StorySetupContext): Promise<void> => {
+    await withStick()(context)
+    const { owner } = context
+    lookup<FlagsService>(owner, 'service:flags').use({ [Flag.Import.value]: true })
+    const doc = new TeamDoc(yjsEngine({ now: () => START }).create())
+    doc.createTeam(
+      { name: 'Kiln' },
+      { actor: { kind: ActorKind.Person, id: 'joegaudet' }, at: START },
+    )
+    doc.giveTeamKey('KLN')
+    await lookup<TrackerService>(owner, 'service:tracker').use(
+      new MemoryTeamSource(doc.doc, 'joegaudet'),
+    )
+  }
 }
 
 /**

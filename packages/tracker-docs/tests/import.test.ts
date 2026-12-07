@@ -20,7 +20,8 @@ const later: Author = { ...owner, at: 5000 }
 const PLAN = 'joegaudet/kiln/prd/2026-12-06-kiln-tracker'
 
 /** Three work items of the tracker PRD: WI-8 and WI-12 block WI-14. */
-function plan(changes: Partial<Record<string, Partial<PlanImport['items'][number]>>> = {}) {
+/** The plan with changes to work items by ID. Null takes the work item out of the plan. */
+function plan(changes: Record<string, Partial<PlanImport['items'][number]> | null> = {}) {
   const items: PlanImport['items'] = [
     {
       id: 'WI-8',

@@ -15,7 +15,7 @@ module('Unit | the flags of Kiln (Tracker FR-2, WI-6)', function (hooks) {
   test('has the flag of the story stick', function (assert) {
     assert.deepEqual(
       Flag.values.map(flag => flag.value),
-      ['tracker.story-stick', 'tracker.operate', 'tracker.issues'],
+      ['tracker.story-stick', 'tracker.operate', 'tracker.issues', 'tracker.import'],
     )
   })
 

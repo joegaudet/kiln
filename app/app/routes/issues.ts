@@ -30,21 +30,10 @@ export default class IssuesRoute extends Route<IssuesModel | null> {
       void this.router.replaceWith('index')
       return null
     }
-    const [{ default: Page }, team] = await Promise.all([
+    const [{ default: Page }] = await Promise.all([
       import('kiln/components/issues/index'),
-      // A failed open is not "no team": the page says that the server does not answer.
-      port.openTeam().then(
-        team => {
-          this.tracker.unreachable = false
-          return team
-        },
-        () => {
-          this.tracker.unreachable = true
-          return null
-        },
-      ),
+      this.tracker.open(port),
     ])
-    if (team && team !== this.tracker.source) await this.tracker.use(team)
     return { Page }
   }
 }

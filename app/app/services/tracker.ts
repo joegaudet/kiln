@@ -1,10 +1,10 @@
 import Service, { service } from '@ember/service'
 import { tracked } from '@glimmer/tracking'
 import type { JsonValue, UndoScope } from '@dovetail-ts/crdt'
-import type { TeamSource } from '@kiln/host'
+import type { TeamSource, TrackerPort } from '@kiln/host'
 import type { EstimateInput } from '@kiln/tracker'
 import type * as TrackerDocs from '@kiln/tracker-docs'
-import type { Author, IssueField, TeamDoc } from '@kiln/tracker-docs'
+import type { Author, ImportReport, IssueField, PlanImport, TeamDoc } from '@kiln/tracker-docs'
 import { SyncState } from 'kiln/enums'
 import type ClockService from 'kiln/services/clock'
 
@@ -37,6 +37,24 @@ export default class TrackerService extends Service {
   /** The origin of the writes of this person: the undo scope tracks only it (FR-31). */
   readonly #origin = Symbol('kiln:person')
   #stops: (() => void)[] = []
+
+  /**
+   * Opens the team of the user from the tracker port. A failed open is not "no team": the page
+   * says that the server does not answer.
+   */
+  async open(port: TrackerPort): Promise<void> {
+    const team = await port.openTeam().then(
+      team => {
+        this.unreachable = false
+        return team
+      },
+      () => {
+        this.unreachable = true
+        return null
+      },
+    )
+    if (team && team !== this.source) await this.use(team)
+  }
 
   /** Reads the document of this source, and stops the one before. */
   async use(source: TeamSource): Promise<void> {
@@ -121,6 +139,33 @@ export default class TrackerService extends Service {
       team.set(id, 'rank', rank, author)
     })
 
+  /**
+   * Imports the work items of a plan into the team (FR-14). Null, with `error`, when the
+   * document refuses a write.
+   */
+  importPlan = async (plan: PlanImport): Promise<ImportReport | null> => {
+    const docs = this.#docs
+    if (!this.team || !docs) return null
+    try {
+      const report = await docs.importPlan(this.team, plan, this.author())
+      this.#wrote(`the import of ${plan.title}`)
+      return report
+    } catch (error) {
+      if (!(error instanceof docs.DocRefused)) throw error
+      this.error = error.problems[0]?.problem.word ?? error.message
+      return null
+    }
+  }
+
+  /** Deletes the issues of an import that did not move (FR-14). */
+  deleteImport = (plan: string, words: string): { deleted: string[]; kept: string[] } | null => {
+    let result: { deleted: string[]; kept: string[] } | null = null
+    const done = this.#write(words, team => {
+      result = this.#docs!.deleteImport(team, plan, this.author())
+    })
+    return done ? result : null
+  }
+
   /** Takes back the last change of this person only (FR-31). */
   undo = (): boolean => this.#undo?.undo() ?? false
 
@@ -135,9 +180,13 @@ export default class TrackerService extends Service {
       this.error = error.problems[0]?.problem.word ?? error.message
       return false
     }
+    this.#wrote(words)
+    return true
+  }
+
+  #wrote(words: string): void {
     this.error = null
     if (this.source && !this.source.synced) this.waiting = [...this.waiting, words]
-    return true
   }
 
   #stop(): void {
