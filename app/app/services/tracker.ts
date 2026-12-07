@@ -4,7 +4,14 @@ import type { JsonValue, UndoScope } from '@dovetail-ts/crdt'
 import type { TeamSource, TrackerPort } from '@kiln/host'
 import type { EstimateInput } from '@kiln/tracker'
 import type * as TrackerDocs from '@kiln/tracker-docs'
-import type { Author, ImportReport, IssueField, PlanImport, TeamDoc } from '@kiln/tracker-docs'
+import type {
+  Author,
+  ImportReport,
+  IssueField,
+  PlanImport,
+  RelationKind,
+  TeamDoc,
+} from '@kiln/tracker-docs'
 import { SyncState } from 'kiln/enums'
 import type ClockService from 'kiln/services/clock'
 
@@ -126,6 +133,10 @@ export default class TrackerService extends Service {
       { min: estimate.min ?? null, median: estimate.median ?? null, max: estimate.max ?? null },
       words,
     )
+
+  /** Adds a relation, for example a blocker from the story stick (FR-16). */
+  relate = (from: string, kind: RelationKind, to: string, words: string): boolean =>
+    this.#write(words, team => team.relate(from, kind, to, this.author()))
 
   move = (id: string, state: string, words: string): boolean =>
     this.#write(words, team => team.move(id, state, this.author()))

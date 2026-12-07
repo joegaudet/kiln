@@ -374,10 +374,14 @@ export interface EndBin {
 /** The bars of the plan end: 16 bars of one width, from the lowest to the highest end. */
 export const END_BINS = 16
 
-/** Puts each sorted span in one of the bars of the plan end. */
+/**
+ * Puts each sorted span in one of the bars of the plan end. The bars go from the 1st to the 99th
+ * percentile, so a few long runs do not make each bar wide: the first and the last bar also count
+ * the runs outside.
+ */
 export function endBins(spans: readonly number[]): EndBin[] {
-  const lo = spans[0] ?? 0
-  const hi = spans.at(-1) ?? 0
+  const lo = spans[Math.floor(spans.length * 0.01)] ?? 0
+  const hi = spans[Math.max(0, Math.ceil(spans.length * 0.99) - 1)] ?? 0
   if (hi === lo) return spans.length === 0 ? [] : [{ from: lo, to: hi, runs: spans.length }]
   const width = (hi - lo) / END_BINS
   const bins = Array.from({ length: END_BINS }, (_, i) => ({
@@ -385,7 +389,8 @@ export function endBins(spans: readonly number[]): EndBin[] {
     to: i === END_BINS - 1 ? hi : lo + (i + 1) * width,
     runs: 0,
   }))
-  for (const span of spans) bins[Math.min(END_BINS - 1, Math.floor((span - lo) / width))]!.runs++
+  for (const span of spans)
+    bins[Math.min(END_BINS - 1, Math.max(0, Math.floor((span - lo) / width)))]!.runs++
   return bins
 }
 

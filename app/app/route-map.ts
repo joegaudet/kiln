@@ -20,6 +20,9 @@ export function kilnRoutes(this: RouterDsl): void {
   // The issues of the team of the user (Kiln Tracker WI-13), behind the flag tracker.issues: the
   // list or the board, and the issue panel (#/issues).
   this.route('issues')
+  // The story stick over the issues of a project or a cycle (Kiln Tracker WI-16), behind the
+  // flag tracker.issue-stick: #/issues/stick?project=Playwright%20driver.
+  this.route('issue-stick', { path: '/issues/stick' })
   // The probe of FW-7: the screens of the iPhone Duo and what iOS keeps (#/fw7).
   this.route('fw7')
 }

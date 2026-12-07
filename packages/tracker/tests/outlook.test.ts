@@ -101,6 +101,15 @@ describe('endBins (where the plan ends)', () => {
     expect(bins.reduce((sum, bin) => sum + bin.runs, 0)).toBe(spans.length)
   })
 
+  it('goes from the 1st to the 99th percentile, and counts a run outside in the end bars', () => {
+    const spans = [...Array.from({ length: 98 }, (_, i) => 10 + (i % 17)), 100, 200]
+    const bins = endBins(spans.sort((a, b) => a - b))
+    expect(bins[0]!.from).toBe(10)
+    expect(bins.at(-1)!.to).toBe(100)
+    expect(bins.at(-1)!.runs).toBeGreaterThanOrEqual(2)
+    expect(bins.reduce((sum, bin) => sum + bin.runs, 0)).toBe(100)
+  })
+
   it('gives one bar when each run ends at the same point', () => {
     expect(endBins([4, 4, 4])).toEqual([{ from: 4, to: 4, runs: 3 }])
   })

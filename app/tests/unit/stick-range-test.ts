@@ -3,7 +3,7 @@ import { setupTest } from 'ember-qunit'
 import { settled } from '@ember/test-helpers'
 import { latticeLinksV2 } from '@kiln/host'
 import { parseLinks, workItemsOf } from '@kiln/stacks'
-import { simulateStick } from '@kiln/tracker'
+import { outlookOf, simulateStick, teamHistory } from '@kiln/tracker'
 import type StickRangeService from 'kiln/services/stick-range'
 
 const request = () => ({
@@ -40,5 +40,15 @@ module('Unit | the range of a plan, from a Web Worker (Tracker FR-6, NFR-1)', fu
     assert.strictEqual(ranges.of(again), null)
     await settled()
     assert.deepEqual(ranges.of(again), simulateStick(again))
+  })
+
+  test('gives the outlook of the forecast panel from the worker (FR-24)', async function (assert) {
+    const ranges = this.owner.lookup('service:stick-range') as StickRangeService
+    const outlook = { ...request(), history: teamHistory([]) }
+
+    assert.strictEqual(ranges.outlook(outlook), null)
+    await settled()
+
+    assert.deepEqual(ranges.outlook(outlook), outlookOf(outlook))
   })
 })

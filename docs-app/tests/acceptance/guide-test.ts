@@ -45,12 +45,12 @@ const PAGES: [name: string, heading: string, status: string][] = [
   [
     'Estimates and the story stick',
     'Estimates and the story stick',
-    'In progress. The story stick of a plan is built, behind a flag. Only the demo turns the flag on.',
+    'In progress. The story stick of a plan and the stick over the issues of a project or a cycle are built, behind flags. The stick of a view, the drag to a lane and the arrow of a blocker are not built.',
   ],
   [
     'Forecasts and the range check',
     'Forecasts and the range check',
-    'Planned. The forecast and the range check are built and tested. The screens are not built.',
+    'In progress. The forecast panel is on the stick over issues, behind the flag tracker.issue-stick. The forecasts of the cycles and the insights are not built.',
   ],
   [
     'Rollouts and the Live state',
