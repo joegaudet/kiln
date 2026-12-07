@@ -87,6 +87,15 @@ describe('the tracker of the rooms', () => {
       expect(logs.join()).not.toContain('Secret')
     })
 
+    it('logs no text that a client chose as a key', async () => {
+      const update = updateOf(engine.create(), doc =>
+        doc.doc.map('issues').set(`${ID_A}/the secret title of a plan`, 'x'),
+      )
+      const context = { user: ANA, session: 's_1', room: ROOM, doc: TEAM_DOC }
+      expect(await tracker.validateUpdate(update, context)).toBe(false)
+      expect(logs).toEqual([`refused update team:KLN/issues: issues/${ID_A}/* bad-value`])
+    })
+
     it('refuses a change of the history of states (FR-11)', async () => {
       await send(ANA, doc => {
         const id = doc.createIssue({ id: ID_A, title: 'A' }, ana)
@@ -313,6 +322,16 @@ describe('the Dovetail rooms with the tracker', () => {
       for (const m of b.got)
         if (m.type === 'doc-update') peer.applyUpdate(Buffer.from(m.update, 'base64'))
       expect(new TeamDoc(peer).issue(ID_A)!.key).toBe('KLN-1')
+
+      // A client that was offline sends its changes in the sync of its join: step 2.
+      const offline = updateOf(peer, doc => doc.createIssue({ id: ID_B, title: 'B' }, ana))
+      a.send({ type: 'doc-sync', room: ROOM, doc: TEAM_DOC, step: 2, update: b64(offline) })
+      await vi.waitFor(async () => {
+        await tracker.idle()
+        for (const m of b.got)
+          if (m.type === 'doc-update') peer.applyUpdate(Buffer.from(m.update, 'base64'))
+        expect(new TeamDoc(peer).issue(ID_B)?.key).toBe('KLN-2')
+      })
 
       const before = b.got.length
       const bad = updateOf(peer, doc => doc.doc.map('issues').set(`${ID_A}/key`, 'KLN-7'))

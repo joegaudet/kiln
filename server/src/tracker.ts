@@ -87,7 +87,7 @@ export class Tracker {
     try {
       const problems = checkUpdate(current, update, { kind: ActorKind.Person, id: user.id })
       if (problems.length === 0) return true
-      const named = problems.map(p => `${p.map}/${p.key} ${p.problem.value}`).join(', ')
+      const named = problems.map(p => `${p.map}/${safeKey(p.key)} ${p.problem.value}`).join(', ')
       this.#options.log(`refused update ${room}/${doc}: ${named}`)
       return false
     } finally {
@@ -327,6 +327,18 @@ export async function loadDoc(docs: DocPersistence, room: string, doc: string): 
     if (update !== '') handle.applyUpdate(fromBase64(update))
   return handle
 }
+
+/**
+ * A key of a refusal for the log. A client chooses the key, so the log keeps only the IDs, the
+ * keys of issues and short names, and puts `*` for each other part.
+ */
+const safeKey = (key: string) =>
+  key
+    .split('/')
+    .map(part =>
+      isId(part) || parseKey(part) !== null || /^[a-zA-Z-]{1,16}$/.test(part) ? part : '*',
+    )
+    .join('/')
 
 const sameState = (a: Uint8Array, b: Uint8Array) =>
   a.length === b.length && a.every((byte, i) => byte === b[i])
