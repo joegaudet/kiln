@@ -47,6 +47,8 @@ export class Flag extends Enum {
   static StoryStick = Flag.of('tracker.story-stick')
   /** The Operate area of the owners (FR-3, release step 1). */
   static Operate = Flag.of('tracker.operate')
+  /** The issue list and the issue panel (FR-9 to FR-12, release step 3). */
+  static Issues = Flag.of('tracker.issues')
 }
 
 /** What the story stick shows (FR-7): the whole plan, or only what is left. */
