@@ -39,8 +39,9 @@ def kiln_waffle(request):
   <article class='guide-prose'>
     <h1>Flag sources</h1>
     <GuideStatus @state='In progress'>
-      The engine reads Benchdog, Waffle and GitHub deployments. The adapters of the other providers
-      are in review. The server and Operate do not read the sources yet.
+      The engine reads Benchdog, Waffle and GitHub deployments. The adapters of LaunchDarkly,
+      Unleash, GrowthBook, Statsig and Vercel Flags are in review (PRs #19 to #23). The server and
+      Operate do not read the sources yet.
     </GuideStatus>
     <p>
       The tracker makes the cycle of a feature from its flag in production. The package @kiln/flags
@@ -146,6 +147,50 @@ def kiln_waffle(request):
         <tr><td>GitHub deployments</td><td>No flag provider</td><td>No</td><td>Built</td></tr>
       </tbody>
     </table>
+
+    <h2>Settings</h2>
+    <p>
+      Kiln reads these settings with
+      <a href='https://joegaudet.com/till/'>Till</a>. A secret stays on the Kiln server, and the app
+      never gets it. Kiln reads a source only when all of its keys are set.
+    </p>
+    <table>
+      <thead><tr><th>Name</th><th>Kind</th><th>What it is for</th></tr></thead>
+      <tbody>
+        <tr><td><code>KILN_FLAGS_ENVIRONMENT</code></td><td>Server</td><td>The environment of the
+            provider that users see. The default is production.</td></tr>
+        <tr><td><code>KILN_BENCHDOG_URL</code></td><td>Server</td><td>The URL of the Benchdog admin
+            API.</td></tr>
+        <tr><td><code>KILN_BENCHDOG_TOKEN</code></td><td>Secret</td><td>The token of the Benchdog
+            admin API.</td></tr>
+        <tr><td><code>KILN_WAFFLE_DATABASE_URL</code></td><td>Secret</td><td>The read-only Postgres
+            role on the database of the Django app.</td></tr>
+        <tr><td><code>KILN_WAFFLE_URL</code></td><td>Server</td><td>Or the URL of the Kiln JSON view
+            in the Django app.</td></tr>
+        <tr><td><code>KILN_WAFFLE_TOKEN</code></td><td>Secret</td><td>The token of that JSON view.</td></tr>
+        <tr><td><code>KILN_LAUNCHDARKLY_TOKEN</code></td><td>Secret</td><td>The LaunchDarkly API
+            access token.</td></tr>
+        <tr><td><code>KILN_LAUNCHDARKLY_PROJECT</code></td><td>Server</td><td>The key of the
+            LaunchDarkly project.</td></tr>
+        <tr><td><code>KILN_UNLEASH_URL</code></td><td>Server</td><td>The URL of the Unleash server.</td></tr>
+        <tr><td><code>KILN_UNLEASH_TOKEN</code></td><td>Secret</td><td>The Unleash admin API token.</td></tr>
+        <tr><td><code>KILN_GROWTHBOOK_URL</code></td><td>Server</td><td>The URL of the GrowthBook
+            API. The default is https://api.growthbook.io.</td></tr>
+        <tr><td><code>KILN_GROWTHBOOK_TOKEN</code></td><td>Secret</td><td>The GrowthBook API key.</td></tr>
+        <tr><td><code>KILN_STATSIG_TOKEN</code></td><td>Secret</td><td>The Statsig Console API key.</td></tr>
+        <tr><td><code>KILN_VERCEL_TOKEN</code></td><td>Secret</td><td>The Vercel access token.</td></tr>
+        <tr><td><code>KILN_VERCEL_PROJECT</code></td><td>Server</td><td>The Vercel project of the
+            flags.</td></tr>
+        <tr><td><code>KILN_VERCEL_TEAM</code></td><td>Server</td><td>The Vercel team of the project,
+            if it has one.</td></tr>
+      </tbody>
+    </table>
+    <p>
+      Kiln reads each answer of a provider as a
+      <a href='https://joegaudet.com/millwork/'>Millwork</a>
+      value. When an answer does not have the expected shape, Kiln refuses it, and the error names
+      the provider.
+    </p>
 
     <h2>Halts and the halt rate</h2>
     <p>

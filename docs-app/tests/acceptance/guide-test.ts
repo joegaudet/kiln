@@ -60,7 +60,7 @@ const PAGES: [name: string, heading: string, status: string][] = [
   [
     'Flag sources',
     'Flag sources',
-    'In progress. The engine reads Benchdog, Waffle and GitHub deployments. The adapters of the other providers are in review. The server and Operate do not read the sources yet.',
+    'In progress. The engine reads Benchdog, Waffle and GitHub deployments. The adapters of LaunchDarkly, Unleash, GrowthBook, Statsig and Vercel Flags are in review (PRs #19 to #23). The server and Operate do not read the sources yet.',
   ],
   [
     'Kiln and Lumberyard',
@@ -146,7 +146,7 @@ module('Acceptance | the guide', function (hooks) {
       ])
   })
 
-  test('the flag sources page gives the three levels, the two ways to read Waffle, and the providers', async function () {
+  test('the flag sources page gives the three levels, the two ways to read Waffle, the providers and the settings', async function () {
     await visit('/flag-sources')
     const page = new GuidePageHarness(ember())
     await page
@@ -156,6 +156,7 @@ module('Acceptance | the guide', function (hooks) {
         'No flag provider: GitHub deployments',
         'Waffle',
         'The providers',
+        'Settings',
         'Halts and the halt rate',
         'Why not OpenFeature',
       ])
