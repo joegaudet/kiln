@@ -123,7 +123,8 @@ function finding(
 }
 
 /** The findings of each round of #226 (FR-16). #229 has an older rung, with no findings. */
-const FINDINGS_226 = [
+// A function, not a constant: a call at the top of the module stays in the PWA bundle.
+const findings226 = () => [
   [
     finding(
       'Important',
@@ -192,8 +193,8 @@ export function polishTree() {
         pr: 226,
         state: 'open',
         rungs: [
-          rung(1, 2, 'b226001', [64, 72], FINDINGS_226[0]),
-          rung(2, 2, 'b226002', [72, 81], FINDINGS_226[1]),
+          rung(1, 2, 'b226001', [64, 72], findings226()[0]),
+          rung(2, 2, 'b226002', [72, 81], findings226()[1]),
         ],
       },
       'polish/virtual-measure': {
@@ -253,106 +254,107 @@ const VIEWPORT = 'packages/playwright/src/viewport.ts'
  * The rounds of #144 on the board PullRequest of the design canvas: the head, the date, the page
  * key of the report in the quality folder (`report=repo`), and the findings of each round.
  */
-export const HARNESSED_ROUNDS_144 = [
-  {
-    head: '5c1d2aa',
-    date: '2026-12-04',
-    findings: [
-      finding(
-        'Important',
-        'code-review',
-        'fixed',
-        'The driver starts a browser for each test. Start one for each worker.',
-        DRIVER,
-        48,
-      ),
-      finding(
-        'Important',
-        'code-quality',
-        'not-fixed',
-        'CQ-CC: launch has a complexity of 14. The limit is 10.',
-        LAUNCH,
-        12,
-      ),
-      finding(
-        'Important',
-        'security',
-        'not-fixed',
-        'The trace path comes from an environment variable with no check.',
-        TRACE,
-        21,
-      ),
-      finding(
-        'Nit',
-        'simplify',
-        'not-fixed',
-        'Two helpers build the same viewport. Keep one.',
-        VIEWPORT,
-        9,
-      ),
-    ],
-  },
-  {
-    head: '8e04b71',
-    date: '2026-12-05',
-    findings: [
-      finding(
-        'Important',
-        'code-quality',
-        'fixed',
-        'CQ-CC: launch has a complexity of 14. The limit is 10.',
-        LAUNCH,
-        12,
-      ),
-      finding(
-        'Important',
-        'security',
-        'fixed',
-        'The trace path comes from an environment variable with no check.',
-        TRACE,
-        21,
-      ),
-      finding(
-        'Nit',
-        'simplify',
-        'accepted',
-        'Two helpers build the same viewport. Keep one.',
-        VIEWPORT,
-        9,
-      ),
-      finding(
-        'Nit',
-        'code-quality',
-        'not-fixed',
-        'The timeout 30000 has no name. Use DEFAULT_TIMEOUT.',
-        DRIVER,
-        77,
-      ),
-    ],
-  },
-  {
-    head: 'a1c9e02',
-    date: '2026-12-06',
-    findings: [
-      finding(
-        'Nit',
-        'code-quality',
-        'fixed',
-        'The timeout 30000 has no name. Use DEFAULT_TIMEOUT.',
-        DRIVER,
-        77,
-      ),
-      finding(
-        'Nit',
-        'code-review',
-        'fixed',
-        'close does not wait for the trace to flush.',
-        DRIVER,
-        103,
-      ),
-    ],
-  },
-].map(round => ({ ...round, url: `quality/${round.date}-feat-playwright-driver` }))
+export const harnessedRounds144 = () =>
+  [
+    {
+      head: '5c1d2aa',
+      date: '2026-12-04',
+      findings: [
+        finding(
+          'Important',
+          'code-review',
+          'fixed',
+          'The driver starts a browser for each test. Start one for each worker.',
+          DRIVER,
+          48,
+        ),
+        finding(
+          'Important',
+          'code-quality',
+          'not-fixed',
+          'CQ-CC: launch has a complexity of 14. The limit is 10.',
+          LAUNCH,
+          12,
+        ),
+        finding(
+          'Important',
+          'security',
+          'not-fixed',
+          'The trace path comes from an environment variable with no check.',
+          TRACE,
+          21,
+        ),
+        finding(
+          'Nit',
+          'simplify',
+          'not-fixed',
+          'Two helpers build the same viewport. Keep one.',
+          VIEWPORT,
+          9,
+        ),
+      ],
+    },
+    {
+      head: '8e04b71',
+      date: '2026-12-05',
+      findings: [
+        finding(
+          'Important',
+          'code-quality',
+          'fixed',
+          'CQ-CC: launch has a complexity of 14. The limit is 10.',
+          LAUNCH,
+          12,
+        ),
+        finding(
+          'Important',
+          'security',
+          'fixed',
+          'The trace path comes from an environment variable with no check.',
+          TRACE,
+          21,
+        ),
+        finding(
+          'Nit',
+          'simplify',
+          'accepted',
+          'Two helpers build the same viewport. Keep one.',
+          VIEWPORT,
+          9,
+        ),
+        finding(
+          'Nit',
+          'code-quality',
+          'not-fixed',
+          'The timeout 30000 has no name. Use DEFAULT_TIMEOUT.',
+          DRIVER,
+          77,
+        ),
+      ],
+    },
+    {
+      head: 'a1c9e02',
+      date: '2026-12-06',
+      findings: [
+        finding(
+          'Nit',
+          'code-quality',
+          'fixed',
+          'The timeout 30000 has no name. Use DEFAULT_TIMEOUT.',
+          DRIVER,
+          77,
+        ),
+        finding(
+          'Nit',
+          'code-review',
+          'fixed',
+          'close does not wait for the trace to flush.',
+          DRIVER,
+          103,
+        ),
+      ],
+    },
+  ].map(round => ({ ...round, url: `quality/${round.date}-feat-playwright-driver` }))
 
 /**
  * tree.json of joegaudet/harnessed with the ladders of Stack #5, the data set of the design
@@ -362,7 +364,7 @@ export const HARNESSED_ROUNDS_144 = [
  * `harnessedPolishRest`.
  */
 export function harnessedPolishTree() {
-  const ROUNDS = HARNESSED_ROUNDS_144
+  const ROUNDS = harnessedRounds144()
   const ladder = (title: string, branch: string, pr: number, rungs: unknown[]) => ({
     title,
     branch,

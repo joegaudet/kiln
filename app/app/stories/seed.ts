@@ -14,7 +14,7 @@ import {
   harnessedPolishRest,
   harnessedPolishTree,
   HARNESSED_REPORT_ROUNDS,
-  HARNESSED_ROUNDS_144,
+  harnessedRounds144,
   harnessedReportPage,
   insightStatesAnswer,
   laddersAnswer,
@@ -115,7 +115,7 @@ export function stack5Host(capabilities: Capabilities = DESKTOP): FakeHost {
         // The report page of each polish round of #144, in the quality folder (FR-16).
         ...Object.fromEntries(
           HARNESSED_REPORT_ROUNDS.map(round => [
-            `joegaudet/harnessed:docs/${HARNESSED_ROUNDS_144[round - 1]!.url}/index.html`,
+            `joegaudet/harnessed:docs/${harnessedRounds144()[round - 1]!.url}/index.html`,
             harnessedReportPage(round),
           ]),
         ),

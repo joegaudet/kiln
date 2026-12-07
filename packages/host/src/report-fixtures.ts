@@ -204,7 +204,7 @@ const row = (cells: string[], tag = 'td') =>
   `<tr>${cells.map(cell => `<${tag}>${cell}</${tag}>`).join('')}</tr>`
 
 /** The numbers of the recorded report pages: one for each round of #144. */
-export const HARNESSED_REPORT_ROUNDS = ROUNDS.map(round => round.round)
+export const HARNESSED_REPORT_ROUNDS = [1, 2, 3]
 
 /**
  * The report page of a round of #144 of joegaudet/harnessed, as the board PolishReport shows it:
