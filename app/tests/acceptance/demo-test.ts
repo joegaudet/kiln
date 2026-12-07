@@ -13,6 +13,7 @@ import {
   StackListHarness,
   StickPlansHarness,
   StoryStickHarness,
+  TreeHarness,
 } from '@kiln/test-support'
 import type HostService from 'kiln/services/host'
 import type PreferencesService from 'kiln/services/preferences'
@@ -52,7 +53,11 @@ module('Acceptance | the demo of the site', function (hooks) {
     await hostOf(this.owner).startDemo(demo)
     await visit('/?view=cards')
 
-    await new StackListHarness(ember()).cards.label.should.equal('Stack #5')
+    await value(() => new StackListHarness(ember()).chipsOf(144)).should.eql([
+      'HAR-62',
+      'WI-3',
+      'ADR-0011',
+    ])
     await new SignInHarness(ember()).should.be.absent()
     const notice = new DemoNoticeHarness(ember())
     await notice.title.should.equal('This is a demo of Kiln')
@@ -62,6 +67,16 @@ module('Acceptance | the demo of the site', function (hooks) {
     await notice.appUrl.should.equal('../app/')
     await notice.siteUrl.should.equal('../')
     await value(() => callsOf(demo.host)).should.eql(LIST_CALLS)
+    await a11yAuditChecked()
+  })
+
+  // A stack row of the Tree has the one row height of the grid: its plan line must not wrap.
+  test('at 1440 CSS px, each row of the Tree of the demo holds its text', async function () {
+    await hostOf(this.owner).startDemo(siteDemo())
+    await visit('/')
+    await atWidth(1440)
+
+    await value(() => new TreeHarness(ember()).overflowingRows()).should.eql([])
     await a11yAuditChecked()
   })
 

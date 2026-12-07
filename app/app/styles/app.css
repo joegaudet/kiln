@@ -417,6 +417,24 @@ span.kiln-signal {
   align-items: baseline;
 }
 
+/*
+ * A stack row of the Tree has the one row height of the grid. Its merge line and plan line stay on
+ * one line, and an ellipsis cuts a long plan line, so no text goes over the next row.
+ */
+.kiln-cell-group,
+.kiln-cell-group .kiln-line {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.kiln-cell-group .kiln-plan-line {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 /* Cards */
 /* One group in each row: a card of a pull request needs the width for its ladder (board Main). */
 .kiln-cards {
