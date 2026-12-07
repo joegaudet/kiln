@@ -28,6 +28,7 @@ function ladder(...health: number[]): Ladder {
       date: '2026-12-05',
       author: 'Joe Gaudet (agent)',
       url: 'https://claude.ai/artifact/Round',
+      findings: undefined,
       head: `abc000${i}`,
       health: [null, after],
       open: {},

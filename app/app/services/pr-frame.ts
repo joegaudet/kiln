@@ -137,7 +137,9 @@ export default class PrFrameService extends Service {
       behindBy: fromList?.member.pr.behindBy ?? null,
       signal,
     })
-    void this.stackList.ensureLinks(repo)
+    // The links, then the ladder of the Polish tab (FR-16). The list read the ladders of its pull
+    // requests, so a pull request of the list needs no query (NFR-5).
+    void this.stackList.readLadder(fromList?.member.pr ?? frame.pr)
     return frame
   }
 

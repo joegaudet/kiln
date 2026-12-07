@@ -221,6 +221,7 @@ const TimelineValue = poly<TimelineNode>({
     state: text(),
     submittedAt: orNull(text()),
     bodyHTML: text(),
+    body: text(),
   }),
   IssueComment: defineValue<Of<TimelineNode, 'IssueComment'>>('tl-comment', {
     __typename: text(),

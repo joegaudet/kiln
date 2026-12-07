@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FakeHost, laddersAnswer, skillsawTree } from '@kiln/host'
-import { LaddersCache, ladderOf, loadLadders } from '@kiln/stacks'
+import { LaddersCache, ladderOf, loadLadders, type RungFinding } from '@kiln/stacks'
 import { pr } from './fixtures.ts'
 
 const graphqlOf = (host: FakeHost) => (query: string, variables: Record<string, unknown>) =>
@@ -229,5 +229,59 @@ describe('LaddersCache', () => {
     await loadLadders(graphqlOf(host), stack5(), cache)
 
     expect(host.calls).toHaveLength(2)
+  })
+})
+
+describe('the findings of a rung (FR-16)', () => {
+  const finding = {
+    pass: 'code-quality',
+    severity: 'Nit',
+    id: 'CQ-NAME',
+    file: 'src/driver.ts',
+    line: 77,
+    state: 'fixed',
+    finding: 'The timeout 30000 has no name.',
+  }
+
+  // A read value is a class instance: compare its fields.
+  const plain = (findings: readonly RungFinding[] | undefined) =>
+    findings?.map(({ pass, severity, id, file, line, state, finding }) => ({
+      pass,
+      severity,
+      id,
+      file,
+      line,
+      state,
+      finding,
+    }))
+
+  function treeWith(findings: unknown): string {
+    const tree = JSON.parse(treeOf('wi-3')) as {
+      artifacts: Record<string, { rungs: Record<string, unknown>[] }>
+    }
+    if (findings !== undefined) tree.artifacts['polish/wi-3']!.rungs[0]!.findings = findings
+    return JSON.stringify(tree)
+  }
+
+  it('reads the findings of a rung, with no id and no line when the rung has none (FR-16)', () => {
+    const { id: _id, line: _line, ...short } = finding
+    const ladder = ladderOf(treeWith([finding, short]), 'wi-3')
+
+    expect(plain(ladder?.rungs[0]?.findings)).toEqual([
+      finding,
+      { ...short, id: undefined, line: undefined },
+    ])
+  })
+
+  it('keeps "no findings key" (an older rung) apart from an empty list (FR-16)', () => {
+    expect(ladderOf(treeWith(undefined), 'wi-3')?.rungs[0]?.findings).toBeUndefined()
+    expect(ladderOf(treeWith([]), 'wi-3')?.rungs[0]?.findings).toEqual([])
+  })
+
+  it('drops a bad finding and keeps the rung (FR-16)', () => {
+    const ladder = ladderOf(treeWith([finding, { pass: 'code-quality' }]), 'wi-3')
+
+    expect(ladder?.rungs).toHaveLength(1)
+    expect(plain(ladder?.rungs[0]?.findings)).toEqual([finding])
   })
 })

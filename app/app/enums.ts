@@ -9,12 +9,16 @@ export class View extends Enum {
   static Graph = View.of('graph')
 }
 
-/** The tabs of the PR frame in WI-3 of the plan (FR-9). Conversation is the first. */
+/**
+ * The tabs of the PR frame in WI-3 of the plan (FR-9). Conversation is the first. Polish is the
+ * last (FR-16 of the ladders and insights PRD).
+ */
 export class Tab extends Enum {
   static Conversation = Tab.of('conversation')
   static Commits = Tab.of('commits')
   static Checks = Tab.of('checks')
   static Files = Tab.of('files')
+  static Polish = Tab.of('polish')
 
   override get label(): string {
     return this === Tab.Files ? 'Files changed' : super.label

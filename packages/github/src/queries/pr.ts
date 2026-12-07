@@ -218,6 +218,7 @@ export const PR_QUERY = /* GraphQL */ `
               state
               submittedAt
               bodyHTML
+              body
             }
             ... on IssueComment {
               author {
@@ -428,6 +429,8 @@ export type TimelineNode =
       state: WireOf<typeof ReviewState>
       submittedAt: string | null
       bodyHTML: string
+      /** The Markdown of the review. bodyHTML has no HTML comment, so the polish marker is only here. */
+      body: string
     }
   | { __typename: 'IssueComment'; author: Login | null; createdAt: string; bodyHTML: string }
   | ({

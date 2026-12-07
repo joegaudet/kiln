@@ -110,9 +110,59 @@ export function laddersAnswer(trees: Record<string, string> = {}) {
   }
 }
 
+/** A finding of a rung (FR-16): RungFinding of packages/cli/src/tree/core.ts of skillsaw. */
+function finding(
+  severity: string,
+  pass: string,
+  state: string,
+  text: string,
+  file: string,
+  line?: number,
+) {
+  return { pass, severity, file, ...(line === undefined ? {} : { line }), state, finding: text }
+}
+
+/** The findings of each round of #226 (FR-16). #229 has an older rung, with no findings. */
+const FINDINGS_226 = [
+  [
+    finding(
+      'Important',
+      'code-quality',
+      'fixed',
+      'measure() reads the layout in a loop.',
+      'packages/virtual/src/measure.ts',
+      40,
+    ),
+  ],
+  [
+    finding(
+      'Nit',
+      'code-quality',
+      'fixed',
+      'The name m is short.',
+      'packages/virtual/src/measure.ts',
+      12,
+    ),
+    finding(
+      'Important',
+      'code-review',
+      'not-fixed',
+      'The test does not wait for the observer.',
+      'packages/virtual/tests/measure.test.ts',
+    ),
+  ],
+]
+
 /** A rung of the polish fixtures, with the health after the round. */
-function rung(round: number, rounds: number, head: string, health: [number, number]) {
+function rung(
+  round: number,
+  rounds: number,
+  head: string,
+  health: [number, number],
+  findings?: unknown[],
+) {
   return {
+    ...(findings === undefined ? {} : { findings }),
     round,
     rounds,
     date: '2026-12-05',
@@ -126,8 +176,8 @@ function rung(round: number, rounds: number, head: string, health: [number, numb
 
 /**
  * tree.json of joegaudet/ember-lattice with the ladders of Stack #12 (FR-14 and FR-15 of the
- * ladders and insights PRD): #226 has 2 rungs, health 72 and then 81, and #229 has 1 rung,
- * health 74. #224 and #231 have no ladder.
+ * ladders and insights PRD): #226 has 2 rungs, health 72 and then 81, each with its findings
+ * (FR-16), and #229 has 1 older rung with no findings, health 74. #224 and #231 have no ladder.
  */
 export function polishTree() {
   return {
@@ -141,7 +191,10 @@ export function polishTree() {
         branch: 'virtual/port-tests',
         pr: 226,
         state: 'open',
-        rungs: [rung(1, 2, 'b226001', [64, 72]), rung(2, 2, 'b226002', [72, 81])],
+        rungs: [
+          rung(1, 2, 'b226001', [64, 72], FINDINGS_226[0]),
+          rung(2, 2, 'b226002', [72, 81], FINDINGS_226[1]),
+        ],
       },
       'polish/virtual-measure': {
         title: 'Measure rows with ResizeObserver',

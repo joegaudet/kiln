@@ -27,6 +27,7 @@ import Commits from './commits.gts'
 import Conversation from './conversation.gts'
 import Files from './files.gts'
 import PlanPanel from './plan-panel.gts'
+import PolishTab from './polish.gts'
 import StackRail from './rail.gts'
 
 interface TabItem {
@@ -39,13 +40,14 @@ interface TabItem {
 
 const isTab = (item: TabItem, tab: Tab) => item.tab === tab
 
-/** The count in the label of a tab, for example the 3 of "Checks 3". */
-const countOf = (counts: PrFrame['counts'], tab: Tab): number =>
+/** The count in the label of a tab, for example the 3 of "Checks 3". Polish counts the rounds. */
+const countOf = (counts: PrFrame['counts'], rounds: number, tab: Tab): number =>
   Tab.match(tab)
     .when([Tab.Conversation], () => counts.conversation)
     .when([Tab.Commits], () => counts.commits)
     .when([Tab.Checks], () => counts.checks)
     .when([Tab.Files], () => counts.files)
+    .when([Tab.Polish], () => rounds)
     .exhaustive()
 const commitsText = (count: number) => `${count} ${count === 1 ? 'commit' : 'commits'}`
 const isAccount = (offer: Offer) => offer.kind === 'account'
@@ -58,7 +60,8 @@ const stateWord = (frame: PrFrame) =>
 /**
  * The PR frame (FR-9): one pull request in place, in the same window. The header has the title,
  * the number, the head and base, the state, the place in the stack and the five signals. The
- * tabs of WI-3 are Conversation, Commits, Checks and Files changed: each tab is a link of the
+ * tabs are Conversation, Commits, Checks, Files changed and Polish (FR-16 of the ladders and
+ * insights PRD): each tab is a link of the
  * route, so Back and a reload keep it. On the desktop, the stack rail and the plan panel are next
  * to the page. In two panes (FR-25), the rail is next to the page, and link chips take the place
  * of the plan panel; in Files changed, the file list takes the place of the rail, and the rail is
@@ -144,10 +147,11 @@ export default class PrFrameView extends Component<{
   get tabs(): TabItem[] {
     const frame = this.frame
     if (frame === null) return []
+    const rounds = this.stackList.ladderOf(frame.pr)?.rungs.length ?? 0
     return Tab.values.map(tab => ({
       tab,
       id: tab.value,
-      count: countOf(frame.counts, tab),
+      count: countOf(frame.counts, rounds, tab),
       models: prModels(frame.pr, tab),
     }))
   }
@@ -301,7 +305,12 @@ export default class PrFrameView extends Component<{
             <Tabs @value={{@model.tab.value}} @activationMode='manual' @name='pr' as |t|>
               <div {{t.list variant='line'}} class='kiln-pr-tabs' aria-label='Pull request'>
                 {{#each this.tabs key='id' as |tab|}}
-                  <LinkTo @route='pr' @models={{tab.models}} {{t.trigger value=tab.id}}>
+                  <LinkTo
+                    @route='pr'
+                    @models={{tab.models}}
+                    data-test-kiln-pr-tab
+                    {{t.trigger value=tab.id}}
+                  >
                     {{tab.tab.label}}
                     <Badge @variant='secondary' class='kiln-count'>{{tab.count}}</Badge>
                   </LinkTo>
@@ -315,6 +324,8 @@ export default class PrFrameView extends Component<{
                     <Commits @frame={{this.frame}} />
                   {{else if (isTab tab Tab.Checks)}}
                     <Checks @frame={{this.frame}} />
+                  {{else if (isTab tab Tab.Polish)}}
+                    <PolishTab @frame={{this.frame}} />
                   {{else}}
                     <Files
                       @frame={{this.frame}}

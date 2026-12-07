@@ -81,6 +81,7 @@ function timeline226(): TimelineNode[] {
       state: 'COMMENTED',
       submittedAt: '2026-12-03T10:00:00Z',
       bodyHTML: '<p>Note for the reviewers: the measure tests need jsdom.</p>',
+      body: 'Note for the reviewers: the measure tests need jsdom.',
     },
     { __typename: 'PullRequestCommit', commit: COMMITS_226[2]! },
     { __typename: 'PullRequestCommit', commit: COMMITS_226[3]! },
