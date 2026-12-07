@@ -7,8 +7,9 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { MemoryServerBus, type BusMessage } from '@dovetail-ts/server'
 import { PostgresDocPersistence } from '@dovetail-ts/server/postgres'
 import { PostgresKeyLedger, type KilnDatabase } from '@kiln/db'
-import { ActorKind, TeamDoc, TEAM_DOC, type Author } from '@kiln/tracker-docs'
+import { ActorKind, PullRequestStep, TeamDoc, TEAM_DOC, type Author } from '@kiln/tracker-docs'
 import { createApp } from '../src/app.ts'
+import { pullRequestMove } from '../src/hooks.ts'
 import { loadDoc, Tracker, WORKSPACE } from '../src/tracker.ts'
 import { ENV, migratedDatabase, serverDeps, T0 } from './support.ts'
 
@@ -30,10 +31,20 @@ type Payload = ReturnType<typeof answer>
 /** A payload of the recorded answer, with other parts of the pull request. */
 function payload(
   name: 'pull-request-opened' | 'pull-request-closed',
-  pr: { number?: number; branch?: string; base?: string; title?: string; merged?: boolean } = {},
+  pr: {
+    number?: number
+    branch?: string
+    base?: string
+    title?: string
+    body?: string
+    merged?: boolean
+    action?: string
+  } = {},
 ): Payload {
   const body = answer(name)
   const p = body.pull_request
+  if (pr.action !== undefined) body.action = pr.action
+  if (pr.body !== undefined) p.body = pr.body
   if (pr.number !== undefined) p.number = pr.number
   if (pr.branch !== undefined) p.head.ref = pr.branch
   if (pr.base !== undefined) p.base.ref = pr.base
@@ -165,6 +176,18 @@ describe('POST /hooks/github', () => {
     })
   })
 
+  it('finds the key after a magic word in the description when the branch and title have none', async () => {
+    const body = payload('pull-request-opened', {
+      branch: 'stick-edits',
+      title: 'Board',
+      body: 'The board of the stick.\n\nCloses KLN-3',
+    })
+    expect(await (await app().app.fetch(hook(body))).json()).toEqual({
+      moved: ['KLN-3'],
+      state: 'review',
+    })
+  })
+
   it('does not move an issue when the pull request merges into a branch that is not the trunk', async () => {
     const body = payload('pull-request-closed', { base: 'kln-0-base' })
     expect(await (await app().app.fetch(hook(body))).json()).toEqual({ moved: [] })
@@ -241,5 +264,30 @@ describe('POST /hooks/github', () => {
     ])
     expect(lines.filter(line => line.startsWith('POST'))).toHaveLength(3)
     expect(logs).toContain('github hook: opened joegaudet/kiln#40 moved KLN-1 to review')
+  })
+})
+
+describe('pullRequestMove: the step of each action', () => {
+  const step = (action: string, name: 'pull-request-opened' | 'pull-request-closed') =>
+    pullRequestMove(payload(name, { action }), T0).step
+
+  it('gives In review for opened, reopened and ready_for_review', () => {
+    for (const action of ['opened', 'reopened', 'ready_for_review'])
+      expect(step(action, 'pull-request-opened')).toBe(PullRequestStep.Open)
+  })
+
+  it('gives no step for edited, synchronize and converted_to_draft', () => {
+    for (const action of ['edited', 'synchronize', 'converted_to_draft'])
+      expect(step(action, 'pull-request-opened')).toBeNull()
+  })
+
+  it('gives Done only for a merged close into the default branch', () => {
+    expect(step('closed', 'pull-request-closed')).toBe(PullRequestStep.Merge)
+    expect(pullRequestMove(payload('pull-request-closed', { merged: false }), T0).step).toBeNull()
+  })
+
+  it('takes the time of the delivery for an open, and the merge time of GitHub for a merge', () => {
+    expect(pullRequestMove(payload('pull-request-opened'), T0).at).toBe(T0)
+    expect(pullRequestMove(payload('pull-request-closed'), T0).at).not.toBe(T0)
   })
 })
