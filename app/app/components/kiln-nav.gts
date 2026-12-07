@@ -1,7 +1,10 @@
 import Component from '@glimmer/component'
+import { tracked } from '@glimmer/tracking'
 import { service } from '@ember/service'
-import { hash } from '@ember/helper'
+import { on } from '@ember/modifier'
 import { LinkTo } from '@ember/routing'
+import { Menu } from 'lucide'
+import { Button, Icon, Sheet } from '@ember-joinery/ember'
 import type RouterService from '@ember/routing/router-service'
 import NavigationMenu, {
   navigationMenuTriggerStyle,
@@ -11,6 +14,22 @@ import type FlagsService from 'kiln/services/flags'
 import type HostService from 'kiln/services/host'
 import type StackListService from 'kiln/services/stack-list'
 
+interface NavLink {
+  name: string
+  route: string
+  models: string[]
+  query: Record<string, string>
+  active: boolean
+}
+
+const link = (
+  name: string,
+  route: string,
+  models: string[],
+  query: Record<string, string>,
+  active: boolean,
+): NavLink => ({ name, route, models, query, active })
+
 const STICK_ROUTES = new Set(['stick', 'stick-plan'])
 const PLAN_ROUTES = new Set(['plans', 'plan'])
 
@@ -18,7 +37,8 @@ const PLAN_ROUTES = new Set(['plans', 'plan'])
  * The nav of Kiln in the bar, in the order of the design canvas: the stack list, the review
  * requests (FR-20), the plans (FR-19 of the ladders and insights PRD), the Coder insights of the
  * first repo of the list that has groups (FR-23), and the story stick when its flag is on (Kiln
- * Tracker FR-2 and FR-7). With no account, the bar has no nav.
+ * Tracker FR-2 and FR-7). With no account, the bar has no nav. On a phone, a menu button opens
+ * the same links in a sheet (FR-24).
  */
 export default class KilnNav extends Component {
   @service declare flags: FlagsService
@@ -64,59 +84,73 @@ export default class KilnNav extends Component {
     return !this.onStick && !this.onPlans && !this.onReviews && !this.onInsights
   }
 
+  /** The links of the nav, for the row of the bar and for the sheet of a phone. */
+  get links(): NavLink[] {
+    const links: NavLink[] = [
+      link('Stacks', 'index', [], { list: 'created' }, this.onStacks),
+      link('Review requests', 'index', [], { list: 'review-requests' }, this.onReviews),
+      link('Plans', 'plans', [], {}, this.onPlans),
+    ]
+    const insights = this.insightsModels
+    if (insights) links.push(link('Insights', 'insights', insights, {}, this.onInsights))
+    if (this.stickShown) links.push(link('Story stick', 'stick', [], {}, this.onStick))
+    return links
+  }
+
+  @tracked menuOpen = false
+
+  setMenuOpen = (open: boolean) => (this.menuOpen = open)
+  closeMenu = () => (this.menuOpen = false)
+
   linkStyle = navigationMenuTriggerStyle()
 
   <template>
     {{#if this.shown}}
+      {{! The narrow bar of the Joinery shells (web-stacked): under 768 px of the shell the row of
+        links hides, and this button opens a Sheet with the same links. }}
+      <Sheet @name='nav' @open={{this.menuOpen}} @onOpenChange={{this.setMenuOpen}} as |s|>
+        <Button
+          @variant='ghost'
+          @size='icon'
+          class='kiln-nav-menu'
+          aria-label='Open menu'
+          data-no-drag
+          data-test-kiln-nav-menu
+          {{s.trigger}}
+        ><Icon @icon={{Menu}} /></Button>
+        <s.Content @side='left' class='kiln-nav-sheet' data-test-kiln-nav-sheet>
+          <s.Header>
+            <s.Title>Kiln</s.Title>
+            <s.Description>The pages of Kiln.</s.Description>
+          </s.Header>
+          <nav aria-label='Kiln pages' class='kiln-nav-sheet-links'>
+            {{#each this.links as |item|}}
+              <LinkTo
+                @route={{item.route}}
+                @models={{item.models}}
+                @query={{item.query}}
+                aria-current={{if item.active 'page'}}
+                data-test-kiln-nav-sheet-link
+                {{on 'click' this.closeMenu}}
+              >{{item.name}}</LinkTo>
+            {{/each}}
+          </nav>
+        </s.Content>
+      </Sheet>
       <NavigationMenu @viewport={{false}} aria-label='Kiln' class='kiln-nav' data-no-drag as |n|>
         <n.List>
-          <n.Item>
-            <LinkTo
-              @route='index'
-              @query={{hash list='created'}}
-              class={{this.linkStyle}}
-              data-test-kiln-nav-link
-              {{n.link active=this.onStacks}}
-            >Stacks</LinkTo>
-          </n.Item>
-          <n.Item>
-            <LinkTo
-              @route='index'
-              @query={{hash list='review-requests'}}
-              class={{this.linkStyle}}
-              data-test-kiln-nav-link
-              {{n.link active=this.onReviews}}
-            >Review requests</LinkTo>
-          </n.Item>
-          <n.Item>
-            <LinkTo
-              @route='plans'
-              class={{this.linkStyle}}
-              data-test-kiln-nav-link
-              {{n.link active=this.onPlans}}
-            >Plans</LinkTo>
-          </n.Item>
-          {{#if this.insightsModels}}
+          {{#each this.links as |item|}}
             <n.Item>
               <LinkTo
-                @route='insights'
-                @models={{this.insightsModels}}
+                @route={{item.route}}
+                @models={{item.models}}
+                @query={{item.query}}
                 class={{this.linkStyle}}
                 data-test-kiln-nav-link
-                {{n.link active=this.onInsights}}
-              >Insights</LinkTo>
+                {{n.link active=item.active}}
+              >{{item.name}}</LinkTo>
             </n.Item>
-          {{/if}}
-          {{#if this.stickShown}}
-            <n.Item>
-              <LinkTo
-                @route='stick'
-                class={{this.linkStyle}}
-                data-test-kiln-nav-link
-                {{n.link active=this.onStick}}
-              >Story stick</LinkTo>
-            </n.Item>
-          {{/if}}
+          {{/each}}
         </n.List>
       </NavigationMenu>
     {{/if}}

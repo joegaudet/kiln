@@ -7,6 +7,32 @@ export interface BrandColors {
   primary: string
 }
 
+/** The sheet of the menu of the bar on a phone: the links of the nav. */
+@Harness({ host: testId('kiln-nav-sheet') })
+export class NavSheetHarness extends ComponentHarness {
+  /** The links, for example `['Stacks', 'Review requests', 'Plans']`. */
+  async links(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-nav-sheet-link')).texts()).map(text => text.trim())
+  }
+
+  /** The link that marks the current page, or an empty text. */
+  async current(): Promise<string> {
+    const current = await this.elementBy(testId('kiln-nav-sheet-link')).filter(
+      async link => (await link.attribute('aria-current')) === 'page',
+    )
+    return current.length === 1 ? (await current[0]!.text()).trim() : ''
+  }
+
+  /** Opens a page with a link of the sheet. */
+  async open(name: string): Promise<void> {
+    const links = await this.elementBy(testId('kiln-nav-sheet-link')).filter(
+      async link => (await link.text()).trim() === name,
+    )
+    if (links.length !== 1) throw new Error(`There are ${links.length} sheet links "${name}"`)
+    await links[0]!.click()
+  }
+}
+
 /** The shell of Kiln: the bar and the main area. */
 @Harness({ host: testId('kiln-shell') })
 export class ShellHarness extends ComponentHarness {
@@ -50,6 +76,28 @@ export class ShellHarness extends ComponentHarness {
   /** The links of the nav of Kiln in the bar, for example `['Stacks', 'Story stick']`. */
   async nav(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-nav-link')).texts()).map(text => text.trim())
+  }
+
+  /** The links of the row of the nav that show: none on a phone, where the menu has them. */
+  async navShown(): Promise<string[]> {
+    const shown = await this.elementBy(testId('kiln-nav-link')).filter(link => link.isVisible())
+    return Promise.all(shown.map(async link => (await link.text()).trim()))
+  }
+
+  /** True when the bar shows the menu button of a phone. */
+  async menuShown(): Promise<boolean> {
+    const button = this.elementBy(testId('kiln-nav-menu'))
+    return (await button.count()) === 1 && (await button.isVisible())
+  }
+
+  /** True when the sheet of the menu is open. */
+  async menuOpen(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-nav-menu')).attribute('aria-expanded')) === 'true'
+  }
+
+  /** Opens the sheet of the menu with the menu button. */
+  async openMenu(): Promise<void> {
+    await this.elementBy(testId('kiln-nav-menu')).click()
   }
 
   /** The link of the nav that marks the current page, or an empty text. */

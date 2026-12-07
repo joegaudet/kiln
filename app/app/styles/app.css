@@ -1979,13 +1979,6 @@ span.kiln-signal {
   margin-inline-end: auto;
 }
 
-/* On a phone, the nav scrolls inside the bar, so the page does not scroll to the side (FR-24). */
-.kiln-bar .kiln-nav,
-.kiln-title-bar .kiln-nav {
-  min-width: 0;
-  overflow-x: auto;
-}
-
 /* The story stick of a plan (Kiln Tracker FR-7), and its list of plans. */
 .kiln-stick,
 .kiln-stick-plans {
@@ -3681,4 +3674,54 @@ span.kiln-signal {
   border: 2px solid var(--muted-foreground);
   border-radius: 999px;
   box-sizing: border-box;
+}
+
+/*
+ * The narrow bar of the Joinery shells (web-stacked): under 768 px of the shell, the row of links
+ * hides and the menu button opens a sheet with the same links. The button and the links are 44 px.
+ */
+.kiln-nav-menu {
+  display: none;
+  order: -1;
+  inline-size: 44px;
+  block-size: 44px;
+  margin-inline-start: -8px;
+}
+
+.kiln-nav-sheet-links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-inline: 8px;
+}
+
+.kiln-nav-sheet-links a {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  color: var(--foreground);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.kiln-nav-sheet-links a:is(:hover, [aria-current='page']) {
+  background: var(--accent);
+}
+
+@container kiln-shell (width < 768px) {
+  .kiln-nav-menu {
+    display: inline-flex;
+  }
+
+  .kiln-bar .kiln-nav,
+  .kiln-title-bar .kiln-nav {
+    display: none;
+  }
+
+  /* With no row of links, the brand keeps the account controls at the end of the bar. */
+  .kiln-bar .kiln-brand {
+    margin-inline-end: auto;
+  }
 }

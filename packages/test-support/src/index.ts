@@ -3,7 +3,12 @@ export { DemoNoticeHarness } from './harnesses/demo'
 export { GhSignInHarness } from './harnesses/gh-sign-in'
 export { AccountMenuHarness, SignInHarness } from './harnesses/sign-in'
 export { OfflineHarness, UpdatePromptHarness } from './harnesses/pwa'
-export { ShellHarness, WorkbenchFooterHarness, type BrandColors } from './harnesses/shell'
+export {
+  NavSheetHarness,
+  ShellHarness,
+  WorkbenchFooterHarness,
+  type BrandColors,
+} from './harnesses/shell'
 export {
   LinksDialogHarness,
   PrItemHarness,

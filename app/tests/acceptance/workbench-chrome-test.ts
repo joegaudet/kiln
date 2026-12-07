@@ -2,14 +2,51 @@ import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
 import { currentURL, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
-import { ShellHarness, WorkbenchFooterHarness } from '@kiln/test-support'
+import { SheetHarness } from '@ember-joinery/test-support'
+import { NavSheetHarness, ShellHarness, WorkbenchFooterHarness } from '@kiln/test-support'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
-import { fakeHost, startDesktop, startKiln } from 'kiln/tests/helpers/kiln'
+import { atWidth, fakeHost, resetWidth, startDesktop, startKiln } from 'kiln/tests/helpers/kiln'
 import { startWeb, webPage } from 'kiln/tests/helpers/web'
 import { value } from 'kiln/tests/helpers/value'
 
 module('Acceptance | the Workbench bar and footer of Kiln', function (hooks) {
   setupApplicationTest(hooks)
+  hooks.afterEach(() => resetWidth())
+
+  // The narrow bar of the Joinery shells (web-stacked): under 768 px the row of links goes, and a
+  // menu button opens a sheet with the same links. Before, the row scrolled and cut "Stacks".
+  test('on a phone, the bar has a menu button, and its sheet has each link of the nav (FR-24)', async function () {
+    await startKiln(this.owner)
+    await visit('/')
+    await atWidth(390)
+    const shell = new ShellHarness(ember())
+
+    await shell.navShown.should.eql([])
+    await shell.menuShown.should.equal(true)
+    await shell.scrollsSideways.should.be.false()
+    await shell.openMenu()
+    const sheet = new NavSheetHarness(ember())
+    await sheet.links.should.eql(['Stacks', 'Review requests', 'Plans', 'Insights'])
+    await sheet.current.should.equal('Stacks')
+    // Behind the modal sheet the page is inert: the audit reads the sheet.
+    await a11yAuditChecked(new SheetHarness('nav').content!)
+
+    await sheet.open('Plans')
+    await value(currentURL).should.equal('/plans')
+    await shell.menuOpen.should.equal(false)
+    await a11yAuditChecked()
+  })
+
+  test('on a wide screen, the bar shows the row of links and no menu button (FR-20)', async function () {
+    await startKiln(this.owner)
+    await visit('/')
+    await atWidth(1280)
+    const shell = new ShellHarness(ember())
+
+    await shell.navShown.should.eql(['Stacks', 'Review requests', 'Plans', 'Insights'])
+    await shell.menuShown.should.equal(false)
+    await a11yAuditChecked()
+  })
 
   test('the PWA shows the dark bar with the Kiln gem, the warm canvas and the amber primary (FR-20)', async function () {
     await startWeb(this.owner, webPage())
