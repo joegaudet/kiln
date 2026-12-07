@@ -166,6 +166,9 @@ The Electron binary downloads when it starts for the first time.
   - `views.ts` has the pure reads of the issue screens (Tracker WI-13): the listed issues, the
     stages with their days, the Live records, the range check, the hint of a size and the effect
     on the plan. The app gives the words.
+  - `releases.ts` (Tracker WI-18): `ReleaseStep` (In release, Live), `releaseStepOf` of a flag
+    event, `moveFlagIssues`, and `fileOpsIssue` with `OpsKind` (a halt or a stale flag). An open
+    OPS issue of the same kind and flag gets no second issue.
   - `import.ts` imports the work items of a plan (Tracker WI-14, FR-14). The ID of each issue is a
     UUID version 5 of the plan and the work item, so a second import changes the same issues. The
     field `import` holds `<repo>/prd/<folder>#WI-n`. `deleteImport` uses `TeamDoc.deleteIssue`,
@@ -235,6 +238,22 @@ The Electron binary downloads when it starts for the first time.
     the pass. Open, open again and ready for review give In review. A merge into the default
     branch gives Done. A move only goes forward. A refused move is logged and answers 200. The
     HTTP functions have a tracker whose bus only publishes: only `startRooms` opens the LISTEN.
+  - `POST /hooks/benchdog` (`src/benchdog-hook.ts`, Tracker WI-18, FR-19 and FR-20) takes each
+    entry of the webhook audit sink of Benchdog. It checks `x-benchdog-signature` with
+    `KILN_BENCHDOG_WEBHOOK_SECRET`, and with no secret it refuses each entry. It reads the entry
+    with `cycleEventOfAudit` for `KILN_FLAGS_ENVIRONMENT` only. A step over 0% moves the merged
+    issues of the flag to In release, and `rollout.completed` moves them to Live
+    (`Tracker.releaseFlag`, `moveFlagIssues` of `@kiln/tracker-docs`), as Benchdog, at the time of
+    the entry. `rollout.halted` files an issue in the team `OPS` (`Tracker.fileOps`,
+    `fileOpsIssue`). The owners join the room `team:OPS`. A kill files nothing. Each write of the
+    server runs in `Tracker.#change`: the lock of the team, the load, the write, then the pass.
+  - `GET /cron/flags` also runs `syncFlagIssues` (`src/flag-issues.ts`): the issues of each
+    polled flag move to In release and Live (`withBake`), and each stale flag of Operate files an
+    OPS issue with a fixed ID.
+  - `POST /metrics` (Tracker WI-18, FR-18) takes `{ samples }` from a session, checks them with
+    `readMetricSamples` of `@kiln/flags/metrics`, and sends them to `POST /metrics` of Benchdog.
+    With no Benchdog, it drops them. The `metrics` service of the app sends the client errors and
+    the route timings of each flag variation each minute.
   - Operate (Tracker FR-3, WI-6): `GET /operate` and `POST /operate/flags/{key}/{step|halt|restart}`
     are for the owners of `KILN_OWNERS` only (401 with no session, 403 for another user). The
     server reads the flag sources of `configuredSources(readFlagEnv(env))` of `@kiln/flags`.
