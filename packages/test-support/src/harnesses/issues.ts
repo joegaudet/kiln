@@ -296,15 +296,26 @@ export class IssuePanelHarness extends ComponentHarness {
     await this.elementBy(role('button', { name: 'Decline' })).click()
   }
 
-  /** Marks the issue as a duplicate of the issue `key`, and moves it to Canceled. */
-  async markDuplicate(key: string): Promise<void> {
-    await this.elementBy(label('Duplicate of')).selectOption(key)
+  /**
+   * Marks the issue as a duplicate of the first choice whose text starts with `choice` (a key, or
+   * a key and a title: "HAR-new Second"), and moves it to Canceled.
+   */
+  async markDuplicate(choice: string): Promise<void> {
+    const start = new RegExp(`^${choice.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`)
+    const value = await this.elementBy(role('option', { name: start })).attribute('value')
+    await this.elementBy(label('Duplicate of')).selectOption(value ?? '')
     await this.elementBy(role('button', { name: 'Mark as duplicate' })).click()
   }
 
   /** Who follows the issue, for example "benchdog and joegaudet follow it." */
   async subscribers(): Promise<string> {
     return flat(await this.elementBy(testId('kiln-issue-subscribers')).text())
+  }
+
+  /** The text of the Subscribe or Unsubscribe button, or '' when the panel has none. */
+  async subscribeButton(): Promise<string> {
+    const button = this.elementBy(role('button', { name: /^(Subscribe|Unsubscribe)$/ }))
+    return (await button.count()) === 0 ? '' : flat(await button.text())
   }
 
   /** Subscribes the person, or unsubscribes the person when the person follows the issue. */

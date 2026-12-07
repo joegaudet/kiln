@@ -207,6 +207,10 @@ function followers(doc: TeamDoc): Map<string, Set<string>> {
 export const subscribers = (doc: TeamDoc, issue: string): string[] =>
   [...(followers(doc).get(issue) ?? [])].sort()
 
+/** True when the person has a subscription row: a follow as the author or the assignee is not one. */
+export const subscribed = (doc: TeamDoc, issue: string, login: string): boolean =>
+  readSubscription(doc.doc.map('subscriptions').get(`${issue}/${login}`)) !== undefined
+
 /** The links of an issue, the oldest first (FR-23). */
 export const attachments = (doc: TeamDoc, issue: string): Attachment[] =>
   owned(doc, 'attachments', issue, raw => readOr(AttachmentValue, raw))

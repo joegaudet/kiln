@@ -14,6 +14,7 @@ import {
   cycles,
   issueRows,
   planEffect,
+  subscribed,
   subscribers,
   RelationKind,
   sizeHint,
@@ -96,8 +97,18 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
     return followers(this.subscribers)
   }
 
-  get follows(): boolean {
-    return this.subscribers.includes(this.tracker.source?.login ?? '')
+  get login(): string {
+    return this.tracker.source?.login ?? ''
+  }
+
+  /** True when the person has a subscription row, which Unsubscribe deletes. */
+  get subscribed(): boolean {
+    return subscribed(this.team, this.row.id, this.login)
+  }
+
+  /** The author and the assignee follow in any case, so they get no Subscribe button. */
+  get canSubscribe(): boolean {
+    return this.subscribed || !this.subscribers.includes(this.login)
   }
 
   get attachments() {
@@ -115,6 +126,17 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
     return this.team.team().workflow.find(state => state.category === category)?.id
   }
 
+  /**
+   * The refusal of a write of this panel only. A refusal of the page (a board move, a form) shows
+   * in the alert of the page, so the panel does not show it a second time.
+   */
+  @tracked refusal: { id: string; problem: string } | null = null
+
+  #own(done: boolean): boolean {
+    this.refusal = done ? null : { id: this.row.id, problem: this.tracker.error ?? '' }
+    return done
+  }
+
   accept = () => {
     const backlog = this.#stateOf(StateCategory.Backlog)
     if (!backlog) return
@@ -128,7 +150,8 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
 
   decline = () => {
     const canceled = this.#stateOf(StateCategory.Canceled)
-    if (canceled) this.tracker.move(this.row.id, canceled, `the decline of ${this.row.display}`)
+    if (canceled)
+      this.#own(this.tracker.move(this.row.id, canceled, `the decline of ${this.row.display}`))
   }
 
   pickDuplicate = (value: string) => {
@@ -136,17 +159,22 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
   }
 
   markDuplicate = () => {
-    const of = this.duplicateChoices.find(row => row.display === this.duplicateOf)
+    // By ID: each issue with no key yet has the same display key, "HAR-new".
+    const of = this.duplicateChoices.find(row => row.id === this.duplicateOf)
     if (!of) return
-    this.tracker.change(`the duplicate ${this.row.display}`, (team, author) =>
-      team.markDuplicate(this.row.id, of.id, author),
+    this.#own(
+      this.tracker.change(`the duplicate ${this.row.display}`, (team, author) =>
+        team.markDuplicate(this.row.id, of.id, author),
+      ),
     )
   }
 
   toggleSubscription = () => {
-    const follows = this.follows
-    this.tracker.change(`the subscription to ${this.row.display}`, (team, author) =>
-      follows ? team.unsubscribe(this.row.id, author) : team.subscribe(this.row.id, author),
+    const subscribed = this.subscribed
+    this.#own(
+      this.tracker.change(`the subscription to ${this.row.display}`, (team, author) =>
+        subscribed ? team.unsubscribe(this.row.id, author) : team.subscribe(this.row.id, author),
+      ),
     )
   }
 
@@ -160,8 +188,10 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
 
   attach = (event: Event) => {
     event.preventDefault()
-    const done = this.tracker.change(`a link on ${this.row.display}`, (team, author) =>
-      team.attach(this.row.id, { title: this.linkTitle, url: this.linkUrl }, author),
+    const done = this.#own(
+      this.tracker.change(`a link on ${this.row.display}`, (team, author) =>
+        team.attach(this.row.id, { title: this.linkTitle, url: this.linkUrl }, author),
+      ),
     )
     if (done) {
       this.linkTitle = ''
@@ -189,7 +219,7 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
 
   get problem(): string {
     if (this.draft?.id === this.row.id) return this.draft.problem
-    return this.planningOn ? (this.tracker.error ?? '') : ''
+    return this.refusal?.id === this.row.id ? this.refusal.problem : ''
   }
 
   get hasEstimate(): boolean {
@@ -462,7 +492,7 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
               >
                 <s.Option @value=''>–</s.Option>
                 {{#each this.duplicateChoices as |other|}}
-                  <s.Option @value={{other.display}}>{{other.display}} {{other.title}}</s.Option>
+                  <s.Option @value={{other.id}}>{{other.display}} {{other.title}}</s.Option>
                 {{/each}}
               </NativeSelect>
               <Button @variant='outline' @size='sm' {{on 'click' this.markDuplicate}}>Mark as
@@ -474,11 +504,13 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
         <section aria-label='Subscribers' class='kiln-issue-follow'>
           <h3 class='kiln-label'>Subscribers</h3>
           <p data-test-kiln-issue-subscribers>{{this.followers}}</p>
-          <Button @variant='outline' @size='sm' {{on 'click' this.toggleSubscription}}>{{if
-              this.follows
-              'Unsubscribe'
-              'Subscribe'
-            }}</Button>
+          {{#if this.canSubscribe}}
+            <Button @variant='outline' @size='sm' {{on 'click' this.toggleSubscription}}>{{if
+                this.subscribed
+                'Unsubscribe'
+                'Subscribe'
+              }}</Button>
+          {{/if}}
         </section>
 
         <section aria-label='Attachments' class='kiln-issue-attachments'>

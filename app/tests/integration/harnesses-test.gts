@@ -397,6 +397,22 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await new PlanningHarness(ember()).unread.should.equal(0)
   })
 
+  test('IssuePanelHarness reads the Subscribe button, or empty with no button (WI-22)', async function () {
+    await render(
+      <template>
+        <aside data-test-kiln-issue-panel><button type='button'>Subscribe</button></aside>
+      </template>,
+    )
+    await new IssuePanelHarness(ember()).subscribeButton.should.equal('Subscribe')
+
+    await render(
+      <template>
+        <aside data-test-kiln-issue-panel></aside>
+      </template>,
+    )
+    await new IssuePanelHarness(ember()).subscribeButton.should.equal('')
+  })
+
   test('IssuePanelHarness reads the estimate, the stages and the fields, and the empty texts', async function () {
     await render(
       <template>

@@ -17,6 +17,7 @@ import {
   projects,
   ProjectStatus,
   RelationKind,
+  subscribed,
   subscribers,
   TeamDoc,
   triageIssues,
@@ -258,6 +259,16 @@ describe('subscriptions, attachments and the inbox (FR-23)', () => {
     expect(subscribers(doc, id)).toEqual(['ana', 'bo', 'cy'])
     doc.unsubscribe(id, bo)
     expect(subscribers(doc, id)).toEqual(['ana', 'cy'])
+  })
+
+  it('tells an explicit subscription from a follow as the author or the assignee', () => {
+    const doc = team()
+    const id = doc.createIssue({ title: 'A' }, ana)
+    expect(subscribed(doc, id, 'ana')).toBe(false)
+    doc.subscribe(id, bo)
+    expect(subscribed(doc, id, 'bo')).toBe(true)
+    doc.unsubscribe(id, bo)
+    expect(subscribed(doc, id, 'bo')).toBe(false)
   })
 
   it('refuses a subscription in the name of another person', () => {

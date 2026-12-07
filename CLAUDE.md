@@ -365,6 +365,9 @@ screens, so the page uses the parts of the Issues board. The issues page links t
   and the creation of a project, an initiative or a cycle do not change (`DocProblem.Fixed`).
 - Only the author changes or deletes a project update or an attachment. A person subscribes and
   marks the inbox only in that person's name. An attachment is an https link.
+- The author and the assignee always follow an issue, so the panel shows them no Subscribe
+  button. `subscribed` reads the subscription row of one person.
+- The panel shows only the refusals of its own writes. The page alert shows the other refusals.
 - `planning.ts` of `@kiln/tracker-docs` has the reads: `projects`, `initiatives`, `cycles`,
   `cycleLoad` (the medians against the capacity), `triageIssues`, `subscribers`, `attachments`
   and `inbox` (the moves of others on the issues that a person follows, for 14 days).

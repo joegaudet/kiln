@@ -10,6 +10,7 @@ import { IssuePanelHarness, IssuesHarness, PlanningHarness } from '@kiln/test-su
 import { fakeHost, startKiln } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
+import type TrackerService from 'kiln/services/tracker'
 
 const engine = yjsEngine({ now: () => HAR_NOW })
 
@@ -213,6 +214,48 @@ module(
       await value(
         () => team.handle.map('relations').get(`${harId(67)}/duplicate/${harId(63)}`) !== undefined,
       ).should.equal(true)
+      await a11yAuditChecked()
+    })
+
+    test('triage: a duplicate of an issue with no key goes to that issue, not to another new one', async function () {
+      let second = ''
+      const { page, panel, team } = await openPlanning(this.owner, {
+        change: doc => {
+          doc.createIssue({ title: 'First' }, ana)
+          second = doc.createIssue({ title: 'Second' }, { ...ana, at: ana.at + 1 })
+        },
+      })
+
+      await page.chooseTab('Triage')
+      await page.openIssue('HAR-67')
+      await panel.markDuplicate('HAR-new Second')
+      await value(
+        () => team.handle.map('relations').get(`${harId(67)}/duplicate/${second}`) !== undefined,
+      ).should.equal(true)
+      await a11yAuditChecked()
+    })
+
+    test('the panel shows no Unsubscribe to the author, who follows the issue in any case', async function () {
+      const { page, panel } = await openPlanning(this.owner)
+
+      await page.chooseTab('Inbox')
+      await page.openIssue('HAR-60')
+      await panel.subscribers.should.equal('dokafor and joegaudet follow it.')
+      await panel.subscribeButton.should.equal('')
+      await a11yAuditChecked()
+    })
+
+    test('a refusal that does not come from the panel shows only on the page', async function () {
+      const { page, panel } = await openPlanning(this.owner)
+
+      await page.chooseTab('Triage')
+      await page.openIssue('HAR-67')
+      const tracker = this.owner.lookup('service:tracker') as TrackerService
+      await value(() => tracker.move(harId(67), 'todo', 'a move of the page')).should.equal(false)
+      await page.error.should.equal(
+        'Give all three numbers on the scale of the team before the issue leaves Triage.',
+      )
+      await panel.error.should.equal('')
       await a11yAuditChecked()
     })
 
