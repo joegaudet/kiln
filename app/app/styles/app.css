@@ -1287,9 +1287,6 @@ span.kiln-signal {
  */
 .kiln-pr-tabs {
   gap: 6px;
-  height: auto;
-  padding-block-end: 8px;
-  border-block-end: 1px solid var(--border);
 }
 
 .kiln-pr-tabs .jn-tabs-trigger {
