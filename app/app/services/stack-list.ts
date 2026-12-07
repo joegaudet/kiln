@@ -349,6 +349,19 @@ export default class StackListService extends Service {
     )
 
   /**
+   * Reads the PRD page of each plan of a pull request, once, after the links of its repo: the plan
+   * panel of the PR frame shows the acceptance criteria of its work item (board PullRequest).
+   */
+  readPlanPagesOf = (pr: PullRequest): Promise<void> =>
+    waitForPromise(
+      (async () => {
+        await this.ensureLinks(pr.repo)
+        const keys = new Set((this.linksOf(pr)?.items ?? []).map(item => item.prd.key))
+        for (const key of keys) await this.readPrdPage(pr.repo, key)
+      })(),
+    )
+
+  /**
    * Reads the report page of a polish round at a commit of the pull request (FR-16): the page is
    * on the branch, committed with the round. The text is untrusted HTML: show it only in a
    * sandboxed frame.

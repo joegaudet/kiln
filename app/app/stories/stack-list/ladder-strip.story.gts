@@ -18,8 +18,8 @@ export const story = {
       await cards.ladder(144).should.eql({
         rounds: '3 rounds',
         status: 'Up to date at a1c9e02',
-        bars: ['7.6 Round 1 3 open', '8.4 Round 2 1 open', '8.7 Round 3 None open'],
-        health: 'Health 6.8 → 8.7 +1.9',
+        bars: ['52 Round 1 3 open', '89 Round 2 1 open', '100 Round 3 None open'],
+        health: 'Health 36 → 100 +64',
         open: '0 open',
         action: 'Open the ladder',
       })
@@ -28,8 +28,8 @@ export const story = {
       await cards.ladder(142).should.eql({
         rounds: '1 round',
         status: 'Stale: 2 commits after round 1',
-        bars: ['8.4 Round 1 1 open', '? Round 2 Due'],
-        health: 'Health 7.9 → 8.4 +0.5',
+        bars: ['84 Round 1 1 open', '? Round 2 Due'],
+        health: 'Health 79 → 84 +5',
         open: '1 open',
         action: 'Run round 2',
       })

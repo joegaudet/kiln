@@ -678,8 +678,18 @@ export function latticePlanPage(): string {
  * canvas: FR-1 to FR-9, NFR-1 to NFR-3, WI-1 to WI-5, and the decisions DEC-1 and DEC-2.
  */
 export function harnessedPlanPage(): string {
-  const req = (id: string, title: string, text: string) =>
-    `  <article class="req" id="${id}">\n    <h3><span class="req-id">${id}</span>${title}</h3>\n    <p>${text}</p>\n  </article>`
+  // The criteria of skillsaw prd build: a `ul.ac` item for each criterion, with a <br> after each part.
+  const ac = (...criteria: string[][]) =>
+    criteria.length === 0
+      ? ''
+      : `\n    <ul class="ac">${criteria
+          .map(
+            parts =>
+              `<li>${parts.map(part => part.replace(/^(\w+)/, '<b>$1</b>')).join('<br>')}<br></li>`,
+          )
+          .join('')}</ul>`
+  const req = (id: string, title: string, text: string, ...criteria: string[][]) =>
+    `  <article class="req" id="${id}">\n    <h3><span class="req-id">${id}</span>${title}</h3>\n    <p>${text}</p>${ac(...criteria)}\n  </article>`
   const work = (id: string, reqs: string, title: string) =>
     `  <article class="work" id="${id}" data-reqs="${reqs}" data-team="HAR">\n    <h3><span class="work-id">${id}</span>${title}</h3>\n    <p>The work of ${id}.</p>\n  </article>`
   const decision = (id: string, reqs: string, title: string, text: string) =>
@@ -701,17 +711,32 @@ export function harnessedPlanPage(): string {
       'FR-3',
       'Three browsers',
       'A suite runs in Chromium, Firefox and WebKit with no change to its tests.',
+      [
+        'Given a suite',
+        'When it runs',
+        'Then it runs in Chromium, Firefox and WebKit with the same tests',
+      ],
     ),
     req(
       'FR-4',
       'A trace for a failed test',
       'A failed test keeps its Playwright trace and a screenshot.',
+      [
+        'Given a test that fails',
+        'When the suite ends',
+        'Then the output folder has its trace and a screenshot',
+      ],
     ),
     req('FR-5', 'No Playwright type', 'The driver interface has no Playwright type in it.'),
     req(
       'FR-6',
       'The options of a suite',
       'The driver reads the browser, the viewport and the time limit from the suite.',
+      [
+        'Given a suite with an option that is not correct',
+        'When the suite starts',
+        'Then the run stops and names the option',
+      ],
     ),
     req('FR-7', 'Fixtures', 'Fixtures give each test a fresh page and a signed-in user.'),
     req('FR-8', 'A first suite', 'The guide shows a first suite with the driver in five steps.'),
@@ -721,7 +746,11 @@ export function harnessedPlanPage(): string {
       'The guide lists each option of the driver with its default.',
     ),
     req('NFR-1', 'A fast start', 'A suite of 200 tests starts its first test in 3 s or less.'),
-    req('NFR-2', 'No shared context', 'No two tests share a browser context.'),
+    req('NFR-2', 'No shared context', 'No two tests share a browser context.', [
+      'Given two tests',
+      'When they run',
+      'Then each test has its own browser context',
+    ]),
     req('NFR-3', 'No new dependency', 'The fixtures add no runtime dependency to the harness.'),
     '</section>',
     '<section id="work">',

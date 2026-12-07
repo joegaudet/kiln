@@ -77,6 +77,15 @@ export class PolishTabHarness extends ComponentHarness {
     return (await heading.count()) === 0 ? '' : flat(await heading.text())
   }
 
+  /**
+   * The Gates tile of the round detail (board PullRequest), from the marker review of the round,
+   * for example "Gates 3 ran pnpm lint · pnpm typecheck · pnpm test", or an empty text.
+   */
+  async gates(): Promise<string> {
+    const gates = this.elementBy(testId('kiln-round-gates'))
+    return (await gates.count()) === 0 ? '' : flat(await gates.text())
+  }
+
   /** The health of the round detail, for example "8.4 → 8.7 +0.3". */
   async health(): Promise<string> {
     const health = this.elementBy(testId('kiln-round-health'))

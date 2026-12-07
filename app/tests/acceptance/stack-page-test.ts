@@ -204,7 +204,7 @@ module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hoo
 
     await page.tiles.should.eql([
       'Plan 1 to 3 weeks most likely 1.5',
-      'Polish 8.6 mean health',
+      'Polish 90 mean health',
       'Review 2 to do',
       'Checks 1 failing',
     ])

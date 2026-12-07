@@ -358,9 +358,10 @@ export const harnessedRounds144 = () =>
 
 /**
  * tree.json of joegaudet/harnessed with the ladders of Stack #5, the data set of the design
- * canvas (FR-14, FR-15): #141 has 2 rounds (7.1 → 8.6), #142 has 1 round (7.9 → 8.4) and 2 commits
- * after it, and #144 has 3 rounds (6.8 → 8.7), each with its findings and a report page in the
- * quality folder (FR-16). #145 has no ladder. The compare answers are in
+ * canvas (FR-14, FR-15), on the 0 to 100 scale of skillsaw: #141 has 2 rounds (71 → 86), #142 has 1
+ * round (79 → 84) and 2 commits after it, and #144 has 3 rounds (36 → 100), each with its findings
+ * and a report page in the quality folder (FR-16). The health of #144 is the health of its report
+ * pages (report-fixtures.ts). #145 has no ladder. The compare answers are in
  * `harnessedPolishRest`.
  */
 export function harnessedPolishTree() {
@@ -379,23 +380,23 @@ export function harnessedPolishTree() {
     place: {},
     artifacts: {
       'polish/feat-extract-runner': ladder('Extract the runner', 'feat/extract-runner', 141, [
-        harnessedRung(1, 2, 'e141a01', [7.1, 8.0], { Important: 1 }),
-        harnessedRung(2, 2, '7d20b1e', [8.0, 8.6], {}),
+        harnessedRung(1, 2, 'e141a01', [71, 80], { Important: 1 }),
+        harnessedRung(2, 2, '7d20b1e', [80, 86], {}),
       ]),
       'polish/feat-driver-interface': ladder(
         'Add the driver interface',
         'feat/driver-interface',
         142,
-        [harnessedRung(1, 1, 'c142a01', [7.9, 8.4], { Important: 1 })],
+        [harnessedRung(1, 1, 'c142a01', [79, 84], { Important: 1 })],
       ),
       'polish/feat-playwright-driver': ladder(
         'Add the Playwright driver',
         'feat/playwright-driver',
         144,
         [
-          harnessedRung(1, 3, '5c1d2aa', [6.8, 7.6], { Important: 2, Nit: 1 }, ROUNDS[0]),
-          harnessedRung(2, 3, '8e04b71', [7.6, 8.4], { Nit: 1 }, ROUNDS[1]),
-          harnessedRung(3, 3, 'a1c9e02', [8.4, 8.7], {}, ROUNDS[2]),
+          harnessedRung(1, 3, '5c1d2aa', [36, 52], { Important: 2, Nit: 1 }, ROUNDS[0]),
+          harnessedRung(2, 3, '8e04b71', [52, 89], { Nit: 1 }, ROUNDS[1]),
+          harnessedRung(3, 3, 'a1c9e02', [89, 100], {}, ROUNDS[2]),
         ],
       ),
     },

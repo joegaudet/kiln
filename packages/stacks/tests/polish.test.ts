@@ -166,6 +166,17 @@ describe('the ladder strip of the design canvas (FR-14, FR-15)', () => {
     expect(polishOf(l, null).statusText).toBe('Last round at abc0000')
     expect(PolishSignal.None.statusText).toBe('')
   })
+
+  it('gives the short line of the stack rail: the health and the rounds, stale, or Not polished', () => {
+    const three = rounds([36, 52, { Important: 3 }], [52, 89, { Nit: 1 }], [89, 100, {}])
+    const one = rounds([79, 84, { Important: 1 }])
+
+    expect(polishOf(three, 'identical').railText).toBe('100 · 3 rounds')
+    expect(polishOf(one, 'identical').railText).toBe('84 · 1 round')
+    expect(polishOf(one, 'ahead', 2).railText).toBe('84 · stale')
+    expect(polishOf(one, 'diverged').railText).toBe('84 · restacked')
+    expect(PolishSignal.None.railText).toBe('Not polished')
+  })
 })
 
 /** Stack of #226 (2 rungs, 72 then 81) and #229 (1 rung, 74), and #231 with no ladder. */
@@ -289,9 +300,9 @@ describe('Stack #5 of joegaudet/harnessed, the data set of the design canvas', (
       const p = polish.get(`P${n}`)!
       return [p.healthText, p.deltaText, p.opens, p.statusText]
     }
-    expect(strip(144)).toEqual(['6.8 → 8.7', '+1.9', [3, 1, 0], 'Up to date at a1c9e02'])
-    expect(strip(142)).toEqual(['7.9 → 8.4', '+0.5', [1], 'Stale: 2 commits after round 1'])
-    expect(strip(141)).toEqual(['7.1 → 8.6', '+1.5', [1, 0], 'Up to date at 7d20b1e'])
+    expect(strip(144)).toEqual(['36 → 100', '+64', [3, 1, 0], 'Up to date at a1c9e02'])
+    expect(strip(142)).toEqual(['79 → 84', '+5', [1], 'Stale: 2 commits after round 1'])
+    expect(strip(141)).toEqual(['71 → 86', '+15', [1, 0], 'Up to date at 7d20b1e'])
     expect(polish.get('P145')).toBe(PolishSignal.None)
   })
 })

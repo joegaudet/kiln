@@ -106,7 +106,7 @@ module('Acceptance | the polish ladder strip and signal (FR-14, FR-15, NFR-8)', 
     await a11yAuditChecked()
   })
 
-  test('the header of the PR frame and the stack rail show the polish signal (FR-14)', async function () {
+  test('the header of the PR frame shows the polish signal, and the rail a mini ladder (FR-14)', async function () {
     await usePolish(this.owner)
     await visit('/?view=cards')
 
@@ -122,8 +122,9 @@ module('Acceptance | the polish ladder strip and signal (FR-14, FR-15, NFR-8)', 
       'Ready',
       'Polish 74, due, 1 round',
     ])
-    await frame.railPolish(226).should.equal('Polish 81')
-    await frame.railPolish(231).should.equal('No rounds')
+    await frame.railLadder(226).should.eql(['81 · restacked', 2])
+    await frame.railLadder(229).should.eql(['74 · stale', 1])
+    await frame.railLadder(231).should.eql(['Not polished', 0])
     await a11yAuditChecked()
   })
 })

@@ -29,12 +29,11 @@ export class PolishReportHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-polish-report-round')).texts()).map(flat)
   }
 
-  /** The name of the selected item of the round switch, or an empty text. */
+  /** The name of the round switch item with `aria-pressed="true"` (board PolishReport), or ''. */
   async selectedRound(): Promise<string> {
-    const on = await this.elementBy(testId('kiln-polish-report-round')).filter(async item => {
-      const state = (await item.attribute('aria-checked')) ?? (await item.attribute('aria-pressed'))
-      return state === 'true'
-    })
+    const on = await this.elementBy(testId('kiln-polish-report-round')).filter(
+      async item => (await item.attribute('aria-pressed')) === 'true',
+    )
     return on.length === 1 ? flat(await on[0]!.text()) : ''
   }
 

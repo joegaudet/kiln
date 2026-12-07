@@ -1,4 +1,5 @@
 import Component from '@glimmer/component'
+import { array } from '@ember/helper'
 import { service } from '@ember/service'
 import { LinkTo } from '@ember/routing'
 import type RouterService from '@ember/routing/router-service'
@@ -57,9 +58,14 @@ export default class PolishReport extends Component<{ Args: { model: PolishRepor
     return `The report page of round ${this.args.model.round}`
   }
 
-  /** The round switch opens the report of another round. A click on the selected one gives ''. */
-  pick = (value: string | string[]): void => {
-    if (typeof value !== 'string' || value === '') return
+  /**
+   * The round switch opens the report of another round. The switch is a `multiple` group, so its
+   * items are toggles with `aria-pressed`, as on the board: the value has the selected round and
+   * the clicked one. A click on the selected round gives no other round, and changes nothing.
+   */
+  pick = (values: string | string[]): void => {
+    const value = [values].flat().find(round => round !== this.selected)
+    if (value === undefined) return
     const { owner, repo, number } = this.args.model.ref
     void this.router.transitionTo('polish-report', owner, repo, number, value)
   }
@@ -106,8 +112,8 @@ export default class PolishReport extends Component<{ Args: { model: PolishRepor
         <div class='kiln-polish-report-actions'>
           {{#if this.rounds.length}}
             <ToggleGroup
-              @type='single'
-              @value={{this.selected}}
+              @type='multiple'
+              @value={{array this.selected}}
               @onValueChange={{this.pick}}
               aria-label='Round'
               class='kiln-polish-report-rounds'
@@ -139,13 +145,14 @@ export default class PolishReport extends Component<{ Args: { model: PolishRepor
         <Icon @icon={{Lock}} />
         <alert.Description data-test-kiln-polish-report-note>
           Kiln shows the report page in a sandboxed frame with no token. The page comes from the
-          pull request, so Kiln does not trust it.
+          pull request, so Kiln does not trust it. The page scrolls inside the frame.
         </alert.Description>
       </Alert>
 
       {{#if @model.read.text}}
         {{! No Joinery or Lattice part shows a document in a frame. An empty sandbox lets the page
-          run no script, so the frame cannot size itself: it takes the height of the window. }}
+          run no script, so the frame cannot size itself: it has a tall default height, and the
+          page scrolls inside it. }}
         <iframe
           class='kiln-polish-report-frame'
           title={{this.frameTitle}}

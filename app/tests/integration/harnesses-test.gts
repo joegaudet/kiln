@@ -246,6 +246,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
           <p data-test-kiln-round-report-note>The report is in docs/quality/a.</p>
           <h2 data-test-kiln-round-heading>Round 2 of 2</h2>
           <p>Health <strong data-test-kiln-round-health>72 → 81</strong></p>
+          <p data-test-kiln-round-gates>Gates <b>2 ran</b> pnpm lint · pnpm test</p>
           <ul aria-label='Findings'>
             <li data-test-kiln-finding>Nit · code-quality · Fixed The name is short.
               <a href='/files?file=a.ts' data-test-kiln-finding-diff>Show in the diff</a></li>
@@ -266,6 +267,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await tab.selectedRound.should.equal('Round 2')
     await tab.heading.should.equal('Round 2 of 2')
     await tab.health.should.equal('72 → 81')
+    await tab.gates.should.equal('Gates 2 ran pnpm lint · pnpm test')
     await tab.findings.should.eql([
       'Nit · code-quality · Fixed The name is short. Show in the diff',
     ])
@@ -296,6 +298,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await tab.reportLink.should.equal(null)
     await tab.summary.should.equal('')
     await tab.tally.should.equal('')
+    await tab.gates.should.equal('')
     await tab.reportNote.should.equal('')
     await tab.empty.should.equal('No rounds yet.')
     await a11yAuditChecked()
@@ -661,9 +664,10 @@ module('Integration | the Kiln harnesses', function (hooks) {
           <ol>
             <li data-test-kiln-rail-item>
               <a href='#226' data-test-kiln-rail-pr>2/4 #226 Port</a>
-              <span data-test-kiln-signal data-test-kiln-polish data-value='none'><span
-                  data-test-kiln-polish-word
-                >No rounds</span></span>
+              <span data-test-kiln-rail-ladder><span aria-hidden='true'><span
+                    data-test-kiln-rail-bar
+                  ></span><span data-test-kiln-rail-bar></span></span>
+                81 · 2 rounds</span>
             </li>
           </ol>
         </div>
@@ -673,7 +677,43 @@ module('Integration | the Kiln harnesses', function (hooks) {
     const frame = new PrFrameHarness(ember())
     await frame.signals.should.eql(['Ready', 'Polish 81, 2 rounds'])
     await frame.polish.word.should.equal('Polish 81')
-    await frame.railPolish(226).should.equal('No rounds')
+    await frame.railLadder(226).should.eql(['81 · 2 rounds', 2])
+    await a11yAuditChecked()
+  })
+
+  test('PrFrameHarness reads the stack link and the acceptance criteria of the plan panel (board PullRequest)', async function () {
+    await render(
+      <template>
+        <section data-test-kiln-pr-frame style='color: #111; background: #fff'>
+          <a href='#/stack/o/r/5' data-test-kiln-pr-frame-stack>Stack #5 · Playwright driver</a>
+          <aside data-test-kiln-plan-panel>
+            <ul aria-label='Acceptance criteria'>
+              <li data-test-kiln-plan-criterion><b>FR-3</b> Given a suite When it runs</li>
+              <li data-test-kiln-plan-criterion><b>FR-4</b> Given a failed test</li>
+            </ul>
+          </aside>
+        </section>
+      </template>,
+    )
+
+    const frame = new PrFrameHarness(ember())
+    await frame.stackLink.should.equal('Stack #5 · Playwright driver')
+    await frame.criteria.should.eql(['FR-3 Given a suite When it runs', 'FR-4 Given a failed test'])
+    await a11yAuditChecked()
+  })
+
+  test('PrFrameHarness reads no stack link and no criteria when the frame has none', async function () {
+    await render(
+      <template>
+        <section data-test-kiln-pr-frame style='color: #111; background: #fff'>
+          <h1>#226</h1>
+        </section>
+      </template>,
+    )
+
+    const frame = new PrFrameHarness(ember())
+    await frame.stackLink.should.equal('')
+    await frame.criteria.should.eql([])
     await a11yAuditChecked()
   })
 

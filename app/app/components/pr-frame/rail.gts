@@ -2,12 +2,12 @@ import Component from '@glimmer/component'
 import type { TOC } from '@ember/component/template-only'
 import { service } from '@ember/service'
 import { LinkTo } from '@ember/routing'
+import { htmlSafe } from '@ember/template'
 import { Badge, Collapsible } from '@ember-joinery/ember'
 import type { PrFrame } from '@kiln/pr'
 import type StackListService from 'kiln/services/stack-list'
 import { positionOf, prModels } from 'kiln/components/stack-list/text'
-import { GroupKind, type Member } from '@kiln/stacks'
-import Signal from 'kiln/components/stack-list/signal'
+import { GroupKind, type Member, type PolishSignal } from '@kiln/stacks'
 import type { Tab } from 'kiln/enums'
 
 /** One pull request of the stack rail. */
@@ -20,6 +20,33 @@ interface RailItem {
   /** The member of the list, for the polish signal (FR-14), or null when the list has none. */
   member: Member | null
 }
+
+/** The bar of one round in the mini ladder: 14 px for a health of 100, 2 px at the least. */
+const barsOf = (polish: PolishSignal) =>
+  polish.healths.map((health, i) => ({
+    last: i === polish.healths.length - 1,
+    style: htmlSafe(`block-size: ${Math.max(2, Math.round(((health ?? 0) / 100) * 14))}px`),
+  }))
+
+/**
+ * The mini ladder of a pull request of the rail (board PullRequest): a bar for each round and
+ * "87 · 3 rounds". Joinery and Lattice have no bar strip this small, so the bars are plain CSS.
+ */
+const MiniLadder: TOC<{ Args: { polish: PolishSignal } }> = <template>
+  <span class='kiln-rail-ladder' data-test-kiln-rail-ladder>
+    <span class='kiln-rail-bars' aria-hidden='true'>
+      {{#each (barsOf @polish) as |bar|}}
+        <span
+          class='kiln-rail-bar'
+          data-last={{if bar.last 'true'}}
+          style={{bar.style}}
+          data-test-kiln-rail-bar
+        ></span>
+      {{/each}}
+    </span>
+    {{@polish.railText}}
+  </span>
+</template>
 
 /** The list of the rail: a link for each pull request of the stack. */
 const RailNav: TOC<{ Args: { label: string; items: RailItem[] } }> = <template>
@@ -39,7 +66,7 @@ const RailNav: TOC<{ Args: { label: string; items: RailItem[] } }> = <template>
             <span class='kiln-rail-text'>#{{item.number}} {{item.title}}</span>
           </LinkTo>
           {{#if item.member}}
-            <Signal @member={{item.member}} @kind='polish' />
+            <MiniLadder @polish={{item.member.signals.polish}} />
           {{/if}}
         </li>
       {{/each}}

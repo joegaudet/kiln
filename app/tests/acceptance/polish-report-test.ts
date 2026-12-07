@@ -30,13 +30,15 @@ module(
 
       await tab.summary.should.equal('3 rounds · Up to date at a1c9e02 · posted by kiln[bot]')
       await tab.roundCards.should.eql([
-        'Round 3 2026-12-06 8.7 from 8.4 +0.3 None open a1c9e02',
-        'Round 2 2026-12-05 8.4 from 7.6 +0.8 1 open 8e04b71',
-        'Round 1 2026-12-04 7.6 from 6.8 +0.8 3 open 5c1d2aa',
+        'Round 3 2026-12-06 100 from 89 +11 None open a1c9e02',
+        'Round 2 2026-12-05 89 from 52 +37 1 open 8e04b71',
+        'Round 1 2026-12-04 52 from 36 +16 3 open 5c1d2aa',
       ])
-      await tab.start.should.equal('Start: health 6.8, before round 1.')
+      await tab.start.should.equal('Start: health 36, before round 1.')
       await tab.heading.should.equal('Round 3 of 3')
-      await tab.health.should.equal('8.4 → 8.7 +0.3')
+      await tab.health.should.equal('89 → 100 +11')
+      // The gates of the round come from its marker review: the table of the round record.
+      await tab.gates.should.equal('Gates 3 ran pnpm lint · pnpm typecheck · pnpm test')
       await tab.tally.should.equal('2 · 0 · 0')
       await tab.findings.should.eql([
         'Nit Code quality The timeout 30000 has no name. Use DEFAULT_TIMEOUT. packages/playwright/src/driver.ts:77 Fixed in a1c9e02 Fixed Show in the diff',
@@ -45,6 +47,45 @@ module(
       await tab.reportNote.should.equal(
         'The report is in the knowledge base at docs/quality/2026-12-06-feat-playwright-driver, committed with the round.',
       )
+      await a11yAuditChecked()
+    })
+
+    test('the stack rail of #144 shows a mini ladder for each pull request of Stack #5', async function () {
+      await startKiln(this.owner, stack5Host())
+      await visit('/')
+      await visit(`${PR}/polish`)
+      const frame = new PrFrameHarness(ember())
+
+      await frame.railLadder(145).should.eql(['Not polished', 0])
+      await frame.railLadder(144).should.eql(['100 · 3 rounds', 3])
+      await frame.railLadder(142).should.eql(['84 · stale', 1])
+      await frame.railLadder(141).should.eql(['86 · 2 rounds', 2])
+      await a11yAuditChecked()
+    })
+
+    test('the link over the frame names the stack and its plan, and opens the stack page', async function () {
+      await startKiln(this.owner, stack5Host())
+      await visit('/')
+      await visit(`${PR}/polish`)
+      const frame = new PrFrameHarness(ember())
+
+      await frame.stackLink.should.equal('Stack #5 · Playwright driver')
+      await frame.openStack()
+
+      await value(currentURL).should.equal('/stack/joegaudet/harnessed/5')
+      await a11yAuditChecked()
+    })
+
+    test('the plan panel of #144 shows the acceptance criteria of WI-3 from the PRD page', async function () {
+      await startKiln(this.owner, stack5Host())
+      await visit(`${PR}/polish`)
+
+      await new PrFrameHarness(ember()).criteria.should.eql([
+        'FR-3 Given a suite When it runs Then it runs in Chromium, Firefox and WebKit with the same tests',
+        'FR-4 Given a test that fails When the suite ends Then the output folder has its trace and a screenshot',
+        'FR-6 Given a suite with an option that is not correct When the suite starts Then the run stops and names the option',
+        'NFR-2 Given two tests When they run Then each test has its own browser context',
+      ])
       await a11yAuditChecked()
     })
 
@@ -103,7 +144,7 @@ module(
       // The desktop app opens only links to github.com (NFR-1): it shows the address as text.
       await report.knowledgeBaseLink.should.equal(null)
       await report.note.should.equal(
-        'Kiln shows the report page in a sandboxed frame with no token. The page comes from the pull request, so Kiln does not trust it.',
+        'Kiln shows the report page in a sandboxed frame with no token. The page comes from the pull request, so Kiln does not trust it. The page scrolls inside the frame.',
       )
       // The frame allows nothing: no script, no same origin, no form and no top navigation.
       await report.frameSandbox.should.equal('')

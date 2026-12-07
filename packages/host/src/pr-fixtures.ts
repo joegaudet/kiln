@@ -272,6 +272,62 @@ export function files226(): DiffEntry[] {
   }))
 }
 
+/** The date, the record line and the test count of each polish round of #144. */
+const ROUNDS_144: Array<[string, string, number]> = [
+  ['2026-12-04', '1 fixed, 3 not fixed', 198],
+  ['2026-12-05', '2 fixed, 1 accepted, 1 not fixed', 205],
+  ['2026-12-06', '2 fixed', 211],
+]
+
+/**
+ * The marker review of a polish round of #144, as skillsaw polish-once posts it: the title with
+ * the level, a short line, and the Gates table of the round record in a details block. GitHub
+ * drops the marker comment from `bodyHTML`, so only `body` has it.
+ */
+export function harnessedRoundReview(round: number) {
+  const found = ROUNDS_144[round - 1]
+  if (found === undefined) throw new Error(`#144 has no round ${round}`)
+  const [date, line, tests] = found
+  const gates: Array<[string, string]> = [
+    ['pnpm lint', 'It passed.'],
+    ['pnpm typecheck', 'It passed.'],
+    ['pnpm test', `${tests} passed, 0 failed.`],
+  ]
+  const report = `quality/${date}-feat-playwright-driver`
+  return {
+    __typename: 'PullRequestReview' as const,
+    author: { login: 'kiln[bot]' },
+    state: 'COMMENTED' as const,
+    submittedAt: `${date}T10:00:00Z`,
+    bodyHTML: [
+      `<h3 dir="auto">Polish round ${round} of 3 · level medium</h3>`,
+      `<p dir="auto">${line}.</p>`,
+      '<details><summary>Gates (3)</summary>',
+      '<div class="markdown-heading" dir="auto"><h4 tabindex="-1" class="heading-element" dir="auto">Gates</h4></div>',
+      '<markdown-accessiblity-table><table><thead><tr><th>Command</th><th>Result</th></tr></thead><tbody>',
+      ...gates.map(
+        ([command, result]) => `<tr><td><code>${command}</code></td><td>${result}</td></tr>`,
+      ),
+      '</tbody></table></markdown-accessiblity-table></details>',
+    ].join('\n'),
+    body: [
+      `### Polish round ${round} of 3 · level medium`,
+      '',
+      `${line}.`,
+      '',
+      '<details><summary>Gates (3)</summary>',
+      '',
+      '#### Gates',
+      '| Command | Result |',
+      '| --- | --- |',
+      ...gates.map(([command, result]) => `| \`${command}\` | ${result} |`),
+      '</details>',
+      '',
+      `<!-- skillsaw:polish {"round":${round},"report":"${report}"} -->`,
+    ].join('\n'),
+  }
+}
+
 /** The PR node of one pull request of Stack #12. */
 export function prNode(number: number, fields: Partial<PrNode> = {}): PrNode {
   // Stack #12 of ember-lattice, else Stack #5 of harnessed (the boards of the design canvas).
@@ -345,7 +401,15 @@ export function prNode(number: number, fields: Partial<PrNode> = {}): PrNode {
     commits: { totalCount: commits.length, nodes: commits.map(c => ({ commit: c })) },
     timelineItems: is226
       ? { totalCount: 8, nodes: timeline226() }
-      : { totalCount: 1, nodes: [{ __typename: 'PullRequestCommit', commit: commits[0]! }] },
+      : number === 144
+        ? {
+            totalCount: 4,
+            nodes: [
+              { __typename: 'PullRequestCommit', commit: commits[0]! },
+              ...[1, 2, 3].map(harnessedRoundReview),
+            ],
+          }
+        : { totalCount: 1, nodes: [{ __typename: 'PullRequestCommit', commit: commits[0]! }] },
     reviewThreads: is226 ? { totalCount: 2, nodes: threads226() } : { totalCount: 0, nodes: [] },
     files: { totalCount: files.length, nodes: files },
     ...fields,

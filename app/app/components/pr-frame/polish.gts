@@ -13,6 +13,7 @@ import type StackListService from 'kiln/services/stack-list'
 import type ClipboardService from 'kiln/services/clipboard'
 import { prModels } from 'kiln/components/stack-list/text'
 import { safeHtmlOf } from 'kiln/modifiers/safe-html'
+import { gatesOf } from 'kiln/polish-review'
 import { Tab } from 'kiln/enums'
 
 /** A rung and a finding as Kiln reads them from tree.json. */
@@ -41,6 +42,7 @@ const openText = (rung: Rung) => {
   const open = openCount(rung)
   return open === 0 ? 'None open' : `${open} open`
 }
+const joinGates = (gates: string[]) => gates.join(' · ')
 /** A claude.ai report is a link out: tree.json comes from the head of the pull request. */
 const httpsUrl = (rung: Rung) => (rung.url.startsWith('https://') ? rung.url : null)
 
@@ -192,6 +194,12 @@ export default class PolishTab extends Component<{ Args: { frame: PrFrame } }> {
       item => item.kind === TimelineKind.Review && item.round === rung.round,
     )?.html ?? null
 
+  /** The commands of the gates of the round, from the Gates table of its marker review. */
+  gates = (rung: Rung): string[] => {
+    const review = this.reviewOf(rung)
+    return review === null ? [] : gatesOf(review)
+  }
+
   get diffModels(): [string, string, number, string] {
     return prModels(this.args.frame.pr, Tab.Files)
   }
@@ -297,6 +305,17 @@ export default class PolishTab extends Component<{ Args: { frame: PrFrame } }> {
                     <span class='kiln-round-delta'>{{this.delta rung}}</span>
                   </span>
                 </li>
+                {{#let (this.gates rung) as |gates|}}
+                  {{#if gates.length}}
+                    {{! The round record has only the command and the result of each gate, and
+                      polish-once posts a round after its gates pass. }}
+                    <li class='kiln-stack-tile' data-test-kiln-round-gates>
+                      <span class='kiln-stack-tile-name'>Gates</span>
+                      <span class='kiln-stack-tile-value'>{{gates.length}} ran</span>
+                      <span class='kiln-muted'>{{joinGates gates}}</span>
+                    </li>
+                  {{/if}}
+                {{/let}}
                 {{#if rung.findings}}
                   <li class='kiln-stack-tile'>
                     <span class='kiln-stack-tile-name'>Findings</span>

@@ -16,15 +16,17 @@ class FrameSignalsHarness extends ComponentHarness {
   }
 }
 
-/** One pull request of the stack rail: its link and its polish signal (FR-14). */
+/** One pull request of the stack rail: its link and its mini ladder (FR-14, board PullRequest). */
 @Harness({ host: testId('kiln-rail-item') })
 class RailItemHarness extends ComponentHarness {
   async number(): Promise<string> {
     return /#\d+/.exec(await this.elementBy(testId('kiln-rail-pr')).text())?.[0] ?? ''
   }
 
-  get polish(): PolishHarness {
-    return this.childHarness(PolishHarness)
+  /** The line of the mini ladder, for example "87 · 3 rounds", and the count of its bars. */
+  async ladder(): Promise<[string, number]> {
+    const line = flat(await this.elementBy(testId('kiln-rail-ladder')).text())
+    return [line, await this.elementBy(testId('kiln-rail-bar')).count()]
   }
 }
 
@@ -80,13 +82,16 @@ export class PrFrameHarness extends ComponentHarness {
     return this.childHarness(PolishTabHarness)
   }
 
-  /** The polish word of one pull request of the stack rail, for example "Polish 81" (FR-14). */
-  async railPolish(number: number): Promise<string> {
+  /**
+   * The mini ladder of one pull request of the stack rail (FR-14, board PullRequest): its line and
+   * the count of its bars, for example ["81 · 2 rounds", 2] or ["Not polished", 0].
+   */
+  async railLadder(number: number): Promise<[string, number]> {
     const items = await this.childHarness(RailItemHarness).filter(
       async item => (await item.number()) === `#${number}`,
     )
     if (items.length !== 1) throw new Error(`The rail has ${items.length} items #${number}`)
-    return items[0]!.polish.word()
+    return items[0]!.ladder()
   }
 
   /** Each tab with its count, for example "Commits 4". */
@@ -174,6 +179,25 @@ export class PrFrameHarness extends ComponentHarness {
     const terms = await this.elementBy(testId('kiln-links-term')).texts()
     const values = await this.elementBy(testId('kiln-links-value')).texts()
     return terms.map((term, i) => [flat(term), flat(values[i] ?? '')])
+  }
+
+  /**
+   * The acceptance criteria of the plan panel (board PullRequest): the Given/When/Then criteria of
+   * each requirement that the work item covers, from the PRD page of the plan.
+   */
+  async criteria(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-plan-criterion')).texts()).map(flat)
+  }
+
+  /** The link to the stack page over the frame, for example "Stack #5 · Playwright driver", or ''. */
+  async stackLink(): Promise<string> {
+    const link = this.elementBy(testId('kiln-pr-frame-stack'))
+    return (await link.count()) === 0 ? '' : flat(await link.text())
+  }
+
+  /** Opens the stack page with the link over the frame. */
+  async openStack(): Promise<void> {
+    await this.elementBy(testId('kiln-pr-frame-stack')).click()
   }
 
   /** The link chips of the header, in the two panes and on the phone. */
