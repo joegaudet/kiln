@@ -3,12 +3,18 @@ import { ComponentHarness, Harness, testId } from '@harnessed-ts/core'
 const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
 
 /**
- * The stack page (FR-17 and FR-18 of the ladders and insights PRD): the name of the stack, the
- * four tiles, the pull requests of the stack, and the plan panel with the requirements of the
- * stack from its PRD page.
+ * The stack page (FR-17 and FR-18 of the ladders and insights PRD, board Main): the crumbs, the
+ * name of the stack and its chips, the four tiles, the pull requests of the stack, and the plan
+ * panel with the PRD card, the requirements and the decisions.
  */
 @Harness({ host: testId('kiln-stack-page') })
 export class StackPageHarness extends ComponentHarness {
+  /** The crumbs, for example "Stacks › joegaudet/harnessed › Stack #5". */
+  async crumbs(): Promise<string> {
+    const texts = await this.elementBy(testId('kiln-stack-crumb')).texts()
+    return texts.map(flat).join(' › ')
+  }
+
   /** The name of the stack: the title of its PRD, or "Stack #n". */
   async title(): Promise<string> {
     return flat(await this.elementBy(testId('kiln-stack-title')).text())
@@ -19,9 +25,26 @@ export class StackPageHarness extends ComponentHarness {
     return flat(await this.elementBy(testId('kiln-stack-overline')).text())
   }
 
-  /** Each tile, its name then its value, for example "Plan 2 work items". */
+  /** The chips under the name, for example `['PRD · Playwright driver', 'HAR-58']`. */
+  async chips(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-stack-chip')).texts()).map(flat)
+  }
+
+  /** Each tile, its name then its value, for example "Plan 1 to 3 weeks most likely 1.5". */
   async tiles(): Promise<string[]> {
-    return (await this.elementBy(testId('kiln-stack-tile')).texts()).map(flat)
+    const names = await this.elementBy(testId('kiln-stack-tile-name')).texts()
+    const values = await this.elementBy(testId('kiln-stack-tile-value')).texts()
+    return names.map((name, i) => flat(`${name} ${values[i] ?? ''}`))
+  }
+
+  /** The note under the value of each tile, for example "Review #142, then review #144." */
+  async notes(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-stack-tile-note')).texts()).map(flat)
+  }
+
+  /** Clicks the link of the Plan tile: "See the forecast" or "See the plan". */
+  async openForecast(): Promise<void> {
+    await this.elementBy(testId('kiln-stack-tile-link')).click()
   }
 
   /** The number of each pull request of the stack, top first. */
@@ -34,25 +57,43 @@ export class StackPageHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-stack-plan')).count()) === 1
   }
 
-  /** Each work item of the plan panel, for example "WI-8 Port the virtualizer tests". */
-  async workItems(): Promise<string[]> {
-    return (await this.elementBy(testId('kiln-plan-item-title')).texts()).map(flat)
+  /** The accessible name of the progress bar of the PRD card. */
+  async progress(): Promise<string> {
+    return (await this.elementBy(testId('kiln-stack-progress')).attribute('aria-label')) ?? ''
   }
 
   /**
-   * The requirements of one work item of the plan panel: the ID, the title and the text, for
-   * example "FR-3 The tests of the virtualizer The tests of the old virtualizer pass".
+   * Each work item row of the PRD card: the ID, the title, the pull request and its state, for
+   * example "WI-3 The Playwright driver #144 To review".
    */
-  async requirementsOf(id: string): Promise<string[]> {
-    const reqs = await this.elementBy(testId('kiln-plan-req')).filter(
-      async req => (await req.attribute('data-item')) === id,
-    )
+  async workItems(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-plan-item')).texts()).map(flat)
+  }
+
+  /** Each requirement chip and its state, for example `FR-7 draft` or `FR-8 none`. */
+  async requirements(): Promise<string[]> {
     const out: string[] = []
-    for (const req of reqs) out.push(flat(await req.text()))
+    for (const chip of await this.elementBy(testId('kiln-plan-req')).all())
+      out.push(`${flat(await chip.text())} ${(await chip.attribute('data-state')) ?? ''}`.trim())
     return out
   }
 
-  /** The message of the plan panel when it has no requirements to show, or an empty text. */
+  /** The count of covered requirements, for example "7 of 9 covered". */
+  async coverage(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-plan-coverage')).text())
+  }
+
+  /** Each decision of the stack, for example "DEC-2 The runner owns the browser … #141, #142". */
+  async decisions(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-plan-decision')).texts()).map(flat)
+  }
+
+  /** Clicks "Open the plan" of the PRD card. */
+  async openPlan(): Promise<void> {
+    await this.elementBy(testId('kiln-stack-open-plan')).click()
+  }
+
+  /** The message of the plan panel when it cannot show the plan, or an empty text. */
   async planMessage(): Promise<string> {
     const message = this.elementBy(testId('kiln-stack-plan-message'))
     return (await message.count()) === 0 ? '' : flat(await message.text())

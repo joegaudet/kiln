@@ -461,33 +461,51 @@ const HAR_PRD = 'prd/2026-12-01-playwright-driver'
 const HAR_ADR = 'adr/0011-drivers-implement-one-interface'
 
 /**
- * links.json of joegaudet/harnessed (version 1), the data set of the design canvas: HAR-60 to
- * HAR-64 are WI-1 to WI-5 of the plan "Playwright driver", and WI-2 and WI-3 have ADR-0011.
+ * links.json of joegaudet/harnessed (version 2), the data set of the design canvas: HAR-60 to
+ * HAR-64 are WI-1 to WI-5 of the plan "Playwright driver" of the team HAR, with the estimates and
+ * the states of the design spec. WI-2 and WI-3 have ADR-0011, and WI-1 and WI-2 have DEC-2.
  */
 export function harnessedLinks() {
-  const item = (n: number, title: string, reqs: string[], adrs: string[] = []) => ({
-    title,
-    issue: `https://linear.app/workbench/issue/HAR-${59 + n}`,
-    reqs,
-    decisions: [],
-    adrs,
+  const item = (
+    n: number,
+    title: string,
+    estimate: [number, number, number],
+    state: string | null,
+    reqs: string[],
+    links: { adrs?: string[]; decisions?: string[] } = {},
+  ) => ({
+    ...itemV2(
+      title,
+      estimate,
+      'HAR',
+      state,
+      { reqs, adrs: links.adrs ?? [], decisions: links.decisions ?? [] },
+      `https://linear.app/workbench/issue/HAR-${59 + n}`,
+    ),
     depends: n === 1 ? [] : [`WI-${n === 5 ? 3 : n - 1}`],
   })
   return {
-    version: 1,
+    version: 2,
     tracker: { kind: 'linear', space: 'HAR', issueUrl: 'https://linear.app/workbench/issue/{id}' },
     issues: Object.fromEntries([1, 2, 3, 4, 5].map(n => [`HAR-${59 + n}`, [`${HAR_PRD}#WI-${n}`]])),
     items: {
-      [`${HAR_PRD}#WI-1`]: item(1, 'The runner, on its own', ['FR-1', 'NFR-1']),
-      [`${HAR_PRD}#WI-2`]: item(2, 'The driver interface', ['FR-2', 'FR-5'], [HAR_ADR]),
+      [`${HAR_PRD}#WI-1`]: item(1, 'The runner, on its own', [2, 3, 5], 'done', ['FR-1', 'NFR-1'], {
+        decisions: ['DEC-2'],
+      }),
+      [`${HAR_PRD}#WI-2`]: item(2, 'The driver interface', [3, 5, 8], 'review', ['FR-2', 'FR-5'], {
+        adrs: [HAR_ADR],
+        decisions: ['DEC-2'],
+      }),
       [`${HAR_PRD}#WI-3`]: item(
         3,
         'The Playwright driver',
+        [3, 5, 13],
+        'review',
         ['FR-3', 'FR-4', 'FR-6', 'NFR-2'],
-        [HAR_ADR],
+        { adrs: [HAR_ADR] },
       ),
-      [`${HAR_PRD}#WI-4`]: item(4, 'The fixtures', ['FR-7', 'NFR-3']),
-      [`${HAR_PRD}#WI-5`]: item(5, 'The guide of the driver', ['FR-8', 'FR-9']),
+      [`${HAR_PRD}#WI-4`]: item(4, 'The fixtures', [2, 3, 8], 'started', ['FR-7', 'NFR-3']),
+      [`${HAR_PRD}#WI-5`]: item(5, 'The guide of the driver', [1, 2, 5], null, ['FR-8', 'FR-9']),
     },
     pages: {
       [HAR_PRD]: {
@@ -598,6 +616,81 @@ export function latticePlanPage(): string {
     '    <h3><span class="decision-id">DEC-2</span>Port the tests first</h3>',
     '    <p>The old tests show what the new virtualizer must do.</p>',
     '  </article>',
+    '</section></body></html>',
+  ].join('\n')
+}
+
+/**
+ * The PRD page of the plan "Playwright driver" of joegaudet/harnessed, the data set of the design
+ * canvas: FR-1 to FR-9, NFR-1 to NFR-3, WI-1 to WI-5, and the decisions DEC-1 and DEC-2.
+ */
+export function harnessedPlanPage(): string {
+  const req = (id: string, title: string, text: string) =>
+    `  <article class="req" id="${id}">\n    <h3><span class="req-id">${id}</span>${title}</h3>\n    <p>${text}</p>\n  </article>`
+  const work = (id: string, reqs: string, title: string) =>
+    `  <article class="work" id="${id}" data-reqs="${reqs}" data-team="HAR">\n    <h3><span class="work-id">${id}</span>${title}</h3>\n    <p>The work of ${id}.</p>\n  </article>`
+  const decision = (id: string, reqs: string, title: string, text: string) =>
+    `  <article class="decision" id="${id}" data-reqs="${reqs}">\n    <h3><span class="decision-id">${id}</span>${title}</h3>\n    <p>${text}</p>\n  </article>`
+  return [
+    '<!doctype html><html><head><title>Playwright driver</title></head><body>',
+    '<section id="requirements">',
+    req(
+      'FR-1',
+      'One browser for a suite',
+      'The runner starts one browser for a suite and stops it when the suite ends.',
+    ),
+    req(
+      'FR-2',
+      'One driver interface',
+      'A driver implements the one driver interface of the harness.',
+    ),
+    req(
+      'FR-3',
+      'Three browsers',
+      'A suite runs in Chromium, Firefox and WebKit with no change to its tests.',
+    ),
+    req(
+      'FR-4',
+      'A trace for a failed test',
+      'A failed test keeps its Playwright trace and a screenshot.',
+    ),
+    req('FR-5', 'No Playwright type', 'The driver interface has no Playwright type in it.'),
+    req(
+      'FR-6',
+      'The options of a suite',
+      'The driver reads the browser, the viewport and the time limit from the suite.',
+    ),
+    req('FR-7', 'Fixtures', 'Fixtures give each test a fresh page and a signed-in user.'),
+    req('FR-8', 'A first suite', 'The guide shows a first suite with the driver in five steps.'),
+    req(
+      'FR-9',
+      'The options in the guide',
+      'The guide lists each option of the driver with its default.',
+    ),
+    req('NFR-1', 'A fast start', 'A suite of 200 tests starts its first test in 3 s or less.'),
+    req('NFR-2', 'No shared context', 'No two tests share a browser context.'),
+    req('NFR-3', 'No new dependency', 'The fixtures add no runtime dependency to the harness.'),
+    '</section>',
+    '<section id="work">',
+    work('WI-1', 'FR-1 NFR-1', 'The runner, on its own'),
+    work('WI-2', 'FR-2 FR-5', 'The driver interface'),
+    work('WI-3', 'FR-3 FR-4 FR-6 NFR-2', 'The Playwright driver'),
+    work('WI-4', 'FR-7 NFR-3', 'The fixtures'),
+    work('WI-5', 'FR-8 FR-9', 'The guide of the driver'),
+    '</section>',
+    '<section id="decisions">',
+    decision(
+      'DEC-1',
+      'FR-3',
+      'Three browsers from the first release',
+      'The first release runs Chromium, Firefox and WebKit.',
+    ),
+    decision(
+      'DEC-2',
+      'FR-1 FR-2',
+      'The runner owns the browser',
+      'The runner owns the browser, and the driver only drives it.',
+    ),
     '</section></body></html>',
   ].join('\n')
 }

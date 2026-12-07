@@ -249,33 +249,49 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('StackPageHarness reads the title, the tiles, the requirements of one item, the message and the columns (FR-17, FR-18)', async function () {
+  test('StackPageHarness reads the crumbs, the chips, the tiles and notes, the plan panel and the columns (FR-17, FR-18)', async function () {
     await render(
       <template>
         <div data-test-kiln-stack-page style='color: #111; background: #fff'>
           <div data-test-kiln-stack-main style='block-size: 40px'>
-            <p data-test-kiln-stack-overline>Stack #12 · 4 pull requests</p>
-            <h1 data-test-kiln-stack-title>Lattice plan</h1>
-            <p data-test-kiln-stack-tile>Plan <b>2 work items</b></p>
-            <span data-test-kiln-pr-number>#226</span>
+            <ol aria-label='Crumbs'>
+              <li data-test-kiln-stack-crumb>Stacks</li>
+              <li data-test-kiln-stack-crumb>Stack #5</li>
+            </ol>
+            <p data-test-kiln-stack-overline>Stack #5 · 4 pull requests</p>
+            <h1 data-test-kiln-stack-title>Playwright driver</h1>
+            <span data-test-kiln-stack-chip>HAR-58</span>
+            <p><span data-test-kiln-stack-tile-name>Plan</span>
+              <b data-test-kiln-stack-tile-value>1 to 3 weeks</b>
+              <span data-test-kiln-stack-tile-note>15 of 18 points are left.</span></p>
+            <span data-test-kiln-pr-number>#141</span>
           </div>
           <aside data-test-kiln-stack-plan aria-label='Plan'>
-            <h2 data-test-kiln-plan-item-title>WI-7 Add</h2>
-            <p data-test-kiln-plan-req data-item='WI-7'>FR-1 A text</p>
-            <p data-test-kiln-plan-req data-item='WI-8'>FR-3</p>
+            <div role='img' aria-label='Work items: 1 ready' data-test-kiln-stack-progress></div>
+            <p data-test-kiln-plan-item>WI-1 The runner #141 Ready</p>
+            <p data-test-kiln-plan-req data-state='ready'>FR-1</p>
+            <p data-test-kiln-plan-req data-state='none'>FR-8</p>
+            <p data-test-kiln-plan-coverage>1 of 2 covered</p>
+            <p data-test-kiln-plan-decision>DEC-2 The runner owns the browser. #141</p>
           </aside>
         </div>
       </template>,
     )
 
     const page = new StackPageHarness(ember())
-    await page.title.should.equal('Lattice plan')
-    await page.overline.should.equal('Stack #12 · 4 pull requests')
-    await page.tiles.should.eql(['Plan 2 work items'])
-    await page.prs.should.eql(['#226'])
+    await page.crumbs.should.equal('Stacks › Stack #5')
+    await page.title.should.equal('Playwright driver')
+    await page.overline.should.equal('Stack #5 · 4 pull requests')
+    await page.chips.should.eql(['HAR-58'])
+    await page.tiles.should.eql(['Plan 1 to 3 weeks'])
+    await page.notes.should.eql(['15 of 18 points are left.'])
+    await page.prs.should.eql(['#141'])
     await page.hasPlanPanel.should.equal(true)
-    await page.workItems.should.eql(['WI-7 Add'])
-    await page.requirementsOf('WI-7').should.eql(['FR-1 A text'])
+    await page.progress.should.equal('Work items: 1 ready')
+    await page.workItems.should.eql(['WI-1 The runner #141 Ready'])
+    await page.requirements.should.eql(['FR-1 ready', 'FR-8 none'])
+    await page.coverage.should.equal('1 of 2 covered')
+    await page.decisions.should.eql(['DEC-2 The runner owns the browser. #141'])
     await page.planMessage.should.equal('')
     await page.columns.should.equal(1)
     await a11yAuditChecked()

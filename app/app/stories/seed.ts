@@ -10,12 +10,14 @@ import {
   fakeMainProcess,
   FOUR_G,
   harnessedDocs,
+  harnessedPlanPage,
   harnessedPolishRest,
   harnessedPolishTree,
   insightStatesAnswer,
   laddersAnswer,
   latticeDocs,
   latticeLinksV2,
+  latticePlanPage,
   linksAnswer,
   pageAnswer,
   listAnswer,
@@ -35,6 +37,7 @@ import {
   type NetworkProfile,
 } from '@kiln/host'
 import { REST, type ListNode } from '@kiln/github'
+import type { TeamHistory } from '@kiln/tracker'
 import { Flag } from 'kiln/enums'
 import type ClipboardService from 'kiln/services/clipboard'
 import type ClockService from 'kiln/services/clock'
@@ -43,6 +46,7 @@ import { memoryStorage, type default as PreferencesService } from 'kiln/services
 import type PrFrameService from 'kiln/services/pr-frame'
 import type { PrRef } from 'kiln/services/pr-frame'
 import type StackListService from 'kiln/services/stack-list'
+import type TeamHistoryService from 'kiln/services/team-history'
 
 /** 14:02 UTC on the day of the plan. */
 export const START = Date.UTC(2026, 11, 4, 14, 2)
@@ -97,8 +101,35 @@ export function stack5Host(): FakeHost {
   const host = storyHost(stack5Nodes())
     .respond('KilnLinks', linksAnswer({ 'joegaudet/harnessed': harnessedDocs() }))
     .respond('KilnLadders', laddersAnswer(Object.fromEntries(heads.map(h => [h, tree]))))
+    .respond(
+      'KilnPage',
+      pageAnswer({
+        'joegaudet/ember-lattice:docs/prd/2026-12-01-lattice-plan/index.html': latticePlanPage(),
+        'joegaudet/harnessed:docs/prd/2026-12-01-playwright-driver/index.html': harnessedPlanPage(),
+      }),
+    )
   for (const [operation, answer] of harnessedPolishRest()) host.respond(operation, answer)
   return host
+}
+
+/**
+ * The history of the team HAR from its 28 Live issues, in calendar days, as the design spec gives
+ * it: a point takes 0.4 to 1.6 days, most likely 0.8, and the ship time is 1.1 to 4 days. With it,
+ * the forecast of the plan "Playwright driver" is 1 to 3 weeks, most likely 1.5 (Kiln Tracker FR-24).
+ */
+export const HAR_HISTORY: TeamHistory = {
+  live: 28,
+  perPoint: { min: 0.4, median: 0.8, max: 1.6 },
+  review: { min: 1, median: 2, max: 6 },
+  ship: { min: 1.1, median: 2, max: 4 },
+}
+
+/** A story setup: Stack #5 of joegaudet/harnessed, its PRD page and the history of HAR (board Main). */
+export function withStack5() {
+  return async (context: StorySetupContext): Promise<void> => {
+    lookup<TeamHistoryService>(context.owner, 'service:team-history').use('HAR', HAR_HISTORY)
+    await withStack('joegaudet/harnessed', 5, stack5Host)(context)
+  }
 }
 
 /**

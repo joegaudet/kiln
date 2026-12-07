@@ -1,38 +1,32 @@
 import type { PlayContext } from '@jig-ts/harnessed'
 import { StackPageHarness } from '@kiln/test-support'
 import StackPage from 'kiln/components/stack-page/index'
-import { polishHost, withStack } from 'kiln/stories/seed'
+import { withStack5 } from 'kiln/stories/seed'
 
 /**
- * FR-17 and FR-18: the stack page of Stack #12. Its pull requests link one PRD, so the page has
- * the title of the PRD. The plan panel shows each work item with the text of its requirements.
+ * FR-17 and FR-18, board Main: Stack #5 of joegaudet/harnessed. Its pull requests link the plan
+ * "Playwright driver", so the page has its title, the forecast of the plan in the Plan tile, and
+ * the plan panel with the work items, the requirements and the decisions.
  */
 export const story = {
-  name: 'Kiln/StackPage/One plan',
-  setup: withStack('joegaudet/ember-lattice', 12, () => polishHost()),
+  name: 'Kiln/StackPage/Stack #5 with its plan',
+  setup: withStack5(),
   play: async ({ env, step }: PlayContext) => {
     const page = new StackPageHarness(env)
     await step('The name of the stack is the title of its PRD', async () => {
-      await page.title.should.equal('Lattice plan')
+      await page.title.should.equal('Playwright driver')
     })
-    await step('The page has the four tiles', async () => {
-      await page.tiles.should.eql([
-        'Plan 2 work items',
-        'Polish 2 of 4 with rounds',
-        'Review 2 of 4 approved',
-        'Checks 2 of 4 pass',
-      ])
+    await step('The Plan tile gives the forecast of the plan', async () => {
+      await page.tiles.should.contain('Plan 1 to 3 weeks most likely 1.5')
     })
-    await step('The plan panel shows the text of each requirement', async () => {
-      await page
-        .requirementsOf('WI-7')
-        .should.eql(['FR-1 A virtual package The grid renders only the rows in view & a buffer.'])
+    await step('The requirements have the state of their pull request', async () => {
+      await page.coverage.should.equal('7 of 9 covered')
     })
   },
 }
 
 export const template = <template>
   <div class='kiln-shell kiln-story'>
-    <StackPage @repo='joegaudet/ember-lattice' @number={{12}} />
+    <StackPage @repo='joegaudet/harnessed' @number={{5}} />
   </div>
 </template>
