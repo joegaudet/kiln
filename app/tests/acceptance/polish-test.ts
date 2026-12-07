@@ -56,10 +56,8 @@ module('Acceptance | the polish ladder strip and signal (FR-14, FR-15, NFR-8)', 
     await list.cards
       .noRounds(231)
       .should.equal('No rounds yet. Run polish-once on virtual/pinning to start the ladder.')
-    // The ladder is a strip on the card, not a fifth signal.
-    await list.cards
-      .signals(229)
-      .should.eql(['Review required', 'Checks fail', 'Up to date', 'Ready'])
+    // The ladder is a strip on the card, not a part of its header.
+    await list.cards.head(229).should.equal('To review 1 failing +10 −2 joegaudet · 4 h ago')
     await a11yAuditChecked()
   })
 

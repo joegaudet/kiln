@@ -3615,3 +3615,70 @@ span.kiln-signal {
   border-radius: 9px;
   background: var(--muted);
 }
+
+/* The header of a card (board Main): the state, the checks, the lines, the author and the age. */
+.kiln-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+
+.kiln-card-head > * {
+  white-space: nowrap;
+}
+
+.kiln-card-checks {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.kiln-card-checks[data-tone='pass'] {
+  color: var(--kiln-ok);
+}
+
+.kiln-card-checks[data-tone='fail'] {
+  color: var(--destructive);
+}
+
+.kiln-card-checks[data-tone='running'] {
+  color: var(--kiln-warn);
+}
+
+.kiln-card-lines {
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+.kiln-stack-state[data-state='warn'] {
+  background: color-mix(in srgb, var(--kiln-warn) 12%, var(--card));
+  color: var(--kiln-warn);
+}
+
+.kiln-stack-state[data-state='fail'] {
+  background: color-mix(in srgb, var(--destructive) 8%, var(--card));
+  color: var(--destructive);
+}
+
+/* The foot of the rail: a ring at the end of the rail, then the base at its tip. */
+.kiln-rail-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+
+.kiln-rail-foot-dot {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  border: 2px solid var(--muted-foreground);
+  border-radius: 999px;
+  box-sizing: border-box;
+}

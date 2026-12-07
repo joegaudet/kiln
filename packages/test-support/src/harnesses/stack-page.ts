@@ -52,6 +52,19 @@ export class StackPageHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-pr-number')).texts()).map(flat)
   }
 
+  /**
+   * The header of each card, top first: the state, the checks, the lines, the author and the
+   * age, for example "To review 12 checks +412 −38 dokafor · 2 h ago".
+   */
+  async heads(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-pr-head')).texts()).map(flat)
+  }
+
+  /** The foot of the rail, for example "main at 3e9f0c2 · the stack needs no restack". */
+  async railFoot(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-rail-foot')).text())
+  }
+
   /** True when the page shows the plan panel. */
   async hasPlanPanel(): Promise<boolean> {
     return (await this.elementBy(testId('kiln-stack-plan')).count()) === 1

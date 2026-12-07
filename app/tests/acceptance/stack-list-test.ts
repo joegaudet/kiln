@@ -67,9 +67,7 @@ module('Acceptance | the stack list', function (hooks) {
     await list.cards.label.should.equal('Stack #12')
     await list.cards.mergeLine.should.equal('Ready to merge: #224')
     await list.cards.numbers.should.eql(['#231', '#229', '#226', '#224'])
-    await list.cards
-      .signals(229)
-      .should.eql(['Review required', 'Checks fail', 'Up to date', 'Ready'])
+    await list.cards.head(229).should.equal('To review 1 failing +10 −2 joegaudet · 4 h ago')
     // The router state, not the page.
     await value(currentURL).should.equal('/?view=cards')
     await a11yAuditChecked()

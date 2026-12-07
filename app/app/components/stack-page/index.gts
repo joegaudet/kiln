@@ -26,6 +26,7 @@ import {
 } from '@kiln/tracker'
 import PrItem from 'kiln/components/stack-list/pr-item'
 import LinkOut from 'kiln/components/stack-list/link-out'
+import RailFoot from 'kiln/components/stack-list/rail-foot'
 import type StackListService from 'kiln/services/stack-list'
 import type TeamHistoryService from 'kiln/services/team-history'
 
@@ -348,19 +349,24 @@ export default class StackPage extends Component<{ Args: { repo: string; number:
   }
 
   get reviewTile(): Tile {
-    // The members are top first: the reviews go bottom first, in merge order.
+    // The members are top first: the reviews go bottom first, in merge order. A pull request
+    // with a change request waits for a re-review.
     const todo = [...(this.group?.members ?? [])]
       .reverse()
-      .filter(m => !m.pr.isDraft && m.signals.review === ReviewSignal.Required)
+      .filter(
+        m =>
+          !m.pr.isDraft &&
+          (m.signals.review === ReviewSignal.Required || m.signals.review === ReviewSignal.Changes),
+      )
+    const step = (m: Member) =>
+      `${m.signals.review === ReviewSignal.Changes ? 're-review' : 'review'} #${m.pr.number}`
+    const text = todo.map(step).join(', then ')
     return {
       name: 'Review',
       value: todo.length ? `${todo.length} to do` : 'None to do',
       accent: '',
       note: todo.length
-        ? `${todo
-            .map(m => `review #${m.pr.number}`)
-            .join(', then ')
-            .replace(/^r/, 'R')}.`
+        ? `${text.charAt(0).toUpperCase()}${text.slice(1)}.`
         : 'No pull request waits for a review.',
       link: '',
       alert: false,
@@ -494,6 +500,7 @@ export default class StackPage extends Component<{ Args: { repo: string; number:
                 <PrItem @member={{member}} @group={{this.group}} />
               {{/each}}
             </ol>
+            <RailFoot @group={{this.group}} />
           {{/if}}
         </section>
 

@@ -211,9 +211,24 @@ module('Acceptance | the stack page (FR-17, FR-18, NFR-8, NFR-9)', function (hoo
     await page.notes.should.eql([
       '15 of 18 points are left. 4 of 5 work items have a pull request.',
       '3 of 4 polished in 6 rounds. One ladder is stale.',
-      'Review #142, then review #144.',
+      'Re-review #142, then review #144.',
       'Checks fail on #142.',
     ])
+    await a11yAuditChecked()
+  })
+
+  test('the header of each card of Stack #5 shows the state, the checks, the lines, the author and the age (board Main)', async function () {
+    await startKiln(this.owner, stack5Host())
+    await visit(STACK5)
+    const page = new StackPageHarness(ember())
+
+    await page.heads.should.eql([
+      'Draft Checks run +188 −4 dokafor · 40 min ago',
+      'To review 12 checks +412 −38 dokafor · 2 h ago',
+      'Re-review 1 failing +236 −71 dokafor · 19 h ago',
+      'Ready to merge 11 checks +164 −210 dokafor · 1 d ago',
+    ])
+    await page.railFoot.should.equal('main at 3e9f0c2 · the stack needs no restack')
     await a11yAuditChecked()
   })
 

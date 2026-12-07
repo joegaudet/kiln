@@ -337,6 +337,9 @@ module('Integration | the Kiln harnesses', function (hooks) {
               <b data-test-kiln-stack-tile-value>1 to 3 weeks</b>
               <span data-test-kiln-stack-tile-note>15 of 18 points are left.</span></p>
             <span data-test-kiln-pr-number>#141</span>
+            <p data-test-kiln-pr-head><span>Ready to merge</span>
+              <span>11 checks</span></p>
+            <p data-test-kiln-rail-foot><code>main</code> at <code>3e9f0c2</code> · no restack</p>
           </div>
           <aside data-test-kiln-stack-plan aria-label='Plan'>
             <div role='img' aria-label='Work items: 1 ready' data-test-kiln-stack-progress></div>
@@ -358,6 +361,8 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await page.tiles.should.eql(['Plan 1 to 3 weeks'])
     await page.notes.should.eql(['15 of 18 points are left.'])
     await page.prs.should.eql(['#141'])
+    await page.heads.should.eql(['Ready to merge 11 checks'])
+    await page.railFoot.should.equal('main at 3e9f0c2 · no restack')
     await page.hasPlanPanel.should.equal(true)
     await page.progress.should.equal('Work items: 1 ready')
     await page.workItems.should.eql(['WI-1 The runner #141 Ready'])
@@ -538,7 +543,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('the card reads its ladder strip, its no-rounds box, and the signals with flat white space (FR-14)', async function () {
+  test('the card reads its header, its rail foot, its ladder strip, its no-rounds box, and the signals with flat white space (FR-14)', async function () {
     await render(
       <template>
         <div data-test-kiln-stack-list style='color: #111; background: #fff'>
@@ -547,6 +552,8 @@ module('Integration | the Kiln harnesses', function (hooks) {
               <li data-test-kiln-pr>
                 <span data-test-kiln-pr-number>#141</span>
                 <span data-test-kiln-signal>Approved</span>
+                <p data-test-kiln-pr-head><span>Ready to merge</span>
+                  <span>11 checks</span></p>
                 <span data-test-kiln-covers>covers FR-1</span>
                 <div data-test-kiln-ladder-strip>
                   <span data-test-kiln-ladder-rounds>2 rounds</span>
@@ -571,12 +578,16 @@ module('Integration | the Kiln harnesses', function (hooks) {
                 </div>
               </li>
             </ul>
+            <p data-test-kiln-rail-foot><code>main</code> at <code>3e9f0c2</code></p>
           </div>
         </div>
       </template>,
     )
 
     const cards = new StackListHarness(ember()).cards
+    await cards.head(141).should.equal('Ready to merge 11 checks')
+    await cards.head(145).should.equal('')
+    await cards.railFoot.should.equal('main at 3e9f0c2')
     await cards.ladder(141).should.eql({
       rounds: '2 rounds',
       status: 'Up to date at 7d20b1e',

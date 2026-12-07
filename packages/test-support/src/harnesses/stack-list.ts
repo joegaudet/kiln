@@ -19,6 +19,15 @@ export class PrItemHarness extends ComponentHarness {
     )
   }
 
+  /**
+   * The header of the card (board Main): the state, the checks, the lines, the author and the
+   * age, for example "To review 12 checks +412 −38 dokafor · 2 h ago". A Graph lane has none.
+   */
+  async head(): Promise<string> {
+    const head = this.elementBy(testId('kiln-pr-head'))
+    return (await head.count()) === 0 ? '' : (await head.text()).replace(/\s+/g, ' ').trim()
+  }
+
   /** The ladder strip of the card (FR-14, FR-15). */
   get ladderStrip(): LadderStripHarness {
     return this.childHarness(LadderStripHarness)
@@ -71,13 +80,14 @@ export class PrItemHarness extends ComponentHarness {
 
   /**
    * The number of lines of text that the pull request takes: the title, the number and branch,
-   * and each row of signals. A line is a top position.
+   * and each row of signals or of the parts of the header. A line is a top position.
    */
   async lineCount(): Promise<number> {
     const parts = [
       this.elementBy(testId('kiln-pr-title')),
       this.elementBy(testId('kiln-pr-meta')),
       ...(await this.elementBy(testId('kiln-signal')).filter(signal => signal.isVisible())),
+      ...(await this.elementBy(testId('kiln-pr-head-part')).all()),
     ]
     const tops = await Promise.all(parts.map(async part => (await part.boundingBox()).y))
     // A badge and a word on one line can differ by a few px: a new line is 8 px lower or more.
@@ -115,6 +125,16 @@ abstract class GroupHarness extends ComponentHarness {
   /** The words of the signals of one pull request: review, checks, restack and state. */
   async signals(number: number): Promise<string[]> {
     return (await prOf(this.prs, number)).signals()
+  }
+
+  /** The header of the card of one pull request, for example "Draft Checks run +10 −2 …". */
+  async head(number: number): Promise<string> {
+    return (await prOf(this.prs, number)).head()
+  }
+
+  /** The foot of the rail, for example "main at 3e9f0c2 · the stack needs no restack". */
+  async railFoot(): Promise<string> {
+    return (await this.elementBy(testId('kiln-rail-foot')).text()).replace(/\s+/g, ' ').trim()
   }
 
   /** What the ladder strip of one pull request shows, or null with no ladder (FR-14, FR-15). */
