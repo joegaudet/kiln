@@ -187,18 +187,25 @@ export const triageIssues = (doc: TeamDoc): IssueRow[] =>
     .filter(row => row.category === StateCategory.Triage)
     .sort((a, b) => b.createdAt - a.createdAt)
 
-/** The people who follow an issue, by login: its author, its assignee and each subscriber. */
-export function subscribers(doc: TeamDoc, issue: string): string[] {
-  const row = doc.issue(issue)
-  const logins = new Set<string>()
-  if (row) logins.add(row.createdBy)
-  if (row?.assignee) logins.add(row.assignee)
+/** The followers of each issue: its author, its assignee and each subscriber. One read. */
+function followers(doc: TeamDoc): Map<string, Set<string>> {
+  const byIssue = new Map<string, Set<string>>()
+  const add = (issue: string, login: string) =>
+    byIssue.set(issue, (byIssue.get(issue) ?? new Set()).add(login))
+  for (const issue of doc.issues().issues) {
+    add(issue.id, issue.createdBy)
+    if (issue.assignee) add(issue.id, issue.assignee)
+  }
   for (const [key, raw] of doc.doc.map('subscriptions').entries()) {
     const [id = '', login = ''] = key.split('/')
-    if (id === issue && readSubscription(raw)) logins.add(login)
+    if (readSubscription(raw)) add(id, login)
   }
-  return [...logins].sort()
+  return byIssue
 }
+
+/** The people who follow an issue, by login: its author, its assignee and each subscriber. */
+export const subscribers = (doc: TeamDoc, issue: string): string[] =>
+  [...(followers(doc).get(issue) ?? [])].sort()
 
 /** The links of an issue, the oldest first (FR-23). */
 export const attachments = (doc: TeamDoc, issue: string): Attachment[] =>
@@ -222,11 +229,8 @@ export function inbox(doc: TeamDoc, login: string, now: number): InboxItem[] {
   const since = now - INBOX_DAYS * 86_400_000
   const read = doc.doc.map('inbox').get(login)
   const mark = typeof read === 'number' ? read : -Infinity
-  const follows = new Map<string, boolean>()
-  const followed = (issue: string) => {
-    if (!follows.has(issue)) follows.set(issue, subscribers(doc, issue).includes(login))
-    return follows.get(issue)!
-  }
+  const byIssue = followers(doc)
+  const followed = (issue: string) => byIssue.get(issue)?.has(login) ?? false
   const self = (actor: Actor) => actor.kind === ActorKind.Person && actor.id === login
   return doc
     .history()

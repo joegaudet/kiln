@@ -28,8 +28,7 @@ import GuideStatus from 'docs-app/components/guide-status'
     <ul>
       <li>Select the name of a project to see its milestones and its updates.</li>
       <li>Set the status: Planned, Started, Paused, Completed or Canceled.</li>
-      <li>Post an update with a health: On track, At risk or Off track. Only the author of an update
-        can change or delete it.</li>
+      <li>Post an update with a health: On track, At risk or Off track.</li>
       <li>Add a milestone with a target date.</li>
     </ul>
 

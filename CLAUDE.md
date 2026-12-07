@@ -152,8 +152,9 @@ The Electron binary downloads when it starts for the first time.
   uses only the `DocEngine` interface of Dovetail, and the tests run on the Yjs engine (DEC-12).
   - The room `team:<KEY>` has the document `issues` and one text `issue:<ID>` for each issue.
   - The team document has the maps `team`, `issues` (`<id>/<field>`), `relations`
-    (`<from>/<kind>/<to>`), `events` (`<id>/<event id>`), `aliases` and `views` (`<view id>`).
-    Each fact is one key, so two peers never lose a change.
+    (`<from>/<kind>/<to>`), `events` (`<id>/<event id>`), `aliases` and `views` (`<view id>`),
+    and the maps of projects, cycles, triage and the inbox (see that section). Each fact is one
+    key, so two peers never lose a change.
   - `TeamDoc` has the readers and the writers. A reader drops an entry that it cannot read.
   - `checkChange` is the one check of a change. The writers of `TeamDoc` and `checkUpdate` (for
     `validateUpdate` of the server) both use it.

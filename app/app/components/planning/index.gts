@@ -245,7 +245,16 @@ export default class PlanningPage extends Component {
     return this.team ? triageIssues(this.team) : []
   }
 
+  #inbox: { revision: number; rows: InboxRow[] } | null = null
+
+  /** The inbox, read once for each revision of the document: the page reads it four times. */
   get inbox(): InboxRow[] {
+    const revision = this.tracker.revision
+    if (this.#inbox?.revision !== revision) this.#inbox = { revision, rows: this.#readInbox() }
+    return this.#inbox.rows
+  }
+
+  #readInbox(): InboxRow[] {
     const team = this.team
     if (!team) return []
     const workflow = team.team().workflow
