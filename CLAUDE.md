@@ -229,7 +229,8 @@ The Electron binary downloads when it starts for the first time.
     the migrations on the direct URL, never on a pooler in transaction mode. Only `startRooms`
     (the Dovetail function) opens the LISTEN of the bus, also on the direct URL.
   - `POST /session` reads its body as a Millwork value (`defineValue` of `@kiln/github`).
-  - `GET /teams` gives the teams of the user of the session (Tracker WI-13).
+  - `GET /teams` gives the teams of the user of the session (Tracker WI-13), with `OPS` last,
+    because the app opens the first team.
   - `POST /hooks/github` (`src/hooks.ts`, Tracker WI-15, FR-15) is the `pull_request` webhook of
     the Kiln GitHub App. It checks `x-hub-signature-256` with `KILN_GITHUB_WEBHOOK_SECRET`, and
     with no secret it refuses each event. `Tracker.movePullRequest` finds the key with
@@ -252,6 +253,7 @@ The Electron binary downloads when it starts for the first time.
     OPS issue with a fixed ID.
   - `POST /metrics` (Tracker WI-18, FR-18) takes `{ samples }` from a session, checks them with
     `readMetricSamples` of `@kiln/flags/metrics`, and sends them to `POST /metrics` of Benchdog.
+    Each sample must be a metric of `KILN_METRICS` for a variation that the user gets.
     With no Benchdog, it drops them. The `metrics` service of the app sends the client errors and
     the route timings of each flag variation each minute.
   - Operate (Tracker FR-3, WI-6): `GET /operate` and `POST /operate/flags/{key}/{step|halt|restart}`

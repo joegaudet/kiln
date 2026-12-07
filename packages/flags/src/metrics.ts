@@ -16,6 +16,13 @@ export interface MetricSample {
   sum: number
 }
 
+/** The counter of the client errors: one unit for each window of the app, and its errors. */
+export const CLIENT_ERRORS = 'client.errors'
+/** The timing of a route change of the app, in ms. */
+export const ROUTE_LOAD = 'route.load-ms'
+/** The metrics that the app sends. The server refuses each other name. */
+export const KILN_METRICS: readonly string[] = [CLIENT_ERRORS, ROUTE_LOAD]
+
 /** The most samples in one request, as Benchdog takes them. */
 export const MAX_SAMPLES = 500
 

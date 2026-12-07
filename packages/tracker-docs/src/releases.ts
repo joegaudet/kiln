@@ -36,8 +36,9 @@ export function releaseStepOf(event: CycleEvent): ReleaseStep | null {
 }
 
 /**
- * Moves each issue of the flag `flag` forward to the category of `step`. Gives the IDs that
- * moved. An issue that has not merged, or that is there or further already, stays.
+ * Moves each issue of the flag `flag` forward to the category of `step`, at the time of the flag
+ * event. Gives the IDs that moved. An issue that has not merged, or that is there or further
+ * already, stays.
  */
 export function moveFlagIssues(
   doc: TeamDoc,
@@ -48,7 +49,11 @@ export function moveFlagIssues(
   return doc
     .issues()
     .issues.filter(issue => issue.flag === flag)
-    .filter(issue => moveByPullRequest(doc, issue.id, step, author) !== null)
+    .filter(issue => {
+      // An issue that merged after the flag event moves at its merge, never before it.
+      const last = Math.max(author.at, ...doc.history(issue.id).map(change => change.at))
+      return moveByPullRequest(doc, issue.id, step, { ...author, at: last }) !== null
+    })
     .map(issue => issue.id)
 }
 

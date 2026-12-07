@@ -15,12 +15,12 @@ import { syncFlagIssues } from './flag-issues.ts'
 import { githubUser } from './github.ts'
 import { benchdogHook } from './benchdog-hook.ts'
 import { pullRequestMove, signatureOk } from './hooks.ts'
-import { readMetricSamples } from '@kiln/flags/metrics'
+import { KILN_METRICS, readMetricSamples } from '@kiln/flags/metrics'
 import { BenchdogError } from './benchdog.ts'
 import { benchdogOf, ControlError, kilnFlags, operateAnswer, runControl } from './operate.ts'
 import { cronAllowed, pollFlags } from './poll.ts'
 import { createSession, findSession } from './sessions.ts'
-import type { Tracker } from './tracker.ts'
+import { OPS_TEAM, type Tracker } from './tracker.ts'
 
 /** The body of POST /session (Kiln Tracker PRD, "API"). */
 const SessionRequestValue = defineValue<{ token: string }>('session-request', { token: text() })
@@ -133,13 +133,21 @@ export function createApp(deps: ServerDeps): Hono {
   // FR-18: the counters and timings of each flag variation, for the guards of Benchdog. With no
   // Benchdog, the server drops them.
   app.post('/metrics', async c => {
-    if ((await loginOf(c.req.header('authorization'))) === null)
-      throw new HTTPException(401, { message: 'Sign in first' })
+    const login = await loginOf(c.req.header('authorization'))
+    if (login === null) throw new HTTPException(401, { message: 'Sign in first' })
     const samples = readMetricSamples(await c.req.json().catch(() => null))
     if (!samples) return c.json({ error: 'Send { "samples": [...] }, 1 to 500 good samples' }, 400)
     const benchdog = benchdogOf(operate)
+    if (!benchdog) return c.body(null, 204)
+    // A user may send samples only for the variations that the user gets, and only for the
+    // metrics of the app, so a user cannot trip the guard of another rollout.
+    const { flags } = await kilnFlags(operate, login)
+    const own = (s: (typeof samples)[number]) =>
+      KILN_METRICS.includes(s.metric) && flags[s.flag]?.variation === s.variation
+    if (!samples.every(own))
+      return c.json({ error: 'Send only the metrics of Kiln for your own variations' }, 400)
     try {
-      await benchdog?.metrics(deps.flagEnv.KILN_FLAGS_ENVIRONMENT, samples)
+      await benchdog.metrics(deps.flagEnv.KILN_FLAGS_ENVIRONMENT, samples)
     } catch (error) {
       if (error instanceof BenchdogError) return c.json({ error: error.message }, 502)
       throw error
@@ -155,6 +163,8 @@ export function createApp(deps: ServerDeps): Hono {
       .selectFrom('kiln_team_members')
       .select('team')
       .where('login', '=', login)
+      // The app opens the first team, so the team of Benchdog (OPS, WI-18) goes last.
+      .orderBy(sql`team = ${OPS_TEAM}`)
       .orderBy('team')
       .execute()
     return c.json({ teams: rows.map(row => row.team) })

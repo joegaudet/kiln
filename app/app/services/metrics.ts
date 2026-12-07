@@ -2,17 +2,12 @@ import Service, { service } from '@ember/service'
 import type RouterService from '@ember/routing/router-service'
 import { waitForPromise } from '@ember/test-waiters'
 import type { Host } from '@kiln/host'
-import type { MetricSample } from '@kiln/flags/metrics'
+import { CLIENT_ERRORS, ROUTE_LOAD, type MetricSample } from '@kiln/flags/metrics'
 import type ClockService from 'kiln/services/clock'
 import type FlagsService from 'kiln/services/flags'
 
 /** One window of the metrics: Kiln sends it each minute. */
 export const WINDOW_MS = 60_000
-
-/** The counter of the client errors: one unit for each window, and the errors in it. */
-export const CLIENT_ERRORS = 'client.errors'
-/** The timing of a route change, from the start of the transition to its end. */
-export const ROUTE_LOAD = 'route.load-ms'
 
 /**
  * The metrics of Kiln for the guards of Benchdog (Kiln Tracker FR-18, WI-18). Each minute, Kiln

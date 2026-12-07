@@ -586,6 +586,14 @@ describe('the poll of the flag sources (a Vercel cron job)', () => {
     expect(await res.json()).toEqual(expect.objectContaining({ filed: ['OPS-1'] }))
   })
 
+  it('moves the issues of Benchdog flags too, so a lost delivery of the sink moves them later', async () => {
+    const providers = fakeProviders()
+    const { deps } = serverDeps(db, [], FLAG_ENV)
+    const { calls, tracker } = fakeTracker()
+    await createApp({ ...deps, fetch: providers.fetch, tracker }).fetch(cron(CRON_SECRET))
+    expect(calls).toContainEqual(['release', 'tracker.story-stick', 'release', expect.any(Number)])
+  })
+
   it('moves the issues of a read-only flag to In release, then Live after 24 hours at 100%', async () => {
     const providers = fakeProviders()
     const { deps, later } = serverDeps(db, [], FLAG_ENV)

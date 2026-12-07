@@ -1,10 +1,12 @@
 // The cron job of the flags also moves issues and files OPS issues (Kiln Tracker FR-19, FR-20,
 // WI-18). It reads each flag source through @kiln/flags, so a read-only provider such as Waffle
-// moves issues too. Benchdog sends its events to POST /hooks/benchdog, so it is not polled here.
-import { FlagStatus, withBake } from '@kiln/flags'
+// moves issues too. It also reads the audit log of Benchdog: a delivery of the sink that failed
+// still moves the issues at the next run. Only the hook files the halts.
+import { benchdogSource, FlagStatus, withBake, type FlagHistory } from '@kiln/flags'
 import { CycleEventKind } from '@kiln/tracker'
 import { OpsKind, ReleaseStep, releaseStepOf } from '@kiln/tracker-docs'
-import { operateAnswer, type OperateDeps } from './operate.ts'
+import { BenchdogError } from './benchdog.ts'
+import { benchdogOf, operateAnswer, type OperateDeps } from './operate.ts'
 import { savedHistories } from './poll.ts'
 import type { Tracker } from './tracker.ts'
 
@@ -20,16 +22,27 @@ export async function syncFlagIssues(
   const moved: string[] = []
   const filed: string[] = []
   const now = deps.now()
+  const histories: FlagHistory[] = []
   for (const { history } of (await savedHistories(deps.db)).values())
-    for (const flag of history.histories()) {
-      const events = withBake(flag.events, { now })
-      const release = events.find(event => releaseStepOf(event) === ReleaseStep.Release)
-      const live = events.find(event => event.kind === CycleEventKind.Completed)
-      if (release)
-        moved.push(...(await tracker.releaseFlag(flag.key, ReleaseStep.Release, release.at)).moved)
-      if (live)
-        moved.push(...(await tracker.releaseFlag(flag.key, ReleaseStep.Live, live.at)).moved)
+    histories.push(...history.histories())
+  const benchdog = benchdogOf(deps)
+  const environment = deps.flagEnv.KILN_FLAGS_ENVIRONMENT
+  if (benchdog)
+    try {
+      const audit = () => benchdog.audit(environment)
+      histories.push(...(await benchdogSource({ audit, environment }).histories()))
+    } catch (error) {
+      // Benchdog does not answer: the next run tries again.
+      if (!(error instanceof BenchdogError)) throw error
     }
+  for (const flag of histories) {
+    const events = withBake(flag.events, { now })
+    const release = events.find(event => releaseStepOf(event) === ReleaseStep.Release)
+    const live = events.find(event => event.kind === CycleEventKind.Completed)
+    if (release)
+      moved.push(...(await tracker.releaseFlag(flag.key, ReleaseStep.Release, release.at)).moved)
+    if (live) moved.push(...(await tracker.releaseFlag(flag.key, ReleaseStep.Live, live.at)).moved)
+  }
   const { flags } = await operateAnswer(deps)
   for (const flag of flags.filter(flag => flag.status === FlagStatus.Stale.value)) {
     const key = await tracker.fileOps(

@@ -68,7 +68,11 @@ import { MOCKUPS } from 'docs-app/pages'
         that issue is open, a second breach of the same flag files no new issue.
       </li>
       <li>A stale flag files one issue in the Backlog, with 1 point: remove the flag.</li>
-      <li>The owners of the Kiln server can open the team OPS.</li>
+      <li>
+        The owners of the Kiln server are members of the team OPS. The Issues page opens one team,
+        the first of a person, and OPS comes last. So an owner with another team does not see OPS on
+        the Issues page yet. Operate shows the open OPS issues.
+      </li>
       <li>
         A halt from the controls of Operate is the decision of an owner. It files no issue.
       </li>

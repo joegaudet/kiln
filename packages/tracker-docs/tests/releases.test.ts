@@ -82,6 +82,13 @@ describe('moveFlagIssues', () => {
     expect([last.to, last.at, last.actor.kind]).toEqual(['in-release', 3000, ActorKind.Benchdog])
   })
 
+  it('never moves an issue to a time before its merge, when the step came first', () => {
+    const doc = team()
+    const id = merged(doc, 'Merged at 25%', 5000)
+    moveFlagIssues(doc, FLAG, ReleaseStep.Release, benchdog(3000))
+    expect(doc.history(id).find(change => change.to === 'in-release')?.at).toBe(5000)
+  })
+
   it('does not move an issue of the flag that has not merged', () => {
     const doc = team()
     const id = doc.createIssue({ title: 'Not yet', state: 'review', estimate: ESTIMATE }, ana)
