@@ -64,7 +64,8 @@ import GuideStatus from 'docs-app/components/guide-status'
         slack.
       </li>
       <li><strong>Activity</strong> lists each change of state, with its actor.</li>
-      <li>The panel shows who else has the issue open now.</li>
+      <li>The panel, the row and the card show who else has the issue open now.</li>
+      <li>When the Kiln server does not answer, the page says so. Open the page again to try again.</li>
     </ul>
     <p>
       Press Mod+Z to undo your last change, and Mod+Shift+Z to do it again. The undo takes back only
