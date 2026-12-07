@@ -58,4 +58,12 @@ export {
   type StatsigRule,
   type StatsigSourceOptions,
 } from './statsig.ts'
+export {
+  vercelEvents,
+  vercelExposure,
+  vercelFlagsSource,
+  type VercelEnvironment,
+  type VercelFlagData,
+  type VercelFlagsSourceOptions,
+} from './vercel-flags.ts'
 export { configuredSources, flagManifest, readFlagEnv, type FlagEnv } from './config.ts'
