@@ -86,3 +86,14 @@ export {
   type OperateFlag,
   type OperateSource,
 } from './operate.ts'
+export {
+  CyclesAnswerValue,
+  readCyclesAnswer,
+  type CurrentWire,
+  type CycleRow,
+  type CyclesAnswer,
+  type DayRange,
+  type PredictionWire,
+  type RunHistogram,
+} from './cycles.ts'
+export { cyclesOf, type CyclesInput, type FeatureIssue } from './insights.ts'
