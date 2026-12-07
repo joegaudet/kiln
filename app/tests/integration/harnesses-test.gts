@@ -445,6 +445,74 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
+  test('IssuesHarness finds and opens the Insights link, or says it has none (WI-23)', async function () {
+    const clicks: string[] = []
+    const click = (event: Event) => {
+      event.preventDefault()
+      clicks.push('insights')
+    }
+    await render(
+      <template>
+        <section data-test-kiln-issues style='color: #111; background: #fff'>
+          <a
+            href='#/insights/estimates'
+            data-test-kiln-issues-insights
+            {{on 'click' click}}
+          >Insights</a>
+        </section>
+      </template>,
+    )
+    const page = new IssuesHarness(ember())
+    await page.hasInsightsLink.should.equal(true)
+    await page.openInsights()
+    await value(() => clicks).should.eql(['insights'])
+
+    await render(
+      <template>
+        <section data-test-kiln-issues></section>
+      </template>,
+    )
+    await new IssuesHarness(ember()).hasInsightsLink.should.equal(false)
+  })
+
+  test('PlanningHarness opens the insights of a project (WI-23)', async function () {
+    const clicks: string[] = []
+    const click = (event: Event) => {
+      event.preventDefault()
+      clicks.push('project')
+    }
+    await render(
+      <template>
+        <section data-test-kiln-planning style='color: #111; background: #fff'>
+          <a
+            href='#/insights/estimates'
+            data-test-kiln-project-insights
+            {{on 'click' click}}
+          >Insights of Reporter</a>
+        </section>
+      </template>,
+    )
+    await new PlanningHarness(ember()).openInsights()
+    await value(() => clicks).should.eql(['project'])
+    await a11yAuditChecked()
+  })
+
+  test('IssuePanelHarness reads the hint, or an empty text with no hint (WI-23)', async function () {
+    await render(
+      <template>
+        <aside data-test-kiln-issue-panel><p data-test-kiln-issue-hint>Set an estimate.</p></aside>
+      </template>,
+    )
+    await new IssuePanelHarness(ember()).hint.should.equal('Set an estimate.')
+
+    await render(
+      <template>
+        <aside data-test-kiln-issue-panel></aside>
+      </template>,
+    )
+    await new IssuePanelHarness(ember()).hint.should.equal('')
+  })
+
   test('EstimatesHarness reads the scope, the check, the lists and chooses a scope (WI-23)', async function () {
     const picked: string[] = []
     const pick = (event: Event) => picked.push((event.target as HTMLSelectElement).value)

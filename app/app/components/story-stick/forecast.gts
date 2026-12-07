@@ -194,8 +194,13 @@ export default class StickForecast extends Component<StickForecastSignature> {
     >
       <div class='kiln-forecast-head'>
         <h2 id='kiln-forecast-title' class='kiln-section-title'>Forecast</h2>
-        <span class='kiln-muted'>Lengths of time, not dates. The forecast runs again on each change
-          to the plan.</span>
+        {{#if @inTime}}
+          <span class='kiln-muted'>Lengths of time, not dates. The forecast runs again on each
+            change to the plan.</span>
+        {{else}}
+          <span class='kiln-muted' data-test-kiln-forecast-off>Where the plan ends, in points only.
+            The forecast in time is off for this account.</span>
+        {{/if}}
       </div>
       {{#if @inTime}}
         <Card class='kiln-forecast-card' as |card|>
