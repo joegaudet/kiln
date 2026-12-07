@@ -40,6 +40,7 @@ describe('vercel.json', () => {
         '/operate/:path*',
         '/export',
         '/hooks/:path*',
+        '/metrics',
       ]),
     )
     expect(config.crons).toEqual([{ path: '/cron/flags', schedule: '*/5 * * * *' }])

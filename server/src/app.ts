@@ -15,7 +15,9 @@ import { syncFlagIssues } from './flag-issues.ts'
 import { githubUser } from './github.ts'
 import { benchdogHook } from './benchdog-hook.ts'
 import { pullRequestMove, signatureOk } from './hooks.ts'
-import { ControlError, kilnFlags, operateAnswer, runControl } from './operate.ts'
+import { readMetricSamples } from '@kiln/flags/metrics'
+import { BenchdogError } from './benchdog.ts'
+import { benchdogOf, ControlError, kilnFlags, operateAnswer, runControl } from './operate.ts'
 import { cronAllowed, pollFlags } from './poll.ts'
 import { createSession, findSession } from './sessions.ts'
 import type { Tracker } from './tracker.ts'
@@ -126,6 +128,23 @@ export function createApp(deps: ServerDeps): Hono {
       throw error
     }
     return c.json(await operateAnswer(operate, environment))
+  })
+
+  // FR-18: the counters and timings of each flag variation, for the guards of Benchdog. With no
+  // Benchdog, the server drops them.
+  app.post('/metrics', async c => {
+    if ((await loginOf(c.req.header('authorization'))) === null)
+      throw new HTTPException(401, { message: 'Sign in first' })
+    const samples = readMetricSamples(await c.req.json().catch(() => null))
+    if (!samples) return c.json({ error: 'Send { "samples": [...] }, 1 to 500 good samples' }, 400)
+    const benchdog = benchdogOf(operate)
+    try {
+      await benchdog?.metrics(deps.flagEnv.KILN_FLAGS_ENVIRONMENT, samples)
+    } catch (error) {
+      if (error instanceof BenchdogError) return c.json({ error: error.message }, 502)
+      throw error
+    }
+    return c.body(null, 204)
   })
 
   // Tracker WI-13: the teams of the user, so the client knows which room `team:<KEY>` to join.

@@ -22,6 +22,10 @@
       "destination": "/api/flags"
     },
     {
+      "source": "/metrics",
+      "destination": "/api/metrics"
+    },
+    {
       "source": "/teams",
       "destination": "/api/teams"
     },

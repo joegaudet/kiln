@@ -5,6 +5,7 @@
 // The calls are by hand because Benchdog 0.5.0 ships no client for its admin API
 // (`@benchdog-ts/client` reads only the client payload). Millwork values check each answer.
 import type { AuditEntry, Flag, FlagSet } from '@benchdog-ts/core'
+import type { MetricSample } from '@kiln/flags/metrics'
 import { defineCodec } from '@millwork-ts/core'
 import {
   UnreadableAnswer,
@@ -213,6 +214,10 @@ export function benchdogAdmin(options: BenchdogAdminOptions) {
         { flag, reason },
         etag ? { 'if-match': etag } : {},
       )
+    },
+    /** POST /metrics (Benchdog PR #136): the samples of the guards of the rollouts. */
+    async metrics(environment: string, samples: readonly MetricSample[]): Promise<void> {
+      await call('POST', '/metrics', { environment, samples })
     },
     async kill(env: string, key: string, reason: string): Promise<void> {
       await call('POST', `/environments/${path(env)}/flags/${path(key)}/kill`, { reason })
