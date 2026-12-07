@@ -87,8 +87,17 @@ export function runPlan(
  * view of what is left it has no length. Each other item gets a draw from its range.
  */
 export function simulate(items: readonly PlanItem[], options: SimulateOptions): SpanRange {
+  const { spans, share } = simulateRuns(items, options)
+  return { ...percentilesOf(spans), share }
+}
+
+/** The sorted spans of each run of `simulate`, and the shares: the bars of the plan end need them. */
+export function simulateRuns(
+  items: readonly PlanItem[],
+  options: SimulateOptions,
+): { spans: number[]; share: Record<string, number> } {
   const prepared = prepare(items, options)
-  const { spans, share } = runPlan(prepared, {
+  return runPlan(prepared, {
     runs: options.runs ?? DEFAULT_RUNS,
     seed: options.seed ?? DEFAULT_SEED,
     length: (random, node) =>
@@ -99,5 +108,4 @@ export function simulate(items: readonly PlanItem[], options: SimulateOptions): 
           : drawEstimate(random, node.estimate),
     share: true,
   })
-  return { ...percentilesOf(spans), share }
 }

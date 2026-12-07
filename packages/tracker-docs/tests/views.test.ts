@@ -6,6 +6,8 @@ import { StateCategory } from '@kiln/tracker'
 import {
   ActorKind,
   inFlight,
+  issueStick,
+  NO_ASSIGNEE,
   listedIssues,
   liveRecords,
   planEffect,
@@ -111,5 +113,66 @@ describe('the effect of an issue on its plan', () => {
   it('names the actor of each change of state', () => {
     const last = har().history(harId(62)).at(-1)!
     expect(last.actor).toEqual({ kind: ActorKind.Agent, id: 'agent-a' })
+  })
+})
+
+describe('the story stick over issues (WI-16, FR-16)', () => {
+  it('gives the issues of a project as the items of the stick, with a lane for each assignee', () => {
+    const stick = issueStick(har(), { project: 'Playwright driver' })
+    expect(stick.items).toEqual([
+      {
+        id: 'HAR-60',
+        title: 'The runner, on its own',
+        team: 'dokafor',
+        state: 'review',
+        estimate: { min: 2, median: 3, max: 5 },
+        blockers: [],
+      },
+      {
+        id: 'HAR-61',
+        title: 'The driver interface',
+        team: 'agent-a',
+        state: 'review',
+        estimate: { min: 3, median: 5, max: 8 },
+        blockers: ['HAR-60'],
+      },
+      {
+        id: 'HAR-62',
+        title: 'The Playwright driver',
+        team: 'agent-a',
+        state: 'review',
+        estimate: { min: 3, median: 5, max: 13 },
+        blockers: ['HAR-61'],
+      },
+      {
+        id: 'HAR-63',
+        title: 'The fixtures',
+        team: 'dokafor',
+        state: 'started',
+        estimate: { min: 2, median: 3, max: 8 },
+        blockers: ['HAR-62'],
+      },
+      {
+        id: 'HAR-64',
+        title: 'The guide of the driver',
+        team: NO_ASSIGNEE,
+        state: 'todo',
+        estimate: { min: 1, median: 2, max: 5 },
+        blockers: ['HAR-62'],
+      },
+    ])
+    expect(stick.ids['HAR-62']).toBe(harId(62))
+    expect(stick.team).toBe('HAR')
+  })
+
+  it('gives the issues of a cycle, and the history and the range check of the team', () => {
+    const stick = issueStick(har(), { cycle: 'Cycle 3' })
+    expect(stick.items.map(item => item.id)).toEqual(['HAR-55', 'HAR-59'])
+    expect(stick.history.live).toBe(28)
+    expect(stick.tally).toEqual({ count: 28, inside: 22, rate: 22 / 28 })
+  })
+
+  it('gives no item for a project with no issue', () => {
+    expect(issueStick(har(), { project: 'Nothing' }).items).toEqual([])
   })
 })

@@ -4,6 +4,7 @@ import {
   buildTimes,
   checkEstimate,
   PlaceMode,
+  compareIds,
   rangeCheck,
   schedule,
   StateCategory,
@@ -13,6 +14,8 @@ import {
   type EstimateInput,
   type LiveRecord,
   type RangeTally,
+  type StickItem,
+  type TeamHistory,
 } from '@kiln/tracker'
 import { RelationKind, StageMark } from './enums.ts'
 import type { WorkflowState } from './schema.ts'
@@ -242,5 +245,70 @@ export function planEffect(doc: TeamDoc, id: string): PlanEffect | null {
     upTo: Math.max(0, estimate.max - estimate.median - bar.slack),
     critical: bar.critical,
     slack: bar.slack,
+  }
+}
+
+/* The story stick over issues (FR-16) ------------------------------------------------------ */
+
+/** The lane of an issue with no assignee. */
+export const NO_ASSIGNEE = 'No one'
+
+/** The issues of a stick: a project or a cycle. */
+export interface StickScope {
+  project?: string | null | undefined
+  cycle?: string | null | undefined
+}
+
+export interface IssueStick {
+  /** The items of the stick: the ID is the display key, and the team is the lane: the assignee. */
+  items: StickItem[]
+  /** The ID of the issue of each display key. */
+  ids: Record<string, string>
+  /** The key of the team, for the words of the forecast. */
+  team: string
+  history: TeamHistory
+  tally: RangeTally
+}
+
+/**
+ * The issues of a project or a cycle as the items of the story stick (FR-16), with the history
+ * and the range check of the team for the forecast panel (FR-24, FR-25). A Canceled issue has no
+ * bar. Each assignee is a lane, so a move to another lane assigns the issue.
+ */
+export function issueStick(doc: TeamDoc, scope: StickScope): IssueStick {
+  const rows = issueRows(doc).filter(
+    row =>
+      row.category !== StateCategory.Canceled &&
+      (scope.project == null || row.project === scope.project) &&
+      (scope.cycle == null || row.cycle === scope.cycle),
+  )
+  const display = new Map(rows.map(row => [row.id, row.display]))
+  const blocks = doc.relations().filter(r => r.kind === RelationKind.Blocks)
+  const items = rows
+    .map(row => ({
+      id: row.display,
+      title: row.title,
+      team: row.assignee ?? NO_ASSIGNEE,
+      state: row.category.value,
+      estimate:
+        row.estimate.median == null
+          ? null
+          : {
+              min: row.estimate.min ?? null,
+              median: row.estimate.median,
+              max: row.estimate.max ?? null,
+            },
+      blockers: blocks
+        .filter(r => r.to === row.id && display.has(r.from))
+        .map(r => display.get(r.from)!),
+    }))
+    .sort((a, b) => compareIds(a.id, b.id))
+  const records = liveRecords(doc)
+  return {
+    items,
+    ids: Object.fromEntries(rows.map(row => [row.display, row.id])),
+    team: doc.team().key ?? doc.team().name,
+    history: teamHistory(records),
+    tally: rangeTally(doc),
   }
 }

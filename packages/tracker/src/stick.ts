@@ -3,9 +3,10 @@
 // simulation gives the range of the span (FR-6). Pure functions on plain data, so a Web Worker
 // can run the simulation (NFR-1). The words of the bars and of the panel are here, with tests.
 import { PlaceMode, StateCategory, WaitKind } from './enums.ts'
-import type { Estimate } from './estimate.ts'
+import type { Estimate, EstimateInput } from './estimate.ts'
 import { compareIds, schedule, type Bar, type PlanItem, type Wait } from './schedule.ts'
-import { DEFAULT_RUNS, simulate, type SpanRange } from './simulate.ts'
+import { forecast, type Forecast, type TeamHistory } from './forecast.ts'
+import { DEFAULT_RUNS, percentilesOf, simulate, simulateRuns, type SpanRange } from './simulate.ts'
 
 /** The estimate of an item with no estimate: the team default of the shared vectors. */
 export const TEAM_DEFAULT_ESTIMATE: Estimate = Object.freeze({ min: 2, median: 3, max: 8 })
@@ -348,17 +349,68 @@ export interface StickRequest {
   seed?: number | undefined
 }
 
+const simulateOptions = (request: StickRequest) => ({
+  mode: PlaceMode.valueFor(request.mode) ?? PlaceMode.Blockers,
+  lanes: request.lanes,
+  teams: teamsOf(request.items),
+  remaining: request.remaining === true,
+  defaultEstimate: TEAM_DEFAULT_ESTIMATE,
+  runs: request.runs,
+  seed: request.seed,
+})
+
 /** The range of the span of a plan (FR-6), from plain data: the Web Worker of the stick calls it. */
 export function simulateStick(request: StickRequest): SpanRange {
-  return simulate(planItems(byNumber(request.items)), {
-    mode: PlaceMode.valueFor(request.mode) ?? PlaceMode.Blockers,
-    lanes: request.lanes,
-    teams: teamsOf(request.items),
-    remaining: request.remaining === true,
-    defaultEstimate: TEAM_DEFAULT_ESTIMATE,
-    runs: request.runs,
-    seed: request.seed,
-  })
+  return simulate(planItems(byNumber(request.items)), simulateOptions(request))
+}
+
+/** One bar of the plan end: the runs that end from `from` to `to` points. */
+export interface EndBin {
+  from: number
+  to: number
+  runs: number
+}
+
+/** The bars of the plan end: 16 bars of one width, from the lowest to the highest end. */
+export const END_BINS = 16
+
+/** Puts each sorted span in one of the bars of the plan end. */
+export function endBins(spans: readonly number[]): EndBin[] {
+  const lo = spans[0] ?? 0
+  const hi = spans.at(-1) ?? 0
+  if (hi === lo) return spans.length === 0 ? [] : [{ from: lo, to: hi, runs: spans.length }]
+  const width = (hi - lo) / END_BINS
+  const bins = Array.from({ length: END_BINS }, (_, i) => ({
+    from: lo + i * width,
+    to: i === END_BINS - 1 ? hi : lo + (i + 1) * width,
+    runs: 0,
+  }))
+  for (const span of spans) bins[Math.min(END_BINS - 1, Math.floor((span - lo) / width))]!.runs++
+  return bins
+}
+
+/** What the Web Worker gets for the forecast panel: the stick and the history of the team. */
+export interface OutlookRequest extends StickRequest {
+  history: TeamHistory
+}
+
+/** The forecast panel of a stick (FR-6 and FR-24): the range, the plan end and the forecast. */
+export interface Outlook {
+  range: SpanRange
+  ends: EndBin[]
+  forecast: Forecast
+}
+
+/** The forecast panel of a stick, from plain data: the Web Worker of the stick calls it. */
+export function outlookOf(request: OutlookRequest): Outlook {
+  const items = planItems(byNumber(request.items))
+  const options = simulateOptions(request)
+  const { spans, share } = simulateRuns(items, options)
+  return {
+    range: { ...percentilesOf(spans), share },
+    ends: endBins(spans),
+    forecast: forecast(items, request.history, options),
+  }
 }
 
 /** The panel of a selected bar (NFR-5: Enter opens its reasons). */
@@ -434,4 +486,48 @@ export function reasonsOf(
     lines: [estimate, why, chain],
     links,
   }
+}
+
+/* The edits of the stick over issues (FR-16) ----------------------------------------------- */
+
+/**
+ * The items that can block `id`: not the item, not an item that it waits for now (directly or
+ * through another), and not an item that waits for it, because that makes a loop.
+ */
+export function blockerChoices(items: readonly StickItem[], id: string): string[] {
+  const reach = (next: (item: StickItem) => readonly string[]) => {
+    const seen = new Set<string>()
+    const walk = (from: string) => {
+      const item = items.find(candidate => candidate.id === from)
+      for (const other of item ? next(item) : [])
+        if (!seen.has(other)) {
+          seen.add(other)
+          walk(other)
+        }
+    }
+    walk(id)
+    return seen
+  }
+  const before = reach(item => item.blockers)
+  const after = reach(item =>
+    items.filter(other => other.blockers.includes(item.id)).map(o => o.id),
+  )
+  return byNumber(items)
+    .map(item => item.id)
+    .filter(other => other !== id && !before.has(other) && !after.has(other))
+}
+
+/** An estimate with a new median. The minimum and the maximum move to keep min ≤ median ≤ max. */
+export function withMedian(estimate: EstimateInput, median: number): EstimateInput {
+  const { min = null, max = null } = estimate
+  return {
+    min: min === null ? null : Math.min(min, median),
+    median,
+    max: max === null ? null : Math.max(max, median),
+  }
+}
+
+/** The number of the scale that is nearest to `points`: a drag snaps to the scale of the team. */
+export function nearestOnScale(scale: readonly number[], points: number): number {
+  return scale.reduce((best, n) => (Math.abs(n - points) < Math.abs(best - points) ? n : best))
 }
