@@ -6,7 +6,10 @@ import type { EstimateInput } from '@kiln/tracker'
 import type * as TrackerDocs from '@kiln/tracker-docs'
 import type {
   Author,
+  BulkEdit,
+  BulkReport,
   ImportReport,
+  SavedViewInput,
   IssueField,
   PlanImport,
   RelationKind,
@@ -141,14 +144,44 @@ export default class TrackerService extends Service {
   move = (id: string, state: string, words: string): boolean =>
     this.#write(words, team => team.move(id, state, this.author()))
 
-  /** Moves an issue to a state and to a place of the board, with one undo step. */
-  moveTo = (id: string, state: string, rank: string, words: string): boolean =>
+  /**
+   * Moves an issue to a state and to a place of the board, with one undo step. A drop in another
+   * swimlane also sets its field (FR-21). A drop in the same state writes no change of state.
+   */
+  moveTo = (
+    id: string,
+    state: string,
+    rank: string,
+    words: string,
+    swimlane?: { field: 'assignee' | 'priority' | 'project' | 'cycle'; value: string | null },
+  ): boolean =>
     this.#write(words, team => {
       const author = this.author()
       // The move first: a refused move writes nothing, so the rank stays too.
-      team.move(id, state, author)
+      if (team.issue(id)?.state !== state) team.move(id, state, author)
+      if (swimlane) team.set(id, swimlane.field, swimlane.value, author)
       team.set(id, 'rank', rank, author)
     })
+
+  /** Sets one field of many issues: the sheet (FR-21). Null when no team is open. */
+  bulkSet = (ids: readonly string[], edit: BulkEdit, words: string): BulkReport | null => {
+    if (!this.team || !this.#docs) return null
+    const report = this.#docs.bulkSet(this.team, ids, edit, this.author())
+    if (report.changed.length > 0) this.#wrote(words)
+    return report
+  }
+
+  /** Saves a view of this person or of the team (FR-21). Its ID, or null when refused. */
+  saveView = (view: SavedViewInput): string | null => {
+    let id: string | null = null
+    const done = this.#write(`the view ${view.name}`, team => {
+      id = team.saveView(view, this.author())
+    })
+    return done ? id : null
+  }
+
+  deleteView = (id: string, name: string): boolean =>
+    this.#write(`the delete of the view ${name}`, team => team.deleteView(id, this.author()))
 
   /**
    * Imports the work items of a plan into the team (FR-14). Null, with `error`, when the

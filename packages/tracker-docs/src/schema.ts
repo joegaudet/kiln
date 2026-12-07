@@ -107,7 +107,8 @@ export const EventValue = defineValue<EventWire>('tracker-event', {
   actor: one(ActorValue),
 })
 
-export interface ViewFiltersWire {
+// A type, not an interface, so a filters object is a JsonValue.
+export type ViewFiltersWire = {
   state: string[]
   assignee: string[]
   priority: string[]

@@ -2,8 +2,8 @@
 // FR-21): pure reads of the rows, and the bulk edit of the sheet. The app gives the words.
 import type { JsonValue } from '@dovetail-ts/crdt'
 import { DocProblem, IssueColumn, IssueDimension, Priority, ViewLayout } from './enums.ts'
-import { readSavedView, type ViewFiltersWire } from './schema.ts'
-import { DocRefused, type Author, type IssueField, type TeamDoc } from './team-doc.ts'
+import { readSavedView, type IssueField, type ViewFiltersWire } from './schema.ts'
+import { DocRefused, type Author, type TeamDoc } from './team-doc.ts'
 import type { IssueRow } from './views.ts'
 
 /** The key of a group or a swimlane of the rows with no value, for example no assignee. */

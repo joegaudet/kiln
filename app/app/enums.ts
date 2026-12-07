@@ -55,6 +55,8 @@ export class Flag extends Enum {
   static IssueStick = Flag.of('tracker.issue-stick')
   /** The feature cycles in Insights (FR-32 to FR-36, release steps 5 and 7). */
   static Cycles = Flag.of('tracker.cycles')
+  /** The table, the sheet, the swimlanes and the saved views of the issues (FR-21, step 6). */
+  static Views = Flag.of('tracker.views')
 }
 
 /** What the story stick shows (FR-7): the whole plan, or only what is left. */
@@ -67,10 +69,15 @@ export class StickView extends Enum {
   }
 }
 
-/** The two views of the issues (Tracker WI-13). List is the first. */
+/**
+ * The views of the issues: List and Board (Tracker WI-13), Table and Sheet (WI-20). List is the
+ * first. The values are the values of `ViewLayout` of `@kiln/tracker-docs`.
+ */
 export class IssuesView extends Enum {
   static List = IssuesView.of('list')
   static Board = IssuesView.of('board')
+  static Table = IssuesView.of('table')
+  static Sheet = IssuesView.of('sheet')
 }
 
 /** The state of the sync of the team document, as the chip of the issues shows it (FR-12). */

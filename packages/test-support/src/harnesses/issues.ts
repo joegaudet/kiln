@@ -50,8 +50,84 @@ export class IssuesHarness extends ComponentHarness {
     return pressed[0] ? flat(await pressed[0].text()) : ''
   }
 
-  async chooseView(name: 'List' | 'Board'): Promise<void> {
+  async chooseView(name: 'List' | 'Board' | 'Table' | 'Sheet'): Promise<void> {
     await this.elementBy(role('radio', { name })).click()
+  }
+
+  /** The name of each view of the View switch, for example ["List", "Board"]. */
+  async viewChoices(): Promise<string[]> {
+    return (await this.elementBy(role('radio')).texts()).map(flat)
+  }
+
+  /** True when the tools of the saved views show: the flag tracker.views (Tracker WI-20). */
+  async hasViewTools(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-issues-view-tools')).count()) > 0
+  }
+
+  /** The name of each saved view in the menu, the first is "All issues" (Tracker WI-20). */
+  async savedViews(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-saved-view-option')).texts()).map(flat)
+  }
+
+  /** The name of the saved view now. */
+  async savedView(): Promise<string> {
+    const [selected = ''] = await this.elementBy(label('Saved view')).selectedOptions()
+    const options = await this.elementBy(testId('kiln-saved-view-option')).filter(
+      async option => (await option.attribute('value')) === selected,
+    )
+    return options[0] ? flat(await options[0].text()) : ''
+  }
+
+  async chooseSavedView(name: string): Promise<void> {
+    await this.elementBy(label('Saved view')).selectOption(name)
+  }
+
+  /** Saves the view now with a name, for "Only me" or for "The team". */
+  async saveView(name: string, scope: 'Only me' | 'The team'): Promise<void> {
+    await this.elementBy(label('Name of the view')).fill(name)
+    await this.elementBy(label('Save for')).selectOption(scope)
+    await this.elementBy(role('button', { name: 'Save view' })).click()
+  }
+
+  /** Deletes the saved view now. */
+  async deleteView(): Promise<void> {
+    await this.elementBy(role('button', { name: 'Delete view' })).click()
+  }
+
+  /** Keeps only the issues with one value of a field, or "Any". */
+  async setFilter(field: 'Assignee' | 'Priority' | 'Cycle', value: string): Promise<void> {
+    await this.elementBy(label(`${field} filter`)).selectOption(value)
+  }
+
+  /** The groups of the list: State, Assignee, Priority, Project or Cycle. */
+  async setGroup(value: string): Promise<void> {
+    await this.elementBy(label('Group by')).selectOption(value)
+  }
+
+  /** The swimlanes of the board: None, Assignee, Priority, Project or Cycle. */
+  async setSwimlanes(value: string): Promise<void> {
+    await this.elementBy(label('Swimlanes')).selectOption(value)
+  }
+
+  /** Shows or hides a column of the table and of the sheet. */
+  async toggleColumn(name: string): Promise<void> {
+    await this.elementBy(role('button', { name })).click()
+  }
+
+  /** The line of the sheet over the selected rows, for example "3 issues selected". */
+  async selectedCount(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-issues-selected')).text())
+  }
+
+  /** Sets one field of each selected row of the sheet. */
+  async bulkSet(field: 'State' | 'Priority' | 'Assignee', value: string): Promise<void> {
+    await this.elementBy(label(`Set the ${field.toLowerCase()}`)).selectOption(value)
+  }
+
+  /** What the last bulk edit changed and refused, or an empty text. */
+  async bulkReport(): Promise<string> {
+    const report = this.elementBy(testId('kiln-issues-bulk-report'))
+    return (await report.count()) === 0 ? '' : flat(await report.text())
   }
 
   /** The title of each group of the list, with its note, for example "Triage 1, with no estimate". */

@@ -94,9 +94,8 @@ export class IssueDimension extends Enum {
   static Cycle = IssueDimension.of('cycle')
 }
 
-/** A column of the table and of the sheet (FR-21). The key and the title always show. */
+/** A column of the table and of the sheet (FR-21) that a view can hide. The issue always shows. */
 export class IssueColumn extends Enum {
-  static Title = IssueColumn.of('title')
   static State = IssueColumn.of('state')
   static Priority = IssueColumn.of('priority')
   static Estimate = IssueColumn.of('estimate')

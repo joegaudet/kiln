@@ -2873,3 +2873,34 @@ span.kiln-signal {
   border-radius: 0.5rem;
   background: var(--muted);
 }
+
+/* The views of the issues (Tracker WI-20): the tools, the bulk edit of the sheet, the grids. */
+.kiln-issues-view-tools,
+.kiln-issues-save-view,
+.kiln-issues-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.625rem 1rem;
+}
+
+.kiln-issues-view-tools {
+  margin-block: 0.75rem;
+}
+
+.kiln-issues-view-tools .kiln-issue-point-field,
+.kiln-issues-bulk .kiln-issue-point-field {
+  inline-size: 9rem;
+}
+
+.kiln-issues-bulk {
+  margin-block-end: 0.75rem;
+}
+
+.kiln-issues-bulk-report {
+  margin-block-end: 0.75rem;
+}
+
+.kiln-issues-grid {
+  min-block-size: 24rem;
+}

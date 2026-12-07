@@ -3,7 +3,10 @@
 import type { EstimateInput, RangeTally } from '@kiln/tracker'
 import {
   ActorKind,
+  IssueDimension,
+  NONE,
   Priority,
+  type BulkReport,
   type IssueRow,
   type PlanEffect,
   type StateChange,
@@ -117,4 +120,39 @@ export function listWords(words: readonly string[]): string {
 
 export function presenceText(logins: readonly string[]): string {
   return `${listWords(['You', ...logins])} edit this issue now. Each field merges on its own, so you can both edit it.`
+}
+
+/* The views of the issues (Tracker WI-20, FR-21) ------------------------------------------- */
+
+/** The words of the key of a group or a swimlane, for example "No assignee". */
+export function keyLabel(
+  dimension: IssueDimension,
+  key: string,
+  workflow: readonly WorkflowState[],
+): string {
+  switch (dimension) {
+    case IssueDimension.State:
+      return workflow.find(state => state.id === key)?.name ?? key
+    case IssueDimension.Priority: {
+      const priority = Priority.valueFor(key)
+      return (priority && PRIORITY.get(priority)?.name) ?? 'No priority'
+    }
+    case IssueDimension.Assignee:
+      return key === NONE ? 'No assignee' : key
+    case IssueDimension.Project:
+      return key === NONE ? 'No project' : key
+    default:
+      return key === NONE ? 'No cycle' : key
+  }
+}
+
+/** The name of a dimension or a column, for example "Assignee". */
+export const fieldName = (field: { value: string }): string =>
+  field.value.charAt(0).toUpperCase() + field.value.slice(1)
+
+/** The line of the sheet after a bulk edit: what changed, and why Kiln refused the others. */
+export function bulkWords(report: BulkReport, keyOf: (id: string) => string): string {
+  const changed = `Kiln changed ${plural(report.changed.length, 'issue', 'issues')}.`
+  const refused = report.refused.map(r => `${keyOf(r.id)}: ${r.problem.word}`)
+  return [changed, ...refused].join(' ')
 }

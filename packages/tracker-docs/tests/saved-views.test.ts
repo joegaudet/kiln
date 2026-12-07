@@ -37,7 +37,7 @@ const VIEW: SavedViewInput = {
   layout: ViewLayout.Board,
   group: IssueDimension.State,
   swimlanes: IssueDimension.Assignee,
-  columns: [IssueColumn.Title, IssueColumn.Estimate],
+  columns: [IssueColumn.Estimate, IssueColumn.Cycle],
   filters: { ...NO_FILTERS, priority: ['high'] },
 }
 
@@ -134,7 +134,7 @@ describe('the saved views (WI-20)', () => {
       layout: ViewLayout.Board,
       group: IssueDimension.State,
       swimlanes: IssueDimension.Assignee,
-      columns: [IssueColumn.Title, IssueColumn.Estimate],
+      columns: [IssueColumn.Estimate, IssueColumn.Cycle],
       filters: { ...NO_FILTERS, priority: ['high'] },
       by: ME,
     })
