@@ -334,7 +334,9 @@ export default class IssuesPage extends Component {
 
         {{#if this.tracker.error}}
           <Alert @variant='destructive' class='kiln-error' as |alert|>
-            <alert.Description data-test-kiln-issues-error>{{this.tracker.error}}</alert.Description>
+            <alert.Description
+              data-test-kiln-issues-error
+            >{{this.tracker.error}}</alert.Description>
           </Alert>
         {{/if}}
 
@@ -417,8 +419,8 @@ export default class IssuesPage extends Component {
               <Empty as |e|>
                 <e.Header>
                   <e.Title>Open an issue</e.Title>
-                  <e.Description>Select a row or a card to see its estimate, its stages and
-                    its history.</e.Description>
+                  <e.Description>Select a row or a card to see its estimate, its stages and its
+                    history.</e.Description>
                 </e.Header>
               </Empty>
             </Card>
@@ -436,4 +438,3 @@ export default class IssuesPage extends Component {
     </section>
   </template>
 }
-

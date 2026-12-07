@@ -186,7 +186,11 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
   }
 
   <template>
-    <Card class='kiln-issue-panel' aria-label='The issue {{this.row.display}}' data-test-kiln-issue-panel>
+    <Card
+      class='kiln-issue-panel'
+      aria-label='The issue {{this.row.display}}'
+      data-test-kiln-issue-panel
+    >
       <div class='kiln-issue-panel-head'>
         <span class='kiln-issue-key' data-test-kiln-issue-key>{{this.row.display}}</span>
         <h2 class='kiln-issue-panel-title'>{{this.row.title}}</h2>
@@ -201,8 +205,9 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
         {{#if this.presence}}
           <p class='kiln-issue-presence kiln-muted'>
             {{#each (this.tracker.peersOn this.row.id) as |login|}}
-              <Avatar @size='sm' aria-hidden='true' as |a|><a.Fallback
-                >{{initialOf login}}</a.Fallback></Avatar>
+              <Avatar @size='sm' aria-hidden='true' as |a|><a.Fallback>{{initialOf
+                    login
+                  }}</a.Fallback></Avatar>
             {{/each}}
             <span data-test-kiln-issue-presence>{{this.presence}}</span>
           </p>
@@ -242,7 +247,11 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
             <Button @variant='outline' @size='sm' {{on 'click' this.startEstimate}}>Set an estimate</Button>
           {{/if}}
           {{#if this.problem}}
-            <p class='kiln-issue-problem' role='alert' data-test-kiln-issue-error>{{this.problem}}</p>
+            <p
+              class='kiln-issue-problem'
+              role='alert'
+              data-test-kiln-issue-error
+            >{{this.problem}}</p>
           {{/if}}
           <p class='kiln-issue-hint' data-test-kiln-issue-hint>{{this.hint}}</p>
         </dd>
@@ -258,7 +267,11 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
         </dd>
 
         <dt data-test-kiln-issue-field-name>Assignee</dt>
-        <dd data-test-kiln-issue-field-value>{{if this.row.assignee this.row.assignee 'No assignee'}}</dd>
+        <dd data-test-kiln-issue-field-value>{{if
+            this.row.assignee
+            this.row.assignee
+            'No assignee'
+          }}</dd>
 
         <dt data-test-kiln-issue-field-name>Blocked by</dt>
         <dd data-test-kiln-issue-field-value class='kiln-issue-related'>
@@ -320,14 +333,11 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
   </template>
 }
 
-
 /** A link to a blocker or a blocked issue, with its title and state. */
 const RelatedIssue: TOC<{ Args: { row: IssueRow; onOpen: (id: string) => void } }> = <template>
-  <Button
-    @variant='link'
-    class='kiln-issue-related-link'
-    {{on 'click' (fn @onOpen @row.id)}}
-  ><span class='kiln-issue-key'>{{@row.display}}</span>
+  <Button @variant='link' class='kiln-issue-related-link' {{on 'click' (fn @onOpen @row.id)}}><span
+      class='kiln-issue-key'
+    >{{@row.display}}</span>
     {{@row.title}}
     <span class='kiln-muted'>· {{@row.stateName}}</span></Button>
 </template>

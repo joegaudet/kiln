@@ -213,10 +213,20 @@ export function harTeam(engine: DocEngine): TeamDoc {
   const add = (seed: Seed) => {
     const id = harId(seed.n)
     doc.createIssue(
-      { id, title: seed.title, priority: seed.priority, ...(seed.estimate ? { estimate: seed.estimate } : {}) },
+      {
+        id,
+        title: seed.title,
+        priority: seed.priority,
+        ...(seed.estimate ? { estimate: seed.estimate } : {}),
+      },
       seed.created,
     )
-    const fields = { assignee: seed.assignee, project: seed.project, cycle: seed.cycle, flag: seed.flag }
+    const fields = {
+      assignee: seed.assignee,
+      project: seed.project,
+      cycle: seed.cycle,
+      flag: seed.flag,
+    }
     for (const [field, value] of Object.entries(fields))
       if (value) doc.set(id, field as 'assignee', value, seed.created)
     for (const [state, ago, by] of seed.moves) doc.move(id, state, by(HAR_NOW - ago))

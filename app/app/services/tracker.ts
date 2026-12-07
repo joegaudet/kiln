@@ -95,8 +95,12 @@ export default class TrackerService extends Service {
   }
 
   /** Sets one field of an issue. False, with `error`, when the document refuses it. */
-  setField = (id: string, field: Exclude<IssueField, 'key'>, value: JsonValue, words: string): boolean =>
-    this.#write(words, team => team.set(id, field, value, this.author()))
+  setField = (
+    id: string,
+    field: Exclude<IssueField, 'key'>,
+    value: JsonValue,
+    words: string,
+  ): boolean => this.#write(words, team => team.set(id, field, value, this.author()))
 
   setEstimate = (id: string, estimate: EstimateInput, words: string): boolean =>
     this.setField(

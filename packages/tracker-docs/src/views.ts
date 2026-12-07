@@ -138,7 +138,11 @@ export function stagesOf(doc: TeamDoc, id: string, now: number): Stage[] {
     const end = STAGES.slice(index + 1)
       .map(stage => entered.get(stage.category))
       .find(time => time !== undefined)
-    return { label, state: 'done', days: timed && end !== undefined ? wholeDays(end - start) : null }
+    return {
+      label,
+      state: 'done',
+      days: timed && end !== undefined ? wholeDays(end - start) : null,
+    }
   })
 }
 
@@ -173,7 +177,8 @@ const checkOf = (records: readonly LiveRecord[]) =>
 /** How many Live issues landed inside their range (FR-25). */
 export function rangeTally(doc: TeamDoc): RangeTally {
   const records = liveRecords(doc)
-  const { count, inside, rate } = records.length === 0 ? { count: 0, inside: 0, rate: 0 } : checkOf(records)
+  const { count, inside, rate } =
+    records.length === 0 ? { count: 0, inside: 0, rate: 0 } : checkOf(records)
   return { count, inside, rate }
 }
 
