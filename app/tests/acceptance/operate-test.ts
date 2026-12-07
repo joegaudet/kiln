@@ -150,16 +150,37 @@ module('Acceptance | Operate (Kiln Tracker FR-3, WI-6)', function (hooks) {
   })
 
   test('a user who is not an owner sees "Owners only" and no flag', async function () {
+    // Benchdog turns tracker.operate on for the group owners only, so this user has it off.
     const host = fakeHost()
-      .serve('GET', '/flags', 200, ON)
+      .serve('GET', '/flags', 200, { generatedAt: ON.generatedAt, flags: {} })
       .serve('GET', '/operate', 403, { error: 'Owners only' })
     await startKiln(this.owner, host)
 
     await visit('/operate')
 
+    await value(currentURL).should.equal('/operate')
     const page = new OperateHarness(ember())
     await page.empty.should.contain('Owners only')
     await page.eyebrow.should.equal('')
+    await new ShellHarness(ember()).nav.should.eql([])
+    await value(() => host.serverCalls).should.eql(['GET /flags', 'GET /operate'])
+    await a11yAuditChecked()
+  })
+
+  test('a control that the server refuses with a body of another shape shows the status', async function () {
+    const host = operateHost().serve(
+      'POST',
+      '/operate/flags/driver.playwright/halt?env=production',
+      502,
+      { error: 7 },
+    )
+    await startKiln(this.owner, host)
+    await visit('/operate')
+    const page = new OperateHarness(ember())
+
+    await page.halt()
+
+    await page.error.should.equal('The server answered 502')
     await a11yAuditChecked()
   })
 })

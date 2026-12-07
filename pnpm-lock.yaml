@@ -449,10 +449,16 @@ importers:
       '@real-enums/core':
         specifier: 2.3.1
         version: 2.3.1
+      '@switchyard-ts/core':
+        specifier: 0.8.0
+        version: 0.8.0(@real-enums/core@2.3.1)
       '@till-ts/core':
         specifier: 0.1.0
         version: 0.1.0
     devDependencies:
+      '@kiln/host':
+        specifier: workspace:*
+        version: link:../host
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.11)(jsdom@26.1.0(supports-color@7.2.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.27.7)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))

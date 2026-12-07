@@ -1,8 +1,6 @@
 import Route from '@ember/routing/route'
 import { service } from '@ember/service'
 import type RouterService from '@ember/routing/router-service'
-import { Flag } from 'kiln/enums'
-import type FlagsService from 'kiln/services/flags'
 import type HostService from 'kiln/services/host'
 import type OperateService from 'kiln/services/operate'
 import type OperatePage from 'kiln/components/operate/index'
@@ -14,19 +12,18 @@ export interface OperateModel {
 }
 
 /**
- * Operate (Kiln Tracker FR-3), behind the flag tracker.operate. With the flag off, or with no
- * account, the page shows the list.
+ * Operate (Kiln Tracker FR-3). The flag tracker.operate shows the item in the bar. The route
+ * itself asks the server, which decides: an owner sees the flags, another user sees "Owners
+ * only" (FR-3), also when Benchdog has the flag on for the owners only. With no account or no
+ * Kiln server, the page shows the list.
  */
 export default class OperateRoute extends Route<OperateModel | null> {
-  @service declare flags: FlagsService
   @service declare host: HostService
   @service declare operate: OperateService
   @service declare router: RouterService
 
   override async model(): Promise<OperateModel | null> {
-    // The flags of the user from the Kiln server, when a link opens this page at the start.
-    await this.flags.loading
-    if (!this.flags.on(Flag.Operate) || !this.host.ready) {
+    if (!this.host.ready || !this.host.host?.kilnServer) {
       void this.router.replaceWith('index')
       return null
     }

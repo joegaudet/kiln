@@ -17,6 +17,7 @@ import { LatticeGrid } from '@ember-lattice/ember'
 import { Lock } from 'lucide'
 import { ago } from '@kiln/pr'
 import {
+  FlagControl,
   FlagSourceKind,
   FlagSourceLevel,
   FlagStatus,
@@ -26,7 +27,7 @@ import {
   type OperateSource,
 } from '@kiln/flags/operate'
 import type ClockService from 'kiln/services/clock'
-import type { OperateControl, OperateState } from 'kiln/services/operate'
+import { OperateState } from 'kiln/services/operate'
 import {
   auditText,
   eyebrow,
@@ -43,6 +44,8 @@ const flagId = (flag: OperateFlag) => `${flag.source}:${flag.key}`
 const flagKey = (flag: OperateFlag) => flag.key
 const toneOf = (flag: OperateFlag) => (FlagStatus.valueFor(flag.status) ?? FlagStatus.Off).tone
 const isWaffle = (flag: OperateFlag) => flag.source === FlagSourceKind.Waffle.value
+/** Each source but Benchdog is read only: Kiln cannot step, halt or start its flags. */
+const isReadOnly = (flag: OperateFlag) => flag.source !== FlagSourceKind.Benchdog.value
 const sourceName = (source: OperateSource) =>
   FlagSourceKind.valueFor(source.kind)?.word ?? source.kind
 const isWaffleSource = (source: OperateSource) => source.kind === FlagSourceKind.Waffle.value
@@ -64,7 +67,7 @@ export interface OperateSignature {
     error?: string | null
     busy?: boolean
     onEnvironment: (environment: string) => void
-    onControl: (key: string, control: OperateControl) => void
+    onControl: (key: string, control: FlagControl) => void
   }
 }
 
@@ -78,7 +81,7 @@ const FlagCell: TOC<{ Args: { flag: OperateFlag; readOnly: boolean } }> = <templ
       data-test-kiln-operate-source
     >{{sourceWord @flag}}</Badge>
   </div>
-  {{#if @readOnly}}
+  {{#if (isWaffle @flag)}}
     <span class='kiln-muted kiln-operate-note'>Waffle keeps no history. Kiln polls it every 5
       minutes.</span>
     {{#if @flag.link}}
@@ -116,7 +119,8 @@ export default class OperatePage extends Component<OperateSignature> {
   @service declare clock: ClockService
 
   get answer(): OperateAnswer | null {
-    return this.args.state === 'ready' ? this.args.answer : null
+    const { state } = this.args
+    return state === OperateState.Ready || state === OperateState.Running ? this.args.answer : null
   }
 
   get eyebrow(): string {
@@ -239,7 +243,7 @@ export default class OperatePage extends Component<OperateSignature> {
                     <g.Column @id='flag' @label='Flag' @size={{260}} @flex={{2}} @value={{flagKey}}>
                       <:cell as |c|><FlagCell
                           @flag={{c.data}}
-                          @readOnly={{isWaffle c.data}}
+                          @readOnly={{isReadOnly c.data}}
                         /></:cell>
                     </g.Column>
                     <g.Column
@@ -318,7 +322,7 @@ export default class OperatePage extends Component<OperateSignature> {
                       <Button
                         disabled={{@busy}}
                         data-test-kiln-operate-restart
-                        {{on 'click' (fn @onControl this.rollout.flag.key 'restart')}}
+                        {{on 'click' (fn @onControl this.rollout.flag.key FlagControl.Restart)}}
                       >Start again at 5%</Button>
                       <span class='kiln-muted'>Fix the cause first. The rollout then goes up the
                         steps again.</span>
@@ -327,24 +331,24 @@ export default class OperatePage extends Component<OperateSignature> {
                         <Button
                           disabled={{@busy}}
                           data-test-kiln-operate-step-button
-                          {{on 'click' (fn @onControl this.rollout.flag.key 'step')}}
+                          {{on 'click' (fn @onControl this.rollout.flag.key FlagControl.Step)}}
                         >{{this.stepLabel}}</Button>
                       {{/if}}
                       <Button
                         @variant='outline'
                         disabled={{@busy}}
                         data-test-kiln-operate-halt
-                        {{on 'click' (fn @onControl this.rollout.flag.key 'halt')}}
+                        {{on 'click' (fn @onControl this.rollout.flag.key FlagControl.Halt)}}
                       >Halt the rollout</Button>
                     {{/if}}
                   </div>
                 {{else if this.production}}
                   <p class='kiln-muted'>No Benchdog rollout runs now.</p>
                 {{else}}
-                  <p class='kiln-operate-info' data-test-kiln-operate-not-production>
-                    Guarded rollouts run in production only. In
-                    {{this.answer.environment}}, no guard watches a flag.
-                  </p>
+                  <Alert data-test-kiln-operate-not-production as |alert|>
+                    <alert.Description>Guarded rollouts run in production only. In
+                      {{this.answer.environment}}, no guard watches a flag.</alert.Description>
+                  </Alert>
                 {{/if}}
               </c.Content>
             </Card>
@@ -425,7 +429,7 @@ export default class OperatePage extends Component<OperateSignature> {
             </Card>
           </div>
         </div>
-      {{else if (eq @state 'owners-only')}}
+      {{else if (eq @state OperateState.OwnersOnly)}}
         <Empty class='kiln-empty' data-test-kiln-operate-empty as |e|>
           <e.Header>
             <e.Title>Owners only</e.Title>
@@ -433,7 +437,7 @@ export default class OperatePage extends Component<OperateSignature> {
               GitHub login.</e.Description>
           </e.Header>
         </Empty>
-      {{else if (eq @state 'no-server')}}
+      {{else if (eq @state OperateState.NoServer)}}
         <Empty class='kiln-empty' data-test-kiln-operate-empty as |e|>
           <e.Header>
             <e.Title>Kiln has no server</e.Title>
@@ -441,7 +445,7 @@ export default class OperatePage extends Component<OperateSignature> {
               server.</e.Description>
           </e.Header>
         </Empty>
-      {{else if (eq @state 'failed')}}
+      {{else if (eq @state OperateState.Failed)}}
         <Empty class='kiln-empty' data-test-kiln-operate-empty as |e|>
           <e.Header>
             <e.Title>The Kiln server did not answer</e.Title>
