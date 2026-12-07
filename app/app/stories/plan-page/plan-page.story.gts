@@ -25,9 +25,9 @@ export const story = {
     })
     await step('Each requirement shows its work items and pull requests', async () => {
       await page.requirements.should.eql([
-        'FR-1 A virtual package WI-7 #224',
-        'FR-3 The tests of the virtualizer WI-8 #229 #226',
-        'NFR-1 Fast scroll WI-8 #229 #226',
+        'FR-1 A virtual package WI-7 #224 Ready to merge No rounds',
+        'FR-3 The tests of the virtualizer WI-8 #229 To review #226 Approved 74 · stale, 1 open 81 · restacked, 1 open',
+        'NFR-1 Fast scroll WI-8 #229 To review #226 Approved 74 · stale, 1 open 81 · restacked, 1 open',
       ])
     })
     await step('The decisions show', async () => {

@@ -23,7 +23,13 @@ export { PolishHarness } from './harnesses/polish'
 export { PolishTabHarness } from './harnesses/polish-tab'
 export { PolishReportHarness } from './harnesses/polish-report'
 export { StackPageHarness } from './harnesses/stack-page'
-export { PlanItemHarness, PlanPageHarness, type PlanItemSummary } from './harnesses/plan-page'
+export {
+  PlanItemHarness,
+  PlanLadderRowHarness,
+  PlanPageHarness,
+  type PlanItemSummary,
+  type PlanLadderRow,
+} from './harnesses/plan-page'
 export {
   CoderInsightsHarness,
   InsightRowHarness,

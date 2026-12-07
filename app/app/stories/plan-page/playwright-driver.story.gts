@@ -28,6 +28,36 @@ export const story = {
     await step('The selected bar links to its issue', async () => {
       await new StoryStickHarness(env).issueLink.should.equal('Open HAR-62')
     })
+    await step('Each work item card gives its pull request on one line', async () => {
+      const wi3 = await page.item('WI-3')
+      await wi3.lines.should.eql(['#144 To review'])
+      await wi3.ladderLines.should.eql(['100 after 3 rounds'])
+    })
+    await step('The requirements table gives the health of each pull request', async () => {
+      await page.requirements.should.contain(
+        'FR-1 One browser for a suite WI-1 #141 Ready to merge 86 · none open',
+      )
+    })
+    await step('The polish ladders of the plan give a row for each pull request', async () => {
+      await page.polishLadders.should.eql([
+        {
+          name: 'WI-1 The runner, on its own',
+          about: '#141 · Up to date at 7d20b1e',
+          health: '71 → 86 +15 None open',
+        },
+        {
+          name: 'WI-2 The driver interface',
+          about: '#142 · Stale: 2 commits after round 1',
+          health: '79 → 84 +5 Stale · 1 open',
+        },
+        {
+          name: 'WI-3 The Playwright driver',
+          about: '#144 · Up to date at a1c9e02',
+          health: '36 → 100 +64 None open',
+        },
+        { name: 'WI-4 The fixtures', about: '#145 · Draft', health: 'Not polished yet No rounds' },
+      ])
+    })
   },
 }
 

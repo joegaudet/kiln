@@ -416,7 +416,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('PlanPageHarness reads the title, each work item card, one card by ID, the requirements, the decisions and the messages (FR-19)', async function () {
+  test('PlanPageHarness reads the title, each work item card with its lines and ladder, one card by ID, the requirements, the polish ladders, the decisions and the messages (FR-19)', async function () {
     await render(
       <template>
         <article data-test-kiln-plan-page style='color: #111; background: #fff'>
@@ -428,6 +428,10 @@ module('Integration | the Kiln harnesses', function (hooks) {
                   data-test-kiln-pr-number
                 >#401</span>
                 The export job</a>
+              <p data-test-kiln-plan-page-pr-line>#401 Ready to merge</p>
+              <button type='button' data-test-kiln-plan-page-ladder-line><span
+                  data-test-kiln-plan-page-ladder-text
+                >86 after 2 rounds</span></button>
               <div data-test-kiln-ladder-strip>Polish ladder</div>
             </li>
             <li data-test-kiln-plan-page-item>
@@ -446,6 +450,13 @@ module('Integration | the Kiln harnesses', function (hooks) {
               </tr>
             </tbody>
           </table>
+          <ul>
+            <li data-test-kiln-plan-page-polish-row>
+              <p data-test-kiln-plan-page-polish-name>WI-1 The export job</p>
+              <p data-test-kiln-plan-page-polish-about>#401 · Up to date at 7d20b1e</p>
+              <p data-test-kiln-plan-page-polish-health>71 → 86 +15 None open</p>
+            </li>
+          </ul>
           <p data-test-kiln-plan-page-decision><b>DEC-1</b> One queue</p>
         </article>
       </template>,
@@ -459,7 +470,19 @@ module('Integration | the Kiln harnesses', function (hooks) {
     ])
     const item = await page.item('WI-2')
     await item.empty.should.equal('No pull request')
-    await (await page.item('WI-1')).empty.should.equal('')
+    const first = await page.item('WI-1')
+    await first.empty.should.equal('')
+    await first.lines.should.eql(['#401 Ready to merge'])
+    await first.ladderLines.should.eql(['86 after 2 rounds'])
+    await first.strips.should.equal(1)
+    await first.openLadder()
+    await page.polishLadders.should.eql([
+      {
+        name: 'WI-1 The export job',
+        about: '#401 · Up to date at 7d20b1e',
+        health: '71 → 86 +15 None open',
+      },
+    ])
     await page.message.should.equal('')
     await page.requirements.should.eql(['FR-1 The job WI-1 #401'])
     await page.decisions.should.eql(['DEC-1 One queue'])

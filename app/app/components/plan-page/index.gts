@@ -1,8 +1,10 @@
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
 import { LinkTo } from '@ember/routing'
-import { asButton } from '@ember-joinery/ember'
+import { asButton, Collapsible, Icon } from '@ember-joinery/ember'
+import { ChevronRight } from 'lucide'
 import {
+  cardStateOf,
   pageUrl,
   workItemsOf,
   type Group,
@@ -14,17 +16,57 @@ import PlanForecast from 'kiln/components/plan-page/forecast'
 import StoryStick from 'kiln/components/story-stick/index'
 import type StickPlanController from 'kiln/controllers/stick-plan'
 import { stackModels } from 'kiln/components/stack-list/group-head'
-import LadderStrip from 'kiln/components/stack-list/ladder-strip'
+import LadderStrip, { barsOf } from 'kiln/components/stack-list/ladder-strip'
+import { toneOf } from 'kiln/components/stack-list/card-head'
 import LinkOut from 'kiln/components/stack-list/link-out'
 import { prModels } from 'kiln/components/stack-list/text'
 import type { PrdCard } from 'kiln/prd-page'
 import type StackListService from 'kiln/services/stack-list'
 
+/** One pull request of a requirement row: its number, its state chip and its health. */
+interface ReqPr {
+  key: string
+  /** "#141", or an empty text when no pull request covers the requirement. */
+  number: string
+  word: string
+  tone: string
+  health: string
+}
+
 interface ReqRow {
   id: string
   title: string
   items: string
-  prs: string
+  prs: ReqPr[]
+}
+
+/** One row of "Polish ladders of the plan": a pull request of a work item and its ladder. */
+interface LadderRow {
+  key: string
+  id: string
+  title: string
+  member: Member
+  about: string
+}
+
+/** The row of a requirement that no pull request covers yet. */
+const NO_PR: ReqPr = {
+  key: 'none',
+  number: '',
+  word: 'No pull request',
+  tone: 'none',
+  health: 'No branch',
+}
+
+const reqPrOf = (member: Member): ReqPr => {
+  const state = cardStateOf(member)
+  return {
+    key: member.pr.id,
+    number: `#${member.pr.number}`,
+    word: state.word,
+    tone: toneOf(state),
+    health: member.signals.polish.healthNote,
+  }
 }
 
 interface PlanCard {
@@ -58,6 +100,7 @@ const SECTIONS = [
   { id: 'kiln-stick-title', text: 'Story stick' },
   { id: 'kiln-plan-work', text: 'Work items' },
   { id: 'kiln-plan-reqs', text: 'Requirements' },
+  { id: 'kiln-plan-ladders', text: 'Polish ladders' },
   { id: 'kiln-plan-decisions', text: 'Decisions' },
 ]
 
@@ -162,15 +205,49 @@ export default class PlanPage extends Component<{
     const work = [...cards.work.values()]
     return [...cards.reqs.values()].map(req => {
       const items = work.filter(item => item.reqs.includes(req.id)).map(item => item.id)
-      const prs = items.flatMap(id => byItem.get(`${this.args.planKey}#${id}`) ?? [])
+      const members = items.flatMap(id => byItem.get(`${this.args.planKey}#${id}`) ?? [])
+      const unique = [...new Map(members.map(member => [member.pr.id, member])).values()]
       return {
         id: req.id,
         title: req.title,
         items: items.join(' '),
-        prs: [...new Set(prs.map(member => `#${member.pr.number}`))].join(' '),
+        prs: unique.length ? unique.map(reqPrOf) : [NO_PR],
       }
     })
   }
+
+  /** A row for each pull request of the plan, in the order of the work items (board Plan). */
+  get ladderRows(): LadderRow[] {
+    return this.cards.flatMap(card =>
+      card.members.map(member => ({
+        key: member.pr.id,
+        id: card.id,
+        title: card.title,
+        member,
+        about: `#${member.pr.number} · ${
+          member.signals.polish.rounds ? member.signals.polish.statusText : cardStateOf(member).word
+        }`,
+      })),
+    )
+  }
+
+  /** The state chip of a pull request of a work item card. */
+  stateOf = (member: Member) => {
+    const state = cardStateOf(member)
+    return { word: state.word, tone: toneOf(state) }
+  }
+
+  /** The tone of the open chip of a ladder row: warn with open findings or a mark. */
+  chipTone = (member: Member) => {
+    const polish = member.signals.polish
+    return polish.open > 0 || polish.mark ? 'warn' : 'ready'
+  }
+
+  /** The small bars of the ladder line of a card. */
+  miniBars = (member: Member) => barsOf(member.signals.polish, 4, 16)
+
+  /** The bars of a row of "Polish ladders of the plan". */
+  rowBars = (member: Member) => barsOf(member.signals.polish, 8, 32)
 
   get decisions(): PrdCard[] {
     return [...(this.prd?.cards?.decisions.values() ?? [])]
@@ -281,17 +358,47 @@ export default class PlanPage extends Component<{
                     {{/if}}
                     <p class='kiln-muted'>{{card.reqs}}</p>
                     {{#each card.members key='pr.id' as |member|}}
+                      {{! One line for each pull request, as the board draws it. The line opens the full ladder. }}
                       <div class='kiln-plan-page-pr'>
-                        <LinkTo
-                          @route='pr'
-                          @models={{prModels member.pr}}
-                          class='kiln-pr-title'
-                          data-test-kiln-pr-title
-                        >
-                          <span data-test-kiln-pr-number>#{{member.pr.number}}</span>
-                          {{member.pr.title}}
-                        </LinkTo>
-                        <LadderStrip @member={{member}} />
+                        <p class='kiln-plan-page-pr-line' data-test-kiln-plan-page-pr-line>
+                          <LinkTo
+                            @route='pr'
+                            @models={{prModels member.pr}}
+                            class='kiln-pr-title'
+                            aria-label='#{{member.pr.number}} {{member.pr.title}}'
+                            data-test-kiln-pr-title
+                          ><span data-test-kiln-pr-number>#{{member.pr.number}}</span></LinkTo>
+                          {{#let (this.stateOf member) as |state|}}
+                            <span
+                              class='kiln-stack-state'
+                              data-state={{state.tone}}
+                            >{{state.word}}</span>
+                          {{/let}}
+                        </p>
+                        {{#if member.signals.polish.rounds}}
+                          <Collapsible class='kiln-plan-page-ladder' as |c|>
+                            <c.Trigger
+                              class='kiln-plan-page-ladder-line'
+                              data-test-kiln-plan-page-ladder-line
+                            >
+                              <span class='kiln-plan-page-minibars' aria-hidden='true'>
+                                {{#each (this.miniBars member) as |bar|}}
+                                  <span data-last={{if bar.last 'true'}} style={{bar.style}}></span>
+                                {{/each}}
+                              </span>
+                              <span
+                                data-test-kiln-plan-page-ladder-text
+                              >{{member.signals.polish.lineText}}</span>
+                              <span class='kiln-sr-only'>: the polish ladder of #{{member.pr.number}}</span>
+                              <Icon @icon={{ChevronRight}} @size={{14}} class='kiln-chevron' />
+                            </c.Trigger>
+                            <c.Content><LadderStrip @member={{member}} /></c.Content>
+                          </Collapsible>
+                        {{else}}
+                          <p class='kiln-muted kiln-plan-page-ladder-none'><span
+                              data-test-kiln-plan-page-ladder-text
+                            >{{member.signals.polish.lineText}}</span></p>
+                        {{/if}}
                       </div>
                     {{else}}
                       <p class='kiln-muted' data-test-kiln-plan-page-no-pr>No pull request</p>
@@ -307,26 +414,100 @@ export default class PlanPage extends Component<{
                 <p class='kiln-muted' data-test-kiln-plan-page-prd-message>{{this.prd.message}}</p>
               {{/if}}
               {{#if this.requirements.length}}
-                <div class='kiln-plan-page-table'>
+                {{! The table scrolls on a phone, so the keyboard can focus it to scroll it. }}
+                <div
+                  class='kiln-plan-page-table'
+                  role='region'
+                  aria-label='Requirements'
+                  tabindex='0'
+                >
                   <table>
                     <thead>
                       <tr><th scope='col'>ID</th><th scope='col'>Requirement</th><th
                           scope='col'
-                        >Work item</th><th scope='col'>Pull request</th></tr>
+                        >Work item</th><th scope='col'>Pull request</th><th
+                          scope='col'
+                        >Health</th></tr>
                     </thead>
                     <tbody>
                       {{#each this.requirements key='id' as |req|}}
                         <tr data-test-kiln-plan-page-req>
                           <th scope='row'>{{req.id}}</th>
                           <td>{{req.title}}</td>
-                          <td>{{req.items}}</td>
-                          <td>{{req.prs}}</td>
+                          <td><code>{{req.items}}</code></td>
+                          <td>
+                            {{#each req.prs key='key' as |pr|}}
+                              <span class='kiln-plan-page-req-pr'>
+                                {{#if pr.number}}<code>{{pr.number}}</code>{{/if}}
+                                <span
+                                  class='kiln-stack-state'
+                                  data-state={{pr.tone}}
+                                >{{pr.word}}</span>
+                              </span>
+                            {{/each}}
+                          </td>
+                          <td>
+                            {{#each req.prs key='key' as |pr|}}
+                              <span class='kiln-plan-page-req-health'>{{pr.health}}</span>
+                            {{/each}}
+                          </td>
                         </tr>
                       {{/each}}
                     </tbody>
                   </table>
                 </div>
               {{/if}}
+            </section>
+
+            <section aria-labelledby='kiln-plan-ladders'>
+              <div class='kiln-plan-page-head'>
+                <h2 id='kiln-plan-ladders' class='kiln-plan-page-h2'>Polish ladders of the plan</h2>
+                <p class='kiln-muted'>One rung for each round. Each report is a page of the
+                  knowledge base.</p>
+              </div>
+              {{! A list of rows: no Joinery or Lattice part draws a row of rungs. }}
+              <ul class='kiln-plan-page-ladders'>
+                {{#each this.ladderRows key='key' as |row|}}
+                  <li class='kiln-plan-page-ladder-row' data-test-kiln-plan-page-polish-row>
+                    <div class='kiln-plan-page-ladder-name'>
+                      <p data-test-kiln-plan-page-polish-name><code>{{row.id}}</code>
+                        <b>{{row.title}}</b></p>
+                      <p class='kiln-muted' data-test-kiln-plan-page-polish-about>{{row.about}}</p>
+                    </div>
+                    {{#if row.member.signals.polish.rounds}}
+                      <ol
+                        class='kiln-ladder-rungs kiln-plan-page-ladder-rungs'
+                        aria-label='Rounds of #{{row.member.pr.number}}'
+                      >
+                        {{#each (this.rowBars row.member) as |bar|}}
+                          <li class='kiln-rung' data-last={{if bar.last 'true'}}>
+                            <b class='kiln-rung-health'>{{bar.health}}</b>
+                            <span
+                              class='kiln-rung-bar'
+                              style={{bar.style}}
+                              aria-hidden='true'
+                            ></span>
+                            <span class='kiln-rung-label'>{{bar.round}}</span>
+                          </li>
+                        {{/each}}
+                      </ol>
+                      <p class='kiln-plan-page-ladder-end' data-test-kiln-plan-page-polish-health>
+                        <span>{{row.member.signals.polish.healthText}}
+                          {{row.member.signals.polish.deltaText}}</span>
+                        <span
+                          class='kiln-stack-state'
+                          data-state={{this.chipTone row.member}}
+                        >{{row.member.signals.polish.openChip}}</span>
+                      </p>
+                    {{else}}
+                      <p class='kiln-plan-page-ladder-end' data-test-kiln-plan-page-polish-health>
+                        <span>Not polished yet</span>
+                        <span class='kiln-stack-state' data-state='draft'>No rounds</span>
+                      </p>
+                    {{/if}}
+                  </li>
+                {{/each}}
+              </ul>
             </section>
 
             <section aria-labelledby='kiln-plan-decisions'>

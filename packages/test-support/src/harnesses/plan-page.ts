@@ -8,8 +8,18 @@ export interface PlanItemSummary {
   title: string
   /** The number of each pull request of the work item, for example `['#226', '#229']`. */
   prs: string[]
-  /** The count of ladder strips: one for each pull request with a polish round. */
+  /** The count of ladder lines: one for each pull request with a polish round. */
   ladders: number
+}
+
+/** One row of the section "Polish ladders of the plan" (board Plan). */
+export interface PlanLadderRow {
+  /** The ID and the title of the work item, for example "WI-1 The runner, on its own". */
+  name: string
+  /** The pull request and where its ladder is, for example "#141 · Up to date at 7d20b1e". */
+  about: string
+  /** The health with its change and the open chip, for example "71 → 86 +15 None open". */
+  health: string
 }
 
 /** One work item card of the Plan page. */
@@ -23,8 +33,29 @@ export class PlanItemHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-pr-number')).texts()).map(flat)
   }
 
+  /** The count of ladder lines: one for each pull request with a polish round. */
   async ladders(): Promise<number> {
+    return this.elementBy(testId('kiln-plan-page-ladder-line')).count()
+  }
+
+  /** The line of each pull request: its number and its state, for example "#141 Ready to merge". */
+  async lines(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-plan-page-pr-line')).texts()).map(flat)
+  }
+
+  /** The ladder line of each pull request, for example "86 after 2 rounds" or "No rounds yet". */
+  async ladderLines(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-plan-page-ladder-text')).texts()).map(flat)
+  }
+
+  /** The count of the full ladder strips that show: the card shows one when the user opens a line. */
+  async strips(): Promise<number> {
     return this.elementBy(testId('kiln-ladder-strip')).count()
+  }
+
+  /** Opens the full ladder of the first pull request with a polish round. */
+  async openLadder(): Promise<void> {
+    await this.elementBy(testId('kiln-plan-page-ladder-line')).first().click()
   }
 
   /** The text that shows when the work item has no pull request, or an empty text. */
@@ -43,6 +74,19 @@ export class PlanItemHarness extends ComponentHarness {
   }
 }
 
+/** One row of the section "Polish ladders of the plan". */
+@Harness({ host: testId('kiln-plan-page-polish-row') })
+export class PlanLadderRowHarness extends ComponentHarness {
+  async summary(): Promise<PlanLadderRow> {
+    const part = async (id: string) => flat(await this.elementBy(testId(id)).text())
+    return {
+      name: await part('kiln-plan-page-polish-name'),
+      about: await part('kiln-plan-page-polish-about'),
+      health: await part('kiln-plan-page-polish-health'),
+    }
+  }
+}
+
 /**
  * The Plan page (FR-19 of the ladders and insights PRD): one plan with its work items, the pull
  * requests of each work item and their polish ladders.
@@ -50,6 +94,7 @@ export class PlanItemHarness extends ComponentHarness {
 @Harness({ host: testId('kiln-plan-page') })
 export class PlanPageHarness extends ComponentHarness {
   @ChildHarness(PlanItemHarness) accessor cards!: PlanItemHarness
+  @ChildHarness(PlanLadderRowHarness) accessor ladderRows!: PlanLadderRowHarness
 
   /** The title of the plan. */
   async title(): Promise<string> {
@@ -76,6 +121,13 @@ export class PlanPageHarness extends ComponentHarness {
    */
   async requirements(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-plan-page-req')).texts()).map(flat)
+  }
+
+  /** Each row of the section "Polish ladders of the plan", in plan order. */
+  async polishLadders(): Promise<PlanLadderRow[]> {
+    const rows: PlanLadderRow[] = []
+    for (const row of await this.ladderRows.all()) rows.push(await row.summary())
+    return rows
   }
 
   /** Each decision of the PRD page, its ID then its title, for example "DEC-2 Port the tests". */

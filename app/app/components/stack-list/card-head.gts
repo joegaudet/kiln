@@ -17,6 +17,9 @@ const TONES = new Map<CardState, string>([
   [CardState.Open, 'draft'],
 ])
 
+/** The tone of the chip of a state word, for `data-state` of `.kiln-stack-state`. */
+export const toneOf = (state: CardState): string => TONES.get(state) ?? 'draft'
+
 /**
  * The header of a card (board Main): the state word, the checks, the lines that changed, and the
  * author with the age of the last change. The state is a plain chip with the colours of the
@@ -30,7 +33,7 @@ export default class CardHead extends Component<{ Args: { member: Member } }> {
   }
 
   get tone(): string {
-    return TONES.get(this.state) ?? 'draft'
+    return toneOf(this.state)
   }
 
   get checks(): string {

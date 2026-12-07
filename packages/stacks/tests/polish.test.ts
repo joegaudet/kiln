@@ -177,6 +177,26 @@ describe('the ladder strip of the design canvas (FR-14, FR-15)', () => {
     expect(polishOf(one, 'diverged').railText).toBe('84 · restacked')
     expect(PolishSignal.None.railText).toBe('Not polished')
   })
+
+  it('gives the texts of the board Plan: the card line, the health of a requirement and the open chip', () => {
+    const two = rounds([71, 80, { Important: 1 }], [80, 86, {}])
+    const one = rounds([79, 84, { Important: 1 }])
+
+    expect(polishOf(two, 'identical').lineText).toBe('86 after 2 rounds')
+    expect(polishOf(one, 'ahead', 2).lineText).toBe('84, stale since round 1')
+    expect(polishOf(one, 'diverged').lineText).toBe('84, restacked after round 1')
+    expect(PolishSignal.None.lineText).toBe('No rounds yet')
+
+    expect(polishOf(two, 'identical').healthNote).toBe('86 · none open')
+    expect(polishOf(one, 'ahead', 2).healthNote).toBe('84 · stale, 1 open')
+    expect(polishOf(one, 'identical').healthNote).toBe('84 · 1 open')
+    expect(PolishSignal.None.healthNote).toBe('No rounds')
+
+    expect(polishOf(two, 'identical').openChip).toBe('None open')
+    expect(polishOf(one, 'ahead', 2).openChip).toBe('Stale · 1 open')
+    expect(polishOf(one, 'diverged').openChip).toBe('Restacked · 1 open')
+    expect(PolishSignal.None.openChip).toBe('No rounds')
+  })
 })
 
 /** Stack of #226 (2 rungs, 72 then 81) and #229 (1 rung, 74), and #231 with no ladder. */

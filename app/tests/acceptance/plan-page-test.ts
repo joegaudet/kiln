@@ -132,9 +132,9 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
       const page = new PlanPageHarness(ember())
 
       await page.requirements.should.eql([
-        'FR-1 A virtual package WI-7 #224',
-        'FR-3 The tests of the virtualizer WI-8 #229 #226',
-        'NFR-1 Fast scroll WI-8 #229 #226',
+        'FR-1 A virtual package WI-7 #224 Ready to merge No rounds',
+        'FR-3 The tests of the virtualizer WI-8 #229 To review #226 Approved 74 · stale, 1 open 81 · restacked, 1 open',
+        'NFR-1 Fast scroll WI-8 #229 To review #226 Approved 74 · stale, 1 open 81 · restacked, 1 open',
       ])
       await page.prdMessage.should.equal('')
       await value(() => callsOf(host)).should.contain('KilnPage joegaudet')
@@ -208,6 +208,7 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
         'Story stick',
         'Work items',
         'Requirements',
+        'Polish ladders',
         'Decisions',
       ])
       await page.forecast.should.equal('What is left lands in 1 to 3 weeks, most likely 1.5.')
@@ -282,6 +283,80 @@ module('Acceptance | the Plan page (FR-19, NFR-8)', function () {
 
       await value(currentURL).should.equal(`${HAR_PLAN}?view=left`)
       await stick.choices.should.eql(['By blockers only', 'What is left'])
+      await a11yAuditChecked()
+    })
+
+    test('the requirements table gives the state chip and the health of each pull request (board Plan)', async function () {
+      withHarHistory(this.owner)
+      await startKiln(this.owner, stack5Host())
+      await visit(HAR_PLAN)
+
+      await new PlanPageHarness(ember()).requirements.should.eql([
+        'FR-1 One browser for a suite WI-1 #141 Ready to merge 86 · none open',
+        'FR-2 One driver interface WI-2 #142 Re-review 84 · stale, 1 open',
+        'FR-3 Three browsers WI-3 #144 To review 100 · none open',
+        'FR-4 A trace for a failed test WI-3 #144 To review 100 · none open',
+        'FR-5 No Playwright type WI-2 #142 Re-review 84 · stale, 1 open',
+        'FR-6 The options of a suite WI-3 #144 To review 100 · none open',
+        'FR-7 Fixtures WI-4 #145 Draft No rounds',
+        'FR-8 A first suite WI-5 No pull request No branch',
+        'FR-9 The options in the guide WI-5 No pull request No branch',
+        'NFR-1 A fast start WI-1 #141 Ready to merge 86 · none open',
+        'NFR-2 No shared context WI-3 #144 To review 100 · none open',
+        'NFR-3 No new dependency WI-4 #145 Draft No rounds',
+      ])
+      await a11yAuditChecked()
+    })
+
+    test('"Polish ladders of the plan" gives one row for each pull request of the plan (board Plan)', async function () {
+      withHarHistory(this.owner)
+      await startKiln(this.owner, stack5Host())
+      await visit(HAR_PLAN)
+      const page = new PlanPageHarness(ember())
+
+      await page.sections.should.eql([
+        'Forecast',
+        'Story stick',
+        'Work items',
+        'Requirements',
+        'Polish ladders',
+        'Decisions',
+      ])
+      await page.polishLadders.should.eql([
+        {
+          name: 'WI-1 The runner, on its own',
+          about: '#141 · Up to date at 7d20b1e',
+          health: '71 → 86 +15 None open',
+        },
+        {
+          name: 'WI-2 The driver interface',
+          about: '#142 · Stale: 2 commits after round 1',
+          health: '79 → 84 +5 Stale · 1 open',
+        },
+        {
+          name: 'WI-3 The Playwright driver',
+          about: '#144 · Up to date at a1c9e02',
+          health: '36 → 100 +64 None open',
+        },
+        { name: 'WI-4 The fixtures', about: '#145 · Draft', health: 'Not polished yet No rounds' },
+      ])
+      await a11yAuditChecked()
+    })
+
+    test('a work item card shows each pull request on one line, and opens its full ladder (board Plan)', async function () {
+      withHarHistory(this.owner)
+      await startKiln(this.owner, stack5Host())
+      await visit(HAR_PLAN)
+      const page = new PlanPageHarness(ember())
+      const wi2 = await page.item('WI-2')
+
+      await wi2.lines.should.eql(['#142 Re-review'])
+      await wi2.ladderLines.should.eql(['84, stale since round 1'])
+      await wi2.strips.should.equal(0)
+      await (await page.item('WI-4')).ladderLines.should.eql(['No rounds yet'])
+      await wi2.openLadder()
+
+      await wi2.strips.should.equal(1)
       await a11yAuditChecked()
     })
 

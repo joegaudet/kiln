@@ -9,7 +9,7 @@ import type ClipboardService from 'kiln/services/clipboard'
 import { prModels } from './text.ts'
 import { Tab } from 'kiln/enums'
 
-interface Bar {
+export interface Bar {
   health: string
   round: string
   open: string
@@ -19,11 +19,29 @@ interface Bar {
   style: ReturnType<typeof htmlSafe>
 }
 
-/** The height of a bar in px, from 8 to 64, on the range of the health of this ladder. */
-const heightOf = (health: number | null, low: number, high: number) =>
-  health === null || high === low ? 36 : 8 + Math.round(((health - low) / (high - low)) * 56)
+/** The height of a bar in px, from `min` to `max`, on the range of the health of this ladder. */
+const heightOf = (health: number | null, low: number, high: number, min: number, max: number) =>
+  health === null || high === low
+    ? Math.round((min + max) / 2)
+    : min + Math.round(((health - low) / (high - low)) * (max - min))
 
 const openText = (open: number) => (open === 0 ? 'None open' : `${open} open`)
+
+/** A bar for each round of a ladder, from `min` to `max` px high. The Plan page also draws them. */
+export function barsOf(ladder: PolishSignal, min = 8, max = 64): Bar[] {
+  const { healths, healthWords, opens } = ladder
+  const known = healths.filter((h): h is number => h !== null)
+  const low = Math.min(...known, ladder.before ?? Infinity)
+  const high = Math.max(...known)
+  return healths.map((health, i) => ({
+    health: healthWords[i] ?? '?',
+    round: `Round ${i + 1}`,
+    open: openText(opens[i] ?? 0),
+    clear: (opens[i] ?? 0) === 0,
+    last: i === healths.length - 1,
+    style: htmlSafe(`block-size: ${heightOf(health, low, high, min, max)}px`),
+  }))
+}
 
 /**
  * The ladder strip of a card (FR-14 and FR-15 of the ladders and insights PRD), as the design
@@ -45,21 +63,7 @@ export default class LadderStrip extends Component<{ Args: { member: Member } }>
   }
 
   get bars(): Bar[] {
-    const { healths, healthWords, opens } = this.ladder
-    const known = healths.filter((h): h is number => h !== null)
-    const low = Math.min(...known, this.ladder.before ?? Infinity)
-    const high = Math.max(...known)
-    return healths.map((health, i) => {
-      const last = i === healths.length - 1
-      return {
-        health: healthWords[i] ?? '?',
-        round: `Round ${i + 1}`,
-        open: openText(opens[i] ?? 0),
-        clear: (opens[i] ?? 0) === 0,
-        last,
-        style: htmlSafe(`block-size: ${heightOf(health, low, high)}px`),
-      }
-    })
+    return barsOf(this.ladder)
   }
 
   get roundsText(): string {

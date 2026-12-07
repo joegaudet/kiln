@@ -156,6 +156,36 @@ export class PolishSignal {
     return this.health === null ? after : `${this.#word(this.health)} · ${after}`
   }
 
+  /** The last health as text, or "?" when the last rung has none. */
+  get #last(): string {
+    return this.health === null ? '?' : this.#word(this.health)
+  }
+
+  /**
+   * The ladder line of a work item card (board Plan): "86 after 2 rounds", "84, stale since
+   * round 1", "84, restacked after round 1", or "No rounds yet".
+   */
+  get lineText(): string {
+    if (this.value === 'none') return 'No rounds yet'
+    if (this.value === 'stale') return `${this.#last}, stale since round ${this.rounds}`
+    if (this.value === 'restacked') return `${this.#last}, restacked after round ${this.rounds}`
+    return `${this.#last} after ${this.roundsText}`
+  }
+
+  /** The Health cell of the requirements table (board Plan): "86 · none open", "84 · stale, 1 open", or "No rounds". */
+  get healthNote(): string {
+    if (this.value === 'none') return 'No rounds'
+    const open = this.open === 0 ? 'none open' : `${this.open} open`
+    return `${this.#last} · ${this.mark ? `${this.mark.toLowerCase()}, ` : ''}${open}`
+  }
+
+  /** The chip of a row of "Polish ladders of the plan": "None open", "Stale · 1 open", or "No rounds". */
+  get openChip(): string {
+    if (this.value === 'none') return 'No rounds'
+    const open = this.open === 0 ? 'None open' : `${this.open} open`
+    return this.mark ? `${this.mark} · ${open}` : open
+  }
+
   /** The count of rounds, for the accessible name: "2 rounds". */
   get roundsText(): string {
     return `${this.rounds} ${this.rounds === 1 ? 'round' : 'rounds'}`
