@@ -45,8 +45,13 @@ const liveOf = (row: CycleRow) => tenth(row.total ?? 0)
 const totalOf = (row: CycleRow) => `${tenth(row.total ?? 0)} d`
 const percentOf = (share: number) => Math.round(share * 100)
 const heightStyle = (height: number): SafeString => htmlSafe(`block-size: ${height}%`)
+// A mark (a step, a halt, the deploy) has no width: its size comes from the CSS of its kind.
 const partStyle = (part: ChartPart): SafeString =>
-  htmlSafe(`inset-inline-start: ${part.left}%; inline-size: ${part.width}%`)
+  htmlSafe(
+    part.width > 0
+      ? `inset-inline-start: ${part.left}%; inline-size: ${part.width}%`
+      : `inset-inline-start: ${part.left}%`,
+  )
 const leftStyle = (left: number): SafeString => htmlSafe(`inset-inline-start: ${left}%`)
 
 /**
@@ -329,26 +334,26 @@ export default class Cycles extends Component<CyclesSignature> {
                     @label='The 10 Live features most like it'
                     as |g|
                   >
-                    <g.Column @id='flag' @label='Flag' @size={{180}} @flex={{2}} @value={{flagOf}}>
+                    <g.Column @id='flag' @label='Flag' @size={{150}} @value={{flagOf}}>
                       <:cell as |cell|><code class='kiln-cycles-flag'>{{flagOf
                             cell.data
                           }}</code></:cell>
                     </g.Column>
-                    <g.Column @id='source' @label='Source' @size={{150}} @value={{sourceOf}}>
+                    <g.Column @id='source' @label='Source' @size={{120}} @value={{sourceOf}}>
                       <:cell as |cell|><SourceChip @source={{cell.data.source}} /></:cell>
                     </g.Column>
-                    <g.Column @id='points' @label='Points' @size={{80}} @value={{pointsOf}} />
-                    <g.Column @id='halts' @label='Halts' @size={{80}} @value={{haltsOf}} />
+                    <g.Column @id='points' @label='Points' @size={{64}} @value={{pointsOf}} />
+                    <g.Column @id='halts' @label='Halts' @size={{64}} @value={{haltsOf}} />
                     <g.Column
                       @id='rollout'
                       @label='Rollout, days'
-                      @size={{120}}
+                      @size={{112}}
                       @value={{rolloutOf}}
                     />
                     <g.Column
                       @id='live'
                       @label='Start to Live, days'
-                      @size={{150}}
+                      @size={{140}}
                       @value={{liveOf}}
                     />
                   </LatticeGrid>
