@@ -9,10 +9,13 @@ import {
   FakeHost,
   fakeMainProcess,
   FOUR_G,
+  latticeDocs,
+  latticeLinksV2,
   linksAnswer,
   listAnswer,
   perfFiles,
   perfListNodes,
+  perfPlanLinks,
   prAnswer,
   prRest,
   restackAnswer,
@@ -23,6 +26,7 @@ import {
   type NetworkProfile,
 } from '@kiln/host'
 import { REST, type ListNode } from '@kiln/github'
+import { Flag } from 'kiln/enums'
 import type ClipboardService from 'kiln/services/clipboard'
 import type ClockService from 'kiln/services/clock'
 import type HostService from 'kiln/services/host'
@@ -61,10 +65,13 @@ export function storyHost(
  */
 export function siteDemo() {
   return {
-    host: storyHost(stack12Nodes(), gh('joegaudet'), PWA),
+    // links.json version 2: the template plan of Lattice with sample estimates, teams and states.
+    host: withPlanLinks(storyHost(stack12Nodes(), gh('joegaudet'), PWA), latticeLinksV2()),
     clock: new FakeClock(START),
     appUrl: '../app/',
     siteUrl: '../',
+    // WI-9 comes before WI-6 for the demo: the story stick is on, and Kiln has no flags server.
+    flags: { [Flag.StoryStick.value]: true },
   }
 }
 
@@ -140,6 +147,35 @@ export function perfPr(ref: PrRef) {
     await withList(() => perfHost())(context)
     performance.mark(PERF_START)
     await lookup<PrFrameService>(context.owner, 'service:pr-frame').open(ref)
+  }
+}
+
+/** The story host, with this links.json in the knowledge base of ember-lattice. */
+export function stickHost(links: object = latticeLinksV2()): FakeHost {
+  return withPlanLinks(storyHost(), links)
+}
+
+/** The host with this links.json in the knowledge base of ember-lattice. */
+function withPlanLinks(host: FakeHost, links: object): FakeHost {
+  return host.respond('KilnLinks', linksAnswer({ 'joegaudet/ember-lattice': latticeDocs(links) }))
+}
+
+/**
+ * A story setup of the story stick (Kiln Tracker FR-7): the list, and the links of its repos.
+ * ember-lattice has this links.json: by default version 2, with the template plan.
+ */
+export function withStick(links: object = latticeLinksV2()) {
+  return withList(() => stickHost(links))
+}
+
+/**
+ * The setup of the perf story of the stick (Tracker NFR-1): the links are there, and the measure
+ * starts before the first draw of the plan of 1,000 work items.
+ */
+export function perfStick() {
+  return async (context: StorySetupContext): Promise<void> => {
+    await withStick(perfPlanLinks())(context)
+    performance.mark(PERF_START)
   }
 }
 

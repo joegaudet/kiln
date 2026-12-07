@@ -52,6 +52,8 @@ export const PAGES: Page[] = GROUPS.flatMap(group => group.pages)
 export const SITE = 'https://joegaudet.com/kiln/'
 export const APP = `${SITE}app/`
 export const DEMO = `${SITE}demo/`
+/** The story stick of the template plan of Lattice, in the demo (Kiln Tracker WI-9). */
+export const DEMO_STICK = `${DEMO}#/stick/joegaudet/ember-lattice/2026-12-04-template-configuration`
 export const DOCS = `${SITE}docs/`
 export const REPO = 'https://github.com/joegaudet/kiln'
 /** The screens of the tracker plan: the mock-ups of the one-pager, in the knowledge base. */

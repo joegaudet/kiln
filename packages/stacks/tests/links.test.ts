@@ -8,15 +8,18 @@ import {
   pageUrl,
   parseLinks,
   planLines,
+  plansOf,
   prLinks,
   repoDocs,
   treeFolder,
+  workItemsOf,
   type RepoLinks,
 } from '@kiln/stacks'
-import { latticeLinks, latticeTree } from '@kiln/host'
+import { latticeLinks, latticeLinksV2, latticeTree } from '@kiln/host'
 import { pr, stack12 } from './fixtures.ts'
 
 const PRD = 'prd/2026-12-01-lattice-plan'
+const TEMPLATE = 'prd/2026-12-04-template-configuration'
 const PRD_URL = 'https://claude.ai/artifact/LatticePlan'
 
 /** The links of joegaudet/ember-lattice: the Lattice plan, published, with LAT as the space. */
@@ -42,16 +45,67 @@ describe('parseLinks', () => {
     expect(links.items[`${PRD}#WI-8`]!.title).toBe('Port the virtualizer tests')
   })
 
+  it('reads an item of version 1 with no estimate, no team and no state (Tracker FR-7)', () => {
+    const links = parseLinks(JSON.stringify(latticeLinks()))
+
+    expect(links.version).toBe(1)
+    expect(links.items[`${PRD}#WI-8`]).toMatchObject({ estimate: null, team: null, state: null })
+  })
+
+  it('reads the three estimates, the team and the state of version 2 (Tracker FR-7)', () => {
+    const links = parseLinks(JSON.stringify(latticeLinksV2()))
+
+    expect(links.version).toBe(2)
+    expect(links.items[`${TEMPLATE}#WI-6`]).toEqual({
+      title: 'Column args of editing, ui, column types and charts',
+      issue: null,
+      reqs: ['FR-8'],
+      decisions: [],
+      adrs: [],
+      depends: ['WI-2', 'WI-3'],
+      estimate: { min: 3, median: 5, max: 13 },
+      team: 'Editing and UI',
+      state: 'started',
+    })
+    // The chips of version 1 read the same.
+    expect(links.issues['LAT-42']).toEqual([`${PRD}#WI-8`])
+  })
+
+  it('reads a card with no range as a median with no minimum and no maximum', () => {
+    const links = parseLinks(JSON.stringify(latticeLinksV2()))
+
+    expect(links.items[`${PRD}#WI-8`]!.estimate).toEqual({ min: null, median: 8, max: null })
+  })
+
+  it('reads a median of 0 as no estimate: skillsaw writes 0 for a card with none', () => {
+    const file = latticeLinksV2()
+    Object.assign(file.items[`${TEMPLATE}#WI-9`]!, { min: null, median: 0, max: null })
+
+    const links = parseLinks(JSON.stringify(file))
+
+    expect(links.items[`${TEMPLATE}#WI-9`]!.estimate).toBeNull()
+  })
+
+  it('leaves out an item of version 2 with a bad estimate, and keeps the others', () => {
+    const file = latticeLinksV2()
+    Object.assign(file.items[`${TEMPLATE}#WI-9`]!, { min: 'two' })
+
+    const links = parseLinks(JSON.stringify(file))
+
+    expect(links.items[`${TEMPLATE}#WI-9`]).toBeUndefined()
+    expect(links.items[`${TEMPLATE}#WI-10`]!.estimate).toEqual({ min: 5, median: 8, max: 13 })
+  })
+
   it('refuses a links.json of an unknown version (FR-7)', () => {
-    expect(() => parseLinks(JSON.stringify({ ...latticeLinks(), version: 2 }))).toThrow(
-      'links.json has the version 2. Kiln reads the version 1.',
+    expect(() => parseLinks(JSON.stringify({ ...latticeLinks(), version: 3 }))).toThrow(
+      'links.json has the version 3. Kiln reads the versions 1 and 2.',
     )
   })
 
   it('refuses a file that is not a links file', () => {
     expect(() => parseLinks('{"version":1')).toThrow('links.json is not valid JSON.')
     expect(() => parseLinks('[]')).toThrow(
-      'links.json has the version none. Kiln reads the version 1.',
+      'links.json has the version none. Kiln reads the versions 1 and 2.',
     )
     expect(() => parseLinks('{"version":1,"issues":[]}')).toThrow(
       'Kiln cannot read links.json: issues: not an object.',
@@ -334,5 +388,68 @@ describe('linksMarkdown', () => {
         '',
       ].join('\n'),
     )
+  })
+})
+
+describe('the plans of a links file (Kiln Tracker FR-7)', () => {
+  it('lists each PRD with work items: its folder, title, item count and estimates', () => {
+    expect(plansOf(parseLinks(JSON.stringify(latticeLinksV2())))).toEqual([
+      {
+        key: PRD,
+        folder: '2026-12-01-lattice-plan',
+        title: 'Lattice plan',
+        items: 2,
+        estimated: true,
+      },
+      {
+        key: TEMPLATE,
+        folder: '2026-12-04-template-configuration',
+        title: 'The template is the configuration',
+        items: 11,
+        estimated: true,
+      },
+    ])
+  })
+
+  it('says that a plan of version 1 has no estimates', () => {
+    expect(plansOf(parseLinks(JSON.stringify(latticeLinks())))).toEqual([
+      {
+        key: PRD,
+        folder: '2026-12-01-lattice-plan',
+        title: 'Lattice plan',
+        items: 2,
+        estimated: false,
+      },
+    ])
+  })
+
+  it('gives the work items of one plan in order of number, with their blockers', () => {
+    const items = workItemsOf(parseLinks(JSON.stringify(latticeLinksV2())), TEMPLATE)
+
+    expect(items.map(item => item.id)).toEqual([
+      'WI-1',
+      'WI-2',
+      'WI-3',
+      'WI-4',
+      'WI-5',
+      'WI-6',
+      'WI-7',
+      'WI-8',
+      'WI-9',
+      'WI-10',
+      'WI-11',
+    ])
+    expect(items[10]).toEqual({
+      id: 'WI-11',
+      title: 'Guide, site, llms.txt, READMEs and stories',
+      team: 'Docs',
+      state: 'todo',
+      estimate: { min: 5, median: 8, max: 21 },
+      blockers: ['WI-8', 'WI-9', 'WI-10'],
+    })
+  })
+
+  it('gives no work item for a plan that is not in the file', () => {
+    expect(workItemsOf(parseLinks(JSON.stringify(latticeLinksV2())), 'prd/none')).toEqual([])
   })
 })
