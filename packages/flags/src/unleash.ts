@@ -1,15 +1,15 @@
 // Unleash: the event log of the Admin API keeps each change of a flag from its creation. Kiln
-// replays the events of one environment and gets the exposure after each change, so the history
+// replays the events of one environment and gets the exposure after each change. So the history
 // starts at the creation of the flag (`fromStart`).
 // The search: GET /api/admin/search/events (https://docs.getunleash.io/api/search-events).
 // The event types and their `data` and `preData`: https://docs.getunleash.io/concepts/events.
 // The fields of a strategy: `featureStrategySchema` in the OpenAPI spec of Unleash
 // (https://github.com/Unleash/unleash/blob/main/src/lib/openapi/spec/feature-strategy-schema.ts).
 //
-// shortcut: the replay sees only the events below. An import (`feature-import`,
-// `features-imported`) or a release plan of Unleash Enterprise changes strategies with no
-// `feature-strategy-*` event, and a revived flag (`feature-revived`) gets no new step. Then the
-// replay can drift. To correct it, compare the last state with the feature endpoint
+// shortcut: the replay sees only the events below, so it can drift. An import
+// (`feature-import`, `features-imported`) changes strategies with no `feature-strategy-*` event.
+// A release plan of Unleash Enterprise does the same. A revived flag (`feature-revived`) gets no
+// new step. To correct a drift, compare the last state with the feature endpoint
 // GET /api/admin/projects/{projectId}/features/{featureName}.
 import { CycleEventKind, type CycleEvent } from '@kiln/tracker'
 import { FlagSourceKind, withBake, type FlagHistory, type FlagSource } from './source.ts'
@@ -56,8 +56,9 @@ function shareOf(strategy: UnleashStrategy): number {
 
 /**
  * The share of all users that get the flag in one environment, from 0 to 1. An enabled flag with
- * no active strategy is on for all users, as in the SDK (`isEnabled` in unleash-node-sdk
- * `src/client.ts`). The Unleash server sends no disabled strategy to the SDK.
+ * no active strategy is on for all users, as in the SDK
+ * (https://github.com/Unleash/unleash-node-sdk/blob/main/src/client.ts, `isEnabled`).
+ * The Unleash server sends no disabled strategy to the SDK.
  * shortcut: the share is the largest share of one strategy. Rollouts with different `groupId`
  * values reach more users, so the result is a lower bound for them.
  */
@@ -91,6 +92,8 @@ async function readEvents(options: UnleashSourceOptions): Promise<UnleashEvent[]
   const events = new Map<number, UnleashEvent>()
   for (let offset = 0; ;) {
     const url = new URL('api/admin/search/events', options.url.replace(/\/?$/, '/'))
+    // The operator format `IS_ANY_OF:a,b`: `parseSearchOperatorValue` in
+    // https://github.com/Unleash/unleash/blob/main/src/lib/features/feature-search/search-utils.ts
     url.searchParams.set('type', `IS_ANY_OF:${TYPES.join(',')}`)
     if (options.project) url.searchParams.set('project', `IS:${options.project}`)
     url.searchParams.set('offset', String(offset))
