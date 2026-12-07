@@ -52,7 +52,14 @@ export class DocProblem extends Enum {
     'not-you',
     'A change names the person or the agent that makes it, and nobody else.',
   )
-  static AgentDone = DocProblem.of('agent-done', 'An agent cannot move an issue to Done.')
+  static AgentDone = DocProblem.of(
+    'agent-done',
+    'An agent cannot move an issue to Done, In release or Live.',
+  )
+  static Created = DocProblem.of(
+    'created',
+    'The author and the time of creation of an issue do not change.',
+  )
   static Estimate = DocProblem.of(
     'estimate',
     'Give all three numbers on the scale of the team before the issue leaves Triage.',

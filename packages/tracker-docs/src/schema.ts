@@ -247,6 +247,9 @@ export function checkChange(change: Change, view: View, actor: Actor): DocProble
       if (rest.length > 0 || !isField(field)) return DocProblem.BadValue
       if (after === undefined) return null
       if (!FIELDS[field](after)) return DocProblem.BadValue
+      // The creation of an issue does not change: it names its first author.
+      const created = field === 'createdBy' || field === 'createdAt'
+      if (created && !server && before !== undefined && before !== after) return DocProblem.Created
       if (field === 'createdBy' && !server && after !== actor.id) return DocProblem.NotYou
       if (field === 'state') return checkState(id, before, after as string, view, actor)
       return null
@@ -276,6 +279,12 @@ export function checkChange(change: Change, view: View, actor: Actor): DocProble
   }
 }
 
+const PAST_DONE: readonly StateCategory[] = [
+  StateCategory.Done,
+  StateCategory.InRelease,
+  StateCategory.Live,
+]
+
 /** A state of the workflow; a move out of Triage needs a full estimate (FR-9). */
 function checkState(
   id: string,
@@ -288,8 +297,8 @@ function checkState(
   const categoryOf = (state: unknown) => workflow.find(s => s.id === state)?.category
   const to = categoryOf(after)
   if (!to) return DocProblem.UnknownState
-  // An agent cannot move an issue to Done (FR-28).
-  if (to === StateCategory.Done && actor.kind === ActorKind.Agent) return DocProblem.AgentDone
+  // An agent cannot move an issue to Done, or past it to In release or Live (FR-28).
+  if (actor.kind === ActorKind.Agent && PAST_DONE.includes(to)) return DocProblem.AgentDone
   // A new issue, or an issue in a state that the workflow lost, counts as in Triage.
   const from = categoryOf(before) ?? StateCategory.Triage
   if (to === StateCategory.Triage || from !== StateCategory.Triage) return null

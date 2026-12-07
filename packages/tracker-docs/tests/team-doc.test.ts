@@ -323,6 +323,29 @@ describe('the actor of a change', () => {
     doc.move(id, 'started', agent)
     expect(doc.issue(id)!.state).toBe('started')
   })
+
+  it('refuses a move by an agent past Done, to In release or Live (FR-28)', () => {
+    const doc = team()
+    const id = doc.createIssue({ title: 'A' }, ana)
+    doc.set(id, 'estimate', { min: 1, median: 2, max: 3 }, ana)
+    doc.move(id, 'review', ana)
+    for (const state of ['in-release', 'live']) {
+      expect(() => doc.move(id, state, agent)).toThrow(DocRefused)
+      const update = updateOf(doc.doc, d => d.move(id, state, ana))
+      expect(problems(checkUpdate(doc.doc, update, agent.actor))).toContain(DocProblem.AgentDone)
+      expect(checkUpdate(doc.doc, update, ana.actor)).toEqual([])
+    }
+  })
+
+  it('refuses a change of the author or the time of creation of an issue', () => {
+    const doc = team()
+    const id = doc.createIssue({ title: 'A' }, ana)
+    expect(() => doc.set(id, 'createdBy', 'bo', bo)).toThrow(DocRefused)
+    expect(() => doc.set(id, 'createdAt', 5, ana)).toThrow(DocRefused)
+    const update = updateOf(doc.doc, d => d.doc.map('issues').set(`${id}/createdBy`, 'bo'))
+    expect(problems(checkUpdate(doc.doc, update, bo.actor))).toEqual([DocProblem.Created])
+    expect(doc.issue(id)!.createdBy).toBe('ana')
+  })
 })
 
 describe('no update is lost (NFR-4)', () => {
