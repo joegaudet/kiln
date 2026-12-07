@@ -41,7 +41,9 @@ export default class MetricsService extends Service {
 
   /** Starts the window timer, and listens to the errors and the route changes of the page. */
   start(host: Host): void {
-    this.#stop?.()
+    this.stop()
+    // Only a build with a Kiln server can send the samples.
+    if (!host.kilnServer) return
     const clock = this.clock.clock
     const timer = clock.setInterval(() => void waitForPromise(this.#flush(host)), WINDOW_MS)
     const onReject = () => this.error()
@@ -64,8 +66,14 @@ export default class MetricsService extends Service {
     }
   }
 
-  override willDestroy(): void {
+  /** Stops the timer and the listeners, for example at the sign-out. */
+  stop(): void {
     this.#stop?.()
+    this.#stop = null
+  }
+
+  override willDestroy(): void {
+    this.stop()
     super.willDestroy()
   }
 

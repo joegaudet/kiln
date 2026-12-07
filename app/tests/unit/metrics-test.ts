@@ -85,4 +85,13 @@ module('Unit | the metrics of each flag variation (Tracker FR-18, WI-18)', funct
 
     assert.deepEqual(host.serverCalls, [])
   })
+
+  test('stops its timer at the sign-out, and starts none with no Kiln server', async function (assert) {
+    const { clock, metrics } = await setup(this.owner)
+    assert.strictEqual(clock.pending(), 1)
+    metrics.stop()
+    assert.strictEqual(clock.pending(), 0)
+    metrics.start(new FakeHost())
+    assert.strictEqual(clock.pending(), 0)
+  })
 })

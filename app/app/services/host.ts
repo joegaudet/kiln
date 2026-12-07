@@ -20,6 +20,7 @@ import config from 'kiln/config/environment'
 import type ClockService from 'kiln/services/clock'
 import { memoryStorage, type default as PreferencesService } from 'kiln/services/preferences'
 import type FlagsService from 'kiln/services/flags'
+import type MetricsService from 'kiln/services/metrics'
 
 /**
  * The demo of the site (`/kiln/demo/`). The page of the demo (`demo/main.ts`) gives it as
@@ -54,6 +55,7 @@ export default class HostService extends Service {
   @service declare clock: ClockService
   @service declare preferences: PreferencesService
   @service declare flags: FlagsService
+  @service declare metrics: MetricsService
 
   @tracked host: Host | null = null
   /** The accounts of the host: the gh accounts on the desktop, the sign-in in the PWA (FR-2). */
@@ -186,6 +188,7 @@ export default class HostService extends Service {
    */
   async signOut(): Promise<void> {
     this.signedOut = true
+    this.metrics.stop()
     const device = this.deviceSignIn
     const account = this.appAccount
     if (device !== null && account !== null)
