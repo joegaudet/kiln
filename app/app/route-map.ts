@@ -16,6 +16,9 @@ export function kilnRoutes(this: RouterDsl): void {
   // insights PRD): #/plan/joegaudet/ember-lattice/prd/2026-12-01-lattice-plan.
   this.route('plans')
   this.route('plan', { path: '/plan/:owner/:repo/*key' })
+  // The Coder insights screen of one repo (FR-23 of the ladders and insights PRD):
+  // #/repo/joegaudet/ember-lattice/insights.
+  this.route('insights', { path: '/repo/:owner/:repo/insights' })
   // The story stick (Kiln Tracker FR-7), behind the flag tracker.story-stick: the plans of the
   // repos of the list, and the stick of one plan (#/stick/joegaudet/ember-lattice/<folder>).
   this.route('stick')

@@ -9,6 +9,7 @@ import {
   FakeHost,
   fakeMainProcess,
   FOUR_G,
+  insightStatesAnswer,
   laddersAnswer,
   latticeDocs,
   latticeLinksV2,
@@ -61,6 +62,8 @@ export function storyHost(
     .respond('KilnPage', pageAnswer())
     .respond('KilnLadders', laddersAnswer())
     .respond('KilnPr', prAnswer())
+    // #241, the recorded open pull request of the Coder insights of ember-lattice, merged (FR-23).
+    .respond('KilnInsightStates', insightStatesAnswer({ 241: 'MERGED' }))
   for (const [operation, answer] of prRest()) host.respond(operation, answer)
   return host
 }
@@ -146,6 +149,14 @@ export function withPr(ref: PrRef, host: () => FakeHost = () => storyHost()) {
   return async (context: StorySetupContext): Promise<void> => {
     await withList(host)(context)
     await lookup<PrFrameService>(context.owner, 'service:pr-frame').open(ref)
+  }
+}
+
+/** A story setup: the list, then the live state of the recorded open insight pull requests (FR-23). */
+export function withInsights(repo: string, host: () => FakeHost = () => storyHost()) {
+  return async (context: StorySetupContext): Promise<void> => {
+    await withList(host)(context)
+    await lookup<StackListService>(context.owner, 'service:stack-list').readInsightStates(repo)
   }
 }
 

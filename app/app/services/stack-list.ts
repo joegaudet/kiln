@@ -14,10 +14,13 @@ import {
   loadLadders,
   loadPolish,
   insightHint,
+  insightRows,
+  newInsights,
   planLines,
   prLinks,
   type Group,
   type InsightHint,
+  type InsightRow,
   type Ladder,
   type LoadedList,
   type Member,
@@ -29,10 +32,19 @@ import {
   type RepoLinks,
   withPolish,
 } from '@kiln/stacks'
-import { pageQuery, readPage, type ListKind, type Read } from '@kiln/github'
+import {
+  insightStatesQuery,
+  pageQuery,
+  readInsightStates,
+  readPage,
+  type ListKind,
+  type PrState,
+  type Read,
+} from '@kiln/github'
 import { parsePrdPage, type PrdCards } from 'kiln/prd-page'
 import type ClockService from 'kiln/services/clock'
 import type HostService from 'kiln/services/host'
+import type PreferencesService from 'kiln/services/preferences'
 
 /** The read of a PRD page: its cards, or the message of a read that gave none (FR-18). */
 export type PrdRead = { cards: PrdCards; message: null } | { cards: null; message: string }
@@ -50,6 +62,7 @@ export default class StackListService extends Service {
   @service declare host: HostService
   @service declare clock: ClockService
   @service declare router: RouterService
+  @service declare preferences: PreferencesService
 
   /** The list that the page reads: Created, or Review requests (FR-20). */
   @tracked kind: ListKind = 'created'
@@ -71,6 +84,8 @@ export default class StackListService extends Service {
   #compares = new CompareCache()
   /** The ladder of each pull request that the PR frame read, by repo and number (FR-16). */
   @tracked frameLadders: Map<string, Read<Ladder> | null> = new Map()
+  /** The live state of each recorded open insight pull request, by repo (FR-23). */
+  @tracked insightStates: Map<string, ReadonlyMap<number, PrState>> = new Map()
   /** The PRD pages that the stack page read, by repo and path. In memory only (NFR-8 of Kiln). */
   @tracked prdPages: Map<string, PrdRead> = new Map()
   /** The keys of the PRD pages whose read threw. The next visit reads them again. */
@@ -193,6 +208,52 @@ export default class StackListService extends Service {
     return links?.state === 'ok' ? insightHint(links.docs.links, pr.number) : null
   }
 
+  /**
+   * The Coder insights groups of a repo, with the live state (FR-23, DEC-13): the groups of
+   * links.json, with the open insight pull requests of the list and the live states on top.
+   */
+  insightsOf = (repo: string): InsightRow[] => this.#insightRows(repo, this.insightStates.get(repo))
+
+  #insightRows(repo: string, states?: ReadonlyMap<number, PrState>): InsightRow[] {
+    const links = this.repoLinks.get(repo)
+    const prs = this.list?.groups.flatMap(group => group.members.map(member => member.pr)) ?? []
+    return insightRows(repo, links?.state === 'ok' ? links.docs.links : null, prs, states)
+  }
+
+  /**
+   * Reads the live state of each insight pull request that links.json of the repo records as open
+   * (FR-23): one query of 1 point, on each visit of the screen. A read that fails keeps the
+   * recorded Open.
+   */
+  readInsightStates = (repo: string): Promise<void> =>
+    waitForPromise(
+      (async () => {
+        const account = this.host.account
+        // With no live state, each recorded Open that the list does not show is not live.
+        const numbers = this.#insightRows(repo).flatMap(row =>
+          row.state === 'open' && !row.live && row.prNumber !== null ? [row.prNumber] : [],
+        )
+        if (numbers.length === 0) return
+        let states: ReadonlyMap<number, PrState>
+        try {
+          const { query, variables } = insightStatesQuery(repo, numbers)
+          const answer = await this.host.graphql(query, variables)
+          states = readInsightStates(
+            numbers,
+            answer.data as Parameters<typeof readInsightStates>[1],
+          )
+        } catch {
+          return
+        }
+        if (account !== this.host.account) return
+        this.insightStates = new Map(this.insightStates).set(repo, states)
+      })(),
+    )
+
+  /** The open insight pull requests of a repo that the user did not see (FR-25). */
+  newInsightsOf = (repo: string): string[] =>
+    newInsights(this.insightsOf(repo), this.preferences.insightsSeen)
+
   /** The issue keys of the links files. */
   get linkKeys(): Set<string> {
     return knownKeys(this.repoLinks.values())
@@ -310,6 +371,7 @@ export default class StackListService extends Service {
     this.#polish = new Map()
     this.frameLadders = new Map()
     this.prdPages = new Map()
+    this.insightStates = new Map()
     this.#failedPages.clear()
     this.repoLinks = new Map()
     this.linksOpen = null
@@ -326,10 +388,11 @@ export default class StackListService extends Service {
       return
     }
     await this.switchAccount(login)
-    // The stack page and the Plan page read their PRD pages in their model hooks, so they read
-    // them again here (FR-18, FR-19).
+    // The stack page, the Plan page and the Coder insights screen read their data in their model
+    // hooks, so they read it again here (FR-18, FR-19, FR-23).
     const route = this.router.currentRouteName
-    if (route === 'stack' || route === 'plan') await this.router.refresh(route)
+    if (route === 'stack' || route === 'plan' || route === 'insights')
+      await this.router.refresh(route)
   }
 
   /** Uses another account for the lists. The list of the old account goes at once. */

@@ -1,9 +1,11 @@
 import { module, test } from 'qunit'
 import { setupRenderingTest } from 'ember-qunit'
 import { render } from '@ember/test-helpers'
+import { on } from '@ember/modifier'
 import { configure, getConfig } from '@harnessed-ts/core'
 import { ember } from '@harnessed-ts/ember'
 import {
+  CoderInsightsHarness,
   DemoNoticeHarness,
   LadderStripHarness,
   PolishHarness,
@@ -482,6 +484,95 @@ module('Integration | the Kiln harnesses', function (hooks) {
 
     await workbench.entry.should.equal('Kiln')
     await workbench.links.should.eql(['Kiln', 'Guide'])
+    await a11yAuditChecked()
+  })
+
+  test('CoderInsightsHarness reads the title, each group, the state of one group, the run note and the message (FR-23)', async function () {
+    await render(
+      <template>
+        <article data-test-kiln-coder-insights style='color: #111; background: #fff'>
+          <h1 data-test-kiln-coder-insights-title>Coder insights of a/b</h1>
+          <p data-test-kiln-coder-insights-run-note>Run Coder insights in the Kiln desktop app</p>
+          <ul>
+            <li data-test-kiln-insight-row>
+              <h2><span data-test-kiln-insight-title>A console.log stays in src</span></h2>
+              <span data-test-kiln-insight-kind>Check</span>
+              <span data-test-kiln-insight-state>Merged</span>
+              <a href='https://github.com/a/b/pull/212' data-test-kiln-insight-evidence>#212</a>
+              <a href='https://github.com/a/b/pull/219' data-test-kiln-insight-evidence>#219</a>
+              <a href='https://github.com/a/b/pull/241' data-test-kiln-insight-pr>#241</a>
+              <p data-test-kiln-insight-recurrence>Recurrence: 3 of 10</p>
+            </li>
+            <li data-test-kiln-insight-row>
+              <h2><span data-test-kiln-insight-title>A TODO stays</span></h2>
+              <span data-test-kiln-insight-state>Open</span>
+            </li>
+          </ul>
+        </article>
+      </template>,
+    )
+    const screen = new CoderInsightsHarness(ember())
+
+    await screen.title.should.equal('Coder insights of a/b')
+    await screen.runNote.should.equal('Run Coder insights in the Kiln desktop app')
+    await screen.message.should.equal('')
+    await screen.stateOf('A TODO stays').should.equal('Open')
+    await screen.rows.should.eql([
+      {
+        title: 'A console.log stays in src',
+        kind: 'Check',
+        state: 'Merged',
+        evidence: ['#212', '#219'],
+        pr: '#241',
+        recurrence: 'Recurrence: 3 of 10',
+      },
+      { title: 'A TODO stays', kind: '', state: 'Open', evidence: [], pr: '', recurrence: '' },
+    ])
+    await a11yAuditChecked()
+  })
+
+  test('CoderInsightsHarness reads the message of a repo with no group (FR-23)', async function () {
+    await render(
+      <template>
+        <article data-test-kiln-coder-insights style='color: #111; background: #fff'>
+          <p data-test-kiln-coder-insights-message>a/b has no Coder insights yet.</p>
+        </article>
+      </template>,
+    )
+    const screen = new CoderInsightsHarness(ember())
+
+    await screen.message.should.equal('a/b has no Coder insights yet.')
+    await screen.runNote.should.equal('')
+    await screen.rows.should.eql([])
+    await a11yAuditChecked()
+  })
+
+  test('StackListHarness reads the Coder insights badges and links, and opens the screen (FR-23, FR-25)', async function () {
+    let opened = 0
+    const open = (event: Event) => {
+      event.preventDefault()
+      opened += 1
+    }
+    await render(
+      <template>
+        <div data-test-kiln-stack-list style='color: #111; background: #fff'>
+          <a href='#/repo/a/b/insights' data-test-kiln-insights-link {{on 'click' open}}><span
+              data-test-kiln-insights-link-label
+            >Coder insights</span>
+            <span data-test-kiln-insight-badge>1 insight</span></a>
+          <a href='#/repo/a/c/insights' tabindex='-1' data-test-kiln-insights-link><span
+              data-test-kiln-insights-link-label
+            >Coder insights</span></a>
+        </div>
+      </template>,
+    )
+    const list = new StackListHarness(ember())
+
+    await list.insightBadges.should.eql(['1 insight'])
+    await list.insightLinks.should.eql(['Coder insights', 'Coder insights'])
+    await list.insightLinksInTabOrder.should.eql([true, false])
+    await list.openInsights()
+    await value(() => opened).should.equal(1)
     await a11yAuditChecked()
   })
 })
