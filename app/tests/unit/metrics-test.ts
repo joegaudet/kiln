@@ -1,6 +1,7 @@
 import { module, test } from 'qunit'
 import { setupTest } from 'ember-qunit'
 import { settled } from '@ember/test-helpers'
+import type Owner from '@ember/owner'
 import { FakeClock, FakeHost } from '@kiln/host'
 import type ClockService from 'kiln/services/clock'
 import type FlagsService from 'kiln/services/flags'
@@ -11,7 +12,7 @@ import type MetricsService from 'kiln/services/metrics'
 module('Unit | the metrics of each flag variation (Tracker FR-18, WI-18)', function (hooks) {
   setupTest(hooks)
 
-  async function setup() {
+  async function setup(owner: Owner) {
     const host = new FakeHost()
       .serve('GET', '/flags', 200, {
         generatedAt: '2026-12-07T09:00:00Z',
@@ -22,15 +23,15 @@ module('Unit | the metrics of each flag variation (Tracker FR-18, WI-18)', funct
       })
       .serve('POST', '/metrics', 204, null)
     const clock = new FakeClock(Date.UTC(2026, 11, 7, 9))
-    ;(this.owner.lookup('service:clock') as ClockService).use(clock)
-    await (this.owner.lookup('service:flags') as FlagsService).loadFrom(host)
-    const metrics = this.owner.lookup('service:metrics') as MetricsService
+    ;(owner.lookup('service:clock') as ClockService).use(clock)
+    await (owner.lookup('service:flags') as FlagsService).loadFrom(host)
+    const metrics = owner.lookup('service:metrics') as MetricsService
     metrics.start(host)
     return { host, clock, metrics }
   }
 
   test('sends the errors and the route timings of each variation every minute', async function (assert) {
-    const { host, clock, metrics } = await setup.call(this)
+    const { host, clock, metrics } = await setup(this.owner)
     metrics.error()
     metrics.error()
     metrics.timing('route.load-ms', 120)
@@ -57,7 +58,7 @@ module('Unit | the metrics of each flag variation (Tracker FR-18, WI-18)', funct
   })
 
   test('starts each minute from zero, and still counts a minute with no error', async function (assert) {
-    const { host, clock, metrics } = await setup.call(this)
+    const { host, clock, metrics } = await setup(this.owner)
     metrics.error()
     clock.tick(60_000)
     clock.tick(60_000)
