@@ -132,9 +132,7 @@ module('Acceptance | import a plan into the team (Kiln Tracker WI-14)', function
 
     team.setOnline(false)
     await settled()
-    await page.message.should.equal(
-      'Kiln is offline. Import the plan when Kiln is online again.',
-    )
+    await page.message.should.equal('Kiln is offline. Import the plan when Kiln is online again.')
     await page.canImport.should.equal(false)
 
     team.setOnline(true)

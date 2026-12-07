@@ -33,10 +33,10 @@ import GuideStatus from 'docs-app/components/guide-status'
     <h2>Import again</h2>
     <p>
       Import the plan again after a change. Kiln changes the issues that exist and makes no copy.
-      The title, the estimate and the blockers between the issues of the plan come from the plan.
-      A blocker that you added between two issues of the plan goes away. The state, the place on
-      the board and your other changes stay. A work item that is gone from the plan keeps its
-      issue, and the report names it.
+      The title, the estimate and the blockers between the issues of the plan come from the plan. A
+      blocker that you added between two issues of the plan goes away. The state, the place on the
+      board and your other changes stay. A work item that is gone from the plan keeps its issue, and
+      the report names it.
     </p>
     <p>
       Kiln makes the ID of each issue from the plan and the work item, so an import makes no copy.
