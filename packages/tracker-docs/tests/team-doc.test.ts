@@ -14,6 +14,9 @@ import {
   TeamDoc,
   TEAM_DOC,
   issueTextDoc,
+  IssueDimension,
+  NO_FILTERS,
+  ViewLayout,
   type Author,
 } from '@kiln/tracker-docs'
 
@@ -248,6 +251,25 @@ describe('checkUpdate, for validateUpdate of the server', () => {
     const doc = team()
     const id = doc.createIssue({ title: 'A' }, ana)
     const update = updateOf(doc.doc, d => d.set(id, 'title', 'B', bo))
+    expect(checkUpdate(doc.doc, update, ana.actor)).toEqual([])
+  })
+
+  it('refuses a saved view of a person from another person (WI-20)', () => {
+    const doc = team()
+    const id = doc.saveView(
+      {
+        name: 'Mine',
+        owner: 'ana',
+        layout: ViewLayout.Table,
+        group: IssueDimension.State,
+        swimlanes: null,
+        columns: [],
+        filters: NO_FILTERS,
+      },
+      ana,
+    )
+    const update = updateOf(doc.doc, d => d.doc.map('views').delete(id))
+    expect(problems(checkUpdate(doc.doc, update, bo.actor))).toEqual([DocProblem.NotYou])
     expect(checkUpdate(doc.doc, update, ana.actor)).toEqual([])
   })
 

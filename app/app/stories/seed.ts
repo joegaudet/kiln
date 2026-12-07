@@ -265,7 +265,13 @@ export function withCycles(scenario: 'running' | 'halted' | 'few' = 'running') {
  * open. `offline`: no network, and two edits that wait. `presence`: Agent A has the issue open.
  */
 export function withIssues(
-  options: { select?: number; offline?: boolean; presence?: boolean } = {},
+  options: {
+    select?: number
+    offline?: boolean
+    presence?: boolean
+    /** The flag tracker.views, with HAR-63 and HAR-64 as sub-issues of HAR-62 (WI-20). */
+    views?: boolean
+  } = {},
 ) {
   return async ({ owner }: StorySetupContext): Promise<void> => {
     lookup<ClockService>(owner, 'service:clock').use(new FakeClock(HAR_NOW))
@@ -274,6 +280,10 @@ export function withIssues(
     await lookup<HostService>(owner, 'service:host').use(storyHost().withTeam(team))
     const tracker = lookup<TrackerService>(owner, 'service:tracker')
     await tracker.use(team)
+    if (options.views) {
+      lookup<FlagsService>(owner, 'service:flags').use({ [Flag.Views.value]: true })
+      for (const n of [63, 64]) tracker.setField(harId(n), 'parent', harId(62), 'the parent')
+    }
     if (options.select) tracker.select(harId(options.select))
     if (options.presence)
       team.handle.awareness.applyRemoteState('agent-a', { user: 'agent-a', issue: harId(62) })

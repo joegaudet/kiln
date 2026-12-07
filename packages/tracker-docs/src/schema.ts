@@ -11,6 +11,7 @@
 //   relations  <from>/<kind>/<to>                    one key for each relation (FR-10)
 //   events     <id>/<event id>                       one key for each change of state (FR-11)
 //   aliases    <old key>                             the issue ID of an old key (FR-37)
+//   views      <view id>                             a saved view of a person or the team (FR-21)
 import type { JsonValue } from '@dovetail-ts/crdt'
 import {
   defineValue,
@@ -24,7 +25,15 @@ import {
   type ValueClass,
 } from '@kiln/github'
 import { checkEstimate, DEFAULT_SCALE, parseKey, PREFIX, StateCategory } from '@kiln/tracker'
-import { ActorKind, DocProblem, Priority, RelationKind } from './enums.ts'
+import {
+  ActorKind,
+  DocProblem,
+  IssueColumn,
+  IssueDimension,
+  Priority,
+  RelationKind,
+  ViewLayout,
+} from './enums.ts'
 import { RANK } from './rank.ts'
 
 /** The name of the team document in the room `team:<KEY>`. */
@@ -37,7 +46,7 @@ export const issueTextDoc = (id: string): string => `issue:${id}`
 export const DESCRIPTION = 'description'
 
 /** The shared maps of the team document. */
-export const MAPS = ['team', 'issues', 'relations', 'events', 'aliases'] as const
+export const MAPS = ['team', 'issues', 'relations', 'events', 'aliases', 'views'] as const
 export type MapName = (typeof MAPS)[number]
 
 /** A client makes the ID of an issue (FR-37): a UUID, never a key. */
@@ -97,6 +106,66 @@ export const EventValue = defineValue<EventWire>('tracker-event', {
   at: num(),
   actor: one(ActorValue),
 })
+
+// A type, not an interface, so a filters object is a JsonValue.
+export type ViewFiltersWire = {
+  state: string[]
+  assignee: string[]
+  priority: string[]
+  project: string[]
+  cycle: string[]
+}
+const ViewFiltersValue = defineValue<ViewFiltersWire>('tracker-view-filters', {
+  state: list(text()),
+  assignee: list(text()),
+  priority: list(text()),
+  project: list(text()),
+  cycle: list(text()),
+})
+
+/** A saved view (FR-21): `owner` is the login of a view of a person, or null for the team. */
+export interface SavedViewWire {
+  name: string
+  owner: string | null
+  layout: string
+  group: string
+  swimlanes: string | null
+  columns: string[]
+  filters: ViewFiltersWire
+  by: string
+  at: number
+}
+export const SavedViewValue = defineValue<SavedViewWire>('tracker-saved-view', {
+  name: text(),
+  owner: orNull(text()),
+  layout: text(),
+  group: text(),
+  swimlanes: orNull(text()),
+  columns: list(text()),
+  filters: one(ViewFiltersValue),
+  by: text(),
+  at: num(),
+})
+
+/** The longest name of a saved view. */
+export const VIEW_NAME_MAX = 80
+
+/** The saved view of a raw entry, or undefined when Kiln cannot read it or a value is unknown. */
+export function readSavedView(raw: unknown) {
+  const read = readOr(SavedViewValue, raw)
+  if (!read) return undefined
+  const name = read.name.trim()
+  const swimlanes = read.swimlanes === null ? null : IssueDimension.valueFor(read.swimlanes)
+  const ok =
+    name.length > 0 &&
+    read.name.length <= VIEW_NAME_MAX &&
+    ViewLayout.valueFor(read.layout) !== undefined &&
+    IssueDimension.valueFor(read.group) !== undefined &&
+    swimlanes !== undefined &&
+    swimlanes !== IssueDimension.State &&
+    read.columns.every(column => IssueColumn.valueFor(column) !== undefined)
+  return ok ? read : undefined
+}
 
 /** The three numbers of an estimate as a plain object, or undefined. */
 export function readEstimate(raw: unknown): EstimateWire | undefined {
@@ -265,6 +334,19 @@ export function checkChange(change: Change, view: View, actor: Actor): DocProble
       const read = readOr(RelationValue, after)
       if (!read) return DocProblem.BadValue
       return server || read.by === actor.id ? null : DocProblem.NotYou
+    }
+    case 'views': {
+      // A view of the team is for each member. A view of a person is for that person only.
+      if (!isId(key)) return DocProblem.NotAnId
+      const old = before === undefined ? undefined : readSavedView(before)
+      if (!server && old && old.owner !== null && old.owner !== actor.id) return DocProblem.NotYou
+      if (after === undefined) return null
+      const view = readSavedView(after)
+      if (!view) return DocProblem.BadValue
+      if (server) return null
+      return view.by === actor.id && (view.owner === null || view.owner === actor.id)
+        ? null
+        : DocProblem.NotYou
     }
     case 'events': {
       // The history only grows (FR-11): nobody changes or deletes a change of state.

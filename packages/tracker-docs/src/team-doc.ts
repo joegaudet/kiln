@@ -2,7 +2,15 @@
 // DocEngine interface of Dovetail, so a change of the engine is a setting (DEC-12).
 import type { DocHandle, JsonValue } from '@dovetail-ts/crdt'
 import { DEFAULT_SCALE, displayKey, type EstimateInput } from '@kiln/tracker'
-import { ActorKind, DocProblem, Priority, RelationKind } from './enums.ts'
+import {
+  ActorKind,
+  DocProblem,
+  Priority,
+  RelationKind,
+  type IssueColumn,
+  type IssueDimension,
+  type ViewLayout,
+} from './enums.ts'
 import { rankBetween } from './rank.ts'
 import {
   checkChange,
@@ -22,6 +30,7 @@ import {
   type IssueField,
   type MapName,
   type Refusal,
+  type ViewFiltersWire,
   type WorkflowState,
 } from './schema.ts'
 
@@ -110,6 +119,20 @@ export interface NewIssue {
   after?: string
   /** The issue goes before this issue. With neither, it goes at the end. */
   before?: string
+}
+
+/** A saved view to write (FR-21). With `id`, the write changes that view. */
+export interface SavedViewInput {
+  id?: string
+  name: string
+  /** The login of the person of the view, or null for a view of the team. */
+  owner: string | null
+  layout: ViewLayout
+  group: IssueDimension
+  /** The swimlanes of the board, or null for none. */
+  swimlanes: IssueDimension | null
+  columns: readonly IssueColumn[]
+  filters: ViewFiltersWire
 }
 
 type Write = [map: MapName, key: string, value: JsonValue | undefined, origin: unknown]
@@ -325,6 +348,30 @@ export class TeamDoc {
       .filter(([key]) => key.startsWith(`${id}/`) || key.endsWith(`/${id}`))
       .map(([key]): Write => ['relations', key, undefined, author.origin])
     this.#write(author, [...relations, ...fields])
+  }
+
+  /** Saves a view of the person or of the team (FR-21). Gives its ID. */
+  saveView(input: SavedViewInput, author: Author): string {
+    const id = input.id ?? crypto.randomUUID()
+    const view = {
+      name: input.name.trim(),
+      owner: input.owner,
+      layout: input.layout.value,
+      group: input.group.value,
+      swimlanes: input.swimlanes?.value ?? null,
+      columns: input.columns.map(column => column.value),
+      filters: Object.fromEntries(
+        Object.entries(input.filters).map(([name, values]) => [name, [...values]]),
+      ),
+      by: author.actor.id,
+      at: author.at,
+    }
+    this.#write(author, [['views', id, view, author.origin]])
+    return id
+  }
+
+  deleteView(id: string, author: Author): void {
+    this.#write(author, [['views', id, undefined, author.origin]])
   }
 
   /* The writers of the server (FR-37) ------------------------------------------------------ */

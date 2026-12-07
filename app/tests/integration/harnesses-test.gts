@@ -290,6 +290,36 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
+  test('IssuesHarness reads the saved views and the bulk edit, and their empty texts (WI-20)', async function () {
+    await render(
+      <template>
+        <section data-test-kiln-issues style='color: #111; background: #fff'>
+          <div role='radiogroup' aria-label='View'>
+            <button type='button' role='radio' aria-checked='true'>List</button>
+            <button type='button' role='radio' aria-checked='false'>Sheet</button>
+          </div>
+          <div data-test-kiln-issues-view-tools>
+            <label for='saved'>Saved view</label>
+            <select id='saved'>
+              <option value='' data-test-kiln-saved-view-option>All issues</option>
+              <option value='v1' selected data-test-kiln-saved-view-option>Mine</option>
+            </select>
+          </div>
+          <span data-test-kiln-issues-selected>2 issues selected</span>
+        </section>
+      </template>,
+    )
+
+    const page = new IssuesHarness(ember())
+    await page.viewChoices.should.eql(['List', 'Sheet'])
+    await page.hasViewTools.should.equal(true)
+    await page.savedViews.should.eql(['All issues', 'Mine'])
+    await page.savedView.should.equal('Mine')
+    await page.selectedCount.should.equal('2 issues selected')
+    await page.bulkReport.should.equal('')
+    await a11yAuditChecked()
+  })
+
   test('IssuePanelHarness reads the estimate, the stages and the fields, and the empty texts', async function () {
     await render(
       <template>

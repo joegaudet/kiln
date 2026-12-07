@@ -22,6 +22,7 @@ module('Unit | the flags of Kiln (Tracker FR-2, WI-6)', function (hooks) {
         'tracker.import',
         'tracker.issue-stick',
         'tracker.cycles',
+        'tracker.views',
       ],
     )
   })

@@ -152,8 +152,8 @@ The Electron binary downloads when it starts for the first time.
   uses only the `DocEngine` interface of Dovetail, and the tests run on the Yjs engine (DEC-12).
   - The room `team:<KEY>` has the document `issues` and one text `issue:<ID>` for each issue.
   - The team document has the maps `team`, `issues` (`<id>/<field>`), `relations`
-    (`<from>/<kind>/<to>`), `events` (`<id>/<event id>`) and `aliases`. Each fact is one key, so
-    two peers never lose a change.
+    (`<from>/<kind>/<to>`), `events` (`<id>/<event id>`), `aliases` and `views` (`<view id>`).
+    Each fact is one key, so two peers never lose a change.
   - `TeamDoc` has the readers and the writers. A reader drops an entry that it cannot read.
   - `checkChange` is the one check of a change. The writers of `TeamDoc` and `checkUpdate` (for
     `validateUpdate` of the server) both use it.
@@ -316,6 +316,22 @@ the issue panel of the Issues design board. The `tracker` service holds the team
 edits that wait to sync, the undo of the person (Mod+Z) and the presence. Each write goes through
 the writers of `TeamDoc`, so the form and the server refuse the same changes. The board writes the
 state and the rank of a card. A refused move puts the card back.
+
+The views of the issues (Tracker WI-20, FR-21) are behind the flag `tracker.views`:
+
+- The View switch gets Table and Sheet, and `ViewTools` (`components/issues/view-tools.gts`)
+  shows the saved views, the filters, Group by, Swimlanes and the columns. `ViewState` holds the
+  view now.
+- The board takes the swimlanes of Lattice (ember-lattice WI-19). `groupKeys` gives each key of
+  the rows, so the board drops no card. A move to another swimlane sets its field with the state
+  and the rank, as one undo step. A move in the same state writes no change of state.
+- `IssueTable` is the table (a Lattice treegrid: `issueTree` puts each sub-issue under its
+  parent, and a loop of parents becomes roots) and the sheet (a Lattice grid with
+  `<g.SelectionColumn>`). The sheet sets one field of the selected issues with `bulkSet`: each
+  issue is its own write, and the report names each issue that the document refused.
+- The team document has the map `views` (`<view id>`), read by `savedViews`. A view with an
+  `owner` is for that person only: nobody else writes or deletes it. A view with no owner is for
+  the team. `checkChange` checks each view, so the server refuses the same views.
 
 ## The feature cycles
 

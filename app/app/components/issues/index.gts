@@ -1,6 +1,5 @@
 import Component from '@glimmer/component'
 import type { TOC } from '@ember/component/template-only'
-import { tracked } from '@glimmer/tracking'
 import { fn } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { service } from '@ember/service'
@@ -19,17 +18,28 @@ import { LatticeBoard, LatticeList } from '@ember-lattice/ember'
 import { WifiOff } from 'lucide'
 import { RANGE_TARGET, StateCategory } from '@kiln/tracker'
 import {
+  filterRows,
+  groupKeys,
   inFlight,
+  IssueDimension,
   listedIssues,
+  NONE,
   rankBetween,
   rangeTally,
+  savedViews,
+  valueOf,
   type IssueRow,
+  type SavedView,
   type WorkflowState,
 } from '@kiln/tracker-docs'
-import { IssuesView, SyncState } from 'kiln/enums'
+import { Flag, IssuesView, SyncState } from 'kiln/enums'
 import type ClockService from 'kiln/services/clock'
+import type FlagsService from 'kiln/services/flags'
 import type TrackerService from 'kiln/services/tracker'
 import IssuePanel from './panel.gts'
+import IssueTable from './issue-table.gts'
+import ViewTools from './view-tools.gts'
+import { ViewState } from './view-state.ts'
 import {
   eyebrow,
   groupNote,
@@ -37,6 +47,7 @@ import {
   listWords,
   offlineTitle,
   points,
+  keyLabel,
   PRIORITY,
   rangeNote,
   syncLabel,
@@ -74,7 +85,8 @@ const isTyping = (target: EventTarget | null) =>
   (target.isContentEditable || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')
 
 interface Group {
-  state: WorkflowState
+  key: string
+  name: string
   rows: IssueRow[]
   note: string
   style: SafeString
@@ -130,8 +142,41 @@ function prio(row: IssueRow) {
 export default class IssuesPage extends Component {
   @service declare tracker: TrackerService
   @service declare clock: ClockService
+  @service declare flags: FlagsService
 
-  @tracked view: IssuesView = IssuesView.List
+  /** The view now: the surface, the filters, the groups, the swimlanes and the columns. */
+  viewState = new ViewState()
+
+  get view(): IssuesView {
+    return this.viewState.layout
+  }
+
+  /** The table, the sheet, the swimlanes and the saved views (Tracker WI-20, FR-21). */
+  get viewsOn(): boolean {
+    return this.flags.on(Flag.Views)
+  }
+
+  get login(): string {
+    return this.tracker.source?.login ?? ''
+  }
+
+  get savedViews(): SavedView[] {
+    void this.tracker.revision
+    return this.tracker.team && this.viewsOn ? savedViews(this.tracker.team, this.login) : []
+  }
+
+  /** The rows that the filters of the view keep. */
+  get shownRows(): IssueRow[] {
+    return this.viewsOn ? filterRows(this.rows, this.viewState.filters) : this.rows
+  }
+
+  get isTable(): boolean {
+    return this.view === IssuesView.Table || this.view === IssuesView.Sheet
+  }
+
+  get isSheet(): boolean {
+    return this.view === IssuesView.Sheet
+  }
 
   get now(): number {
     return this.clock.clock.now()
@@ -183,16 +228,23 @@ export default class IssuesPage extends Component {
   }
 
   get groups(): Group[] {
-    const rows = this.rows
-    return [...this.workflow]
-      .sort((a, b) => GROUP_ORDER.indexOf(a.category) - GROUP_ORDER.indexOf(b.category))
-      .map(state => {
-        const inState = rows.filter(row => row.state === state.id)
-        const height = Math.min(inState.length, 10) * ROW_HEIGHT
+    const rows = this.shownRows
+    const dimension = this.viewsOn ? this.viewState.group : IssueDimension.State
+    const keys =
+      dimension === IssueDimension.State
+        ? [...this.workflow]
+            .sort((a, b) => GROUP_ORDER.indexOf(a.category) - GROUP_ORDER.indexOf(b.category))
+            .map(state => state.id)
+        : groupKeys(rows, dimension)
+    return keys
+      .map(key => {
+        const inGroup = rows.filter(row => valueOf(row, dimension) === key)
+        const height = Math.min(inGroup.length, 10) * ROW_HEIGHT
         return {
-          state,
-          rows: inState,
-          note: groupNote(inState),
+          key,
+          name: keyLabel(dimension, key, this.workflow),
+          rows: inGroup,
+          note: groupNote(inGroup),
           style: htmlSafe(`block-size: ${height}px`),
         }
       })
@@ -241,8 +293,20 @@ export default class IssuesPage extends Component {
 
   get boardRows(): IssueRow[] {
     const lanes = new Set(this.lanes)
-    return this.rows.filter(row => lanes.has(row.state))
+    return this.shownRows.filter(row => lanes.has(row.state))
   }
+
+  /** The swimlanes of the board (FR-21): each value of the rows, so no card is lost. */
+  get swimlanes(): string[] | undefined {
+    const dimension = this.viewsOn ? this.viewState.swimlanes : null
+    return dimension ? groupKeys(this.boardRows, dimension) : undefined
+  }
+
+  swimlaneOf = (row: IssueRow): string =>
+    this.viewState.swimlanes ? valueOf(row, this.viewState.swimlanes) : ''
+
+  swimlaneLabel = (key: string): string =>
+    this.viewState.swimlanes ? keyLabel(this.viewState.swimlanes, key, this.workflow) : key
 
   get boardNote(): string {
     const triage = this.flight?.triage ?? 0
@@ -253,11 +317,29 @@ export default class IssuesPage extends Component {
   laneOf = (row: IssueRow) => row.state
   laneLabel = (lane: string) => this.workflow.find(s => s.id === lane)?.name ?? lane
 
-  /** A drop on the board: the new state, and a rank between the cards of the new place. */
-  onMove = (row: IssueRow, toLane: string, toIndex: number): Promise<void> => {
-    const cards = this.boardRows.filter(r => r.state === toLane && r.id !== row.id)
+  /**
+   * A drop on the board: the new state, and a rank between the cards of the new cell. A drop in
+   * another swimlane also sets the field of the swimlanes, for example the assignee (FR-21).
+   */
+  onMove = (
+    row: IssueRow,
+    toLane: string,
+    toIndex: number,
+    _fromLane?: string,
+    toSwimlane?: string,
+    fromSwimlane?: string,
+  ): Promise<void> => {
+    const dimension = this.viewState.swimlanes
+    const inCell = (r: IssueRow) =>
+      r.state === toLane && (!dimension || valueOf(r, dimension) === toSwimlane)
+    const cards = this.boardRows.filter(r => inCell(r) && r.id !== row.id)
     const rank = rankBetween(cards[toIndex - 1]?.rank ?? null, cards[toIndex]?.rank ?? null)
-    const moved = this.tracker.moveTo(row.id, toLane, rank, `the state of ${row.display}`)
+    const field = dimension?.value as 'assignee' | 'priority' | 'project' | 'cycle' | undefined
+    const swimlane =
+      field && toSwimlane !== undefined && toSwimlane !== fromSwimlane
+        ? { field, value: toSwimlane === NONE ? null : toSwimlane }
+        : undefined
+    const moved = this.tracker.moveTo(row.id, toLane, rank, `the state of ${row.display}`, swimlane)
     return moved ? Promise.resolve() : Promise.reject(new Error(this.tracker.error ?? ''))
   }
 
@@ -272,7 +354,16 @@ export default class IssuesPage extends Component {
 
   pickView = (value: string | string[]) => {
     const view = IssuesView.valueFor(Array.isArray(value) ? (value[0] ?? '') : value)
-    if (view) this.view = view
+    if (view) this.viewState.layout = view
+  }
+
+  saveView = (name: string, owner: string | null) => {
+    const id = this.tracker.saveView(this.viewState.input(name, owner))
+    if (id) this.viewState.saved = id
+  }
+
+  deleteView = (view: SavedView) => {
+    if (this.tracker.deleteView(view.id, view.name)) this.viewState.open(null)
   }
 
   onSelection = (selection: Set<string>) => {
@@ -321,6 +412,10 @@ export default class IssuesPage extends Component {
             >
               <g.Item @value={{IssuesView.List.value}}>List</g.Item>
               <g.Item @value={{IssuesView.Board.value}}>Board</g.Item>
+              {{#if this.viewsOn}}
+                <g.Item @value={{IssuesView.Table.value}}>Table</g.Item>
+                <g.Item @value={{IssuesView.Sheet.value}}>Sheet</g.Item>
+              {{/if}}
             </ToggleGroup>
             <Badge
               @variant='outline'
@@ -348,6 +443,18 @@ export default class IssuesPage extends Component {
           </Alert>
         {{/if}}
 
+        {{#if this.viewsOn}}
+          <ViewTools
+            @state={{this.viewState}}
+            @rows={{this.rows}}
+            @workflow={{this.workflow}}
+            @views={{this.savedViews}}
+            @login={{this.login}}
+            @onSave={{this.saveView}}
+            @onDelete={{this.deleteView}}
+          />
+        {{/if}}
+
         <section aria-label='The team at a glance' class='kiln-issues-glance'>
           <Card data-test-kiln-issues-glance as |c|>
             <c.Content class='kiln-issues-stat'>
@@ -368,7 +475,15 @@ export default class IssuesPage extends Component {
 
         <div class='kiln-issues-columns'>
           <div class='kiln-issues-main'>
-            {{#if (eq this.view IssuesView.Board)}}
+            {{#if this.isTable}}
+              <IssueTable
+                @rows={{this.shownRows}}
+                @columns={{this.viewState.columns}}
+                @workflow={{this.workflow}}
+                @team={{this.teamKey}}
+                @sheet={{this.isSheet}}
+              />
+            {{else if (eq this.view IssuesView.Board)}}
               <p class='kiln-muted' data-test-kiln-issues-board-note>{{this.boardNote}}</p>
               {{! Enter on a card opens the issue; the board itself keeps Space and the arrows. }}
               {{! template-lint-disable no-invalid-interactive }}
@@ -379,6 +494,9 @@ export default class IssuesPage extends Component {
                   @lanes={{this.lanes}}
                   @laneOf={{this.laneOf}}
                   @laneLabel={{this.laneLabel}}
+                  @swimlanes={{this.swimlanes}}
+                  @swimlaneOf={{this.swimlaneOf}}
+                  @swimlaneLabel={{this.swimlaneLabel}}
                   @getItemId={{idOf}}
                   @cardLabel={{keyOf}}
                   @onMove={{this.onMove}}
@@ -396,16 +514,16 @@ export default class IssuesPage extends Component {
                 </LatticeBoard>
               </div>
             {{else}}
-              {{#each this.groups key='state.id' as |group|}}
+              {{#each this.groups key='key' as |group|}}
                 <Card class='kiln-issues-group' as |c|>
                   <c.Header>
-                    <h2 class='kiln-issues-h2' data-test-kiln-issues-group>{{group.state.name}}
+                    <h2 class='kiln-issues-h2' data-test-kiln-issues-group>{{group.name}}
                       <span class='kiln-muted'>{{group.note}}</span></h2>
                   </c.Header>
                   <div class='kiln-issues-list' style={{group.style}}>
                     <LatticeList
                       @items={{group.rows}}
-                      @label={{group.state.name}}
+                      @label={{group.name}}
                       @role='listbox'
                       @getItemId={{idOf}}
                       @estimateSize={{48}}

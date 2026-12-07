@@ -76,3 +76,30 @@ export class DocProblem extends Enum {
     'Give all three numbers on the scale of the team before the issue leaves Triage.',
   )
 }
+
+/** The surface of the issues that a saved view opens (Tracker WI-20, FR-21). */
+export class ViewLayout extends Enum {
+  static List = ViewLayout.of('list')
+  static Board = ViewLayout.of('board')
+  static Table = ViewLayout.of('table')
+  static Sheet = ViewLayout.of('sheet')
+}
+
+/** A field that groups the list, or makes the swimlanes of the board (FR-21). */
+export class IssueDimension extends Enum {
+  static State = IssueDimension.of('state')
+  static Assignee = IssueDimension.of('assignee')
+  static Priority = IssueDimension.of('priority')
+  static Project = IssueDimension.of('project')
+  static Cycle = IssueDimension.of('cycle')
+}
+
+/** A column of the table and of the sheet (FR-21) that a view can hide. The issue always shows. */
+export class IssueColumn extends Enum {
+  static State = IssueColumn.of('state')
+  static Priority = IssueColumn.of('priority')
+  static Estimate = IssueColumn.of('estimate')
+  static Assignee = IssueColumn.of('assignee')
+  static Project = IssueColumn.of('project')
+  static Cycle = IssueColumn.of('cycle')
+}
