@@ -129,6 +129,34 @@ module('Acceptance | Palette and search (Kiln Tracker WI-21)', function (hooks) 
     await panel.fields.should.include('State: In review')
   })
 
+  test('the palette says why the document refused a command, and writes nothing', async function () {
+    const { page, palette, team } = await openPalette(this.owner)
+    await page.open('HAR-67')
+
+    await page.openPalette()
+    await palette.choose('Set the state of HAR-67')
+    await palette.choose('Todo')
+
+    await palette.error.should.include('Give all three numbers')
+    await value(() => team.handle.map('issues').get(`${harId(67)}/state`)).should.equal('triage')
+    await a11yAuditChecked()
+  })
+
+  test('the commands set the priority and the assignee', async function () {
+    const { page, palette, panel, team } = await openPalette(this.owner)
+    await page.open('HAR-63')
+
+    await page.openPalette()
+    await palette.choose('Set the priority of HAR-63')
+    await palette.choose('Low')
+    await page.openPalette()
+    await palette.choose('Assign HAR-63')
+    await palette.choose('joegaudet')
+
+    await panel.fields.should.include('Assignee: joegaudet')
+    await value(() => team.handle.map('issues').get(`${harId(63)}/priority`)).should.equal('low')
+  })
+
   test('with no network, search finds the issues of the local team and old keys (FR-22)', async function () {
     const { page, palette, panel, team, host } = await openPalette(this.owner)
     team.setOnline(false)
@@ -145,6 +173,18 @@ module('Acceptance | Palette and search (Kiln Tracker WI-21)', function (hooks) 
     await panel.key.should.equal('HAR-55')
     await value(() => host.serverCalls.includes('POST /scribe/search-results')).should.equal(false)
     await a11yAuditChecked()
+  })
+
+  test('online, a bad answer of the server does not stop the local search', async function () {
+    const { page, palette, host } = await openPalette(this.owner)
+    host.serve('POST', '/scribe/search-results', 200, { data: [{}] })
+
+    await page.openPalette()
+    await palette.type('fixtures')
+
+    await palette.labels.should.include('HAR-63 The fixtures')
+    await palette.labels.should.not.include('OPS-4 The fixtures flag is stale')
+    await palette.error.should.equal(null)
   })
 
   test('online, search also finds the issues of the other teams on the server', async function () {

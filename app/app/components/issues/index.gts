@@ -410,6 +410,12 @@ export default class IssuesPage extends Component {
     })
   }
 
+  /** The page owns the palette, so the page stops its statechart and the loads in it. */
+  override willDestroy(): void {
+    this.palette.stop()
+    super.willDestroy()
+  }
+
   /** ⌘K on macOS, Ctrl+K elsewhere, as the board shows it. */
   paletteKey = keyLabels('Mod+K').join(isMacKeys() ? '' : '+')
 

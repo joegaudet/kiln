@@ -382,7 +382,9 @@ span.kiln-signal {
  * the 4.5:1 of WCAG AA. Kiln uses the full token. Joinery commit f1c866b makes the same change
  * (a patch changeset of @ember-joinery/ember). Remove this rule when Kiln uses that release.
  */
-.kiln-error [data-slot='alert-description'] {
+/* The error of the Scribe palette too (WI-21): the default of the alert is under 4.5:1. */
+.kiln-error [data-slot='alert-description'],
+.scribe-palette-error [data-slot='alert-description'] {
   color: var(--destructive);
 }
 
