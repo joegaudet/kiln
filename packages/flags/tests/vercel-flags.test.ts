@@ -52,7 +52,7 @@ const source = (fetch: typeof globalThis.fetch, now = T0 + 5 * DAY) =>
   vercelFlagsSource({
     token: 'vercel-token',
     project: 'prj_kiln',
-    teamId: 'team_kiln',
+    team: 'team_kiln',
     fetch,
     now: () => now,
   })
@@ -221,6 +221,23 @@ describe('vercelFlagsSource', () => {
       ['step', 48, 1],
       ['completed', 72, undefined],
     ])
+  })
+
+  it('throws with the provider and the field when an answer is bad', async () => {
+    const bad = structuredClone(fixture('versions-search')) as {
+      versions: { data: { environments: { production: { active: unknown } } } }[]
+    }
+    bad.versions[0]!.data.environments.production.active = 'yes'
+    const api = fakeApi(answers)
+    const flags = source(async (input, init) => {
+      const url = new URL(new Request(input, init).url)
+      return url.pathname.endsWith('/flag_search/versions')
+        ? Response.json(bad)
+        : api.fetch(input, init)
+    })
+    await expect(flags.histories()).rejects.toThrow(
+      /^Kiln cannot read the answer of Vercel Flags: .*active/,
+    )
   })
 
   it('throws with the status when the API refuses', async () => {
