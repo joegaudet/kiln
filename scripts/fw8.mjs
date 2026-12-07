@@ -19,7 +19,7 @@ import { parseArgs } from 'node:util'
 export const HOSTED_SERVER = 'https://kiln-auth.ember-workbench.dev'
 const PWA_ORIGIN = 'https://joegaudet.com'
 // The PWA, at its place on the site since the site has its own page at /kiln/ (FR-4).
-const PWA_URL = 'https://joegaudet.com/kiln/app/'
+const PWA_URL = 'https://ember-workbench.dev/kiln/app/'
 const DESKTOP_ORIGIN = 'kiln://app'
 const OTHER_ORIGIN = 'https://fw8.invalid'
 /** The plan revisits DEC-15 when a cold start is over 1 second. */

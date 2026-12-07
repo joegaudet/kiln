@@ -2,10 +2,10 @@
 
 Kiln is a review app for stacks of pull requests on GitHub. It is part of Ember Workbench.
 
-- The page of Kiln, with the live demo: https://joegaudet.com/kiln/
-- The guide: https://joegaudet.com/kiln/guide/
-- The PWA: https://joegaudet.com/kiln/app/
-- The knowledge base: https://joegaudet.com/kiln/docs/
+- The page of Kiln, with the live demo: https://ember-workbench.dev/kiln/
+- The guide: https://ember-workbench.dev/kiln/guide/
+- The PWA: https://ember-workbench.dev/kiln/app/
+- The knowledge base: https://ember-workbench.dev/kiln/docs/
 
 ## What Kiln does now
 
@@ -23,7 +23,7 @@ Kiln is one Ember app with two builds:
 
 - **Desktop:** an Electron app. It uses the accounts of the GitHub CLI, or it signs in with the
   Kiln GitHub App by the device flow.
-- **Web and phone:** a PWA at https://joegaudet.com/kiln/app/. It signs in with the Kiln GitHub
+- **Web and phone:** a PWA at https://ember-workbench.dev/kiln/app/. It signs in with the Kiln GitHub
   App.
 
 ## What is next

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The site at https://joegaudet.com/kiln/: `pnpm site` builds it to dist-site, and pages.yml
+// The site at https://ember-workbench.dev/kiln/: `pnpm site` builds it to dist-site, and pages.yml
 // publishes that folder. Each part has its own folder:
 //
 //   /kiln/          the page of the site (docs/site, hand-written HTML)

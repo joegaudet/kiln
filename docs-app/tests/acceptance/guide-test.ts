@@ -5,7 +5,7 @@ import { ember } from '@harnessed-ts/ember'
 import { GuideBarHarness, GuideNavHarness, GuidePageHarness } from '@kiln/test-support'
 import { a11yAudit } from 'docs-app/tests/helpers/a11y-audit'
 
-const SITE = 'https://joegaudet.com/kiln/'
+const SITE = 'https://ember-workbench.dev/kiln/'
 const MOCKUPS = `${SITE}docs/one-pagers/2026-12-05-kiln-tracker/ui/`
 
 /**
@@ -145,6 +145,6 @@ module('Acceptance | the guide', function (hooks) {
     await visit('/pwa')
     await new GuidePageHarness(ember())
       .linksOut()
-      .should.include(`joegaudet.com/kiln/app/ → ${SITE}app/`)
+      .should.include(`ember-workbench.dev/kiln/app/ → ${SITE}app/`)
   })
 })
