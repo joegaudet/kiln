@@ -34,7 +34,7 @@ export default class IssuesRoute extends Route<IssuesModel | null> {
       import('kiln/components/issues/index'),
       port.openTeam(),
     ])
-    if (team && team !== this.tracker.source) this.tracker.use(team)
+    if (team && team !== this.tracker.source) await this.tracker.use(team)
     return { Page }
   }
 }

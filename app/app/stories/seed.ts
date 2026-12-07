@@ -235,7 +235,7 @@ export function withIssues(
     const team = new MemoryTeamSource(harTeam(yjsEngine({ now: () => HAR_NOW })).doc, 'joegaudet')
     await lookup<HostService>(owner, 'service:host').use(storyHost().withTeam(team))
     const tracker = lookup<TrackerService>(owner, 'service:tracker')
-    tracker.use(team)
+    await tracker.use(team)
     if (options.select) tracker.select(harId(options.select))
     if (options.presence)
       team.handle.awareness.applyRemoteState('agent-a', { user: 'agent-a', issue: harId(62) })

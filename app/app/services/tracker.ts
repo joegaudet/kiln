@@ -3,15 +3,12 @@ import { tracked } from '@glimmer/tracking'
 import type { JsonValue, UndoScope } from '@dovetail-ts/crdt'
 import type { TeamSource } from '@kiln/host'
 import type { EstimateInput } from '@kiln/tracker'
-import {
-  ActorKind,
-  DocRefused,
-  MAPS,
-  TeamDoc,
-  type Author,
-  type IssueField,
-} from '@kiln/tracker-docs'
+import type * as TrackerDocs from '@kiln/tracker-docs'
+import type { Author, IssueField, TeamDoc } from '@kiln/tracker-docs'
 import type ClockService from 'kiln/services/clock'
+
+/** The schema of the team document. It loads with the issues, so the start of Kiln does not. */
+type Docs = typeof TrackerDocs
 
 /** The state of the sync, as the chip of the issues shows it (FR-12). */
 export type SyncState = 'synced' | 'syncing' | 'offline'
@@ -35,20 +32,22 @@ export default class TrackerService extends Service {
   @tracked error: string | null = null
 
   team: TeamDoc | null = null
+  #docs: Docs | null = null
   #undo: UndoScope | null = null
   /** The origin of the writes of this person: the undo scope tracks only it (FR-31). */
   readonly #origin = Symbol('kiln:person')
   #stops: (() => void)[] = []
 
   /** Reads the document of this source, and stops the one before. */
-  use(source: TeamSource): void {
+  async use(source: TeamSource): Promise<void> {
+    const docs = (this.#docs ??= await import('@kiln/tracker-docs'))
     this.#stop()
     this.source = source
-    this.team = new TeamDoc(source.handle)
+    this.team = new docs.TeamDoc(source.handle)
     this.#undo = source.handle.undoScope?.(this.#origin) ?? null
     const bump = () => this.revision++
     this.#stops = [
-      ...MAPS.map(map => source.handle.map(map).onChange(bump)),
+      ...docs.MAPS.map(map => source.handle.map(map).onChange(bump)),
       source.handle.awareness.onChange(bump),
       source.onChange(() => {
         if (source.synced) this.waiting = []
@@ -71,7 +70,7 @@ export default class TrackerService extends Service {
 
   author(): Author {
     return {
-      actor: { kind: ActorKind.Person, id: this.source?.login ?? '' },
+      actor: { kind: this.#docs!.ActorKind.Person, id: this.source?.login ?? '' },
       at: this.clock.clock.now(),
       origin: this.#origin,
     }
@@ -132,7 +131,7 @@ export default class TrackerService extends Service {
     try {
       write(this.team)
     } catch (error) {
-      if (!(error instanceof DocRefused)) throw error
+      if (!(error instanceof this.#docs!.DocRefused)) throw error
       this.error = error.problems[0]?.problem.word ?? error.message
       return false
     }
