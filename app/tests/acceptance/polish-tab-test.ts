@@ -1,11 +1,12 @@
 import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
 import { currentURL, visit } from '@ember/test-helpers'
+import { setupToaster, ToasterHarness } from '@ember-joinery/test-support'
 import type Owner from '@ember/owner'
 import { ember } from '@harnessed-ts/ember'
 import { prAnswer, prNode, type FakeHost } from '@kiln/host'
 import { PrFrameHarness } from '@kiln/test-support'
-import { fakeHost, startKiln, withPolish } from 'kiln/tests/helpers/kiln'
+import { fakeClipboard, fakeHost, startKiln, withPolish } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
@@ -43,6 +44,7 @@ async function usePolish(owner: Owner, host: FakeHost = fakeHost()) {
 
 module('Acceptance | the Polish tab of the PR frame (FR-16, FR-24, NFR-8)', function (hooks) {
   setupApplicationTest(hooks)
+  setupToaster(hooks)
 
   test('Polish is the fifth tab, with the count of rounds (FR-16)', async function () {
     await usePolish(this.owner)
@@ -159,5 +161,27 @@ module('Acceptance | the Polish tab of the PR frame (FR-16, FR-24, NFR-8)', func
 
     await new PrFrameHarness(ember()).polishTab.hint.should.equal('')
     await a11yAuditChecked()
+  })
+
+  test('"Run a round" copies /polish-once pr=226 and a toast says "Copied" (FR-27)', async function () {
+    await usePolish(this.owner)
+    const writes = fakeClipboard(this.owner)
+    await visit(`${PR}/226/polish`)
+
+    await new PrFrameHarness(ember()).polishTab.runRound()
+
+    await value(() => writes).should.eql(['/polish-once pr=226'])
+    await value(() => new ToasterHarness().titles).should.eql(['Copied'])
+    await a11yAuditChecked()
+  })
+
+  test('a pull request with no ladder also has "Run a round" (FR-27)', async function () {
+    await usePolish(this.owner)
+    const writes = fakeClipboard(this.owner)
+    await visit(`${PR}/231/polish`)
+
+    await new PrFrameHarness(ember()).polishTab.runRound()
+
+    await value(() => writes).should.eql(['/polish-once pr=231'])
   })
 })

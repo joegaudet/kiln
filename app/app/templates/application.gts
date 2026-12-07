@@ -1,5 +1,5 @@
 import type { TOC } from '@ember/component/template-only'
-import { AppShell, TitleBar } from '@ember-joinery/ember'
+import { AppShell, TitleBar, Toaster } from '@ember-joinery/ember'
 import AccountMenu from 'kiln/components/account-menu'
 import AccountSwitch from 'kiln/components/account-switch'
 import DemoNotice from 'kiln/components/demo-notice'
@@ -70,6 +70,8 @@ const ApplicationTemplate: TOC<{ Args: { controller: ApplicationController } }> 
       <WorkbenchFooter />
     {{/unless}}
   </AppShell>
+  {{! The toasts of the app, for example "Copied" after "Run a round" (FR-27). }}
+  <Toaster />
 </template>
 
 export default ApplicationTemplate
