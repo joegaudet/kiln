@@ -260,7 +260,23 @@ describe('the feature cycles of a team (WI-32)', () => {
     expect(current?.flag).toBe('driver.playwright')
     expect(current?.stage).toBe('rollout')
     expect(current?.elapsed).toBe(4)
+    expect(current?.exposure).toBe(0.25)
+    expect(current?.halted).toBe(false)
     expect(current?.signals).toMatchObject({ points: 2, min: 1, max: 3, issues: 1, halts: 0 })
+  })
+
+  it('keeps the exposure of the last step of a halted rollout', () => {
+    const input = smallTeam()
+    const histories = input.histories.map(history =>
+      history.key === 'driver.playwright'
+        ? {
+            ...history,
+            events: [...history.events, { kind: CycleEventKind.Halted, at: at(11), exposure: 0 }],
+          }
+        : history,
+    )
+    const current = cyclesOf({ ...input, histories }).current
+    expect([current?.exposure, current?.halted, current?.row.halts]).toEqual([0.25, true, 1])
   })
 
   it('needs 10 Live features for a prediction', () => {

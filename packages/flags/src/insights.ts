@@ -227,12 +227,22 @@ function currentOf(feature: Feature, past: readonly Feature[], input: CyclesInpu
         runs: 0,
       }
   const { signals } = feature.past
+  // The exposure of the last step, also after a halt, and true when a halt or a kill came last.
+  const rollout = feature.events.filter(
+    event =>
+      event.kind === CycleEventKind.Step ||
+      event.kind === CycleEventKind.Halted ||
+      event.kind === CycleEventKind.Killed,
+  )
+  const lastStep = rollout.filter(event => event.kind === CycleEventKind.Step).at(-1)
   return {
     flag: feature.flag,
     source: feature.history.source.value,
     stage: feature.cycle.stage.value,
     elapsed:
       feature.cycle.stageAt === null ? 0 : Math.max(0, days(feature.cycle.stageAt, input.now)),
+    exposure: lastStep?.exposure ?? 0,
+    halted: rollout.length > 0 && rollout.at(-1)?.kind !== CycleEventKind.Step,
     row: rowOf(feature),
     signals: {
       points: signals.points,

@@ -8,7 +8,9 @@
     ".": "./src/index.ts",
     "./operate": "./src/operate.ts",
     "./operate-load": "./src/operate-load.ts",
-    "./metrics": "./src/metrics.ts"
+    "./metrics": "./src/metrics.ts",
+    "./cycles": "./src/cycles.ts",
+    "./cycles-load": "./src/cycles-load.ts"
   },
   "dependencies": {
     "@kiln/github": "workspace:*",

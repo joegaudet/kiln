@@ -32,5 +32,6 @@ export {
 } from './harnesses/stick'
 export { RecordedHarness } from './harnesses/recorded'
 export { GuideBarHarness, GuideNavHarness, GuidePageHarness } from './harnesses/guide'
+export { CyclesHarness } from './harnesses/cycles'
 export { OperateHarness } from './harnesses/operate'
 export { IssuePanelHarness, IssuesHarness } from './harnesses/issues'

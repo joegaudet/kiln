@@ -84,6 +84,10 @@ export interface CurrentWire {
   stage: string
   /** The days in the stage so far. */
   elapsed: number
+  /** The exposure of the last step, from 0 to 1. A halt keeps the exposure before it. */
+  exposure: number
+  /** True when a halt or a kill stopped the rollout, and no step came after it. */
+  halted: boolean
   /** The days of each stage that is over. */
   row: CycleRow
   signals: SignalsWire
@@ -175,6 +179,8 @@ const CurrentValue = defineValue<CurrentWire>('cycle-current', {
   source: text(),
   stage: text(),
   elapsed: num(),
+  exposure: num(),
+  halted: bool(),
   row: one(RowValue),
   signals: one(SignalsValue),
   prediction: one(PredictionValue),
