@@ -107,20 +107,24 @@ export class Tracker {
       return
     }
     const run = (async () => {
-      do {
-        this.#again.delete(room)
-        try {
-          await this.#pass(room)
-        } catch (error) {
-          // The update is stored already: a failed pass must not refuse it. The next pass
-          // writes the keys and the projection again from the document.
-          const message = error instanceof Error ? error.message : String(error)
-          this.#options.log(`tracker pass ${room} failed: ${message}`)
-        }
-      } while (this.#again.has(room))
+      try {
+        do {
+          this.#again.delete(room)
+          try {
+            await this.#pass(room)
+          } catch (error) {
+            // The update is stored already: a failed pass must not refuse it. The next pass
+            // writes the keys and the projection again from the document.
+            const message = error instanceof Error ? error.message : String(error)
+            this.#options.log(`tracker pass ${room} failed: ${message}`)
+          }
+        } while (this.#again.has(room))
+      } finally {
+        // In the same turn as the last check of `#again`: a later `#schedule` starts a new pass.
+        this.#running.delete(room)
+      }
     })()
     this.#running.set(room, run)
-    void run.finally(() => this.#running.delete(room))
   }
 
   /** Gives the keys, then projects the document. Two passes at one time write the same values. */

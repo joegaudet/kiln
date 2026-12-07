@@ -2,7 +2,12 @@
 // first sync (FR-37), and the projection of each team document into Postgres.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PGlite } from '@electric-sql/pglite'
-import { MemoryServerBus, type BusMessage, type DovetailServer } from '@dovetail-ts/server'
+import {
+  MemoryServerBus,
+  type BusMessage,
+  type DocPersistence,
+  type DovetailServer,
+} from '@dovetail-ts/server'
 import { PostgresDocPersistence } from '@dovetail-ts/server/postgres'
 import { yjsEngine } from '@dovetail-ts/crdt-yjs'
 import type { DocHandle } from '@dovetail-ts/crdt'
@@ -256,6 +261,39 @@ describe('the tracker of the rooms', () => {
       await tracker.idle()
       expect(await docs.load(ROOM, TEAM_DOC)).toContain(b64(update))
       expect(logs.some(line => line.startsWith('tracker pass team:KLN failed:'))).toBe(true)
+    })
+
+    it('runs one more pass for an update that the store ends as a pass ends', async () => {
+      // The first pass waits for `armed`, then fails. Its log lets the second append end, in the
+      // same turn as the end of the pass. The second update must get a pass of its own.
+      let arm!: () => void
+      const armed = new Promise<void>(resolve => (arm = resolve))
+      let release!: () => void
+      const released = new Promise<void>(resolve => (release = resolve))
+      let first = true
+      const inner: DocPersistence = {
+        load: async (room, doc) => {
+          if (!first) return docs.load(room, doc)
+          first = false
+          await armed
+          throw new Error('the store is down')
+        },
+        append: (room, doc, update) =>
+          update === b64(second) ? released : docs.append(room, doc, update),
+      }
+      const gated = new Tracker({ db, docs: inner, bus, now: () => T0, log: () => release() })
+      const one = updateOf(engine.create(), doc => doc.createIssue({ id: ID_A, title: 'A' }, ana))
+      const base = engine.create()
+      base.applyUpdate(one)
+      const second = updateOf(base, doc => doc.createIssue({ id: ID_B, title: 'B' }, ana))
+      await gated.docs.append(ROOM, TEAM_DOC, b64(one))
+      await docs.append(ROOM, TEAM_DOC, b64(second))
+      const ends = gated.docs.append(ROOM, TEAM_DOC, b64(second))
+      arm()
+      await ends
+      await gated.idle()
+      const doc = await stored()
+      expect([doc.issue(ID_A)?.key, doc.issue(ID_B)?.key]).toEqual(['KLN-1', 'KLN-2'])
     })
   })
 })
