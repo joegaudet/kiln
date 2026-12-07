@@ -60,7 +60,7 @@ const PAGES: [name: string, heading: string, status: string][] = [
   [
     'Flag sources',
     'Flag sources',
-    'In progress. The engine reads Benchdog, Waffle, GitHub deployments and the other providers. The server and Operate do not read them yet.',
+    'In progress. The engine reads Benchdog, Waffle and GitHub deployments. The adapters of the other providers are in review. The server and Operate do not read the sources yet.',
   ],
   [
     'Kiln and Lumberyard',

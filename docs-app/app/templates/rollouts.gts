@@ -11,7 +11,8 @@ import { MOCKUPS } from 'docs-app/pages'
     </GuideStatus>
     <p>
       Benchdog is the feature flag tool of Ember Workbench. In the tracker, each feature goes out
-      behind a Benchdog flag. The flag tells Kiln when the work is in the hands of the users.
+      behind a flag, most often a Benchdog flag. The flag tells Kiln when the work is in the hands
+      of the users.
     </p>
     <p>
       Benchdog is not the only source. Kiln also reads Waffle and other flag providers read only.

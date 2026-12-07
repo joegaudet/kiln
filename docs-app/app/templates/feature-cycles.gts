@@ -10,8 +10,8 @@ import { MOCKUPS } from 'docs-app/pages'
       The cycle and the prediction are built and tested. The screens are not built.
     </GuideStatus>
     <p>
-      A feature is one Benchdog flag, and the issues that have its key. Kiln makes the cycle of the
-      feature from the changes of state, the merges and the audit log of Benchdog.
+      A feature is one flag, and the issues that have its key. Kiln makes the cycle of the feature
+      from the changes of state, the merges and the audit log of Benchdog.
     </p>
     <p>
       A feature can also use a flag of Waffle or another provider, or no flag. Then the flag events

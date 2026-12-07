@@ -39,8 +39,8 @@ def kiln_waffle(request):
   <article class='guide-prose'>
     <h1>Flag sources</h1>
     <GuideStatus @state='In progress'>
-      The engine reads Benchdog, Waffle, GitHub deployments and the other providers. The server and
-      Operate do not read them yet.
+      The engine reads Benchdog, Waffle and GitHub deployments. The adapters of the other providers
+      are in review. The server and Operate do not read the sources yet.
     </GuideStatus>
     <p>
       The tracker makes the cycle of a feature from its flag in production. The package @kiln/flags

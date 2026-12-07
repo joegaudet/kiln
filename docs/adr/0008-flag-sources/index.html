@@ -448,13 +448,14 @@ p.chosen{border-left:3px solid var(--accent);padding:var(--space-2) var(--space-
     <div><dt>Created</dt><dd data-meta="created"><time>2026-12-06</time></dd></div>
     <div><dt>Updated</dt><dd data-meta="updated"><time>2026-12-06</time></dd></div>
     <div><dt>PRD</dt><dd data-meta="prd"><a href="../../prd/2026-12-06-kiln-tracker/index.html">Kiln Tracker</a></dd></div>
-    <div><dt>Related</dt><dd data-meta="related">None</dd></div>
+    <div><dt>Related</dt><dd data-meta="related"><a href="../../prd/2026-12-06-kiln-tracker/index.html#DEC-14">DEC-14</a> (a feature is one flag)</dd></div>
   </dl>
 </header>
 
 <section id="context">
   <h2>Context</h2>
   <p>The tracker makes the cycle of a feature from its events (<code>featureCycle</code> in <code>packages/tracker/src/cycles.ts</code>). Until now, the events of production came only from the Benchdog audit log (<code>cycleEventOfAudit</code>).</p>
+  <p>DEC-14 of the Kiln Tracker PRD says that a feature is one Benchdog flag. This ADR widens it: a feature is one flag of any source, or no flag.</p>
   <p>Many teams do not use Benchdog. Some teams use Waffle (django-waffle), LaunchDarkly, Unleash, GrowthBook, Statsig or Vercel Flags. Some teams use no flags. For these teams, Insights and the forecasts had no Rollout, no Bake and no Live time.</p>
   <p>The providers are not equal:</p>
   <ul>
