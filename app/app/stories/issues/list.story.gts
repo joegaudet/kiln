@@ -21,7 +21,7 @@ export const story = {
       await panel.effect.should.contain('0 to 8 points')
     })
     await step('The panel says who else has the issue open', () =>
-      panel.presence.should.contain('agent-a has this issue open now.'),
+      panel.presence.should.contain('You and agent-a edit this issue now.'),
     )
   },
 }

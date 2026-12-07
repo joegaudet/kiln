@@ -28,6 +28,8 @@ export default class TrackerService extends Service {
   @tracked selected: string | null = null
   /** The words of each edit that waits to sync, for example "the estimate of HAR-62". */
   @tracked waiting: readonly string[] = []
+  /** True when the last open of the team failed, for example when GET /teams failed. */
+  @tracked unreachable = false
   /** Why the document refused the last write, or null. */
   @tracked error: string | null = null
 

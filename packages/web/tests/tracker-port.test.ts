@@ -51,6 +51,17 @@ describe('WebHost: the team room of the tracker', () => {
     expect(await opened[0]!.token()).toBe('s_1')
   })
 
+  it('fails when GET /teams fails, and asks again at the next open', async () => {
+    const { host, opened, source } = setup([
+      json({ session: 's_1', login: 'joegaudet', expires: 86400 }),
+      json({ error: 'down' }, 503),
+      json({ teams: ['HAR'] }),
+    ])
+    await expect(host.tracker!.openTeam()).rejects.toThrow('503')
+    expect(await host.tracker!.openTeam()).toBe(source)
+    expect(opened.map(o => o.team)).toEqual(['HAR'])
+  })
+
   it('opens no room for a user in no team', async () => {
     const { host, opened } = setup([
       json({ session: 's_1', login: 'joegaudet', expires: 86400 }),

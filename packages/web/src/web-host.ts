@@ -95,7 +95,8 @@ export class WebHost implements Host {
     let opened: Promise<TeamSource | null> | null = null
     const open = async (): Promise<TeamSource | null> => {
       const answer = await this.kilnServer!.request('GET', '/teams')
-      if (answer.status !== 200) return null
+      // A failure throws, so `opened` is not kept and the next visit asks again.
+      if (answer.status !== 200) throw new Error(`GET /teams answered ${answer.status}`)
       const [team] = readValue(TeamsValue, answer.body).value.teams
       if (!team) return null
       return openRoom({

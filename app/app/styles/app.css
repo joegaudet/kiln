@@ -2036,6 +2036,11 @@ span.kiln-signal {
   padding: 0.5rem;
 }
 
+/* The avatar of a person who has the issue open now (FR-31). */
+.kiln-issue-peer {
+  outline: 2px solid var(--primary);
+}
+
 .kiln-issue-card[data-selected='true'] {
   outline: 2px solid var(--primary);
   border-radius: var(--radius, 0.5rem);

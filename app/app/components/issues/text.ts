@@ -114,7 +114,5 @@ export function listWords(words: readonly string[]): string {
 }
 
 export function presenceText(logins: readonly string[]): string {
-  const names = listWords(logins)
-  const verb = new Set(logins).size === 1 ? 'has' : 'have'
-  return `${names} ${verb} this issue open now. Each field merges on its own, so you can both edit it.`
+  return `${listWords(['You', ...logins])} edit this issue now. Each field merges on its own, so you can both edit it.`
 }

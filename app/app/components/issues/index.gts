@@ -80,7 +80,7 @@ interface Group {
 }
 
 /** One issue in a row of the list or on a card of the board. */
-const IssueLine: TOC<{ Args: { row: IssueRow } }> = <template>
+const IssueLine: TOC<{ Args: { row: IssueRow; peers: string[] } }> = <template>
   <div class='kiln-issue-row' data-test-kiln-issue-row>
     {{#let (prio @row) as |p|}}
       {{#if p}}
@@ -107,6 +107,13 @@ const IssueLine: TOC<{ Args: { row: IssueRow } }> = <template>
       <span class='kiln-issue-avatar kiln-issue-nobody' aria-hidden='true'>–</span>
       <span class='kiln-sr-only'>No assignee</span>
     {{/if}}
+    {{! FR-31: each other person who has the issue open now. }}
+    {{#each @peers as |login|}}
+      <Avatar @size='sm' class='kiln-issue-avatar kiln-issue-peer' aria-hidden='true' as |a|>
+        <a.Fallback>{{initial login}}</a.Fallback>
+      </Avatar>
+      <span class='kiln-sr-only'>Open now: {{login}}</span>
+    {{/each}}
   </div>
 </template>
 
@@ -383,7 +390,7 @@ export default class IssuesPage extends Component {
                     data-selected={{if (eq row.id this.tracker.selected) 'true' 'false'}}
                     {{on 'click' (fn this.tracker.select row.id)}}
                   >
-                    <IssueLine @row={{row}} />
+                    <IssueLine @row={{row}} @peers={{this.tracker.peersOn row.id}} />
                   </div>
                 </LatticeBoard>
               </div>
@@ -405,7 +412,7 @@ export default class IssuesPage extends Component {
                       @onSelectionChange={{this.onSelection}}
                       as |row|
                     >
-                      <IssueLine @row={{row}} />
+                      <IssueLine @row={{row}} @peers={{this.tracker.peersOn row.id}} />
                     </LatticeList>
                   </div>
                 </Card>
@@ -426,6 +433,13 @@ export default class IssuesPage extends Component {
             </Card>
           {{/if}}
         </div>
+      {{else if this.tracker.unreachable}}
+        <Empty class='kiln-empty' data-test-kiln-issues-empty as |e|>
+          <e.Header>
+            <e.Title>The Kiln server does not answer</e.Title>
+            <e.Description>Kiln cannot read your teams now. Open this page again to try again.</e.Description>
+          </e.Header>
+        </Empty>
       {{else}}
         <Empty class='kiln-empty' data-test-kiln-issues-empty as |e|>
           <e.Header>

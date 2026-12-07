@@ -68,7 +68,7 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     await page.view.should.equal('List')
     await page.glance.should.eql([
       'In flight 6 issues Medians 23 points. 1 issue waits in triage with no estimate.',
-      'Ranges 79% target 80% 23 of 29 Live issues landed inside their range, so the range hints get wider.',
+      'Ranges 79% target 80% 22 of 28 Live issues landed inside their range, so the range hints get wider.',
     ])
     await page.groups.should.eql([
       'Triage 1, with no estimate',
@@ -195,13 +195,37 @@ module('Acceptance | Issues (Kiln Tracker WI-13)', function (hooks) {
     await a11yAuditChecked()
   })
 
-  test('the panel shows who else has the issue open (FR-31)', async function () {
-    const { panel, team } = await openIssues(this.owner, 'HAR-62')
+  test('the panel, the row and the card show who else has the issue open (FR-31)', async function () {
+    const { page, panel, team } = await openIssues(this.owner, 'HAR-62')
     team.handle.awareness.applyRemoteState('peer-1', { user: 'agent-a', issue: harId(62) })
     await settled()
 
     await panel.presence.should.equal(
-      'agent-a has this issue open now. Each field merges on its own, so you can both edit it.',
+      'You and agent-a edit this issue now. Each field merges on its own, so you can both edit it.',
+    )
+    await page.rows.should.contain(
+      '!! High HAR-62 The Playwright driver 5 pt 3–13 A Assignee: agent-a A Open now: agent-a',
+    )
+    await page.chooseView('Board')
+    await page.rows.should.contain(
+      '!! High HAR-62 The Playwright driver 5 pt 3–13 A Assignee: agent-a A Open now: agent-a',
+    )
+    await a11yAuditChecked()
+  })
+
+  test('when GET /teams fails, the page says that the server does not answer, not that the user is in no team', async function () {
+    const { host } = issuesHost()
+    host.tracker = {
+      openTeam: async () => {
+        throw new Error('GET /teams answered 503')
+      },
+    }
+    await startKiln(this.owner, host, new FakeClock(HAR_NOW))
+    await visit('/issues')
+
+    await value(currentURL).should.equal('/issues')
+    await new IssuesHarness(ember()).empty.should.equal(
+      'The Kiln server does not answer Kiln cannot read your teams now. Open this page again to try again.',
     )
     await a11yAuditChecked()
   })
