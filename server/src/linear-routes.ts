@@ -208,11 +208,20 @@ export function linearRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
     }
     if (Math.abs(deps.now() - hook.webhookTimestamp) > LINEAR_HOOK_WINDOW_MS)
       return c.json({ error: 'The delivery of Linear is too old' }, 401)
-    const link =
-      hook.type === 'Issue' && hook.data.teamId
-        ? await linkOf('linear_team', hook.data.teamId)
-        : undefined
-    if (!link) return c.json({ mirrored: [] })
+    if (hook.type !== 'Issue') return c.json({ mirrored: [] })
+    // An issue that moved to another Linear team leaves the Kiln team that mirrors it. Else a
+    // member of the old team can still send edits to it.
+    const mirror = await deps.db
+      .selectFrom('tracker_issues as i')
+      .innerJoin('kiln_linear_links as l', 'l.team', 'i.team')
+      .select(['i.team', 'l.linear_team'])
+      .where('i.workspace', '=', WORKSPACE)
+      .where('i.issue', '=', hook.data.id)
+      .executeTakeFirst()
+    const left = mirror && mirror.linear_team !== hook.data.teamId ? [hook.data.id] : []
+    if (mirror && left.length > 0) await tracker().removeLinear(mirror.team, hook.data.id)
+    const link = hook.data.teamId ? await linkOf('linear_team', hook.data.teamId) : undefined
+    if (!link) return c.json({ mirrored: left })
     if (hook.action === 'remove') {
       await tracker().removeLinear(link.team, hook.data.id)
       return c.json({ mirrored: [hook.data.id] })

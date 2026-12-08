@@ -253,6 +253,37 @@ describe('Linear-backed teams and imports', () => {
       expect((await post(app, old.body, old.signature)).status).toBe(401)
     })
 
+    it('deletes an issue that Linear removed', async () => {
+      await link()
+      const { app } = await server([])
+      const body = JSON.stringify({
+        ...answer('linear/webhook-issue-update.json'),
+        action: 'remove',
+        webhookTimestamp: T0,
+      })
+      const signature = createHmac('sha256', HOOK_SECRET).update(body).digest('hex')
+      const res = await post(app, body, signature)
+      expect(await res.json()).toEqual({ mirrored: [ENG_1] })
+      expect((await stored()).issue(ENG_1)).toBeNull()
+    })
+
+    it('deletes an issue that moved to a Linear team that no Kiln team links', async () => {
+      await link()
+      const { app, sent } = await server([])
+      const hook = answer('linear/webhook-issue-update.json')
+      const body = JSON.stringify({
+        ...hook,
+        data: { ...(hook.data as object), teamId: 'a0c4d9e2-5b1f-4e8a-9c3d-7f6e5d4c3b2a' },
+        webhookTimestamp: T0,
+      })
+      const signature = createHmac('sha256', HOOK_SECRET).update(body).digest('hex')
+      const res = await post(app, body, signature)
+      expect(await res.json()).toEqual({ mirrored: [ENG_1] })
+      expect((await stored()).issue(ENG_1)).toBeNull()
+      // Kiln sends no edit to Linear for an issue of another Linear team.
+      expect(sent).toHaveLength(0)
+    })
+
     it('writes nothing for a team that no Kiln team links', async () => {
       const { app } = await server([])
       const { body, signature } = delivery(T0)
