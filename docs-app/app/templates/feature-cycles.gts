@@ -86,7 +86,7 @@ import { MOCKUPS } from 'docs-app/pages'
     <h2>Insights</h2>
     <p>
       Open
-      <strong>Insights</strong>
+      <strong>Cycles</strong>
       in the bar. The page shows the cycles of the first team of your GitHub login:
     </p>
     <ul>

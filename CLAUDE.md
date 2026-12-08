@@ -394,7 +394,7 @@ screens, so the page uses the parts of the Issues board. The issues page links t
 ## The feature cycles
 
 `#/insights/cycles` (Tracker WI-32, behind the flag `tracker.cycles`) is the InsightsCycles
-board. The item Insights of the bar opens it. The `cycles` service reads `GET /cycles` with
+board. The item Cycles of the bar opens it, because the Coder insights have the name Insights. The `cycles` service reads `GET /cycles` with
 `CyclesLoad` of `@kiln/flags/cycles-load`. The server makes all the numbers with `cyclesOf` of
 `@kiln/flags` (`src/insights.ts`), and the page only gives the words
 (`app/app/components/cycles/text.ts`). The halt rate says how many Live features have a source

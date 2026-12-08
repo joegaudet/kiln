@@ -105,7 +105,7 @@ const PAGES: [name: string, heading: string, status: string][] = [
   [
     'Flag sources',
     'Flag sources',
-    'In progress. The engine reads Benchdog, Waffle and GitHub deployments. The adapters of LaunchDarkly, Unleash, GrowthBook, Statsig and Vercel Flags are in review (PRs #19 to #23). The server and Operate do not read the sources yet.',
+    'In progress. The engine reads Benchdog, Waffle, GitHub deployments, LaunchDarkly, Unleash, GrowthBook, Statsig and Vercel Flags. The server and Operate read the sources. The server is not deployed.',
   ],
   [
     'Kiln and Lumberyard',

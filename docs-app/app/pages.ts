@@ -49,9 +49,9 @@ export const GROUPS: { name: string; pages: Page[] }[] = [
   {
     name: 'Connect',
     pages: [
-      { route: 'flag-sources', name: 'Flag sources' },
       { route: 'agents', name: 'Agents take ready work' },
       { route: 'teams-roles', name: 'Teams, roles and webhooks' },
+      { route: 'flag-sources', name: 'Flag sources' },
       { route: 'lumberyard', name: 'Kiln and Lumberyard' },
     ],
   },

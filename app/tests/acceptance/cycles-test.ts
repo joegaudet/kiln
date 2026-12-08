@@ -29,26 +29,31 @@ const grid = () => GridHarness.named(ember(), 'The 10 Live features most like it
 module('Acceptance | Feature cycles (Kiln Tracker WI-32)', function (hooks) {
   setupApplicationTest(hooks)
 
-  test('with the flag off, the bar has no Insights and the route shows the list', async function () {
+  test('with the flag off, the bar has no Cycles and the route shows the list', async function () {
     const { host } = await startKiln(this.owner, fakeHost())
     await visit('/insights/cycles')
 
     await value(currentURL).should.equal('/')
-    await new ShellHarness(ember()).nav.should.eql([])
+    await new ShellHarness(ember()).nav.should.eql([
+      'Stacks',
+      'Review requests',
+      'Plans',
+      'Insights',
+    ])
     await value(() => host.serverCalls).should.eql([])
     await a11yAuditChecked()
   })
 
-  test('a person opens Insights from the bar, and sees the board of the feature cycles', async function () {
+  test('a person opens Cycles from the bar, and sees the board of the feature cycles', async function () {
     await startKiln(this.owner, cyclesHost())
     await visit('/')
     const shell = new ShellHarness(ember())
-    await shell.nav.should.eql(['Stacks', 'Insights'])
+    await shell.nav.should.eql(['Stacks', 'Review requests', 'Plans', 'Insights', 'Cycles'])
 
-    await shell.openNav('Insights')
+    await shell.openNav('Cycles')
 
     await value(currentURL).should.equal('/insights/cycles')
-    await shell.navCurrent.should.equal('Insights')
+    await shell.navCurrent.should.equal('Cycles')
     const page = new CyclesHarness(ember())
     await page.scope.should.equal('Team HAR · the last 22 weeks')
     await page.metrics.should.eql([
