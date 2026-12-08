@@ -2,7 +2,8 @@ import { module, test } from 'qunit'
 import { setupApplicationTest } from 'ember-qunit'
 import { currentURL, visit } from '@ember/test-helpers'
 import { ember } from '@harnessed-ts/ember'
-import { SheetHarness } from '@ember-joinery/test-support'
+import { DropdownMenuHarness, SheetHarness } from '@ember-joinery/test-support'
+import { listAnswer, listNode, stack5Nodes } from '@kiln/host'
 import {
   NavSheetHarness,
   SearchHarness,
@@ -69,6 +70,27 @@ module('Acceptance | the Workbench bar and footer of Kiln', function (hooks) {
     await search.results.should.eql(['#141 Extract the runner joegaudet/harnessed'])
     await search.open('#141')
     await value(currentURL).should.equal('/pr/joegaudet/harnessed/141/conversation')
+  })
+
+  // Board Bar: the repo picker lists the repos of the list, and a pick sets the repo of Insights.
+  test('the repo picker lists the repos of the list, and a pick names the repo of Insights', async function () {
+    const nodes = [
+      ...stack5Nodes(),
+      listNode({ number: 7, repository: { nameWithOwner: 'joegaudet/ember-lattice' } }),
+    ]
+    await startKiln(this.owner, stack5Host().respond('KilnList', listAnswer(nodes)))
+    await visit('/')
+    const shell = new ShellHarness(ember())
+    await shell.repo.should.equal('joegaudet/harnessed')
+
+    const menu = new DropdownMenuHarness('repo')
+    await menu.open()
+    await value(() => menu.items).should.eql(['joegaudet/harnessed', 'joegaudet/ember-lattice'])
+    await menu.select('joegaudet/ember-lattice')
+
+    await shell.repo.should.equal('joegaudet/ember-lattice')
+    await shell.openNav('Insights')
+    await value(currentURL).should.equal('/repo/joegaudet/ember-lattice/insights')
   })
 
   test('the search of the bar opens the Plan page of a plan', async function () {

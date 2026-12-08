@@ -343,6 +343,18 @@ export function files226(): DiffEntry[] {
   }))
 }
 
+/** The REST answer of the files of #144 (pulls/list-files), at the head of round 3. */
+export function files144(): DiffEntry[] {
+  return FILES_144.map(([filename, status, additions, deletions]) => ({
+    filename,
+    status,
+    additions,
+    deletions,
+    patch: patchOf(filename, additions, deletions),
+    blob_url: `https://github.com/joegaudet/harnessed/blob/${oid('a1c9e02')}/${filename}`,
+  }))
+}
+
 /** The date, the record line and the test count of each polish round of #144. */
 const ROUNDS_144: Array<[string, string, number]> = [
   ['2026-12-04', '1 fixed, 3 not fixed', 198],
@@ -530,6 +542,7 @@ export function jobLog(lines = 250): string {
 export function prRest(): Array<[string, { data: unknown }]> {
   return [
     [`GET /repos/${REPO}/pulls/226/files?per_page=100&page=1`, { data: files226() }],
+    [`GET /repos/joegaudet/harnessed/pulls/144/files?per_page=100&page=1`, { data: files144() }],
     [`GET /repos/${REPO}/actions/jobs/${FAILED_JOB}/logs`, { data: jobLog() }],
   ]
 }

@@ -4,8 +4,8 @@ import { currentURL, visit } from '@ember/test-helpers'
 import { setupToaster } from '@ember-joinery/test-support'
 import { ember } from '@harnessed-ts/ember'
 import { harnessedReportPage, pageAnswer, PWA } from '@kiln/host'
-import { PolishReportHarness, PrFrameHarness } from '@kiln/test-support'
-import { fakeClipboard, startKiln } from 'kiln/tests/helpers/kiln'
+import { FilesHarness, PolishReportHarness, PrFrameHarness } from '@kiln/test-support'
+import { callsOf, fakeClipboard, startKiln } from 'kiln/tests/helpers/kiln'
 import { stack5Host } from 'kiln/stories/seed'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
@@ -172,6 +172,44 @@ module(
 
       await frame.openDocument('Round 3')
       await value(currentURL).should.equal(`${PR}/polish/3`)
+    })
+
+    // Board PullRequest: "Files changed 9" opens the 9 files of #144, the report pages too.
+    test('Files changed of #144 lists its 9 files', async function () {
+      await startKiln(this.owner, stack5Host())
+      await visit(`${PR}/files`)
+
+      await value(async () => (await new FilesHarness(ember()).tree()).length).should.equal(9)
+      await new FilesHarness(ember()).current.should.equal(
+        'docs/quality/2026-12-04-feat-playwright-driver/index.html',
+      )
+      await a11yAuditChecked()
+    })
+
+    // The demo is the PWA: the link of the stack goes back, so the frame has no Back button.
+    test('in the PWA, the frame of #144 has the link of the stack and no Back button', async function () {
+      await startKiln(this.owner, stack5Host(PWA))
+      await visit('/')
+      await visit(`${PR}/polish`)
+      const frame = new PrFrameHarness(ember())
+
+      await frame.stackLink.should.equal('Stack #5 · Playwright driver')
+      await frame.hasBack.should.be.false()
+    })
+
+    test('Refresh over the frame reads the list and #144 again', async function () {
+      const { host } = await startKiln(this.owner, stack5Host())
+      await visit('/')
+      await visit(`${PR}/polish`)
+      const reads = () => callsOf(host).filter(call => call.startsWith('KilnPr')).length
+      const before = reads()
+
+      await new PrFrameHarness(ember()).press('Refresh')
+
+      await value(reads).should.equal(before + 1)
+      await value(
+        () => callsOf(host).filter(call => call.startsWith('KilnList')).length,
+      ).should.equal(2)
     })
 
     test('round 2 of #144 counts 2 fixed, 1 accepted and 1 not fixed', async function () {
