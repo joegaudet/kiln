@@ -139,6 +139,9 @@ export function linearRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
     )
     const linearClient = client(body.token)
     const linearTeam = await linear(() => linearClient.team(body.linearTeam))
+    const other = await linkOf('linear_team', linearTeam.id)
+    if (other && other.team !== team)
+      throw new HTTPException(409, { message: `This Linear team backs ${other.team} already` })
     const issues = await linear(() => linearClient.issues(linearTeam.id))
     await tracker().linkLinear(team, {
       linearTeam: linearTeam.id,

@@ -125,6 +125,21 @@ describe('Linear-backed teams and imports', () => {
       expect(sent).toEqual([])
     })
 
+    it('refuses a Linear team that backs another team of Kiln already', async () => {
+      await link()
+      const { call } = await server([
+        answer('linear/team.json'),
+        answer('linear/issues-1.json'),
+        answer('linear/issues-2.json'),
+      ])
+      const res = await call('POST', '/teams/ENG2/linear', {
+        linearTeam: LINEAR_TEAM,
+        token: 'lin_api_secret',
+      })
+      expect(res.status).toBe(409)
+      expect((await stored('ENG2')).issues().issues).toEqual([])
+    })
+
     it('is for the owners only', async () => {
       const { call } = await server([], 'ana')
       const res = await call('POST', '/teams/ENG/linear', { linearTeam: 'x', token: 'y' })

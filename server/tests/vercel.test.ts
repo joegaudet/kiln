@@ -36,6 +36,7 @@ describe('vercel.json', () => {
       expect.arrayContaining([
         '/flags',
         '/teams',
+        '/teams/:path*',
         '/operate',
         '/operate/:path*',
         '/export',
@@ -44,6 +45,9 @@ describe('vercel.json', () => {
         '/scribe/:path*',
       ]),
     )
+    // The Linear link, the Linear edits and the imports are POST routes under /teams (WI-24).
+    const teams = await import('../api/teams.ts')
+    expect(typeof teams.POST).toBe('function')
     expect(config.crons).toEqual([{ path: '/cron/flags', schedule: '*/5 * * * *' }])
     expect(sources).toContain(config.crons[0]!.path)
   })
