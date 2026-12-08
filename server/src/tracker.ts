@@ -11,7 +11,9 @@ import { parseKey, PREFIX } from '@kiln/tracker'
 import {
   ActorKind,
   agentIssue,
+  Backing,
   checkUpdate,
+  DocProblem,
   findIssueByKey,
   issueTextDoc,
   readyIssues,
@@ -68,6 +70,17 @@ const benchdogAt = (at: number): Author => ({
  * yjs 13). The Tiptap binding of Dovetail resolves the anchor of a thread from it.
  */
 const START = { tname: 'description', assoc: 0 }
+
+/** The longest comment of an agent: 10 KB, so a token cannot fill an issue text. */
+const COMMENT_LIMIT = 10_240
+
+/** The issue of `key` that an agent can change, or a `ToolError` with the words for the agent. */
+function issueFor(doc: TeamDoc, team: string, key: string) {
+  if (doc.team().backing === Backing.Linear) throw new ToolError(DocProblem.LinearBacked.word)
+  const issue = findIssueByKey(doc, key)
+  if (!issue) throw new ToolError(`No issue ${key} in the team ${team}.`)
+  return issue
+}
 
 const TEAM_ROOM = /^team:(.+)$/
 const ISSUE_TEXT = /^issue:(.+)$/
@@ -127,7 +140,9 @@ export class Tracker {
     if (!user || teamOf(room) === null) return false
     const text = ISSUE_TEXT.exec(doc)?.[1]
     // Only the server writes a Linear-backed team (FR-27); Kiln does not mirror the issue texts.
-    if (text !== undefined) return isId(text) && !(await this.linearBacked(teamOf(room)!))
+    // An agent comments through the MCP tools only: it does not write an issue text (FR-28).
+    if (text !== undefined)
+      return user.agentTeam === undefined && isId(text) && !(await this.linearBacked(teamOf(room)!))
     if (doc !== TEAM_DOC) return false
     // shortcut: loads each stored update for each check; keep a copy of each room in memory, or
     // compact the updates (Dovetail ADR 0029), when a team document gets slow to load.
@@ -333,7 +348,12 @@ export class Tracker {
 
   /** The ready issues of the team, by rank (`kiln_ready_issues`). */
   async agentReadyIssues(team: string): Promise<AgentIssue[]> {
-    return this.#read(team, doc => readyIssues(doc).map(issue => agentIssue(doc, issue)))
+    return this.#read(team, doc =>
+      // An agent cannot take an issue of a Linear-backed team: only the server writes it.
+      doc.team().backing === Backing.Linear
+        ? []
+        : readyIssues(doc).map(issue => agentIssue(doc, issue)),
+    )
   }
 
   /** One issue by its key or an old key (`kiln_issue`), or null. */
@@ -355,8 +375,7 @@ export class Tracker {
       origin: SERVER_ORIGIN,
     }
     return this.#change(team, doc => {
-      const issue = findIssueByKey(doc, key)
-      if (!issue) throw new ToolError(`No issue ${key} in the team ${team}.`)
+      const issue = issueFor(doc, team, key)
       const problem = takeIssue(doc, issue.id, author)
       if (problem) throw new ToolError(problem.word)
       return agentIssue(doc, doc.issue(issue.id)!)
@@ -368,8 +387,8 @@ export class Tracker {
    * comment, in the maps of `@dovetail-ts/tiptap`. The anchor is the start of the description.
    */
   async agentComment(team: string, key: string, agent: string, body: string) {
-    const id = await this.#read(team, doc => findIssueByKey(doc, key)?.id ?? null)
-    if (!id) throw new ToolError(`No issue ${key} in the team ${team}.`)
+    if (body.length > COMMENT_LIMIT) throw new ToolError('A comment of an agent has 10 KB or less.')
+    const id = await this.#read(team, doc => issueFor(doc, team, key).id)
     const room = `team:${team}`
     const doc = issueTextDoc(id)
     const at = new Date(this.#options.now()).toISOString()

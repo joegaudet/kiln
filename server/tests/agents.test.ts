@@ -243,6 +243,45 @@ describe('agents take ready work (FR-28)', () => {
     })
   })
 
+  describe('the limits of an agent', () => {
+    it('refuses a comment over 10 KB', async () => {
+      await seed()
+      const { tool } = await mcp(await agentToken())
+      const long = await tool('kiln_comment_issue', { key: 'KLN-1', body: 'x'.repeat(10_241) })
+      expect(long).toEqual({
+        error: true,
+        body: { error: 'A comment of an agent has 10 KB or less.' },
+      })
+    })
+
+    it('gives no ready issue of a Linear-backed team, and refuses a take and a comment', async () => {
+      await seed()
+      const linear = engine.create()
+      linear.map('team').set('backing', 'linear')
+      await docs.append(ROOM, TEAM_DOC, b64(linear.encodeUpdate()))
+      const { tool } = await mcp(await agentToken())
+      expect((await tool('kiln_ready_issues')).body).toEqual({ team: 'KLN', issues: [] })
+      const refused = {
+        error: true,
+        body: {
+          error:
+            'Linear backs this team. Kiln sends each edit to Linear, so this team needs the network.',
+        },
+      }
+      expect(await tool('kiln_take_issue', { key: 'KLN-1' })).toEqual(refused)
+      expect(await tool('kiln_comment_issue', { key: 'KLN-1', body: 'Hi' })).toEqual(refused)
+    })
+
+    it('refuses an update of an issue text from an agent in the room', async () => {
+      const [ready] = await seed()
+      const user = { id: 'agent:claude', nodeId: '', agentTeam: 'KLN' }
+      const text = engine.create()
+      text.map('dovetail:comments').set('t/c', { body: 'x' })
+      const context = { user, session: 'a_1', room: ROOM, doc: issueTextDoc(ready!) }
+      expect(await tracker.validateUpdate(text.encodeUpdate(), context)).toBe(false)
+    })
+  })
+
   describe('an agent in the room of its team', () => {
     it('authenticates an agent token, and lets it join its own team only', async () => {
       const token = await agentToken()
@@ -258,12 +297,13 @@ describe('agents take ready work (FR-28)', () => {
       await db.insertInto('kiln_team_members').values({ team: 'KLN', login: 'joe' }).execute()
       const token = await agentToken()
       const { session } = await createSession(db, { login: 'joe', node_id: 'U_joe' }, T0)
+      const logs: string[] = []
       const { server: rooms, tracker: roomTracker } = await createRooms({
         db,
         stores: pglite,
         listener: pglite,
         now: () => T0,
-        log: () => {},
+        log: line => void logs.push(line),
       })
       try {
         const agent = connect(rooms)
@@ -278,7 +318,14 @@ describe('agents take ready work (FR-28)', () => {
         const base = await loadDoc(docs, ROOM, TEAM_DOC)
         const copy = engine.load(base.snapshot())
         const vector = copy.encodeStateVector()
-        new TeamDoc(copy).move(ready!, 'done', joe)
+        // The agent writes the move in its own name, so only the rule of agents refuses it.
+        copy.map('issues').set(`${ready}/state`, 'done')
+        copy.map('events').set(`${ready}/e1`, {
+          from: 'todo',
+          to: 'done',
+          at: T0,
+          actor: { kind: 'agent', id: 'agent:claude' },
+        })
         const done = copy.encodeUpdate(vector)
         agent.send({ type: 'doc-update', room: ROOM, doc: TEAM_DOC, update: b64(done) })
         await vi.waitFor(() =>
@@ -289,6 +336,7 @@ describe('agents take ready work (FR-28)', () => {
         await roomTracker.idle()
         expect(person.got.slice(before).filter(m => m.type === 'doc-update')).toEqual([])
         expect((await stored()).issue(ready!)!.state).toBe('todo')
+        expect(logs.join('\n')).toContain('agent-done')
       } finally {
         rooms.close()
       }

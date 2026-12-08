@@ -280,7 +280,8 @@ The Electron binary downloads when it starts for the first time.
     the stored team document, not the projection. A take runs in `Tracker.#change` as the agent.
     A comment is a thread of `@dovetail-ts/tiptap` in `issue:<ID>`. An agent token also joins the
     room of its team: `KilnUser.agentTeam` is set, and `validateUpdate` checks it as
-    `ActorKind.Agent`. `checkChange` lets an agent set only its own assignee, a move to a started
+    `ActorKind.Agent`. An agent writes no issue text in the room, a comment has 10 KB or less,
+    and a Linear-backed team gives an agent no ready issue and refuses its take and comment. `checkChange` lets an agent set only its own assignee, a move to a started
     or review state, and its own events (`DocProblem.AgentOnly`). `agents.ts` of
     `@kiln/tracker-docs` has `readyIssues`, `findIssueByKey`, `agentIssue` and `takeIssue`.
   - `GET /flags` gives the client payload of Benchdog for the login of the session (FR-2). The
