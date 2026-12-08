@@ -252,6 +252,26 @@ export const MIGRATIONS: Readonly<Record<string, Migration>> = {
       await db.schema.dropView('tracker_issue_search').execute()
     },
   },
+  /**
+   * The Linear link of a Linear-backed team (Kiln Tracker FR-27, WI-24). `token` is the Linear API
+   * key, sealed with AES-256-GCM (`sealToken` of the server): the PRD keeps no token in clear
+   * text. One Linear team backs one Kiln team at most.
+   */
+  '2026-12-07-04-linear-links': {
+    async up(db: Kysely<unknown>) {
+      await db.schema
+        .createTable('kiln_linear_links')
+        .addColumn('team', 'text', column => column.primaryKey())
+        .addColumn('linear_team', 'text', column => column.notNull().unique())
+        .addColumn('token', 'text', column => column.notNull())
+        .addColumn('linked_by', 'text', column => column.notNull())
+        .addColumn('linked_at', 'timestamptz', column => column.notNull())
+        .execute()
+    },
+    async down(db: Kysely<unknown>) {
+      await db.schema.dropTable('kiln_linear_links').execute()
+    },
+  },
 }
 
 /** The Migrator of Kysely on the list, with tables of its own: Benchdog can share the database. */

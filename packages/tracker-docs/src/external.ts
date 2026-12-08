@@ -7,7 +7,7 @@
 // of the source and the old key, so a second import changes the same issues.
 import type { JsonValue } from '@dovetail-ts/crdt'
 import type { EstimateInput, StateCategory } from '@kiln/tracker'
-import { ActorKind, Backing, Priority } from './enums.ts'
+import { ActorKind, Backing, type Priority } from './enums.ts'
 import { uuid5 } from './import.ts'
 import { SERVER_ACTOR, workflowWire, type WorkflowState } from './schema.ts'
 import { SERVER_ORIGIN, type Author, type TeamDoc } from './team-doc.ts'
@@ -65,7 +65,8 @@ function estimateOf(
   const median = number !== null && number > 0 ? number : null
   if (kiln && (kiln.median ?? null) === median) return kiln
   const { min = null, max = null } = current
-  const holds = median !== null && (min === null || min <= median) && (max === null || median <= max)
+  const holds =
+    median !== null && (min === null || min <= median) && (max === null || median <= max)
   return holds ? { min, median, max } : { min: null, median, max: null }
 }
 

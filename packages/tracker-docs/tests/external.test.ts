@@ -58,12 +58,7 @@ describe('a Linear-backed team', () => {
     const team = linked()
     expect(team.team().backing).toBe(Backing.Linear)
     expect(team.team().key).toBe('ENG')
-    expect(team.team().workflow.map(s => s.name)).toEqual([
-      'Triage',
-      'Todo',
-      'In Progress',
-      'Done',
-    ])
+    expect(team.team().workflow.map(s => s.name)).toEqual(['Triage', 'Todo', 'In Progress', 'Done'])
   })
 
   it('a new team is backed by Kiln', () => {
@@ -155,7 +150,13 @@ describe('an import from another tracker', () => {
   it('writes each issue in the first state of its category, with the source in import', async () => {
     const team = kilnTeam()
     const report = await importIssues(team, 'jira', [
-      issue({ id: '', key: 'PROJ-7', category: StateCategory.Started, state: null, estimate: null }),
+      issue({
+        id: '',
+        key: 'PROJ-7',
+        category: StateCategory.Started,
+        state: null,
+        estimate: null,
+      }),
     ])
     expect(report.created).toEqual(['PROJ-7'])
     const [read] = team.issues().issues

@@ -13,11 +13,18 @@ import {
   checkUpdate,
   DocRefused,
   fileOpsIssue,
+  importIssues,
   isId,
+  linearAuthor,
+  linkLinear,
+  mirrorIssue,
   moveByPullRequest,
   moveFlagIssues,
   type Author,
+  type ExternalIssue,
+  type ImportSource,
   type OpsIssue,
+  type WorkflowState,
   type ReleaseStep,
   TeamDoc,
   TEAM_DOC,
@@ -105,7 +112,8 @@ export class Tracker {
     const { user, room, doc } = context
     if (!user || teamOf(room) === null) return false
     const text = ISSUE_TEXT.exec(doc)?.[1]
-    if (text !== undefined) return isId(text)
+    // Only the server writes a Linear-backed team (FR-27); Kiln does not mirror the issue texts.
+    if (text !== undefined) return isId(text) && !(await this.linearBacked(teamOf(room)!))
     if (doc !== TEAM_DOC) return false
     // shortcut: loads each stored update for each check; keep a copy of each room in memory, or
     // compact the updates (Dovetail ADR 0029), when a team document gets slow to load.
@@ -207,6 +215,104 @@ export class Tracker {
     return row?.key ?? null
   }
 
+  /** True when Linear backs the team (FR-27). */
+  async linearBacked(team: string): Promise<boolean> {
+    const row = await this.#options.db
+      .selectFrom('kiln_linear_links')
+      .select('team')
+      .where('team', '=', team)
+      .executeTakeFirst()
+    return row !== undefined
+  }
+
+  /**
+   * Makes the team Linear-backed (FR-27): the workflow of Linear, then a mirror of each issue.
+   * Then it keeps the sealed key of Linear, and lets the owner who linked it into the room.
+   */
+  async linkLinear(
+    team: string,
+    link: {
+      linearTeam: string
+      name: string
+      states: readonly WorkflowState[]
+      issues: readonly ExternalIssue[]
+      sealed: string
+      by: string
+    },
+  ): Promise<void> {
+    const at = this.#options.now()
+    const row = {
+      team,
+      linear_team: link.linearTeam,
+      token: link.sealed,
+      linked_by: link.by,
+      linked_at: new Date(at),
+    }
+    await this.#options.db
+      .insertInto('kiln_linear_links')
+      .values(row)
+      .onConflict(conflict => conflict.column('team').doUpdateSet(row))
+      .execute()
+    // The link goes first: the pass of the room then gives no key of the ledger.
+    await this.#change(team, doc => {
+      linkLinear(doc, { key: team, name: link.name, states: link.states })
+      for (const issue of link.issues) mirrorIssue(doc, issue, linearAuthor(at))
+    })
+    await this.#options.db
+      .insertInto('kiln_team_members')
+      .values({ team, login: link.by })
+      .onConflict(conflict => conflict.columns(['team', 'login']).doNothing())
+      .execute()
+  }
+
+  /** Writes a Linear issue into its team, as Linear. Gives its key. */
+  async mirrorLinear(
+    team: string,
+    issue: ExternalIssue,
+    kiln?: { min: number | null; median: number | null; max: number | null },
+  ): Promise<string> {
+    const at = this.#options.now()
+    await this.#change(team, doc => mirrorIssue(doc, issue, linearAuthor(at), kiln))
+    return issue.key
+  }
+
+  /** Deletes an issue that Linear removed. Its history and its key stay. */
+  async removeLinear(team: string, id: string): Promise<void> {
+    const at = this.#options.now()
+    await this.#change(team, doc => {
+      if (doc.issue(id)) doc.deleteIssue(id, linearAuthor(at))
+    })
+  }
+
+  /**
+   * Imports issues of another tracker into a team of Kiln (FR-27): the issues, then the pass
+   * gives their keys, then each old key goes into the ledger and the document as an alias. The
+   * ledger refuses an old key that another issue or a team prefix has: `refused` names it.
+   */
+  async importIssues(team: string, source: ImportSource, issues: readonly ExternalIssue[]) {
+    const report = await this.#change(team, doc =>
+      importIssues(doc, source, issues, this.#options.now()),
+    )
+    const aliases: [string, string][] = []
+    const refused: string[] = []
+    for (const [key, id] of report.ids) {
+      const added = await this.#ledger.addAlias(key, id)
+      if (added.ok) aliases.push([added.value, id])
+      else refused.push(key)
+    }
+    await this.#change(team, doc => {
+      const map = doc.doc.map('aliases')
+      for (const [alias, id] of aliases) if (map.get(alias) !== id) doc.addAlias(alias, id)
+    })
+    return {
+      created: report.created,
+      changed: report.changed,
+      same: report.same,
+      aliases: aliases.map(([alias]) => alias),
+      refused,
+    }
+  }
+
   /**
    * Runs `change` on the team document in the lock of the team, stores and relays what it
    * wrote, then runs the pass. So two deliveries at one time write one event.
@@ -280,6 +386,8 @@ export class Tracker {
    * second instance that runs the same pass writes the same values.
    */
   async #giveKeys(room: string, team: string) {
+    // A Linear-backed team keeps the keys of Linear: the ledger gives it none (FR-27).
+    if (await this.linearBacked(team)) return
     const prefix = await this.#prefixOf(team)
     const handle = await this.#load(room)
     try {
