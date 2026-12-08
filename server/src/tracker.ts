@@ -326,8 +326,15 @@ export class Tracker {
       const handle = await this.#load(room)
       try {
         const before = handle.encodeStateVector()
-        const result = await change(new TeamDoc(handle))
-        const changed = !sameState(before, handle.encodeStateVector())
+        // A delete does not change the state vector of Yjs, so watch for each update instead.
+        let changed = false
+        const stop = handle.onUpdate(() => void (changed = true))
+        let result: T
+        try {
+          result = await change(new TeamDoc(handle))
+        } finally {
+          stop()
+        }
         if (changed) await this.#write(room, handle.encodeUpdate(before))
         return { result, changed }
       } finally {

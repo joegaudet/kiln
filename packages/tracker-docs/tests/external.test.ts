@@ -95,6 +95,13 @@ describe('a Linear-backed team', () => {
     ])
   })
 
+  it('deletes an issue that Linear removed, as Linear', () => {
+    const team = linked()
+    mirrorIssue(team, issue(), linear)
+    team.deleteIssue(ISSUE, linear)
+    expect(team.issue(ISSUE)).toBeNull()
+  })
+
   it('writes nothing when Linear sends the same issue again', () => {
     const team = linked()
     mirrorIssue(team, issue(), linear)
