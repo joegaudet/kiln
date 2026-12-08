@@ -2977,7 +2977,7 @@ span.kiln-signal {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 12px;
-  margin: 0;
+  margin: 20px 0 10px;
   font-size: 13px;
 }
 
@@ -2990,7 +2990,7 @@ span.kiln-signal {
 
 .kiln-plan-page-intro {
   max-inline-size: 920px;
-  margin: 0;
+  margin: 10px 0 14px;
   font-size: 16px;
 }
 
@@ -5761,4 +5761,12 @@ span.kiln-signal {
 .kiln-document code {
   font: 500 12px var(--font-mono);
   overflow-wrap: anywhere;
+}
+
+/* The titles of Insights and Operate (boards InsightsCycles, Operate): 32 px and 800. */
+.kiln-cycles-head .kiln-title,
+.kiln-operate .kiln-title {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
