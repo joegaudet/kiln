@@ -181,6 +181,21 @@ export class IssuesHarness extends ComponentHarness {
     await this.elementBy(testId('kiln-issues-planning')).click()
   }
 
+  /** True when the link to the settings of the team shows: the flag tracker.parity. */
+  async hasSettingsLink(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-issues-settings')).count()) > 0
+  }
+
+  /** Opens the types, fields, templates and rules of the team (Tracker WI-26). */
+  async openSettings(): Promise<void> {
+    await this.elementBy(testId('kiln-issues-settings')).click()
+  }
+
+  /** Keeps only the issues with one value of a custom field, for example "Size: M", or "Any". */
+  async setFieldFilter(value: string): Promise<void> {
+    await this.elementBy(label('Field filter')).selectOption(value)
+  }
+
   /** True when the link to the insights of the estimates shows: the flag tracker.forecast. */
   async hasInsightsLink(): Promise<boolean> {
     return (await this.elementBy(testId('kiln-issues-insights')).count()) > 0
@@ -220,6 +235,14 @@ export class IssuesHarness extends ComponentHarness {
 /** The issue panel (Kiln Tracker WI-13): the fields, the stages, the effect and the activity. */
 @Harness({ host: testId('kiln-issue-panel') })
 export class IssuePanelHarness extends ComponentHarness {
+  /**
+   * True when the panel has the form of the type and the custom fields (Tracker WI-26). Read the
+   * form with `FormHarness` of `@ember-formwright/test-support`: its name is `issue-fields`.
+   */
+  async hasCustomFields(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-issue-custom-fields')).count()) > 0
+  }
+
   async key(): Promise<string> {
     return flat(await this.elementBy(testId('kiln-issue-key')).text())
   }

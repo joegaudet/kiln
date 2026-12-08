@@ -26,6 +26,8 @@ interface Signature {
     login: string
     onSave: (name: string, owner: string | null) => void
     onDelete: (view: SavedView) => void
+    /** The choices of the filter on custom fields, "Size: M" (Tracker WI-26). Empty: no filter. */
+    fieldOptions?: readonly { value: string; text: string }[]
   }
   Element: HTMLDivElement
 }
@@ -58,6 +60,14 @@ export default class ViewTools extends Component<Signature> {
         text: keyLabel(dimension, value, this.args.workflow),
       })),
     }))
+  }
+
+  get fieldFilter(): string {
+    return this.args.state.fields[0] ?? ''
+  }
+
+  setFieldFilter = (value: string) => {
+    this.args.state.fields = value ? [value] : []
   }
 
   get isList() {
@@ -165,6 +175,22 @@ export default class ViewTools extends Component<Signature> {
           </NativeSelect>
         </div>
       {{/each}}
+      {{#if @fieldOptions.length}}
+        <div class='kiln-issue-point-field'>
+          <Label for='kiln-filter-field'>Field filter</Label>
+          <NativeSelect
+            id='kiln-filter-field'
+            @value={{this.fieldFilter}}
+            @onValueChange={{this.setFieldFilter}}
+            as |s|
+          >
+            <s.Option @value=''>Any</s.Option>
+            {{#each @fieldOptions as |option|}}
+              <s.Option @value={{option.value}}>{{option.text}}</s.Option>
+            {{/each}}
+          </NativeSelect>
+        </div>
+      {{/if}}
       {{#if this.isList}}
         <div class='kiln-issue-point-field'>
           <Label for='kiln-group-by'>Group by</Label>

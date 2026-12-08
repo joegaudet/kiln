@@ -23,6 +23,8 @@ export const DEFAULT_COLUMNS: readonly IssueColumn[] = [
 export class ViewState {
   @tracked layout: IssuesView = IssuesView.List
   @tracked filters: ViewFilters = NO_FILTERS
+  /** The filters on custom fields, as `<field id>=<value>` (Tracker WI-26, FR-29). */
+  @tracked fields: readonly string[] = []
   @tracked group: IssueDimension = IssueDimension.State
   @tracked swimlanes: IssueDimension | null = null
   @tracked columns: readonly IssueColumn[] = DEFAULT_COLUMNS
@@ -34,6 +36,7 @@ export class ViewState {
     this.saved = view?.id ?? ''
     this.layout = IssuesView.valueFor(view?.layout.value ?? '') ?? IssuesView.List
     this.filters = view?.filters ?? NO_FILTERS
+    this.fields = view?.fields ?? []
     this.group = view?.group ?? IssueDimension.State
     this.swimlanes = view?.swimlanes ?? null
     this.columns = view?.columns ?? DEFAULT_COLUMNS
@@ -49,6 +52,7 @@ export class ViewState {
       swimlanes: this.swimlanes,
       columns: this.columns,
       filters: this.filters,
+      fields: this.fields,
     }
   }
 }

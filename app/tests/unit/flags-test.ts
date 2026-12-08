@@ -27,6 +27,7 @@ module('Unit | the flags of Kiln (Tracker FR-2, WI-6)', function (hooks) {
         'tracker.planning',
         'tracker.forecast',
         'tracker.linear',
+        'tracker.parity',
       ],
     )
   })

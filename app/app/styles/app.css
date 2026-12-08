@@ -3034,3 +3034,23 @@ span.kiln-signal {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* The Formwright forms of the parity rows (Tracker WI-26): the theme of Formwright on the tokens
+   of Joinery, so a form has the look of the other forms of the page. */
+.kiln-fw {
+  --fw-font: inherit;
+  --fw-radius: 8px;
+  --fw-border: var(--border);
+  --fw-border-focus: var(--ring);
+  --fw-bg: var(--background);
+  --fw-fg: var(--foreground);
+  --fw-muted: var(--muted-foreground);
+  --fw-accent: var(--primary);
+  --fw-accent-fg: var(--primary-foreground);
+  --fw-error: var(--destructive);
+}
+
+.kiln-issue-fields {
+  display: grid;
+  gap: 0.5rem;
+}

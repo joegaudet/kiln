@@ -19,6 +19,7 @@ import {
   StickPlansHarness,
   PlanImportHarness,
   StoryStickHarness,
+  TeamSettingsHarness,
   TreeHarness,
 } from '@kiln/test-support'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
@@ -400,6 +401,26 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await page.error.should.equal('')
     await page.openIssue('HAR-60')
     await value(() => opened).should.eql(['HAR-60'])
+    await a11yAuditChecked()
+  })
+
+  test('TeamSettingsHarness reads the error, and an empty note with no forms (WI-26)', async function () {
+    await render(
+      <template>
+        <section data-test-kiln-team-settings style='color: #111; background: #fff'>
+          <p data-test-kiln-settings-error>Kiln cannot read this value.</p>
+        </section>
+        <section data-test-kiln-issues style='color: #111; background: #fff'>Issues</section>
+        <section data-test-kiln-issue-panel style='color: #111; background: #fff'>Panel</section>
+      </template>,
+    )
+
+    const page = new TeamSettingsHarness(ember())
+    await page.error.should.equal('Kiln cannot read this value.')
+    await page.note.should.equal('')
+    await page.hasForms.should.equal(false)
+    await new IssuesHarness(ember()).hasSettingsLink.should.equal(false)
+    await new IssuePanelHarness(ember()).hasCustomFields.should.equal(false)
     await a11yAuditChecked()
   })
 

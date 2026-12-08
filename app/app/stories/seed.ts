@@ -42,7 +42,15 @@ import type OperateService from 'kiln/services/operate'
 import type CyclesService from 'kiln/services/cycles'
 import type TrackerService from 'kiln/services/tracker'
 import { yjsEngine } from '@dovetail-ts/crdt-yjs'
-import { ActorKind, linkLinear, TeamDoc } from '@kiln/tracker-docs'
+import {
+  ActorKind,
+  FieldKind,
+  linkLinear,
+  Priority,
+  RuleField,
+  TeamDoc,
+  TeamRole,
+} from '@kiln/tracker-docs'
 import { HAR_NOW, harId, harTeam } from '@kiln/tracker-docs/testing'
 import type FlagsService from 'kiln/services/flags'
 
@@ -279,6 +287,8 @@ export function withIssues(
     forecast?: boolean
     /** Linear backs the team, with the flag tracker.linear (WI-24). */
     linear?: boolean
+    /** The flag tracker.parity, with a type Bug and the fields Size and Website (WI-26). */
+    parity?: boolean
   } = {},
 ) {
   return async ({ owner }: StorySetupContext): Promise<void> => {
@@ -287,12 +297,15 @@ export function withIssues(
     const doc = harTeam(yjsEngine({ now: () => HAR_NOW }))
     if (options.linear)
       linkLinear(doc, { key: 'HAR', name: 'Harnessed', states: doc.team().workflow })
+    if (options.parity) parityOf(doc)
     const team = new MemoryTeamSource(doc.doc, 'joegaudet')
     await lookup<HostService>(owner, 'service:host').use(storyHost().withTeam(team))
     const tracker = lookup<TrackerService>(owner, 'service:tracker')
     await tracker.use(team)
-    if (options.views || options.palette || options.planning || options.forecast || options.linear)
+    const any = [options.views, options.palette, options.planning, options.forecast]
+    if (any.some(Boolean) || options.linear || options.parity)
       lookup<FlagsService>(owner, 'service:flags').use({
+        [Flag.Parity.value]: options.parity ?? false,
         [Flag.Linear.value]: options.linear ?? false,
         [Flag.Views.value]: options.views ?? false,
         [Flag.Palette.value]: options.palette ?? false,
@@ -311,4 +324,24 @@ export function withIssues(
       tracker.move(harId(63), 'review', 'the state of HAR-63')
     }
   }
+}
+
+/**
+ * The settings of the team HAR for the stories of WI-26: joegaudet is an admin, with a type Bug,
+ * the fields Size and Website, a template and a rule.
+ */
+function parityOf(doc: TeamDoc): void {
+  const me = { actor: { kind: ActorKind.Person, id: 'joegaudet' }, at: HAR_NOW - 1000 }
+  doc.setRole('joegaudet', TeamRole.Admin)
+  const bug = doc.defineType({ name: 'Bug' }, me)
+  doc.defineField({ name: 'Size', kind: FieldKind.Select, options: ['S', 'M', 'L'] }, me)
+  doc.defineField({ name: 'Website', kind: FieldKind.Url, options: [] }, me)
+  doc.saveTemplate(
+    { name: 'Bug report', type: bug, title: 'Bug: ', priority: Priority.High, labels: ['bug'] },
+    me,
+  )
+  doc.saveRule(
+    { name: 'Review to joegaudet', state: 'review', field: RuleField.Assignee, value: 'joegaudet' },
+    me,
+  )
 }

@@ -65,6 +65,8 @@ export class Flag extends Enum {
   static Forecast = Flag.of('tracker.forecast')
   /** The edits of a Linear-backed team go to Linear through the server (FR-27, step 8). */
   static Linear = Flag.of('tracker.linear')
+  /** Issue types, custom fields, templates and rules of the team (FR-29, step 10). */
+  static Parity = Flag.of('tracker.parity')
 }
 
 /** What the story stick shows (FR-7): the whole plan, or only what is left. */
