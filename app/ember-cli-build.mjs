@@ -8,5 +8,18 @@ export default async function (defaults) {
     // The Jig stories and their data (FakeHost) are not modules of the app. Only the Jig page and
     // the story tests import them, with a glob.
     staticAppPaths: ['stories'],
+    // The screens after the list load when they open, so the scripts of the page stay in NFR-1.
+    // @embroider/router loads them; the service worker caches them with the shell (assets/*.js).
+    splitAtRoutes: [
+      'pr',
+      'stack',
+      'plans',
+      'plan',
+      'insights',
+      'stick',
+      'stick-plan',
+      'polish-report',
+      'fw7',
+    ],
   })
 }

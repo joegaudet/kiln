@@ -31,9 +31,42 @@ export interface Percentiles {
   p90: number
 }
 
+/** The points of one bin of the runs of a plan, on the board Plan of the design canvas. */
+export const BIN_POINTS = 1.5
+
+/** The runs with a span from `from` (inclusive) to `to` (exclusive). */
+export interface SpanBin {
+  from: number
+  to: number
+  count: number
+}
+
 export interface SpanRange extends Percentiles {
   /** For each item, the share of runs in which it is on the chain that sets the span. */
   share: Record<string, number>
+  /**
+   * The spans of the runs from the 1st to the 95th percentile, in bins of BIN_POINTS. A Web Worker
+   * sends the bins, not each span.
+   */
+  bins: SpanBin[]
+}
+
+/** Sorted spans in bins of `width`, from the whole number under the first span to the last span. */
+export function histogramOf(sorted: readonly number[], width: number): SpanBin[] {
+  if (sorted.length === 0) return []
+  const start = Math.floor(sorted[0]!)
+  const bins: SpanBin[] = []
+  for (const span of sorted) {
+    const at = Math.floor((span - start) / width)
+    while (bins.length <= at)
+      bins.push({
+        from: start + bins.length * width,
+        to: start + (bins.length + 1) * width,
+        count: 0,
+      })
+    bins[at]!.count++
+  }
+  return bins
 }
 
 /** The percentiles of sorted numbers: the number at the place `p` of the list. 0 for no number. */
@@ -99,5 +132,8 @@ export function simulate(items: readonly PlanItem[], options: SimulateOptions): 
           : drawEstimate(random, node.estimate),
     share: true,
   })
-  return { ...percentilesOf(spans), share }
+  // The bins hold the runs from the 1st to the 95th percentile: the long tail of the slowest runs
+  // would make each bar too thin to read.
+  const shown = spans.slice(Math.floor(0.01 * spans.length), Math.ceil(0.95 * spans.length))
+  return { ...percentilesOf(spans), share, bins: histogramOf(shown, BIN_POINTS) }
 }

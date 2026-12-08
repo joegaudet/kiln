@@ -9,12 +9,16 @@ export class View extends Enum {
   static Graph = View.of('graph')
 }
 
-/** The tabs of the PR frame in WI-3 of the plan (FR-9). Conversation is the first. */
+/**
+ * The tabs of the PR frame in WI-3 of the plan (FR-9). Conversation is the first. Polish is the
+ * last (FR-16 of the ladders and insights PRD).
+ */
 export class Tab extends Enum {
   static Conversation = Tab.of('conversation')
   static Commits = Tab.of('commits')
   static Checks = Tab.of('checks')
   static Files = Tab.of('files')
+  static Polish = Tab.of('polish')
 
   override get label(): string {
     return this === Tab.Files ? 'Files changed' : super.label
@@ -36,4 +40,23 @@ export class FrameLayout extends Enum {
   static Phone = FrameLayout.of('phone')
   static Panes = FrameLayout.of('panes')
   static Desktop = FrameLayout.of('desktop')
+}
+
+/**
+ * The Benchdog flags of Kiln (Kiln Tracker FR-2). Each release step of the tracker is behind one
+ * flag. The value is the flag key in Benchdog.
+ */
+export class Flag extends Enum {
+  /** The story stick of a plan (FR-7, release step 2). */
+  static StoryStick = Flag.of('tracker.story-stick')
+}
+
+/** What the story stick shows (FR-7): the whole plan, or only what is left. */
+export class StickView extends Enum {
+  static All = StickView.of('all')
+  static Left = StickView.of('left')
+
+  override get label(): string {
+    return this === StickView.All ? 'The whole plan' : 'What is left'
+  }
 }
