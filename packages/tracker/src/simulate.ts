@@ -120,8 +120,25 @@ export function runPlan(
  * view of what is left it has no length. Each other item gets a draw from its range.
  */
 export function simulate(items: readonly PlanItem[], options: SimulateOptions): SpanRange {
+  const { spans, share } = simulateRuns(items, options)
+  return rangeOf(spans, share)
+}
+
+/** The range of the sorted spans of the runs, with the shares and the bins. */
+export function rangeOf(spans: readonly number[], share: Record<string, number>): SpanRange {
+  // The bins hold the runs from the 1st to the 95th percentile: the long tail of the slowest runs
+  // would make each bar too thin to read.
+  const shown = spans.slice(Math.floor(0.01 * spans.length), Math.ceil(0.95 * spans.length))
+  return { ...percentilesOf(spans), share, bins: histogramOf(shown, BIN_POINTS) }
+}
+
+/** The sorted spans of each run of `simulate`, and the shares: the bars of the plan end need them. */
+export function simulateRuns(
+  items: readonly PlanItem[],
+  options: SimulateOptions,
+): { spans: number[]; share: Record<string, number> } {
   const prepared = prepare(items, options)
-  const { spans, share } = runPlan(prepared, {
+  return runPlan(prepared, {
     runs: options.runs ?? DEFAULT_RUNS,
     seed: options.seed ?? DEFAULT_SEED,
     length: (random, node) =>
@@ -132,8 +149,4 @@ export function simulate(items: readonly PlanItem[], options: SimulateOptions): 
           : drawEstimate(random, node.estimate),
     share: true,
   })
-  // The bins hold the runs from the 1st to the 95th percentile: the long tail of the slowest runs
-  // would make each bar too thin to read.
-  const shown = spans.slice(Math.floor(0.01 * spans.length), Math.ceil(0.95 * spans.length))
-  return { ...percentilesOf(spans), share, bins: histogramOf(shown, BIN_POINTS) }
 }

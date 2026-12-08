@@ -22,6 +22,7 @@ import type ClockService from 'kiln/services/clock'
 import { memoryStorage, type default as PreferencesService } from 'kiln/services/preferences'
 import type FlagsService from 'kiln/services/flags'
 import type TeamHistoryService from 'kiln/services/team-history'
+import type MetricsService from 'kiln/services/metrics'
 
 /**
  * The demo of the site (`/kiln/demo/`). The page of the demo (`demo/main.ts`) gives it as
@@ -59,6 +60,7 @@ export default class HostService extends Service {
   @service declare preferences: PreferencesService
   @service declare flags: FlagsService
   @service('team-history') declare teamHistory: TeamHistoryService
+  @service declare metrics: MetricsService
 
   @tracked host: Host | null = null
   /** The accounts of the host: the gh accounts on the desktop, the sign-in in the PWA (FR-2). */
@@ -88,6 +90,9 @@ export default class HostService extends Service {
     this.host = host
     this.accounts = accounts
     this.account = accounts[0]?.login ?? null
+    // The flags of the user from the Kiln server (FR-2). Kiln does not wait for them: a slow
+    // server must not stop the start. With no server, the flags stay as they are.
+    void waitForPromise(this.flags.loadFrom(host))
   }
 
   /**
@@ -155,7 +160,12 @@ export default class HostService extends Service {
   /** Starts the PWA on this sign-in machine: WebHost calls GitHub with its user token. */
   async startWeb(signIn: SignIn, fetch: typeof globalThis.fetch): Promise<void> {
     this.signIn = signIn
-    this.#web = new WebHost(signIn, fetch)
+    const trackerServer = config.APP['trackerServer']
+    this.#web = new WebHost(
+      signIn,
+      fetch,
+      typeof trackerServer === 'string' ? { trackerServer } : {},
+    )
     signIn.subscribe(machine => this.#follow(machine))
     signIn.start()
     await this.#decided()
@@ -185,6 +195,7 @@ export default class HostService extends Service {
    */
   async signOut(): Promise<void> {
     this.signedOut = true
+    this.metrics.stop()
     const device = this.deviceSignIn
     const account = this.appAccount
     if (device !== null && account !== null)

@@ -1,4 +1,4 @@
-import { ComponentHarness, Harness, role, testId } from '@harnessed-ts/core'
+import { ComponentHarness, Harness, label, role, testId } from '@harnessed-ts/core'
 
 const flat = (text: string) => text.replace(/\s+/g, ' ').trim()
 
@@ -105,5 +105,145 @@ export class StoryStickHarness extends ComponentHarness {
   /** The panel of the selected bar: its title, then each line. */
   async reasons(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-stick-reason')).texts()).map(flat)
+  }
+}
+
+/**
+ * The import of the plan into the team of the user (Kiln Tracker FR-14), on the story stick: the
+ * import button, the report of the last import or delete, and the message of a plan that goes
+ * to another team.
+ */
+@Harness({ host: testId('kiln-stick') })
+export class PlanImportHarness extends ComponentHarness {
+  /** True when the stick shows the import. */
+  async present(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-plan-import')).count()) > 0
+  }
+
+  /** The text of the import button, for example "Import into KLN". */
+  async button(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-plan-import-button')).text())
+  }
+
+  /** True when the import button is on. */
+  async canImport(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-plan-import-button')).attribute('disabled')) === null
+  }
+
+  async import(): Promise<void> {
+    await this.elementBy(testId('kiln-plan-import-button')).click()
+  }
+
+  /** True when the stick shows Delete the import. */
+  async canDelete(): Promise<boolean> {
+    return (await this.elementBy(testId('kiln-plan-import-delete')).count()) > 0
+  }
+
+  async deleteImport(): Promise<void> {
+    await this.elementBy(testId('kiln-plan-import-delete')).click()
+  }
+
+  /** Each line of the report of the last import or delete. */
+  async report(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-plan-import-line')).texts()).map(flat)
+  }
+
+  /** Why Kiln does not import the plan, or an empty text. */
+  async message(): Promise<string> {
+    const message = this.elementBy(testId('kiln-plan-import-message'))
+    return (await message.count()) === 0 ? '' : flat(await message.text())
+  }
+}
+
+/**
+ * The story stick over the issues of a project or a cycle (Kiln Tracker WI-16, FR-16): the
+ * forecast panel of the Plan board, and the edits of a bar. The stats, the legend and the reasons
+ * of the selected bar are those of `StoryStickHarness`. The bars are a Lattice timeline: read and
+ * select them with `TimelineHarness`.
+ */
+@Harness({ host: testId('kiln-issue-stick') })
+export class IssueStickHarness extends ComponentHarness {
+  /** The line over the title, for example "Project · HAR". */
+  async eyebrow(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-issue-stick-eyebrow')).text())
+  }
+
+  async title(): Promise<string> {
+    return flat(await this.elementBy(testId('kiln-issue-stick-title')).text())
+  }
+
+  /** The text of a stick with no issue, or an empty text. */
+  async empty(): Promise<string> {
+    const empty = this.elementBy(testId('kiln-issue-stick-empty'))
+    return (await empty.count()) === 0 ? '' : flat(await empty.text())
+  }
+
+  /** The three lines of the forecast: when what is left lands, the method and the range check. */
+  async forecast(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-forecast-line')).texts()).map(flat)
+  }
+
+  /** The chance to land by each count of weeks, for example "2 weeks 71%". */
+  async chances(): Promise<string[]> {
+    return (await this.elementBy(testId('kiln-forecast-chance')).texts()).map(flat)
+  }
+
+  /** The line of the item that sets the span most often, or an empty text. */
+  async critical(): Promise<string> {
+    const line = this.elementBy(testId('kiln-forecast-critical'))
+    return (await line.count()) === 0 ? '' : flat(await line.text())
+  }
+
+  /** The summary of the bars of the plan end (the name of the histogram). */
+  async histogram(): Promise<string> {
+    return (await this.elementBy(testId('kiln-forecast-histogram')).attribute('aria-label')) ?? ''
+  }
+
+  /** The median, the lane and the blocker choices of the panel of the selected bar. */
+  async edits(): Promise<{ median: string; lane: string; blockers: string[] }> {
+    const chosen = async (name: string) =>
+      (await this.elementBy(label(name)).selectedOptions())[0] ?? ''
+    const blockers = (await this.elementBy(testId('kiln-stick-blocker-option')).texts()).map(flat)
+    return { median: await chosen('Median'), lane: await chosen('Lane'), blockers }
+  }
+
+  async setMedian(points: number): Promise<void> {
+    await this.elementBy(label('Median')).selectOption(String(points))
+  }
+
+  async setLane(lane: string): Promise<void> {
+    await this.elementBy(label('Lane')).selectOption(lane)
+  }
+
+  async addBlocker(key: string): Promise<void> {
+    await this.elementBy(label('Add a blocker')).selectOption(key)
+  }
+
+  /** Why the document refused the last edit, or an empty text. */
+  async error(): Promise<string> {
+    const error = this.elementBy(testId('kiln-issue-stick-error'))
+    return (await error.count()) === 0 ? '' : flat(await error.text())
+  }
+
+  /** Presses Mod+Z (undo) on the page. */
+  async undo(): Promise<void> {
+    await this.self.press('Control+z')
+  }
+
+  /**
+   * Drags the end of the bar of `key` by `px` with the pointer. The Query API has no pointer
+   * events, so this works only with an in-page driver (`@harnessed-ts/ember`, `@harnessed-ts/dom`).
+   */
+  async dragEnd(key: string, px: number): Promise<void> {
+    const bar = globalThis.document
+      ?.querySelector(`[data-test-kiln-issue-stick] [data-bar-id="${CSS.escape(key)}"]`)
+      ?.querySelector<HTMLElement>('.lt-timeline-bar')
+    if (!bar) throw new Error(`IssueStickHarness: the bar "${key}" is not rendered.`)
+    const { right, top } = bar.getBoundingClientRect()
+    const at = (clientX: number) => ({ bubbles: true, clientX, clientY: top + 2, pointerId: 1 })
+    bar.dispatchEvent(new PointerEvent('pointerdown', at(right - 2)))
+    document.dispatchEvent(new PointerEvent('pointerup', at(right - 2 + px)))
+    // The next read of the harness waits for the render of the edit.
+    await this.self.count()
   }
 }

@@ -4,10 +4,14 @@
 // the PWA build refuses a build with the code of FakeHost.
 import type Owner from '@ember/owner'
 import {
+  OPERATE_NOW,
+  cyclesAnswer,
+  operateAnswer,
   DESKTOP,
   FakeClock,
   FakeHost,
   fakeMainProcess,
+  MemoryTeamSource,
   FOUR_G,
   harnessedDocs,
   harnessedInsightNodes,
@@ -53,6 +57,21 @@ import type PrFrameService from 'kiln/services/pr-frame'
 import type { PrRef } from 'kiln/services/pr-frame'
 import type StackListService from 'kiln/services/stack-list'
 import type TeamHistoryService from 'kiln/services/team-history'
+import type OperateService from 'kiln/services/operate'
+import type CyclesService from 'kiln/services/cycles'
+import type TrackerService from 'kiln/services/tracker'
+import { yjsEngine } from '@dovetail-ts/crdt-yjs'
+import {
+  ActorKind,
+  FieldKind,
+  linkLinear,
+  Priority,
+  RuleField,
+  TeamDoc,
+  TeamRole,
+} from '@kiln/tracker-docs'
+import { HAR_NOW, harId, harTeam } from '@kiln/tracker-docs/testing'
+import type FlagsService from 'kiln/services/flags'
 
 /** 14:02 UTC on the day of the plan. */
 export const START = Date.UTC(2026, 11, 4, 14, 2)
@@ -329,6 +348,27 @@ export function withStick(links: object = latticeLinksV2()) {
 }
 
 /**
+ * The story stick of the template plan with the import on (Kiln Tracker FR-14, WI-14): the flag
+ * tracker.import, and an empty team KLN in memory.
+ */
+export function withPlanImport() {
+  return async (context: StorySetupContext): Promise<void> => {
+    await withStick()(context)
+    const { owner } = context
+    lookup<FlagsService>(owner, 'service:flags').use({ [Flag.Import.value]: true })
+    const doc = new TeamDoc(yjsEngine({ now: () => START }).create())
+    doc.createTeam(
+      { name: 'Kiln' },
+      { actor: { kind: ActorKind.Person, id: 'joegaudet' }, at: START },
+    )
+    doc.giveTeamKey('KLN')
+    await lookup<TrackerService>(owner, 'service:tracker').use(
+      new MemoryTeamSource(doc.doc, 'joegaudet'),
+    )
+  }
+}
+
+/**
  * The setup of the perf story of the stick (Tracker NFR-1): the links are there, and the measure
  * starts before the first draw of the plan of 1,000 work items.
  */
@@ -350,4 +390,118 @@ export function withDesktop(host: () => FakeHost, platform = 'darwin') {
       platform,
     })
   }
+}
+
+/**
+ * A story setup of Operate (Kiln Tracker FR-3, WI-6): the Kiln server gives the answer of the
+ * Operate board, with the rollout of driver.playwright at 25% or halted, or a 403 for a user who
+ * is not an owner.
+ */
+export function withOperate(scenario: 'running' | 'halted' | 'not-owner' = 'running') {
+  return async ({ owner }: StorySetupContext): Promise<void> => {
+    lookup<ClockService>(owner, 'service:clock').use(new FakeClock(OPERATE_NOW))
+    lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
+    const host = storyHost()
+    if (scenario === 'not-owner') host.serve('GET', '/operate', 403, { error: 'Owners only' })
+    else
+      host.serve(
+        'GET',
+        '/operate',
+        200,
+        operateAnswer({ scenario: scenario === 'halted' ? 'halted' : 'running' }),
+      )
+    await lookup<HostService>(owner, 'service:host').use(host)
+    await lookup<OperateService>(owner, 'service:operate').load()
+  }
+}
+
+/**
+ * The feature cycles of the team HAR (Kiln Tracker WI-32): the data set of the InsightsCycles
+ * board, with driver.playwright in its rollout or halted, or a team with 9 Live features.
+ */
+export function withCycles(scenario: 'running' | 'halted' | 'few' = 'running') {
+  return async ({ owner }: StorySetupContext): Promise<void> => {
+    lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
+    const host = storyHost().serve('GET', '/cycles', 200, cyclesAnswer({ scenario }))
+    await lookup<HostService>(owner, 'service:host').use(host)
+    await lookup<CyclesService>(owner, 'service:cycles').load()
+  }
+}
+
+/**
+ * The team HAR of the design data set in memory (Kiln Tracker WI-13), with the issue `select`
+ * open. `offline`: no network, and two edits that wait. `presence`: Agent A has the issue open.
+ */
+export function withIssues(
+  options: {
+    select?: number
+    offline?: boolean
+    presence?: boolean
+    /** The flag tracker.views, with HAR-63 and HAR-64 as sub-issues of HAR-62 (WI-20). */
+    views?: boolean
+    /** The flag tracker.palette (WI-21). */
+    palette?: boolean
+    /** The flag tracker.planning: projects, cycles, triage and the inbox (WI-22). */
+    planning?: boolean
+    /** The flag tracker.forecast: the forecasts, the range check and the hints (WI-23). */
+    forecast?: boolean
+    /** Linear backs the team, with the flag tracker.linear (WI-24). */
+    linear?: boolean
+    /** The flag tracker.parity, with a type Bug and the fields Size and Website (WI-26). */
+    parity?: boolean
+  } = {},
+) {
+  return async ({ owner }: StorySetupContext): Promise<void> => {
+    lookup<ClockService>(owner, 'service:clock').use(new FakeClock(HAR_NOW))
+    lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
+    const doc = harTeam(yjsEngine({ now: () => HAR_NOW }))
+    if (options.linear)
+      linkLinear(doc, { key: 'HAR', name: 'Harnessed', states: doc.team().workflow })
+    if (options.parity) parityOf(doc)
+    const team = new MemoryTeamSource(doc.doc, 'joegaudet')
+    await lookup<HostService>(owner, 'service:host').use(storyHost().withTeam(team))
+    const tracker = lookup<TrackerService>(owner, 'service:tracker')
+    await tracker.use(team)
+    const any = [options.views, options.palette, options.planning, options.forecast]
+    if (any.some(Boolean) || options.linear || options.parity)
+      lookup<FlagsService>(owner, 'service:flags').use({
+        [Flag.Parity.value]: options.parity ?? false,
+        [Flag.Linear.value]: options.linear ?? false,
+        [Flag.Views.value]: options.views ?? false,
+        [Flag.Palette.value]: options.palette ?? false,
+        [Flag.Planning.value]: options.planning ?? false,
+        [Flag.Forecast.value]: options.forecast ?? false,
+      })
+    if (options.views) {
+      for (const n of [63, 64]) tracker.setField(harId(n), 'parent', harId(62), 'the parent')
+    }
+    if (options.select) tracker.select(harId(options.select))
+    if (options.presence)
+      team.handle.awareness.applyRemoteState('agent-a', { user: 'agent-a', issue: harId(62) })
+    if (options.offline) {
+      team.setOnline(false)
+      tracker.setEstimate(harId(62), { min: 3, median: 8, max: 13 }, 'the estimate of HAR-62')
+      tracker.move(harId(63), 'review', 'the state of HAR-63')
+    }
+  }
+}
+
+/**
+ * The settings of the team HAR for the stories of WI-26: joegaudet is an admin, with a type Bug,
+ * the fields Size and Website, a template and a rule.
+ */
+function parityOf(doc: TeamDoc): void {
+  const me = { actor: { kind: ActorKind.Person, id: 'joegaudet' }, at: HAR_NOW - 1000 }
+  doc.setRole('joegaudet', TeamRole.Admin)
+  const bug = doc.defineType({ name: 'Bug' }, me)
+  doc.defineField({ name: 'Size', kind: FieldKind.Select, options: ['S', 'M', 'L'] }, me)
+  doc.defineField({ name: 'Website', kind: FieldKind.Url, options: [] }, me)
+  doc.saveTemplate(
+    { name: 'Bug report', type: bug, title: 'Bug: ', priority: Priority.High, labels: ['bug'] },
+    me,
+  )
+  doc.saveRule(
+    { name: 'Review to joegaudet', state: 'review', field: RuleField.Assignee, value: 'joegaudet' },
+    me,
+  )
 }

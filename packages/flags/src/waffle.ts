@@ -16,7 +16,7 @@ import {
 } from '@kiln/github'
 import { snapshotSource, type PolledSource } from './polled.ts'
 import { FlagSourceKind } from './source.ts'
-import type { Exposures } from './snapshots.ts'
+import type { Exposures, SnapshotHistory } from './snapshots.ts'
 
 /** A row of `waffle_flag`. */
 export interface WaffleFlagRow {
@@ -158,6 +158,8 @@ export function waffleHttp(options: WaffleHttpOptions): () => Promise<WaffleTabl
 export interface WaffleSourceOptions {
   read: () => Promise<WaffleTables>
   now?: () => number
+  /** The saved state of an earlier run. */
+  history?: SnapshotHistory
 }
 
 export function waffleSource(options: WaffleSourceOptions): PolledSource {
@@ -165,5 +167,6 @@ export function waffleSource(options: WaffleSourceOptions): PolledSource {
     kind: FlagSourceKind.Waffle,
     read: async () => waffleExposures(await options.read()),
     now: options.now,
+    history: options.history,
   })
 }

@@ -36,8 +36,9 @@ const PLAN_ROUTES = new Set(['plans', 'plan'])
 /**
  * The nav of Kiln in the bar, in the order of the design canvas: the stack list, the review
  * requests (FR-20), the plans (FR-19 of the ladders and insights PRD), the Coder insights of the
- * first repo of the list that has groups (FR-23), and the story stick when its flag is on (Kiln
- * Tracker FR-2 and FR-7). With no account, the bar has no nav. On a phone, a menu button opens
+ * first repo of the list that has groups (FR-23), and the story stick, the issues, the cycles and
+ * Operate, each when its flag is on (Kiln Tracker FR-2, FR-3, FR-7 and WI-13). With no account,
+ * the bar has no nav. On a phone, a menu button opens
  * the same links in a sheet (FR-24).
  */
 export default class KilnNav extends Component {
@@ -52,6 +53,18 @@ export default class KilnNav extends Component {
 
   get stickShown(): boolean {
     return this.flags.on(Flag.StoryStick)
+  }
+
+  get onCycles(): boolean {
+    return this.router.currentRouteName === 'cycles'
+  }
+
+  get onIssues(): boolean {
+    return this.router.currentRouteName === 'issues'
+  }
+
+  get onOperate(): boolean {
+    return this.router.currentRouteName === 'operate'
   }
 
   get onStick(): boolean {
@@ -81,7 +94,15 @@ export default class KilnNav extends Component {
   }
 
   get onStacks(): boolean {
-    return !this.onStick && !this.onPlans && !this.onReviews && !this.onInsights
+    return (
+      !this.onStick &&
+      !this.onPlans &&
+      !this.onReviews &&
+      !this.onInsights &&
+      !this.onIssues &&
+      !this.onCycles &&
+      !this.onOperate
+    )
   }
 
   /** The links of the nav, for the row of the bar and for the sheet of a phone. */
@@ -94,6 +115,10 @@ export default class KilnNav extends Component {
     const insights = this.insightsModels
     if (insights) links.push(link('Insights', 'insights', insights, {}, this.onInsights))
     if (this.stickShown) links.push(link('Story stick', 'stick', [], {}, this.onStick))
+    if (this.flags.on(Flag.Issues)) links.push(link('Issues', 'issues', [], {}, this.onIssues))
+    // The Coder insights have the name Insights, so the feature cycles have the name Cycles.
+    if (this.flags.on(Flag.Cycles)) links.push(link('Cycles', 'cycles', [], {}, this.onCycles))
+    if (this.flags.on(Flag.Operate)) links.push(link('Operate', 'operate', [], {}, this.onOperate))
     return links
   }
 

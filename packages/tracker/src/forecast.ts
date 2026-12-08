@@ -70,12 +70,19 @@ export function teamHistory(records: readonly LiveRecord[]): TeamHistory {
   }
 }
 
+/** The share of the runs that land in this count of weeks or less. */
+export interface Chance {
+  weeks: number
+  share: number
+}
+
 export type Forecast =
   | {
       ready: true
       days: Percentiles
       /** The days of each run, sorted: the chance to land reads them. */
       spans: number[]
+      chances: Chance[]
     }
   | { ready: false; live: number; need: number }
 
@@ -90,6 +97,19 @@ export function chanceWithin(spans: readonly number[], days: number): number {
     else high = mid
   }
   return low / spans.length
+}
+
+/**
+ * The chance to land by each count of weeks, from 1 week to the week of the 90th percentile.
+ * `days` is sorted.
+ */
+export function chancesOf(days: readonly number[]): Chance[] {
+  if (days.length === 0) return []
+  const last = Math.max(1, Math.ceil(percentilesOf(days).p90 / 7))
+  return Array.from({ length: last }, (_, i) => ({
+    weeks: i + 1,
+    share: days.filter(day => day <= (i + 1) * 7).length / days.length,
+  }))
 }
 
 /**
@@ -116,7 +136,7 @@ export function forecast(
           : drawEstimate(random, node.estimate) * drawEstimate(random, history.perPoint),
     after: random => drawEstimate(random, history.ship),
   })
-  return { ready: true, days: percentilesOf(spans), spans }
+  return { ready: true, days: percentilesOf(spans), spans, chances: chancesOf(spans) }
 }
 
 /** A forecast as a person reads it: whole days, or weeks to the half week. */
