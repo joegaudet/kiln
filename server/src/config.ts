@@ -60,11 +60,22 @@ export const serverManifest = defineManifest({
   KILN_WEBHOOK_KEY: secret(string, undefined, optional),
   /** The GraphQL API of Linear. */
   KILN_LINEAR_API_URL: server(url, 'https://api.linear.app/graphql'),
-  /** The port of a server of your own (`src/main.ts`, FR-30). Vercel does not read it. */
+})
+
+/**
+ * The keys of a server of your own only (`src/main.ts`, FR-30). Vercel does not read them. They
+ * are not in `serverManifest`, because `databaseConfig` reads that env as text.
+ */
+export const standaloneManifest = defineManifest({
   PORT: server(int, 3000),
-  /** The host of a server of your own. The Docker image listens on each interface. */
+  /** The Docker image listens on each interface. */
   HOST: server(string, '0.0.0.0'),
 })
+
+/** The port and the host of a server of your own. */
+export function readStandaloneEnv(source: EnvSource) {
+  return checkEnv(standaloneManifest, source, { where: 'the Kiln server of your own' })
+}
 
 export type ServerEnv = ReturnType<typeof readServerEnv>
 

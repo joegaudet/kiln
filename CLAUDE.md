@@ -488,8 +488,8 @@ test exists. A renamed test must change the matrix too.
   polls the flags each 5 minutes. `pnpm --filter @kiln/server bundle` writes `dist/main.mjs` with
   esbuild. `server/Dockerfile` and `server/compose.yaml` (Postgres 17, `KILN_DATABASE_TLS: 'off'`
   on the private network) run it. `server/till.yml` lists each key of `serverManifest` and
-  `flagManifest`, and a test checks it. `main.ts` reads `PORT`, `HOST` and `CRON_SECRET` through
-  `readServerEnv`, never from `process.env`.
+  `flagManifest` and `standaloneManifest`, and a test checks it. `main.ts` reads `PORT`, `HOST` and `CRON_SECRET` through
+  `readStandaloneEnv` and `readServerEnv`, never from `process.env`.
 
 ## The import of a plan
 

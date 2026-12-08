@@ -6,7 +6,12 @@ import { parseManifest } from '@till-ts/core/manifest'
 import { flagManifest } from '@kiln/flags'
 import { MIGRATIONS } from '@kiln/db'
 import { createApp } from '../src/app.ts'
-import { readServerEnv, serverManifest } from '../src/config.ts'
+import {
+  readServerEnv,
+  readStandaloneEnv,
+  serverManifest,
+  standaloneManifest,
+} from '../src/config.ts'
 import { createRooms } from '../src/rooms.ts'
 import { cronRequest, standaloneServer, type Standalone } from '../src/standalone.ts'
 import { migratedDatabase, serverDeps, T0 } from './support.ts'
@@ -55,9 +60,10 @@ describe('the server of your own', () => {
 describe('the settings of the server of your own', () => {
   it('reads the port, the host and the cron secret through Till, with defaults', () => {
     const base = { KILN_DATABASE_URL: 'postgres://x', KILN_ALLOWED_ORIGINS: 'https://a.test' }
-    const plain = readServerEnv(base)
+    const plain = { ...readServerEnv(base), ...readStandaloneEnv(base) }
     expect([plain.PORT, plain.HOST, plain.CRON_SECRET]).toEqual([3000, '0.0.0.0', undefined])
-    const set = readServerEnv({ ...base, PORT: '8080', HOST: '127.0.0.1', CRON_SECRET: 's' })
+    const own = { ...base, PORT: '8080', HOST: '127.0.0.1', CRON_SECRET: 's' }
+    const set = { ...readServerEnv(own), ...readStandaloneEnv(own) }
     expect([set.PORT, set.HOST, set.CRON_SECRET]).toEqual([8080, '127.0.0.1', 's'])
   })
 })
@@ -66,6 +72,7 @@ describe('till.yml and compose.yaml', () => {
   const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
   const manifestKeys = [
     ...Object.keys(serverManifest.keys),
+    ...Object.keys(standaloneManifest.keys),
     ...Object.keys(flagManifest.keys),
   ].sort()
 
