@@ -596,11 +596,16 @@ const NOT_FOR_AGENTS: readonly StateCategory[] = [
 function agentMayWrite({ map, key, before, after }: Change, view: View, actor: Actor): boolean {
   if (map === 'events') return true
   if (map !== 'issues') return false
-  const [, field] = key.split('/')
-  // An agent takes an issue in its own name, or lets go of its own issue.
+  const [id, field] = key.split('/')
+  // An agent takes an issue that nobody has, in its own name, or lets go of its own issue.
   if (field === 'assignee')
-    return after === actor.id || ((after ?? null) === null && before === actor.id)
+    return (
+      ((before ?? null) === null && after === actor.id) ||
+      (before === actor.id && (after ?? null) === null)
+    )
   if (field !== 'state') return false
+  // An agent moves only its own issue. The view is after the update, so a take moves too.
+  if (view('issues', `${id}/assignee`) !== actor.id) return false
   const workflow = readWorkflow(view('team', 'workflow')) ?? DEFAULT_WORKFLOW
   const to = workflow.find(s => s.id === after)?.category
   return to !== undefined && !NOT_FOR_AGENTS.includes(to)

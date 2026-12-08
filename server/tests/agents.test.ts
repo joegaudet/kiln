@@ -318,7 +318,9 @@ describe('agents take ready work (FR-28)', () => {
         const base = await loadDoc(docs, ROOM, TEAM_DOC)
         const copy = engine.load(base.snapshot())
         const vector = copy.encodeStateVector()
-        // The agent writes the move in its own name, so only the rule of agents refuses it.
+        // The agent takes the issue and writes the move in its own name, so only the Done rule
+        // refuses it.
+        copy.map('issues').set(`${ready}/assignee`, 'agent:claude')
         copy.map('issues').set(`${ready}/state`, 'done')
         copy.map('events').set(`${ready}/e1`, {
           from: 'todo',
