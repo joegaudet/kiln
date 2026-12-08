@@ -400,6 +400,39 @@ describe('the actor of a change', () => {
     }
   })
 
+  it('lets an agent take an issue, move it to In progress or In review, and nothing more (FR-28)', () => {
+    const doc = team()
+    const id = doc.createIssue({ title: 'A' }, ana)
+    doc.set(id, 'estimate', { min: 1, median: 2, max: 3 }, ana)
+    doc.move(id, 'todo', ana)
+    doc.set(id, 'assignee', 'claude', agent)
+    doc.move(id, 'started', agent)
+    doc.move(id, 'review', agent)
+    expect(doc.issue(id)).toMatchObject({ assignee: 'claude', state: 'review' })
+
+    // A person writes each change below, and the agent sends it, so the writers do not throw.
+    const refused = (change: (d: TeamDoc) => void) =>
+      problems(checkUpdate(doc.doc, updateOf(doc.doc, change), agent.actor))
+    expect(refused(d => d.set(id, 'assignee', 'ana', ana))).toEqual([DocProblem.AgentOnly])
+    expect(refused(d => d.set(id, 'title', 'B', ana))).toEqual([DocProblem.AgentOnly])
+    expect(refused(d => d.set(id, 'estimate', { min: 1, median: 1, max: 1 }, ana))).toEqual([
+      DocProblem.AgentOnly,
+    ])
+    expect(refused(d => d.move(id, 'canceled', ana))).toContain(DocProblem.AgentOnly)
+    expect(refused(d => d.move(id, 'todo', ana))).toContain(DocProblem.AgentOnly)
+    expect(refused(d => d.deleteIssue(id, ana))).toContain(DocProblem.AgentOnly)
+    expect(refused(d => d.createIssue({ title: 'C' }, ana))).toContain(DocProblem.AgentOnly)
+    expect(refused(d => d.relate(id, RelationKind.Blocks, ID_B, ana))).toEqual([
+      DocProblem.AgentOnly,
+    ])
+    expect(refused(d => d.subscribe(id, ana))).toEqual([DocProblem.AgentOnly])
+    // An agent lets an issue go: the assignee goes from itself to nobody.
+    expect(refused(d => d.set(id, 'assignee', null, agent))).toEqual([])
+    expect(DocProblem.AgentOnly.word).toBe(
+      'An agent only takes an issue and moves it to In progress or In review.',
+    )
+  })
+
   it('refuses a move by a person to In release or Live: GitHub and Benchdog move them', () => {
     const doc = team()
     const id = doc.createIssue({ title: 'A' }, ana)

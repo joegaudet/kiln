@@ -272,6 +272,26 @@ export const MIGRATIONS: Readonly<Record<string, Migration>> = {
       await db.schema.dropTable('kiln_linear_links').execute()
     },
   },
+  /**
+   * The agent tokens (Kiln Tracker FR-28, WI-25). The table keeps only the SHA-256 of a token.
+   * A token is for one agent of one team. A new token of the same agent replaces the old one.
+   */
+  '2026-12-07-05-agent-tokens': {
+    async up(db: Kysely<unknown>) {
+      await db.schema
+        .createTable('kiln_agent_tokens')
+        .addColumn('digest', 'text', column => column.primaryKey())
+        .addColumn('team', 'text', column => column.notNull())
+        .addColumn('agent', 'text', column => column.notNull())
+        .addColumn('created_by', 'text', column => column.notNull())
+        .addColumn('created_at', 'timestamptz', column => column.notNull())
+        .addUniqueConstraint('kiln_agent_tokens_team_agent', ['team', 'agent'])
+        .execute()
+    },
+    async down(db: Kysely<unknown>) {
+      await db.schema.dropTable('kiln_agent_tokens').execute()
+    },
+  },
 }
 
 /** The Migrator of Kysely on the list, with tables of its own: Benchdog can share the database. */

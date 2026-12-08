@@ -271,6 +271,18 @@ The Electron binary downloads when it starts for the first time.
     history at a source is a feature with no flag: its first good production deployment after the
     last merge is its Live time (`deployments` of `ServerDeps`, not set by a build yet). The
     answer is `cyclesOf` of `@kiln/flags` as the Millwork value `CyclesAnswerValue`.
+  - Agents (Tracker WI-25, FR-28, `src/agents.ts`): `POST /teams/:team/agents` (owners) gives a
+    token for the agent `agent:<name>` of one team, and `kiln_agent_tokens` keeps only its
+    SHA-256. A new token of the same name replaces the old one. `POST
+/teams/:team/agents/:name/revoke` stops it. `POST /mcp` is the MCP server of
+    `@modelcontextprotocol/sdk` (Streamable HTTP, no session, JSON answers) with the tools
+    `kiln_ready_issues`, `kiln_issue`, `kiln_take_issue` and `kiln_comment_issue`. The tools read
+    the stored team document, not the projection. A take runs in `Tracker.#change` as the agent.
+    A comment is a thread of `@dovetail-ts/tiptap` in `issue:<ID>`. An agent token also joins the
+    room of its team: `KilnUser.agentTeam` is set, and `validateUpdate` checks it as
+    `ActorKind.Agent`. `checkChange` lets an agent set only its own assignee, a move to a started
+    or review state, and its own events (`DocProblem.AgentOnly`). `agents.ts` of
+    `@kiln/tracker-docs` has `readyIssues`, `findIssueByKey`, `agentIssue` and `takeIssue`.
   - `GET /flags` gives the client payload of Benchdog for the login of the session (FR-2). The
     group `owners` is `KILN_OWNERS`. With no Benchdog, the payload is empty.
   - `GET /cron/flags` is the Vercel cron job of `vercel.json` (every 5 minutes, the Pro plan). It

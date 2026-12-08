@@ -10,17 +10,26 @@ import {
   type PgQueryable,
 } from '@dovetail-ts/server/postgres'
 import type { KilnDatabase } from '@kiln/db'
+import { findAgent } from './agents.ts'
 import { findSession, type KilnUser } from './sessions.ts'
 import { teamOf, Tracker } from './tracker.ts'
 
 /** The `authenticate` and `authorize` hooks. Each room that is not a team room is refused. */
 export function roomHooks(db: KilnDatabase, now: () => number) {
   return {
-    authenticate: async (token: string | undefined) =>
-      token ? findSession(db, token, now()) : null,
+    async authenticate(token: string | undefined): Promise<KilnUser | null> {
+      if (!token) return null
+      // An agent token joins the room of its team only, as its agent (FR-28).
+      if (token.startsWith('a_')) {
+        const agent = await findAgent(db, token)
+        return agent ? { id: agent.agent, nodeId: '', agentTeam: agent.team } : null
+      }
+      return findSession(db, token, now())
+    },
     async authorize(user: KilnUser | null, room: string, _action: RoomAction): Promise<boolean> {
       const team = teamOf(room)
       if (!user || team === null) return false
+      if (user.agentTeam !== undefined) return user.agentTeam === team
       const member = await db
         .selectFrom('kiln_team_members')
         .select('team')

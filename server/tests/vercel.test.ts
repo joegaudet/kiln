@@ -43,11 +43,15 @@ describe('vercel.json', () => {
         '/hooks/:path*',
         '/metrics',
         '/scribe/:path*',
+        '/mcp',
       ]),
     )
     // The Linear link, the Linear edits and the imports are POST routes under /teams (WI-24).
     const teams = await import('../api/teams.ts')
     expect(typeof teams.POST).toBe('function')
+    // The MCP tools of an agent (WI-25): Streamable HTTP with no session sends POST and GET.
+    const mcp = await import('../api/mcp.ts')
+    expect([typeof mcp.POST, typeof mcp.GET]).toEqual(['function', 'function'])
     expect(config.crons).toEqual([{ path: '/cron/flags', schedule: '*/5 * * * *' }])
     expect(sources).toContain(config.crons[0]!.path)
   })

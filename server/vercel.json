@@ -56,6 +56,10 @@
     {
       "source": "/cron/flags",
       "destination": "/api/cron"
+    },
+    {
+      "source": "/mcp",
+      "destination": "/api/mcp"
     }
   ],
   "crons": [

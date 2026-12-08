@@ -10,6 +10,8 @@ export const SESSION_SECONDS = 86_400
 export interface KilnUser {
   id: string
   nodeId: string
+  /** The team of an agent token (FR-28). A person has none. */
+  agentTeam?: string
 }
 
 const digestOf = (session: string) => createHash('sha256').update(session).digest('hex')

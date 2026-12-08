@@ -40,7 +40,7 @@ const PAGES: [name: string, heading: string, status: string][] = [
   [
     'Import a plan',
     'Import a plan',
-    'In progress. The import from the story stick is built, behind the flag tracker.import. The issue tools for agents are not built.',
+    'In progress. The import from the story stick is built, behind the flag tracker.import. The issue tools for agents are built on the server, and the server is not deployed.',
   ],
   [
     'Pull requests move issues',
@@ -81,6 +81,11 @@ const PAGES: [name: string, heading: string, status: string][] = [
     'The database',
     'The database',
     'In progress. The Kiln server keeps the key ledger and the projection. The server is not deployed.',
+  ],
+  [
+    'Agents take ready work',
+    'Agents take ready work',
+    'In progress. The agent tokens, the MCP tools and the checks of an agent are built on the server. The server is not deployed. The MCP tools of the desktop app and "Work this issue" in the Claude panel are not built.',
   ],
   [
     'Kiln and Lumberyard',
@@ -168,6 +173,18 @@ module('Acceptance | the guide', function (hooks) {
         'Planned: the Linked panel',
         'From a plan to a release',
         'Three apps, three GitHub Apps',
+      ])
+  })
+
+  test('the agents page tells how to make a token and connect Foreman or Claude Code', async function () {
+    await visit('/agents')
+    await new GuidePageHarness(ember())
+      .sections()
+      .should.eql([
+        'What an agent can do',
+        'Make a token for an agent',
+        'Connect an agent',
+        'An agent in the room of its team',
       ])
   })
 
