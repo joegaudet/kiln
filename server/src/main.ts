@@ -1,16 +1,18 @@
 // The start of a Kiln server of your own (Kiln Tracker FR-30): `docker compose up` runs this file.
 // It starts the database first, so the migrations run before the port opens. Then it serves the
 // routes and the rooms on one port, and polls the flags each 5 minutes when CRON_SECRET is set.
+import { readServerEnv } from './config.ts'
 import { cronRequest, POLL_MS, standaloneServer } from './standalone.ts'
 import { startRooms, startServer } from './start.ts'
 
+const env = readServerEnv(process.env)
+
 const app = await startServer()
 const rooms = await startRooms()
-const port = Number(process.env.PORT ?? 3000)
-const running = await standaloneServer({ app, rooms }).listen(port, process.env.HOST ?? '0.0.0.0')
+const running = await standaloneServer({ app, rooms }).listen(env.PORT, env.HOST)
 console.log(`kiln server: listens on ${running.url}`)
 
-const poll = cronRequest(process.env.CRON_SECRET)
+const poll = cronRequest(env.CRON_SECRET)
 if (poll)
   setInterval(() => {
     Promise.resolve(app.fetch(poll.clone())).then(

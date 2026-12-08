@@ -13,6 +13,7 @@
 // sealed with `KILN_WEBHOOK_KEY`, never in clear text. A write of the team does not wait for the
 // deliveries: they run after the pass (`afterPass` of the tracker).
 import { createHmac, randomBytes, randomUUID } from 'node:crypto'
+import { BlockList, isIP } from 'node:net'
 import type { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import type { KilnDatabase } from '@kiln/db'
@@ -56,12 +57,45 @@ const UrlValue = defineValue<{ url: string }>('webhook-url', { url: text() })
 /** The most changes of state that one webhook gets in one pass. The rest go at the next pass. */
 const BATCH = 50
 
-const isHttps = (raw: string) => {
+/** The addresses of the server itself and of private networks: a webhook cannot point at them. */
+const PRIVATE = new BlockList()
+for (const [net, bits] of [
+  ['0.0.0.0', 8],
+  ['10.0.0.0', 8],
+  ['100.64.0.0', 10],
+  ['127.0.0.0', 8],
+  ['169.254.0.0', 16],
+  ['172.16.0.0', 12],
+  ['192.168.0.0', 16],
+] as const)
+  PRIVATE.addSubnet(net, bits, 'ipv4')
+for (const [net, bits] of [
+  ['::', 127],
+  ['::ffff:0:0', 96],
+  ['fc00::', 7],
+  ['fe80::', 10],
+] as const)
+  PRIVATE.addSubnet(net, bits, 'ipv6')
+
+/**
+ * True for an https URL on a public host name or address. A host with no dot (a Compose service),
+ * `localhost` and the names `.local`, `.internal` and `.localhost` are private.
+ * shortcut: checks the URL, not the address that DNS gives at the delivery, so a public name that
+ * resolves to a private address still gets a delivery. Check the address at the connect when a
+ * self-hosted server has admins that the owner does not trust.
+ */
+const isPublicHttps = (raw: string) => {
+  let url: URL
   try {
-    return new URL(raw).protocol === 'https:'
+    url = new URL(raw)
   } catch {
     return false
   }
+  if (url.protocol !== 'https:') return false
+  const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase()
+  const family = isIP(host)
+  if (family !== 0) return !PRIVATE.check(host, family === 6 ? 'ipv6' : 'ipv4')
+  return host.includes('.') && !/(^|\.)(localhost|local|internal)\.?$/.test(host)
 }
 
 export function webhookRoutes(app: Hono, deps: ServerDeps, guards: Guards): void {
@@ -88,8 +122,10 @@ export function webhookRoutes(app: Hono, deps: ServerDeps, guards: Guards): void
     } catch {
       // The check below gives the words.
     }
-    if (!isHttps(url) || url.length > 2000)
-      throw new HTTPException(400, { message: 'Send { "url": "https://..." }' })
+    if (!isPublicHttps(url) || url.length > 2000)
+      throw new HTTPException(400, {
+        message: 'Send { "url": "https://..." } with a public host',
+      })
     const id = randomUUID()
     const secret = `whsec_${randomBytes(24).toString('base64url')}`
     await deps.db

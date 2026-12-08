@@ -6,7 +6,7 @@ import { parseManifest } from '@till-ts/core/manifest'
 import { flagManifest } from '@kiln/flags'
 import { MIGRATIONS } from '@kiln/db'
 import { createApp } from '../src/app.ts'
-import { serverManifest } from '../src/config.ts'
+import { readServerEnv, serverManifest } from '../src/config.ts'
 import { createRooms } from '../src/rooms.ts'
 import { cronRequest, standaloneServer, type Standalone } from '../src/standalone.ts'
 import { migratedDatabase, serverDeps, T0 } from './support.ts'
@@ -49,6 +49,16 @@ describe('the server of your own', () => {
     expect(new URL(request!.url).pathname).toBe('/cron/flags')
     expect(request!.headers.get('authorization')).toBe('Bearer s3cret')
     expect(cronRequest(undefined)).toBeNull()
+  })
+})
+
+describe('the settings of the server of your own', () => {
+  it('reads the port, the host and the cron secret through Till, with defaults', () => {
+    const base = { KILN_DATABASE_URL: 'postgres://x', KILN_ALLOWED_ORIGINS: 'https://a.test' }
+    const plain = readServerEnv(base)
+    expect([plain.PORT, plain.HOST, plain.CRON_SECRET]).toEqual([3000, '0.0.0.0', undefined])
+    const set = readServerEnv({ ...base, PORT: '8080', HOST: '127.0.0.1', CRON_SECRET: 's' })
+    expect([set.PORT, set.HOST, set.CRON_SECRET]).toEqual([8080, '127.0.0.1', 's'])
   })
 })
 

@@ -162,6 +162,20 @@ describe('the parity rows on the server (FR-29)', () => {
       expect((await joe('/teams/KLN/webhooks', { url: 'http://hooks.example.com' })).status).toBe(
         400,
       )
+      // A webhook cannot point at the server itself or at a private network.
+      for (const url of [
+        'https://localhost/x',
+        'https://127.0.0.1/x',
+        'https://10.0.0.5/x',
+        'https://172.16.1.1/x',
+        'https://192.168.1.1/x',
+        'https://169.254.169.254/latest',
+        'https://[::1]/x',
+        'https://[fd00::1]/x',
+        'https://db.internal/x',
+        'https://postgres/x',
+      ])
+        expect((await joe('/teams/KLN/webhooks', { url })).status, url).toBe(400)
       const noKey = await as('joe', { ...ENV, KILN_OWNERS: 'joe' })
       expect((await noKey('/teams/KLN/webhooks', { url: 'https://a.example.com' })).status).toBe(
         503,

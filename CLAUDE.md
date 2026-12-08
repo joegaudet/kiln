@@ -458,7 +458,8 @@ test exists. A renamed test must change the matrix too.
 - `parity.ts` of `@kiln/tracker-docs`: the maps `types`, `fields`, `templates`, `rules`
   (`<id>`, admins only), `values` (`<issue id>/<field id>`), `roles` (`<login>`) and `fired`
   (`<rule id>/<issue id>/<event id>`). Only the server writes `roles` and `fired`. A person with
-  no role is a member. `checkChange` refuses each write of a guest (`DocProblem.ReadOnly`), and
+  no role is a member. `checkChange` refuses each write of a guest (`DocProblem.ReadOnly`), except
+  its own `inbox` and `subscriptions` entries, and
   each change of the settings maps by a person who is not an admin (`DocProblem.AdminOnly`).
 - `checkFieldValue` checks a custom field value by its kind. The Formwright form of the issue
   panel (`components/issues/fields.gts`) uses the same check. The issue field `type` points at a
@@ -475,7 +476,8 @@ test exists. A renamed test must change the matrix too.
 - Webhooks out: `POST /teams/:team/webhooks` gives a signing secret one time, and the table keeps
   it sealed with `KILN_WEBHOOK_KEY`. `deliverWebhooks` runs after each pass (`afterPass` of the
   tracker), posts each new change of state with `x-kiln-signature`, and marks it in
-  `kiln_webhook_deliveries`. A failed delivery goes again at the next pass.
+  `kiln_webhook_deliveries`. A failed delivery goes again at the next pass. The URL must be https on a
+  public host: `isPublicHttps` refuses `localhost`, a private address and a name with no dot.
 - `#/issues/settings` (`components/settings/`, behind the flags `tracker.issues` and
   `tracker.parity`): the tabs Types, Fields, Templates and Rules, with Formwright forms for an
   admin, and **Make the issue** from a template. No design board has this screen, so it uses the
@@ -486,7 +488,8 @@ test exists. A renamed test must change the matrix too.
   polls the flags each 5 minutes. `pnpm --filter @kiln/server bundle` writes `dist/main.mjs` with
   esbuild. `server/Dockerfile` and `server/compose.yaml` (Postgres 17, `KILN_DATABASE_TLS: 'off'`
   on the private network) run it. `server/till.yml` lists each key of `serverManifest` and
-  `flagManifest`, and a test checks it.
+  `flagManifest`, and a test checks it. `main.ts` reads `PORT`, `HOST` and `CRON_SECRET` through
+  `readServerEnv`, never from `process.env`.
 
 ## The import of a plan
 

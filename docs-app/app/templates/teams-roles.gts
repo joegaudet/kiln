@@ -21,7 +21,8 @@ import GuideStatus from 'docs-app/components/guide-status'
       <li><strong>Admin</strong>: writes the issues, and changes the types, fields, templates and
         rules.</li>
       <li><strong>Member</strong>: writes the issues. A person with no role is a member.</li>
-      <li><strong>Guest</strong>: reads the issues only.</li>
+      <li><strong>Guest</strong>: reads the issues only. A guest can mark its own inbox read and
+        follow an issue.</li>
     </ul>
     <p>
       An owner of the server (<code>KILN_OWNERS</code>) or an admin of the team adds a member. Send
@@ -42,6 +43,11 @@ import GuideStatus from 'docs-app/components/guide-status'
       same changes. A removed member cannot join the room again. A connection that is open stays
       until it closes.
     </p>
+    <p>
+      An owner of the server is not an admin of a team in the app. To change the types, fields,
+      templates and rules, an owner first gives its own login the role
+      <code>admin</code>.
+    </p>
 
     <h2>Webhooks out</h2>
     <p>
@@ -55,7 +61,9 @@ import GuideStatus from 'docs-app/components/guide-status'
         Send
         <code>POST /teams/&lt;KEY&gt;/webhooks</code>
         with the body
-        <code>{ "url": "https://example.com/kiln" }</code>. The URL must be https.
+        <code>{ "url": "https://example.com/kiln" }</code>. The URL must be https on a public host.
+        The server refuses
+        <code>localhost</code>, a private address and a host name with no dot.
       </li>
       <li>
         Keep the

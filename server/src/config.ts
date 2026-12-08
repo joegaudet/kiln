@@ -4,6 +4,7 @@
 import {
   checkEnv,
   defineManifest,
+  int,
   secret,
   server,
   string,
@@ -59,6 +60,10 @@ export const serverManifest = defineManifest({
   KILN_WEBHOOK_KEY: secret(string, undefined, optional),
   /** The GraphQL API of Linear. */
   KILN_LINEAR_API_URL: server(url, 'https://api.linear.app/graphql'),
+  /** The port of a server of your own (`src/main.ts`, FR-30). Vercel does not read it. */
+  PORT: server(int, 3000),
+  /** The host of a server of your own. The Docker image listens on each interface. */
+  HOST: server(string, '0.0.0.0'),
 })
 
 export type ServerEnv = ReturnType<typeof readServerEnv>
