@@ -106,6 +106,11 @@ module('Acceptance | Types, fields, templates and rules (Kiln Tracker WI-26)', f
     await value(() => team.handle.map('issues').get(`${harId(60)}/type`)).should.equal(
       issueTypes(doc)[0]!.id,
     )
+    // Another issue gets a form of its own, with its own values.
+    await issues.open('HAR-61')
+    await form.field(`values.${size}`, SelectHarness).read('value').should.equal(null)
+    await issues.open('HAR-60')
+    await form.field(`values.${size}`, SelectHarness).read('value').should.equal('M')
     await a11yAuditChecked()
   })
 

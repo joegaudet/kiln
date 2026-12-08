@@ -1,7 +1,7 @@
 // A Kiln server of your own (Kiln Tracker FR-30): one Node HTTP server for the routes of the app
 // and the Dovetail rooms, as the Docker image runs it. On Vercel, vercel.json sends each route to
 // its function, and a cron job polls the flags. Here, one process does both.
-import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import { getRequestListener } from '@hono/node-server'
 import { nodeServer, type DovetailServer } from '@dovetail-ts/server'
 import type { Hono } from 'hono'
@@ -29,7 +29,7 @@ export interface StandaloneOptions {
  */
 export function standaloneServer({ app, rooms }: StandaloneOptions) {
   // `nodeServer` makes an HTTP/1 server: it has `closeAllConnections`.
-  const http = nodeServer(rooms, { path: ROOMS }) as import('node:http').Server
+  const http = nodeServer(rooms, { path: ROOMS }) as Server
   const dovetail = http.listeners('request') as ((
     req: IncomingMessage,
     res: ServerResponse,

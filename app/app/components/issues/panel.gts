@@ -1,7 +1,7 @@
 import Component from '@glimmer/component'
 import type { TOC } from '@ember/component/template-only'
 import { tracked } from '@glimmer/tracking'
-import { fn, hash } from '@ember/helper'
+import { array, fn, hash } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { LinkTo } from '@ember/routing'
 import { service } from '@ember/service'
@@ -488,7 +488,10 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
       </dl>
 
       {{#if this.parityOn}}
-        <IssueFields @row={{this.row}} />
+        {{! One form for each issue: a new issue gets a new draft. }}
+        {{#each (array this.row) key='id' as |row|}}
+          <IssueFields @row={{row}} />
+        {{/each}}
       {{/if}}
 
       {{#if this.planningOn}}

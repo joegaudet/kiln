@@ -1,4 +1,5 @@
 import Component from '@glimmer/component'
+import type Owner from '@ember/owner'
 import { service } from '@ember/service'
 import { Form, type ErrorMap } from '@ember-formwright/ember'
 import '@ember-formwright/ember/theme.css'
@@ -53,8 +54,21 @@ interface Signature {
 export default class IssueFields extends Component<Signature> {
   @service declare tracker: TrackerService
 
-  #draft: FieldsDraft | null = null
-  #draftFor = ''
+  /**
+   * The draft of the issue. The panel makes a new form for each issue (`key` of its `each`), so
+   * the draft is for one issue only, and a change of the team does not reset what the person typed.
+   */
+  readonly draft: FieldsDraft
+
+  constructor(owner: Owner, args: Signature['Args']) {
+    super(owner, args)
+    const team = this.tracker.team!
+    const values = fieldValues(team, args.row.id)
+    this.draft = {
+      type: team.issue(args.row.id)?.type ?? null,
+      values: Object.fromEntries(customFields(team).map(f => [f.id, values.get(f.id) ?? null])),
+    }
+  }
 
   get team() {
     void this.tracker.revision
@@ -71,21 +85,6 @@ export default class IssueFields extends Component<Signature> {
       path: `values.${field.id}` as const,
       control: CONTROL.get(field.kind) ?? 'input',
     }))
-  }
-
-  /** The draft of the issue of the panel. A new issue gets a new draft. */
-  get draft(): FieldsDraft {
-    if (!this.#draft || this.#draftFor !== this.args.row.id) {
-      const values = fieldValues(this.team, this.args.row.id)
-      this.#draftFor = this.args.row.id
-      this.#draft = {
-        type: this.team.issue(this.args.row.id)?.type ?? null,
-        values: Object.fromEntries(
-          customFields(this.team).map(f => [f.id, values.get(f.id) ?? null]),
-        ),
-      }
-    }
-    return this.#draft
   }
 
   check = (draft: FieldsDraft): ErrorMap => {
