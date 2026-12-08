@@ -42,7 +42,7 @@ import type OperateService from 'kiln/services/operate'
 import type CyclesService from 'kiln/services/cycles'
 import type TrackerService from 'kiln/services/tracker'
 import { yjsEngine } from '@dovetail-ts/crdt-yjs'
-import { ActorKind, TeamDoc } from '@kiln/tracker-docs'
+import { ActorKind, linkLinear, TeamDoc } from '@kiln/tracker-docs'
 import { HAR_NOW, harId, harTeam } from '@kiln/tracker-docs/testing'
 import type FlagsService from 'kiln/services/flags'
 
@@ -277,17 +277,23 @@ export function withIssues(
     planning?: boolean
     /** The flag tracker.forecast: the forecasts, the range check and the hints (WI-23). */
     forecast?: boolean
+    /** Linear backs the team, with the flag tracker.linear (WI-24). */
+    linear?: boolean
   } = {},
 ) {
   return async ({ owner }: StorySetupContext): Promise<void> => {
     lookup<ClockService>(owner, 'service:clock').use(new FakeClock(HAR_NOW))
     lookup<PreferencesService>(owner, 'service:preferences').use(memoryStorage())
-    const team = new MemoryTeamSource(harTeam(yjsEngine({ now: () => HAR_NOW })).doc, 'joegaudet')
+    const doc = harTeam(yjsEngine({ now: () => HAR_NOW }))
+    if (options.linear)
+      linkLinear(doc, { key: 'HAR', name: 'Harnessed', states: doc.team().workflow })
+    const team = new MemoryTeamSource(doc.doc, 'joegaudet')
     await lookup<HostService>(owner, 'service:host').use(storyHost().withTeam(team))
     const tracker = lookup<TrackerService>(owner, 'service:tracker')
     await tracker.use(team)
-    if (options.views || options.palette || options.planning || options.forecast)
+    if (options.views || options.palette || options.planning || options.forecast || options.linear)
       lookup<FlagsService>(owner, 'service:flags').use({
+        [Flag.Linear.value]: options.linear ?? false,
         [Flag.Views.value]: options.views ?? false,
         [Flag.Palette.value]: options.palette ?? false,
         [Flag.Planning.value]: options.planning ?? false,

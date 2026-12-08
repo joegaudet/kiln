@@ -4,6 +4,7 @@ import type { DocHandle, JsonValue } from '@dovetail-ts/crdt'
 import { DEFAULT_SCALE, displayKey, StateCategory, type EstimateInput } from '@kiln/tracker'
 import {
   ActorKind,
+  Backing,
   DocProblem,
   Priority,
   RelationKind,
@@ -69,6 +70,8 @@ export interface Team {
   name: string
   scale: readonly number[]
   workflow: readonly WorkflowState[]
+  /** The source of the issues: Kiln, or Linear only (FR-27). */
+  backing: Backing
 }
 
 export interface Issue {
@@ -190,6 +193,7 @@ export class TeamDoc {
       name: typeof name === 'string' ? name : '',
       scale: readScale(team.get('scale')),
       workflow: readWorkflow(team.get('workflow')) ?? DEFAULT_WORKFLOW,
+      backing: Backing.valueFor(String(team.get('backing'))) ?? Backing.Kiln,
     }
   }
 
@@ -555,6 +559,11 @@ export class TeamDoc {
   }
 
   /* The writers of the server (FR-37) ------------------------------------------------------ */
+
+  /** Sets a setting of the team as the server, for example a Linear workflow (FR-27). */
+  setTeam(field: 'name' | 'workflow' | 'backing', value: JsonValue): void {
+    this.#write(SERVER, [['team', field, value, SERVER_ORIGIN]])
+  }
 
   giveTeamKey(key: string): void {
     this.#write(SERVER, [['team', 'key', key, SERVER_ORIGIN]])

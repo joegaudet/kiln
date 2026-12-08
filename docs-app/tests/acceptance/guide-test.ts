@@ -48,6 +48,11 @@ const PAGES: [name: string, heading: string, status: string][] = [
     'In progress. The server moves issues on the pull request events of GitHub. The server is not deployed, and the Kiln GitHub App has no webhook yet.',
   ],
   [
+    'Linear and imports',
+    'Linear and imports',
+    'In progress. The server links a team to Linear, sends the edits to Linear, reads its webhook and imports Linear, Jira and GitHub Issues. The edits are behind the flag tracker.linear. The import has no screen, and the server is not deployed.',
+  ],
+  [
     'Estimates and the story stick',
     'Estimates and the story stick',
     'In progress. The story stick of a plan and the stick over the issues of a project or a cycle are built, behind flags. The stick of a view, the drag to a lane and the arrow of a blocker are not built.',

@@ -35,6 +35,7 @@ import {
 import { checkEstimate, DEFAULT_SCALE, parseKey, PREFIX, StateCategory } from '@kiln/tracker'
 import {
   ActorKind,
+  Backing,
   DocProblem,
   IssueColumn,
   IssueDimension,
@@ -382,6 +383,9 @@ export type IssueField = keyof typeof FIELDS
 
 const isField = (name: string): name is IssueField => Object.hasOwn(FIELDS, name)
 
+/** The old key of an issue of GitHub Issues: owner/repo#n (FR-27). */
+export const GITHUB_ISSUE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+#[1-9]\d*$/
+
 /* The check of a change -------------------------------------------------------------------- */
 
 /** One key that a change sets (`after`) or deletes (`after` undefined). */
@@ -406,6 +410,7 @@ const TEAM_FIELDS: Record<string, (raw: unknown) => boolean> = {
   name: isText,
   scale: isScale,
   workflow: raw => readWorkflow(raw) !== undefined,
+  backing: raw => typeof raw === 'string' && Backing.valueFor(raw) !== undefined,
 }
 
 const CREATED = {
@@ -449,18 +454,20 @@ export const SERVER_ACTOR: Actor = { kind: ActorKind.Server, id: 'kiln' }
 
 /** The problem of one change, or null. `actor` is who sends it. */
 export function checkChange(change: Change, view: View, actor: Actor): DocProblem | null {
-  const server = actor.kind === ActorKind.Server
+  const server = isServer(actor)
   const { map, key, before, after } = change
+  // Linear is the only source of a Linear-backed team: only the server writes its document.
+  if (!server && view('team', 'backing') === Backing.Linear.value) return DocProblem.LinearBacked
   switch (map) {
     case 'team': {
-      if (key === 'key' && !server) return DocProblem.ServerOnly
+      if ((key === 'key' || key === 'backing') && !server) return DocProblem.ServerOnly
       const check = TEAM_FIELDS[key]
       if (!check || (after !== undefined && !check(after))) return DocProblem.BadValue
       return null
     }
     case 'aliases':
       if (!server) return DocProblem.ServerOnly
-      if (parseKey(key) === null) return DocProblem.BadValue
+      if (parseKey(key) === null && !GITHUB_ISSUE.test(key)) return DocProblem.BadValue
       return after === undefined || (typeof after === 'string' && isId(after))
         ? null
         : DocProblem.NotAnId
@@ -547,8 +554,12 @@ export function checkChange(change: Change, view: View, actor: Actor): DocProble
   }
 }
 
+/** The server writes as itself, or as Linear for the mirror of a Linear-backed team. */
+const isServer = (actor: Actor) =>
+  actor.kind === ActorKind.Server || actor.kind === ActorKind.Linear
+
 function checkEntity(map: EntityMap, change: Change, view: View, actor: Actor) {
-  const server = actor.kind === ActorKind.Server
+  const server = isServer(actor)
   const { key, before, after } = change
   const [id = '', field = '', ...rest] = key.split('/')
   if (!isId(id)) return DocProblem.NotAnId
@@ -597,6 +608,8 @@ function checkState(
   // A decline (Canceled) leaves Triage with no estimate, as in Linear (FR-23).
   if (to === StateCategory.Triage || to === StateCategory.Canceled) return null
   if (from !== StateCategory.Triage) return null
+  // A mirror or an import keeps the state of its source, also with no estimate (FR-27).
+  if (isServer(actor)) return null
   const estimate = readEstimate(view('issues', `${id}/estimate`)) ?? {}
   const scale = readScale(view('team', 'scale'))
   return checkEstimate(estimate, scale).length > 0 ? DocProblem.Estimate : null

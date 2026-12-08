@@ -26,6 +26,14 @@ export class ActorKind extends Enum {
   static GitHub = ActorKind.of('github')
   static Benchdog = ActorKind.of('benchdog')
   static Server = ActorKind.of('server')
+  /** The mirror of a Linear-backed team (FR-27). Only the server writes as Linear. */
+  static Linear = ActorKind.of('linear')
+}
+
+/** The source of the issues of a team (FR-27, DEC-5): Kiln, or Linear only. */
+export class Backing extends Enum {
+  static Kiln = Backing.of('kiln')
+  static Linear = Backing.of('linear')
 }
 
 /** The place of a stage of an issue against its state now (Tracker WI-13). */
@@ -74,6 +82,10 @@ export class DocProblem extends Enum {
   static Estimate = DocProblem.of(
     'estimate',
     'Give all three numbers on the scale of the team before the issue leaves Triage.',
+  )
+  static LinearBacked = DocProblem.of(
+    'linear-backed',
+    'Linear backs this team. Kiln sends each edit to Linear, so this team needs the network.',
   )
   static Fixed = DocProblem.of(
     'fixed',

@@ -37,6 +37,12 @@ export class IssuesHarness extends ComponentHarness {
     return (await alert.count()) === 0 ? '' : flat(await alert.text())
   }
 
+  /** The note of a Linear-backed team, or an empty text (FR-27). */
+  async linear(): Promise<string> {
+    const note = this.elementBy(testId('kiln-issues-linear'))
+    return (await note.count()) === 0 ? '' : flat(await note.text())
+  }
+
   /** The text of each card of the team at a glance. */
   async glance(): Promise<string[]> {
     return (await this.elementBy(testId('kiln-issues-glance')).texts()).map(flat)

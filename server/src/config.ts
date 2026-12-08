@@ -45,6 +45,15 @@ export const serverManifest = defineManifest({
    * POST /hooks/benchdog (FR-19, FR-20). With no secret, the server refuses each entry.
    */
   KILN_BENCHDOG_WEBHOOK_SECRET: secret(string, undefined, optional),
+  /**
+   * 32 random bytes in base64. The server seals each Linear API key of a Linear-backed team with
+   * it (FR-27). With no key, the server links no team to Linear.
+   */
+  KILN_LINEAR_TOKEN_KEY: secret(string, undefined, optional),
+  /** The signing secret of the Linear webhook. With no secret, the server refuses each event. */
+  KILN_LINEAR_WEBHOOK_SECRET: secret(string, undefined, optional),
+  /** The GraphQL API of Linear. */
+  KILN_LINEAR_API_URL: server(url, 'https://api.linear.app/graphql'),
 })
 
 export type ServerEnv = ReturnType<typeof readServerEnv>

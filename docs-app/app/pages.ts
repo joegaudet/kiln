@@ -35,6 +35,7 @@ export const GROUPS: { name: string; pages: Page[] }[] = [
       { route: 'planning', name: 'Projects, cycles and triage' },
       { route: 'import', name: 'Import a plan' },
       { route: 'pull-requests', name: 'Pull requests move issues' },
+      { route: 'linear', name: 'Linear and imports' },
       { route: 'story-stick', name: 'Estimates and the story stick' },
       { route: 'forecasts', name: 'Forecasts and the range check' },
       { route: 'rollouts', name: 'Rollouts and the Live state' },

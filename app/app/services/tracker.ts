@@ -15,11 +15,21 @@ import type {
   RelationKind,
   TeamDoc,
 } from '@kiln/tracker-docs'
-import { SyncState } from 'kiln/enums'
+import { waitForPromise } from '@ember/test-waiters'
+import { defineValue, readValue, text } from '@kiln/github'
+import { Flag, SyncState } from 'kiln/enums'
 import type ClockService from 'kiln/services/clock'
+import type FlagsService from 'kiln/services/flags'
+import type HostService from 'kiln/services/host'
 
 /** The schema of the team document. It loads with the issues, so the start of Kiln does not. */
 type Docs = typeof TrackerDocs
+
+/** The fields of an issue that Kiln sends to Linear for a Linear-backed team (FR-27). */
+const LINEAR_FIELDS: readonly string[] = ['title', 'state', 'priority', 'estimate']
+
+/** The answer of the server to a refused edit. */
+const ServerErrorValue = defineValue<{ error: string }>('server-error', { error: text() })
 
 /**
  * The team document of the user (Kiln Tracker WI-13): the issues, the writes of the person with
@@ -28,6 +38,8 @@ type Docs = typeof TrackerDocs
  */
 export default class TrackerService extends Service {
   @service declare clock: ClockService
+  @service declare flags: FlagsService
+  @service declare host: HostService
 
   /** A change of the document or of the sync: each read of the page renders again. */
   @tracked revision = 0
@@ -96,6 +108,12 @@ export default class TrackerService extends Service {
     return source.online ? SyncState.Syncing : SyncState.Offline
   }
 
+  /** True when Linear backs the team: only the server writes its document (FR-27). */
+  get linearBacked(): boolean {
+    void this.revision
+    return this.team?.team().backing.value === 'linear'
+  }
+
   author(): Author {
     return {
       actor: { kind: this.#docs!.ActorKind.Person, id: this.source?.login ?? '' },
@@ -127,7 +145,9 @@ export default class TrackerService extends Service {
     field: Exclude<IssueField, 'key'>,
     value: JsonValue,
     words: string,
-  ): boolean => this.#write(words, team => team.set(id, field, value, this.author()))
+  ): boolean =>
+    this.#toLinear(id, field, value) ??
+    this.#write(words, team => team.set(id, field, value, this.author()))
 
   setEstimate = (id: string, estimate: EstimateInput, words: string): boolean =>
     this.setField(
@@ -142,6 +162,7 @@ export default class TrackerService extends Service {
     this.#write(words, team => team.relate(from, kind, to, this.author()))
 
   move = (id: string, state: string, words: string): boolean =>
+    this.#toLinear(id, 'state', state) ??
     this.#write(words, team => team.move(id, state, this.author()))
 
   /**
@@ -155,6 +176,9 @@ export default class TrackerService extends Service {
     words: string,
     swimlane?: { field: 'assignee' | 'priority' | 'project' | 'cycle'; value: string | null },
   ): boolean =>
+    (swimlane || this.team?.issue(id)?.state === state
+      ? null
+      : this.#toLinear(id, 'state', state)) ??
     this.#write(words, team => {
       const author = this.author()
       // The move first: a refused move writes nothing, so the rank stays too.
@@ -221,6 +245,38 @@ export default class TrackerService extends Service {
   undo = (): boolean => this.#undo?.undo() ?? false
 
   redo = (): boolean => this.#undo?.redo() ?? false
+
+  /**
+   * Sends an edit of a Linear-backed team to Linear through the server (FR-27): Linear first,
+   * then the server writes the answer of Linear into the team document. Null when the edit is
+   * not for Linear: then the local copy refuses it with the words of the backing.
+   */
+  #toLinear(id: string, field: string, value: JsonValue): boolean | null {
+    const server = this.host.host?.kilnServer
+    const key = this.team?.team().key
+    if (!this.linearBacked || !LINEAR_FIELDS.includes(field) || !this.flags.on(Flag.Linear))
+      return null
+    if (!server || !key || !this.source?.online) {
+      this.error = this.#docs!.DocProblem.LinearBacked.word
+      return false
+    }
+    this.error = null
+    const sent = server.request('POST', `/teams/${key}/linear/issues/${id}`, { field, value }).then(
+      answer => {
+        if (answer.status === 200) return
+        try {
+          this.error = readValue(ServerErrorValue, answer.body).value.error
+        } catch {
+          this.error = `The server refused the edit (HTTP ${answer.status}).`
+        }
+      },
+      () => {
+        this.error = 'The server does not answer. Try the edit again.'
+      },
+    )
+    void waitForPromise(sent)
+    return true
+  }
 
   #write(words: string, write: (team: TeamDoc) => void): boolean {
     if (!this.team) return false

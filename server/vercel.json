@@ -30,6 +30,10 @@
       "destination": "/api/teams"
     },
     {
+      "source": "/teams/:path*",
+      "destination": "/api/teams"
+    },
+    {
       "source": "/operate",
       "destination": "/api/operate"
     },

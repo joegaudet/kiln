@@ -293,6 +293,27 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
+  test('IssuesHarness reads the note of a Linear-backed team, and an empty text with none (WI-24)', async function () {
+    await render(
+      <template>
+        <section data-test-kiln-issues style='color: #111; background: #fff'>
+          <div data-test-kiln-issues-linear>Linear backs this team <p>Edits go to Linear.</p></div>
+        </section>
+      </template>,
+    )
+
+    await new IssuesHarness(ember()).linear.should.equal(
+      'Linear backs this team Edits go to Linear.',
+    )
+    await render(
+      <template>
+        <section data-test-kiln-issues style='color: #111; background: #fff'>No note</section>
+      </template>,
+    )
+    await new IssuesHarness(ember()).linear.should.equal('')
+    await a11yAuditChecked()
+  })
+
   test('IssuesHarness reads the saved views and the bulk edit, and their empty texts (WI-20)', async function () {
     await render(
       <template>

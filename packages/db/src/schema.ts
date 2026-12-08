@@ -60,6 +60,15 @@ export interface KilnTeamMembersTable {
   login: string
 }
 
+/** The Linear link of a Linear-backed team (FR-27). The token is sealed. */
+export interface KilnLinearLinksTable {
+  team: string
+  linear_team: string
+  token: string
+  linked_by: string
+  linked_at: Date
+}
+
 /** The saved `SnapshotHistory` of a polled flag source, such as Waffle (WI-6). */
 export interface KilnFlagSnapshotsTable {
   /** The value of the `FlagSourceKind`, such as `waffle`. */
@@ -140,6 +149,7 @@ export interface KilnTables {
   kiln_sessions: KilnSessionsTable
   kiln_team_members: KilnTeamMembersTable
   kiln_flag_snapshots: KilnFlagSnapshotsTable
+  kiln_linear_links: KilnLinearLinksTable
   tracker_teams: TrackerTeamsTable
   tracker_issues: TrackerIssuesTable
   tracker_relations: TrackerRelationsTable
