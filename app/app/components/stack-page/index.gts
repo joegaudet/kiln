@@ -28,6 +28,7 @@ import {
   TEAM_DEFAULT_ESTIMATE,
 } from '@kiln/tracker'
 import PrItem from 'kiln/components/stack-list/pr-item'
+import { reviewSteps } from 'kiln/components/stack-page/review-todo'
 import Graph from 'kiln/components/stack-list/graph'
 import Tree from 'kiln/components/stack-list/tree'
 import { Layout, StackView } from 'kiln/enums'
@@ -434,18 +435,8 @@ export default class StackPage extends Component<{
   }
 
   get reviewTile(): Tile {
-    // The members are top first: the reviews go bottom first, in merge order. A pull request
-    // with a change request waits for a re-review.
-    const todo = [...(this.group?.members ?? [])]
-      .reverse()
-      .filter(
-        m =>
-          !m.pr.isDraft &&
-          (m.signals.review === ReviewSignal.Required || m.signals.review === ReviewSignal.Changes),
-      )
-    const step = (m: Member) =>
-      `${m.signals.review === ReviewSignal.Changes ? 're-review' : 'review'} #${m.pr.number}`
-    const text = todo.map(step).join(', then ')
+    const todo = reviewSteps(this.group?.members ?? [])
+    const text = todo.join(', then ')
     return {
       name: 'Review',
       value: todo.length ? `${todo.length} to do` : 'None to do',

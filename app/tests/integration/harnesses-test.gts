@@ -840,6 +840,61 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await a11yAuditChecked()
   })
 
+  test('PrFrameHarness reads the head of board PullRequest, the rail line, the plan card and the documents', async function () {
+    let opened = ''
+    const open = (event: Event) => {
+      event.preventDefault()
+      opened = (event.target as HTMLElement).textContent ?? ''
+    }
+    await render(
+      <template>
+        <section data-test-kiln-pr-frame style='color: #111; background: #fff'>
+          <span data-test-kiln-pr-frame-updated>Updated 20 s ago</span>
+          <p data-test-kiln-pr-frame-overline>a/b · stack #5 · 3 of 4</p>
+          <span data-test-kiln-pr-frame-state-chip>To review</span>
+          <span data-test-kiln-pr-frame-checks>12 checks passed</span>
+          <p data-test-kiln-rail-todo><code>main</code> <span>2 to do.</span></p>
+          <button type='button' data-test-kiln-plan-tab>Plan</button>
+          <button type='button' data-test-kiln-plan-tab>Claude</button>
+          <h2 data-test-kiln-plan-title>Plan of #144</h2>
+          <p data-test-kiln-plan-work-item><code>WI-3</code> <b>The driver</b></p>
+          <p data-test-kiln-plan-work-about>PRD Driver · 5 points</p>
+          <ul>
+            <li data-test-kiln-plan-cover><code>FR-3</code> Three browsers.</li>
+            <li><span data-test-kiln-plan-criterion-test>driver.test.ts</span></li>
+            <li data-test-kiln-plan-decision><code>ADR-1</code> One interface.</li>
+          </ul>
+          <p data-test-kiln-claude-note>The Claude panel works in the Kiln desktop app.</p>
+          <ul>
+            <li data-test-kiln-document><span>Polish reports</span>
+              <a href='#/pr/a/b/1/polish/1' data-test-kiln-document-link {{on 'click' open}}>Round 1</a>
+              <code>docs/quality/x/index.html</code></li>
+          </ul>
+        </section>
+      </template>,
+    )
+    const frame = new PrFrameHarness(ember())
+
+    await frame.updated.should.equal('Updated 20 s ago')
+    await frame.overline.should.equal('a/b · stack #5 · 3 of 4')
+    await frame.state.should.equal('To review')
+    await frame.checksLine.should.equal('12 checks passed')
+    await frame.railTodo.should.equal('main 2 to do.')
+    await frame.planTabs.should.eql(['Plan', 'Claude'])
+    await frame.planTitle.should.equal('Plan of #144')
+    await frame.workItem.should.equal('WI-3 The driver')
+    await frame.workItemAbout.should.equal('PRD Driver · 5 points')
+    await frame.covers.should.eql(['FR-3 Three browsers.'])
+    await frame.criteriaTests.should.eql(['driver.test.ts'])
+    await frame.decisions.should.eql(['ADR-1 One interface.'])
+    await frame.claudeNote.should.equal('The Claude panel works in the Kiln desktop app.')
+    await frame.documents.should.eql(['Polish reports Round 1 docs/quality/x/index.html'])
+    await frame.hasBack.should.be.false()
+    await frame.openDocument('Round 1')
+    await value(() => opened).should.equal('Round 1')
+    await a11yAuditChecked()
+  })
+
   test('StackPageHarness reads the actions, the merge link, the mark of the rail, the PRD status and the view switch', async function () {
     await render(
       <template>

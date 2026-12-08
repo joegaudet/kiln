@@ -193,12 +193,13 @@ body {
   margin: 0;
 }
 
+/* The main of the boards: 1,440 px at most with 32 px at the sides, so the content is 1,376 px. */
 .kiln-main {
   box-sizing: border-box;
   width: 100%;
-  max-width: 1376px;
+  max-width: calc(var(--wb-max) + 2 * var(--wb-gutter));
   margin-inline: auto;
-  padding: 24px 32px 48px;
+  padding: 20px var(--wb-gutter) 48px;
 }
 
 /* Under 600 CSS px of the shell (the phone layout, FR-24), the sides are 16 px. */
@@ -1358,13 +1359,17 @@ span.kiln-signal {
  * the line variant.
  */
 .kiln-pr-tabs {
+  justify-content: flex-start;
   gap: 6px;
 }
 
 .kiln-pr-tabs .jn-tabs-trigger {
   flex: none;
+  gap: 6px;
   height: auto;
-  padding: 6px 12px;
+  min-block-size: 38px;
+  padding: 0 12px;
+  font-size: 13px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--card);
@@ -1382,6 +1387,8 @@ span.kiln-signal {
 }
 
 .kiln-pr-tabs .kiln-count {
+  min-inline-size: 0;
+  margin: 0;
   padding: 0;
   background: none;
   color: var(--muted-foreground);
@@ -1393,9 +1400,7 @@ span.kiln-signal {
 }
 
 .kiln-plan-panel {
-  border: 1px solid var(--border);
-  border-radius: var(--radius, 0.5rem);
-  padding: 0.75rem;
+  min-inline-size: 0;
 }
 
 .kiln-plan-panel .kiln-links-dl {
@@ -5451,8 +5456,14 @@ span.kiln-signal {
 }
 
 .kiln-account-avatar {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
   background: linear-gradient(#d97706, #78350f);
   color: #ffffff;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -5595,4 +5606,159 @@ span.kiln-signal {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+/* The PR frame of board PullRequest: the link of the stack, then the time and Refresh at the end. */
+.kiln-pr-top-end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline-start: auto;
+}
+
+/* The line over the title: the repo and the place in the stack, in mono, as the board shows it. */
+.kiln-pr-crumb {
+  font: 500 12px/1.4 var(--font-mono);
+}
+
+.kiln-pr-sub .kiln-stack-state {
+  margin-inline-end: 8px;
+}
+
+.kiln-pr-checks-line {
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0;
+}
+
+/* The line under the stack rail: the base, and the reviews to do of the stack in amber. */
+.kiln-rail-todo {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 0;
+  padding-block-start: 12px;
+  border-block-start: 1px dashed var(--border);
+  font-size: 13px;
+}
+
+.kiln-rail-todo span {
+  color: var(--kiln-amber-hover);
+  font-weight: 600;
+}
+
+/* The right column: the tabs Plan and Claude over the card of the plan. */
+.kiln-plan-tabs {
+  inline-size: 100%;
+  margin-block-end: 12px;
+}
+
+.kiln-plan-card {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.kiln-plan-card .kiln-plan-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.kiln-plan-section {
+  display: grid;
+  gap: 6px;
+}
+
+.kiln-plan-section .kiln-plan-subtitle {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.kiln-plan-section p {
+  margin: 0;
+}
+
+.kiln-plan-section code {
+  color: var(--kiln-amber-hover);
+  font: 600 12px var(--font-mono);
+}
+
+.kiln-plan-list,
+.kiln-plan-card .kiln-plan-criteria {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.kiln-plan-card .kiln-plan-criteria li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.kiln-plan-mark {
+  margin-block-start: 3px;
+  color: var(--kiln-amber-hover);
+}
+
+.kiln-plan-criteria li[data-tested='true'] .kiln-plan-mark {
+  color: #15803d;
+}
+
+.kiln-plan-test {
+  display: block;
+  color: var(--muted-foreground);
+}
+
+.kiln-plan-criteria li[data-tested='false'] .kiln-plan-test {
+  color: var(--kiln-amber-hover);
+  font-weight: 600;
+}
+
+.kiln-plan-open {
+  justify-self: stretch;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--foreground);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* The Documents tab: one row for each page, with its group and its path. */
+.kiln-documents-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kiln-document {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.kiln-document code {
+  font: 500 12px var(--font-mono);
+  overflow-wrap: anywhere;
 }

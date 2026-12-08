@@ -18,6 +18,8 @@ export class Tab extends Enum {
   static Commits = Tab.of('commits')
   static Checks = Tab.of('checks')
   static Files = Tab.of('files')
+  /** The pages of the pull request: its changed pages, the pages of its links and its reports. */
+  static Documents = Tab.of('documents')
   static Polish = Tab.of('polish')
 
   override get label(): string {
