@@ -188,6 +188,7 @@ describe('the history of states (FR-11)', () => {
     const id = doc.createIssue({ title: 'A' }, ana)
     doc.set(id, 'estimate', { min: 1, median: 2, max: 3 }, ana)
     doc.move(id, 'todo', ana)
+    doc.set(id, 'assignee', 'claude', agent)
     doc.move(id, 'started', agent)
     expect(doc.history(id)).toEqual([
       {
@@ -381,6 +382,7 @@ describe('the actor of a change', () => {
     const id = doc.createIssue({ title: 'A' }, ana)
     doc.set(id, 'estimate', { min: 1, median: 2, max: 3 }, ana)
     doc.move(id, 'review', ana)
+    doc.set(id, 'assignee', 'claude', ana)
     expect(() => doc.move(id, 'done', agent)).toThrow(DocRefused)
     const update = updateOf(doc.doc, d => d.move(id, 'done', ana))
     expect(checkUpdate(doc.doc, update, ana.actor)).toEqual([])
@@ -393,11 +395,72 @@ describe('the actor of a change', () => {
     const id = doc.createIssue({ title: 'A' }, ana)
     doc.set(id, 'estimate', { min: 1, median: 2, max: 3 }, ana)
     doc.move(id, 'review', ana)
+    doc.set(id, 'assignee', 'claude', ana)
     for (const state of ['in-release', 'live']) {
       expect(() => doc.move(id, state, agent)).toThrow(DocRefused)
       const update = updateOf(doc.doc, d => d.move(id, state, { ...agent, actor: SERVER_ACTOR }))
       expect(problems(checkUpdate(doc.doc, update, agent.actor))).toContain(DocProblem.AgentDone)
     }
+  })
+
+  it('lets an agent take an issue, move it to In progress or In review, and nothing more (FR-28)', () => {
+    const doc = team()
+    const id = doc.createIssue({ title: 'A' }, ana)
+    doc.set(id, 'estimate', { min: 1, median: 2, max: 3 }, ana)
+    doc.move(id, 'todo', ana)
+    doc.set(id, 'assignee', 'claude', agent)
+    doc.move(id, 'started', agent)
+    doc.move(id, 'review', agent)
+    expect(doc.issue(id)).toMatchObject({ assignee: 'claude', state: 'review' })
+
+    // A person writes each change below, and the agent sends it, so the writers do not throw.
+    const refused = (change: (d: TeamDoc) => void) =>
+      problems(checkUpdate(doc.doc, updateOf(doc.doc, change), agent.actor))
+    expect(refused(d => d.set(id, 'assignee', 'ana', ana))).toEqual([DocProblem.AgentOnly])
+    expect(refused(d => d.set(id, 'title', 'B', ana))).toEqual([DocProblem.AgentOnly])
+    expect(refused(d => d.set(id, 'estimate', { min: 1, median: 1, max: 1 }, ana))).toEqual([
+      DocProblem.AgentOnly,
+    ])
+    expect(refused(d => d.move(id, 'canceled', ana))).toContain(DocProblem.AgentOnly)
+    expect(refused(d => d.move(id, 'todo', ana))).toContain(DocProblem.AgentOnly)
+    expect(refused(d => d.deleteIssue(id, ana))).toContain(DocProblem.AgentOnly)
+    expect(refused(d => d.createIssue({ title: 'C' }, ana))).toContain(DocProblem.AgentOnly)
+    expect(refused(d => d.relate(id, RelationKind.Blocks, ID_B, ana))).toEqual([
+      DocProblem.AgentOnly,
+    ])
+    expect(refused(d => d.subscribe(id, ana))).toEqual([DocProblem.AgentOnly])
+    // An agent lets an issue go: the assignee goes from itself to nobody.
+    expect(refused(d => d.set(id, 'assignee', null, agent))).toEqual([])
+    expect(DocProblem.AgentOnly.word).toBe(
+      'An agent only takes an issue and moves it to In progress or In review.',
+    )
+  })
+
+  it('refuses an agent the issue of another, and a move of an issue that it does not have (FR-28)', () => {
+    const doc = team()
+    const mine = doc.createIssue({ title: 'Mine' }, ana)
+    const anas = doc.createIssue({ title: 'Of Ana' }, ana)
+    const free = doc.createIssue({ title: 'Nobody' }, ana)
+    for (const id of [mine, anas, free]) {
+      doc.set(id, 'estimate', { min: 1, median: 2, max: 3 }, ana)
+      doc.move(id, 'todo', ana)
+    }
+    doc.set(anas, 'assignee', 'ana', ana)
+    doc.set(mine, 'assignee', 'claude', agent)
+    const refused = (change: (d: TeamDoc) => void) =>
+      problems(checkUpdate(doc.doc, updateOf(doc.doc, change), agent.actor))
+    // The take of a person's issue: the agent cannot put itself in the place of Ana.
+    expect(refused(d => d.set(anas, 'assignee', 'claude', ana))).toEqual([DocProblem.AgentOnly])
+    // A move of an issue of Ana, or of an issue of nobody, is not for the agent.
+    expect(refused(d => d.move(anas, 'started', ana))).toContain(DocProblem.AgentOnly)
+    expect(refused(d => d.move(free, 'started', ana))).toContain(DocProblem.AgentOnly)
+    // Its own issue, or a take and a move in one update, is.
+    expect(refused(d => d.move(mine, 'started', ana))).not.toContain(DocProblem.AgentOnly)
+    const take = (d: TeamDoc) => {
+      d.set(free, 'assignee', 'claude', ana)
+      d.move(free, 'started', ana)
+    }
+    expect(refused(take)).not.toContain(DocProblem.AgentOnly)
   })
 
   it('refuses a move by a person to In release or Live: GitHub and Benchdog move them', () => {

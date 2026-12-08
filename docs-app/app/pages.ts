@@ -46,7 +46,10 @@ export const GROUPS: { name: string; pages: Page[] }[] = [
   },
   {
     name: 'Connect',
-    pages: [{ route: 'lumberyard', name: 'Kiln and Lumberyard' }],
+    pages: [
+      { route: 'agents', name: 'Agents take ready work' },
+      { route: 'lumberyard', name: 'Kiln and Lumberyard' },
+    ],
   },
 ]
 

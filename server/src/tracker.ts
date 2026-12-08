@@ -10,7 +10,15 @@ import { findIssue } from '@kiln/stacks'
 import { parseKey, PREFIX } from '@kiln/tracker'
 import {
   ActorKind,
+  agentIssue,
+  Backing,
   checkUpdate,
+  DocProblem,
+  findIssueByKey,
+  issueTextDoc,
+  readyIssues,
+  takeIssue,
+  type AgentIssue,
   DocRefused,
   fileOpsIssue,
   importIssues,
@@ -31,6 +39,8 @@ import {
   workflowWire,
 } from '@kiln/tracker-docs'
 import { sql } from 'kysely'
+import { randomUUID } from 'node:crypto'
+import { AGENT_COMMENTS, AGENT_THREADS, ToolError } from './agents.ts'
 import type { PullRequestMove } from './hooks.ts'
 import type { KilnUser } from './sessions.ts'
 
@@ -54,6 +64,23 @@ const benchdogAt = (at: number): Author => ({
   at,
   origin: SERVER_ORIGIN,
 })
+
+/**
+ * The start of the description, as a Yjs relative position in JSON (`relativePositionToJSON` of
+ * yjs 13). The Tiptap binding of Dovetail resolves the anchor of a thread from it.
+ */
+const START = { tname: 'description', assoc: 0 }
+
+/** The longest comment of an agent: 10 KB of UTF-8, so a token cannot fill an issue text. */
+const COMMENT_LIMIT = 10_240
+
+/** The issue of `key` that an agent can change, or a `ToolError` with the words for the agent. */
+function issueFor(doc: TeamDoc, team: string, key: string) {
+  if (doc.team().backing === Backing.Linear) throw new ToolError(DocProblem.LinearBacked.word)
+  const issue = findIssueByKey(doc, key)
+  if (!issue) throw new ToolError(`No issue ${key} in the team ${team}.`)
+  return issue
+}
 
 const TEAM_ROOM = /^team:(.+)$/
 const ISSUE_TEXT = /^issue:(.+)$/
@@ -113,13 +140,17 @@ export class Tracker {
     if (!user || teamOf(room) === null) return false
     const text = ISSUE_TEXT.exec(doc)?.[1]
     // Only the server writes a Linear-backed team (FR-27); Kiln does not mirror the issue texts.
-    if (text !== undefined) return isId(text) && !(await this.linearBacked(teamOf(room)!))
+    // An agent comments through the MCP tools only: it does not write an issue text (FR-28).
+    if (text !== undefined)
+      return user.agentTeam === undefined && isId(text) && !(await this.linearBacked(teamOf(room)!))
     if (doc !== TEAM_DOC) return false
     // shortcut: loads each stored update for each check; keep a copy of each room in memory, or
     // compact the updates (Dovetail ADR 0029), when a team document gets slow to load.
     const current = await this.#load(room)
+    // An agent token joins as its agent (FR-28): `checkChange` allows it less than a person.
+    const kind = user.agentTeam === undefined ? ActorKind.Person : ActorKind.Agent
     try {
-      const problems = checkUpdate(current, update, { kind: ActorKind.Person, id: user.id })
+      const problems = checkUpdate(current, update, { kind, id: user.id })
       if (problems.length === 0) return true
       const named = problems.map(p => `${p.map}/${safeKey(p.key)} ${p.problem.value}`).join(', ')
       this.#options.log(`refused update ${room}/${doc}: ${named}`)
@@ -310,6 +341,81 @@ export class Tracker {
       same: report.same,
       aliases: aliases.map(([alias]) => alias),
       refused,
+    }
+  }
+
+  /* The tools of an agent (FR-28, WI-25) -------------------------------------------------- */
+
+  /** The ready issues of the team, by rank (`kiln_ready_issues`). */
+  async agentReadyIssues(team: string): Promise<AgentIssue[]> {
+    return this.#read(team, doc =>
+      // An agent cannot take an issue of a Linear-backed team: only the server writes it.
+      doc.team().backing === Backing.Linear
+        ? []
+        : readyIssues(doc).map(issue => agentIssue(doc, issue)),
+    )
+  }
+
+  /** One issue by its key or an old key (`kiln_issue`), or null. */
+  async agentIssue(team: string, key: string): Promise<AgentIssue | null> {
+    return this.#read(team, doc => {
+      const issue = findIssueByKey(doc, key)
+      return issue ? agentIssue(doc, issue) : null
+    })
+  }
+
+  /**
+   * Gives a ready issue to the agent (`kiln_take_issue`), in the lock of the team, so two agents
+   * do not take one issue. Throws a `ToolError` with the words for the agent.
+   */
+  async agentTake(team: string, key: string, agent: string): Promise<AgentIssue> {
+    const author: Author = {
+      actor: { kind: ActorKind.Agent, id: agent },
+      at: this.#options.now(),
+      origin: SERVER_ORIGIN,
+    }
+    return this.#change(team, doc => {
+      const issue = issueFor(doc, team, key)
+      const problem = takeIssue(doc, issue.id, author)
+      if (problem) throw new ToolError(problem.word)
+      return agentIssue(doc, doc.issue(issue.id)!)
+    })
+  }
+
+  /**
+   * Adds a comment of the agent to the text of an issue (`kiln_comment_issue`): a thread with one
+   * comment, in the maps of `@dovetail-ts/tiptap`. The anchor is the start of the description.
+   */
+  async agentComment(team: string, key: string, agent: string, body: string) {
+    if (Buffer.byteLength(body, 'utf8') > COMMENT_LIMIT)
+      throw new ToolError('A comment of an agent has 10 KB or less.')
+    const id = await this.#read(team, doc => issueFor(doc, team, key).id)
+    const room = `team:${team}`
+    const doc = issueTextDoc(id)
+    const at = new Date(this.#options.now()).toISOString()
+    const thread = `${agent}-${randomUUID()}`
+    const comment = { id: `${thread}-1`, threadId: thread, body, by: agent, createdAt: at }
+    const handle = await loadDoc(this.#options.docs, room, doc)
+    try {
+      const before = handle.encodeStateVector()
+      handle
+        .map(AGENT_THREADS)
+        .set(thread, { id: thread, resolved: false, by: agent, createdAt: at, anchor: START })
+      handle.map(AGENT_COMMENTS).set(`${thread}/${comment.id}`, comment)
+      await this.#write(room, handle.encodeUpdate(before), doc)
+    } finally {
+      handle.destroy()
+    }
+    return { key, ...comment }
+  }
+
+  /** Runs `read` on the stored team document, with no lock. */
+  async #read<T>(team: string, read: (doc: TeamDoc) => T): Promise<T> {
+    const handle = await this.#load(`team:${team}`)
+    try {
+      return read(new TeamDoc(handle))
+    } finally {
+      handle.destroy()
     }
   }
 
@@ -565,14 +671,14 @@ export class Tracker {
    * shortcut: the store and the bus of Dovetail 1.1.1; use `writeDoc` of the Dovetail server
    * when Dovetail 1.2.0 (WI-27, dovetail#23) is released.
    */
-  async #write(room: string, update: Uint8Array) {
+  async #write(room: string, update: Uint8Array, doc = TEAM_DOC) {
     const encoded = toBase64(update)
-    await this.#options.docs.append(room, TEAM_DOC, encoded)
+    await this.#options.docs.append(room, doc, encoded)
     await this.#options.bus.publish({
       type: 'doc-update',
       server: BUS_ID,
       room,
-      doc: TEAM_DOC,
+      doc,
       update: encoded,
       origin: SERVER_ORIGIN,
     })

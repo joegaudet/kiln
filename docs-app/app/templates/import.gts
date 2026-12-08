@@ -6,7 +6,7 @@ import GuideStatus from 'docs-app/components/guide-status'
     <h1>Import a plan</h1>
     <GuideStatus @state='In progress'>
       The import from the story stick is built, behind the flag tracker.import. The issue tools for
-      agents are not built.
+      agents are built on the server, and the server is not deployed.
     </GuideStatus>
     <p>
       A plan of skillsaw has work items. The import writes one issue into your team for each work

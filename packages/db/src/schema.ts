@@ -69,6 +69,16 @@ export interface KilnLinearLinksTable {
   linked_at: Date
 }
 
+/** The token of an agent for one team (Tracker FR-28). `agent` is `agent:<name>`. */
+export interface KilnAgentTokensTable {
+  /** The SHA-256 of the token, as hex. */
+  digest: string
+  team: string
+  agent: string
+  created_by: string
+  created_at: Date
+}
+
 /** The saved `SnapshotHistory` of a polled flag source, such as Waffle (WI-6). */
 export interface KilnFlagSnapshotsTable {
   /** The value of the `FlagSourceKind`, such as `waffle`. */
@@ -150,6 +160,7 @@ export interface KilnTables {
   kiln_team_members: KilnTeamMembersTable
   kiln_flag_snapshots: KilnFlagSnapshotsTable
   kiln_linear_links: KilnLinearLinksTable
+  kiln_agent_tokens: KilnAgentTokensTable
   tracker_teams: TrackerTeamsTable
   tracker_issues: TrackerIssuesTable
   tracker_relations: TrackerRelationsTable

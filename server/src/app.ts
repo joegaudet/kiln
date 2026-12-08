@@ -21,6 +21,7 @@ import { KILN_METRICS, readMetricSamples } from '@kiln/flags/metrics'
 import { BenchdogError } from './benchdog.ts'
 import { benchdogOf, ControlError, kilnFlags, operateAnswer, runControl } from './operate.ts'
 import { cronAllowed, pollFlags } from './poll.ts'
+import { agentRoutes, type AgentTracker } from './agents.ts'
 import { linearRoutes, type LinearTracker } from './linear-routes.ts'
 import { searchIssues } from './search.ts'
 import { createSession, findSession } from './sessions.ts'
@@ -55,7 +56,9 @@ export interface ServerDeps {
    * The tracker of the rooms: the GitHub hook (FR-15) and the Benchdog hook (FR-19, FR-20) write
    * their moves and issues through it.
    */
-  tracker?: Pick<Tracker, 'movePullRequest' | 'releaseFlag' | 'fileOps'> & Partial<LinearTracker>
+  tracker?: Pick<Tracker, 'movePullRequest' | 'releaseFlag' | 'fileOps'> &
+    Partial<LinearTracker> &
+    Partial<AgentTracker>
   /**
    * The production deployments of the repos, for the features with no flag (GET /cycles).
    * shortcut: no build sets it yet, so a feature with no flag stays in Wait. Record the
@@ -267,6 +270,9 @@ export function createApp(deps: ServerDeps): Hono {
 
   // FR-27 (WI-24): Linear-backed teams, the webhook of Linear and the imports.
   linearRoutes(app, deps, { loginOf, ownerOf })
+
+  // FR-28 (WI-25): the agent tokens of the owners and the MCP tools of an agent.
+  agentRoutes(app, deps, { ownerOf })
 
   app.notFound(c => c.json({ error: 'No such route' }, 404))
   app.onError((error, c) =>

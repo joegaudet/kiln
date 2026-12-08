@@ -458,6 +458,8 @@ export function checkChange(change: Change, view: View, actor: Actor): DocProble
   const { map, key, before, after } = change
   // Linear is the only source of a Linear-backed team: only the server writes its document.
   if (!server && view('team', 'backing') === Backing.Linear.value) return DocProblem.LinearBacked
+  if (actor.kind === ActorKind.Agent && !agentMayWrite(change, view, actor))
+    return DocProblem.AgentOnly
   switch (map) {
     case 'team': {
       if ((key === 'key' || key === 'backing') && !server) return DocProblem.ServerOnly
@@ -577,6 +579,36 @@ function checkEntity(map: EntityMap, change: Change, view: View, actor: Actor) {
       return DocProblem.BadValue
   }
   return null
+}
+
+/** The categories that an agent may not move an issue to; Done and later give `AgentDone`. */
+const NOT_FOR_AGENTS: readonly StateCategory[] = [
+  StateCategory.Triage,
+  StateCategory.Backlog,
+  StateCategory.Todo,
+  StateCategory.Canceled,
+]
+
+/**
+ * An agent takes an issue, moves it, and writes its own events, and nothing more (FR-28, the
+ * Security section of the Tracker PRD). The other checks still run after this one.
+ */
+function agentMayWrite({ map, key, before, after }: Change, view: View, actor: Actor): boolean {
+  if (map === 'events') return true
+  if (map !== 'issues') return false
+  const [id, field] = key.split('/')
+  // An agent takes an issue that nobody has, in its own name, or lets go of its own issue.
+  if (field === 'assignee')
+    return (
+      ((before ?? null) === null && after === actor.id) ||
+      (before === actor.id && (after ?? null) === null)
+    )
+  if (field !== 'state') return false
+  // An agent moves only its own issue. The view is after the update, so a take moves too.
+  if (view('issues', `${id}/assignee`) !== actor.id) return false
+  const workflow = readWorkflow(view('team', 'workflow')) ?? DEFAULT_WORKFLOW
+  const to = workflow.find(s => s.id === after)?.category
+  return to !== undefined && !NOT_FOR_AGENTS.includes(to)
 }
 
 const PAST_DONE: readonly StateCategory[] = [
