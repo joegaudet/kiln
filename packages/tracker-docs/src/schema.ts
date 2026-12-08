@@ -480,8 +480,14 @@ export function checkChange(change: Change, view: View, actor: Actor): DocProble
   if (!server && view('team', 'backing') === Backing.Linear.value) return DocProblem.LinearBacked
   if (actor.kind === ActorKind.Agent && !agentMayWrite(change, view, actor))
     return DocProblem.AgentOnly
-  // A guest of the team reads only (FR-29).
-  if (actor.kind === ActorKind.Person && roleIn(view, actor.id) === TeamRole.Guest)
+  // A guest of the team reads only (FR-29). A reader still marks its own inbox and follows an
+  // issue: the checks of `inbox` and `subscriptions` below keep these writes in its own name.
+  if (
+    actor.kind === ActorKind.Person &&
+    map !== 'inbox' &&
+    map !== 'subscriptions' &&
+    roleIn(view, actor.id) === TeamRole.Guest
+  )
     return DocProblem.ReadOnly
   switch (map) {
     case 'types':

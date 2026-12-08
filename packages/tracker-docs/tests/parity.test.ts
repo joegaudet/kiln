@@ -96,6 +96,18 @@ describe('team roles (FR-29)', () => {
       DocProblem.ReadOnly,
     ])
   })
+
+  it('lets a guest mark its own inbox read and follow an issue, as a reader does', () => {
+    const doc = team()
+    const id = doc.createIssue({ title: 'A' }, ana)
+    const gus = person('gus')
+    expect(refusal(() => doc.markRead(gus))).toEqual([])
+    expect(refusal(() => doc.subscribe(id, gus))).toEqual([])
+    expect(refusal(() => doc.unsubscribe(id, gus))).toEqual([])
+    // A guest still marks nothing for another person.
+    const update = updateOf(doc.doc, copy => copy.doc.map('inbox').set('bo', 2000))
+    expect(checkUpdate(doc.doc, update, gus.actor).map(p => p.problem)).not.toEqual([])
+  })
 })
 
 describe('issue types, custom fields and templates (FR-29)', () => {
