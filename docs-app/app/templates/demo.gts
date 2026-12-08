@@ -88,10 +88,14 @@ import {
         estimates.</li>
       <li><a href='{{MOCKUPS}}story-stick.html'>The story stick</a>: the plan in points, with the
         range of each item.</li>
-      <li><a href='{{MOCKUPS}}cycles.html'>Feature cycles</a>: the stages of each feature, and the
-        prediction.</li>
-      <li><a href='{{MOCKUPS}}operate.html'>Operate</a>: the Benchdog flags of Kiln, and their
-        rollouts.</li>
+      <li><a href='{{MOCKUPS}}cycles.html'>Feature cycles</a>: the stages of each feature, its flag
+        source, and the prediction.</li>
+      <li><a href='{{MOCKUPS}}operate.html'>Operate</a>: the Benchdog flags and their rollouts, a
+        Waffle flag read only, and the flag sources.</li>
     </ul>
+    <p>
+      The flag sources are in
+      <LinkTo @route='flag-sources'>Flag sources</LinkTo>.
+    </p>
   </article>
 </template>

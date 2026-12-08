@@ -1048,6 +1048,13 @@
       "title": "Package the macOS App with electron-builder",
       "tracker": null
     },
+    "adr/0008-flag-sources": {
+      "kind": "adr",
+      "onePager": null,
+      "path": "docs/adr/0008-flag-sources/index.html",
+      "title": "Flag sources: one port with three levels",
+      "tracker": null
+    },
     "one-pager/2026-12-04-kiln": {
       "kind": "one-pager",
       "onePager": null,

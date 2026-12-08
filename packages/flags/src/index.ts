@@ -1,0 +1,35 @@
+// The flag sources of Kiln (Kiln Tracker PRD, flag sources): the cycle events of each feature from
+// Benchdog, Waffle, other flag providers, or the deployments of GitHub when a team has no flags.
+export {
+  FlagSourceKind,
+  FlagSourceLevel,
+  haltCoverage,
+  withBake,
+  type BakeOptions,
+  type FlagHistory,
+  type FlagSource,
+} from './source.ts'
+export { SnapshotHistory, type Exposures, type SnapshotHistoryJSON } from './snapshots.ts'
+export { snapshotSource, type PolledSource, type SnapshotSourceOptions } from './polled.ts'
+export {
+  deploymentSource,
+  type Deployment,
+  type DeploymentSourceOptions,
+  type MergedFeature,
+} from './deployments.ts'
+export { benchdogSource, type BenchdogSourceOptions } from './benchdog.ts'
+export {
+  readWaffleTables,
+  waffleExposures,
+  waffleHttp,
+  wafflePostgres,
+  waffleSource,
+  type WaffleFlagRow,
+  type WaffleHttpOptions,
+  type WafflePostgresOptions,
+  type WaffleSampleRow,
+  type WaffleSourceOptions,
+  type WaffleSwitchRow,
+  type WaffleTables,
+} from './waffle.ts'
+export { configuredSources, flagManifest, readFlagEnv, type FlagEnv } from './config.ts'
