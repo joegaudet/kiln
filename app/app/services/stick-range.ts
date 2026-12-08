@@ -1,20 +1,17 @@
 import Service from '@ember/service'
 import { tracked } from '@glimmer/tracking'
 import { waitForPromise } from '@ember/test-waiters'
-import {
-  outlookOf,
-  simulateStick,
-  type Outlook,
-  type OutlookRequest,
-  type SpanRange,
-  type StickRequest,
-} from '@kiln/tracker'
+import type { Outlook, OutlookRequest, SpanRange, StickRequest } from '@kiln/tracker'
 
 /** A job of the worker: the range of a stick, or the outlook of the forecast panel (FR-24). */
 type Job = { kind: 'range'; request: StickRequest } | { kind: 'outlook'; request: OutlookRequest }
 
-const runOnPage = (job: Job): SpanRange | Outlook =>
-  job.kind === 'range' ? simulateStick(job.request) : outlookOf(job.request)
+// The engine loads only for a job on the page, so it is not in the scripts of the page (rebuild
+// NFR-1). This needs "sideEffects": false in @kiln/tracker. The worker has its own copy.
+const runOnPage = async (job: Job): Promise<SpanRange | Outlook> => {
+  const { outlookOf, simulateStick } = await import('../../workers/engine.ts')
+  return job.kind === 'range' ? simulateStick(job.request) : outlookOf(job.request)
+}
 
 /** The answer of one job: null while the simulation runs. */
 class Entry {
@@ -91,7 +88,7 @@ export default class StickRangeService extends Service {
       worker.onerror = () => {
         worker.terminate()
         this.#worker = null
-        for (const { job, resolve } of this.#waiting.values()) resolve(runOnPage(job))
+        for (const { job, resolve } of this.#waiting.values()) void runOnPage(job).then(resolve)
         this.#waiting.clear()
       }
       this.#worker = worker

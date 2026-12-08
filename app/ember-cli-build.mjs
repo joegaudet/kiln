@@ -20,6 +20,15 @@ export default async function (defaults) {
       'stick-plan',
       'polish-report',
       'fw7',
+      // The tracker screens (Kiln Tracker), each behind its flag. Issues has the palette and the
+      // Linear import, so they load only on that screen.
+      'issues',
+      'issue-stick',
+      'planning',
+      'team-settings',
+      'cycles',
+      'estimates',
+      'operate',
     ],
   })
 }

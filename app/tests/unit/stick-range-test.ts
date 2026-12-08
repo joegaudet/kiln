@@ -51,4 +51,26 @@ module('Unit | the range of a plan, from a Web Worker (Tracker FR-6, NFR-1)', fu
 
     assert.deepEqual(ranges.outlook(outlook), outlookOf(outlook))
   })
+
+  test('runs the engine on the page when the browser refuses the worker (NFR-1)', async function (assert) {
+    const real = globalThis.Worker
+    globalThis.Worker = class {
+      constructor() {
+        throw new Error('no worker')
+      }
+    } as unknown as typeof Worker
+    try {
+      const ranges = this.owner.lookup('service:stick-range') as StickRangeService
+      const outlook = { ...request(), history: teamHistory([]) }
+
+      assert.strictEqual(ranges.of(request()), null)
+      assert.strictEqual(ranges.outlook(outlook), null)
+      await settled()
+
+      assert.deepEqual(ranges.of(request()), simulateStick(request()))
+      assert.deepEqual(ranges.outlook(outlook), outlookOf(outlook))
+    } finally {
+      globalThis.Worker = real
+    }
+  })
 })
