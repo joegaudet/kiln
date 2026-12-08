@@ -1,7 +1,7 @@
 import Component from '@glimmer/component'
 import { tracked } from '@glimmer/tracking'
 import { service } from '@ember/service'
-import { Avatar, Button, Dialog, DropdownMenu } from '@ember-joinery/ember'
+import { Button, Dialog, DropdownMenu } from '@ember-joinery/ember'
 import type HostService from 'kiln/services/host'
 import type PwaService from 'kiln/services/pwa'
 
@@ -46,9 +46,9 @@ export default class AccountMenu extends Component {
       <div class='kiln-account-menu' data-test-kiln-account-menu>
         <DropdownMenu @name='account' as |m|>
           <Button @variant='outline' @size='sm' class='kiln-account-button' {{m.trigger}}>
-            <Avatar @size='sm' class='kiln-account-avatar' aria-hidden='true' as |a|>
-              <a.Fallback>{{this.initial}}</a.Fallback>
-            </Avatar>
+            {{! A plain initial: the Joinery Avatar adds its image loader to the scripts of the page
+              (NFR-1), and the bar loads no image from GitHub. }}
+            <span class='kiln-account-avatar' aria-hidden='true'>{{this.initial}}</span>
             <span data-test-kiln-account-login>{{this.login}}</span>
           </Button>
           <m.Content>
