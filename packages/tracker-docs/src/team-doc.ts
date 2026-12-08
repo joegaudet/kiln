@@ -8,12 +8,16 @@ import {
   DocProblem,
   Priority,
   RelationKind,
+  RuleField,
+  type FieldKind,
+  type TeamRole,
   type ProjectHealth,
   type ProjectStatus,
   type IssueColumn,
   type IssueDimension,
   type ViewLayout,
 } from './enums.ts'
+import { templates, type Rule, type SettingMap } from './parity.ts'
 import { rankBetween } from './rank.ts'
 import {
   checkChange,
@@ -96,6 +100,8 @@ export interface Issue {
   rank: string
   createdAt: number
   createdBy: string
+  /** The ID of the issue type (FR-29), or null. */
+  type: string | null
 }
 
 export interface Relation {
@@ -157,6 +163,8 @@ export interface SavedViewInput {
   swimlanes: IssueDimension | null
   columns: readonly IssueColumn[]
   filters: ViewFiltersWire
+  /** The filters on custom fields, as `<field id>=<value>` (FR-29). */
+  fields?: readonly string[]
 }
 
 type Write = [map: MapName, key: string, value: JsonValue | undefined, origin: unknown]
@@ -175,6 +183,7 @@ const DEFAULTS = {
   flag: null,
   import: null,
   key: null,
+  type: null,
 }
 
 const REQUIRED = ['title', 'state', 'rank', 'createdAt', 'createdBy'] as const
@@ -428,6 +437,7 @@ export class TeamDoc {
       filters: Object.fromEntries(
         Object.entries(input.filters).map(([name, values]) => [name, [...values]]),
       ),
+      fields: [...(input.fields ?? [])],
       by: author.actor.id,
       at: author.at,
     }
@@ -558,7 +568,118 @@ export class TeamDoc {
     return id
   }
 
+  /* The parity rows (FR-29) ----------------------------------------------------------------- */
+
+  /** A new issue type of the team (admins). Gives its ID. */
+  defineType(input: { name: string }, author: Author): string {
+    return this.#setting('types', author, { name: input.name.trim() })
+  }
+
+  /** A new custom field of the team (admins). Gives its ID. */
+  defineField(
+    input: { name: string; kind: FieldKind; options: readonly string[] },
+    author: Author,
+  ): string {
+    return this.#setting('fields', author, {
+      name: input.name.trim(),
+      kind: input.kind.value,
+      options: input.options.map(option => option.trim()),
+    })
+  }
+
+  /** A new template of an issue (admins). Gives its ID. */
+  saveTemplate(
+    input: {
+      name: string
+      type: string | null
+      title: string
+      priority: Priority
+      labels: readonly string[]
+    },
+    author: Author,
+  ): string {
+    return this.#setting('templates', author, {
+      name: input.name.trim(),
+      type: input.type,
+      title: input.title,
+      priority: input.priority.value,
+      labels: [...input.labels],
+    })
+  }
+
+  /** A new automation rule (admins): when an issue moves to `state`, set `field`. */
+  saveRule(
+    input: { name: string; state: string; field: RuleField; value: string | null },
+    author: Author,
+  ): string {
+    return this.#setting('rules', author, {
+      name: input.name.trim(),
+      state: input.state,
+      field: input.field.value,
+      value: input.value,
+    })
+  }
+
+  /** Deletes a type, a field, a template or a rule (admins). */
+  deleteSetting(map: SettingMap, id: string, author: Author): void {
+    this.#write(author, [[map, id, undefined, author.origin]])
+  }
+
+  /** Sets the value of a custom field on an issue, or deletes it with null. */
+  setValue(issue: string, field: string, value: string | number | null, author: Author): void {
+    this.#write(author, [['values', `${issue}/${field}`, value ?? undefined, author.origin]])
+  }
+
+  /** A new issue from a template: its type, priority and labels, with `title`. Gives its ID. */
+  createFromTemplate(template: string, title: string, author: Author): string {
+    const found = templates(this).find(t => t.id === template)
+    if (!found)
+      throw new DocRefused([{ problem: DocProblem.BadValue, map: 'templates', key: template }])
+    const id = this.createIssue({ title, priority: found.priority }, author)
+    const writes: Write[] = []
+    if (found.type !== null) writes.push(['issues', `${id}/type`, found.type, author.origin])
+    if (found.labels.length > 0)
+      writes.push(['issues', `${id}/labels`, [...found.labels], author.origin])
+    if (writes.length > 0) this.#write(author, writes)
+    return id
+  }
+
+  /** Writes the field of a rule on an issue, as the server. A bad value writes nothing. */
+  applyRule(issue: Issue, rule: Rule, author: Author): void {
+    const value =
+      rule.field === RuleField.Label
+        ? issue.labels.includes(rule.value!)
+          ? undefined
+          : [...issue.labels, rule.value!]
+        : rule.value
+    if (value === undefined) return
+    try {
+      const field = rule.field === RuleField.Label ? 'labels' : rule.field.value
+      this.#write(author, [['issues', `${issue.id}/${field}`, value, author.origin]])
+    } catch (error) {
+      if (!(error instanceof DocRefused)) throw error
+    }
+  }
+
+  #setting(map: SettingMap, author: Author, fields: Record<string, JsonValue>): string {
+    const id = crypto.randomUUID()
+    this.#write(author, [
+      [map, id, { ...fields, by: author.actor.id, at: author.at }, author.origin],
+    ])
+    return id
+  }
+
   /* The writers of the server (FR-37) ------------------------------------------------------ */
+
+  /** Sets the role of a person in the team (FR-29), or removes it with null. */
+  setRole(login: string, role: TeamRole | null): void {
+    this.#write(SERVER, [['roles', login, role?.value, SERVER_ORIGIN]])
+  }
+
+  /** Records that a rule ran for one change of state. */
+  markFired(key: string, at: number): void {
+    this.#write(SERVER, [['fired', key, at, SERVER_ORIGIN]])
+  }
 
   /** Sets a setting of the team as the server, for example a Linear workflow (FR-27). */
   setTeam(field: 'name' | 'workflow' | 'backing', value: JsonValue): void {

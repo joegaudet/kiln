@@ -117,6 +117,8 @@ export interface SavedView {
   swimlanes: IssueDimension | null
   columns: IssueColumn[]
   filters: ViewFilters
+  /** The filters on custom fields, as `<field id>=<value>` (FR-29). */
+  fields: string[]
   by: string
   at: number
 }
@@ -148,6 +150,7 @@ export function savedViews(doc: TeamDoc, login: string): SavedView[] {
             project: [...view.filters.project],
             cycle: [...view.filters.cycle],
           },
+          fields: [...view.fields],
           by: view.by,
           at: view.at,
         },

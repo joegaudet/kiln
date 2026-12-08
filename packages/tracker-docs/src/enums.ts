@@ -95,6 +95,42 @@ export class DocProblem extends Enum {
     'fixed',
     'The name and the creation of a project, an initiative or a cycle do not change.',
   )
+  static AdminOnly = DocProblem.of(
+    'admin-only',
+    'Only an admin of the team changes its issue types, fields, templates and rules.',
+  )
+  static ReadOnly = DocProblem.of('read-only', 'A guest of the team reads the issues only.')
+}
+
+/** The role of a person in a team (FR-29). Only the server writes a role. */
+export class TeamRole extends Enum {
+  /** Changes the issue types, the custom fields, the templates and the rules. */
+  static Admin = TeamRole.of('admin')
+  /** Writes the issues. A person with no role is a member. */
+  static Member = TeamRole.of('member')
+  /** Reads only. */
+  static Guest = TeamRole.of('guest')
+}
+
+/** The kind of a custom field (FR-29). */
+export class FieldKind extends Enum {
+  static Text = FieldKind.of('text')
+  static Number = FieldKind.of('number')
+  static Date = FieldKind.of('date')
+  static Select = FieldKind.of('select')
+  static Url = FieldKind.of('url')
+}
+
+/**
+ * The field that an automation rule sets (FR-29). A rule never sets the state, so a rule cannot
+ * start another rule.
+ */
+export class RuleField extends Enum {
+  static Assignee = RuleField.of('assignee')
+  static Priority = RuleField.of('priority')
+  /** Adds the label to the labels of the issue. */
+  static Label = RuleField.of('label')
+  static Type = RuleField.of('type')
 }
 
 /** The status of a project (FR-23), as in Linear. */
