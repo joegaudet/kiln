@@ -44,7 +44,7 @@ keys:
   KILN_GITHUB_API_URL:
     kind: server
     type: url
-    default: "https://api.github.com"
+    default: 'https://api.github.com'
   KILN_ALLOWED_ORIGINS:
     kind: server
     type: string
@@ -52,7 +52,7 @@ keys:
   KILN_OWNERS:
     kind: server
     type: string
-    default: ""
+    default: ''
   CRON_SECRET:
     kind: secret
     type: string
@@ -73,15 +73,19 @@ keys:
     kind: secret
     type: string
     optional: true
+  KILN_WEBHOOK_KEY:
+    kind: secret
+    type: string
+    optional: true
   KILN_LINEAR_API_URL:
     kind: server
     type: url
-    default: "https://api.linear.app/graphql"
+    default: 'https://api.linear.app/graphql'
   # The keys of the flag sources.
   KILN_FLAGS_ENVIRONMENT:
     kind: server
     type: string
-    default: "production"
+    default: 'production'
   KILN_BENCHDOG_URL:
     kind: server
     type: url
@@ -125,7 +129,7 @@ keys:
   KILN_GROWTHBOOK_URL:
     kind: server
     type: url
-    default: "https://api.growthbook.io"
+    default: 'https://api.growthbook.io'
   KILN_GROWTHBOOK_TOKEN:
     kind: secret
     type: string

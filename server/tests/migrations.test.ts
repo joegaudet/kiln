@@ -45,6 +45,8 @@ describe('the migrations of the server', () => {
       'kiln_migration_lock',
       'kiln_sessions',
       'kiln_team_members',
+      'kiln_webhook_deliveries',
+      'kiln_webhooks',
       'tracker_issue_search',
       'tracker_issues',
       'tracker_relations',

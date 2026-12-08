@@ -13,6 +13,7 @@ import { migrateServer } from './migrate.ts'
 import { createRooms } from './rooms.ts'
 import type { KilnUser } from './sessions.ts'
 import { Tracker } from './tracker.ts'
+import { deliverWebhooks } from './webhooks.ts'
 
 type Source = Record<string, string | undefined>
 
@@ -67,7 +68,7 @@ export const startServer = once(async (source): Promise<Hono> => {
     flagEnv,
     ...(waffle ? { waffleQuery: async (sql: string) => (await waffle.query(sql)).rows } : {}),
     fetch: (input, init) => globalThis.fetch(input, init),
-    tracker: await publishingTracker(db, pool),
+    tracker: await publishingTracker(env, db, pool),
     now: () => Date.now(),
     log: line => console.log(line),
   })
@@ -77,7 +78,20 @@ export const startServer = once(async (source): Promise<Hono> => {
  * The tracker of an HTTP function, for the moves of the GitHub hook (FR-15). Its bus only
  * publishes: only `startRooms` opens the LISTEN, and the rooms relay each move to the clients.
  */
-async function publishingTracker(db: KilnDatabase, pool: pg.Pool): Promise<Tracker> {
+/** The webhooks out of each pass (FR-29), with the fetch of Node. */
+const webhooksOf = (env: ServerEnv, db: KilnDatabase) =>
+  deliverWebhooks({
+    db,
+    fetch: (input, init) => globalThis.fetch(input, init),
+    key: env.KILN_WEBHOOK_KEY,
+    log: line => console.log(line),
+  })
+
+async function publishingTracker(
+  env: ServerEnv,
+  db: KilnDatabase,
+  pool: pg.Pool,
+): Promise<Tracker> {
   const bus = await PostgresServerBus.open({
     db: pool,
     listener: { listen: async () => async () => {} },
@@ -88,12 +102,13 @@ async function publishingTracker(db: KilnDatabase, pool: pg.Pool): Promise<Track
     bus,
     now: () => Date.now(),
     log: line => console.log(line),
+    afterPass: webhooksOf(env, db),
   })
 }
 
 /** The Dovetail rooms of this instance, with the Postgres bus. */
 export const startRooms = once(async (source): Promise<DovetailServer<KilnUser>> => {
-  const { db, pool, direct } = await startDatabase(source)
+  const { env, db, pool, direct } = await startDatabase(source)
   const listener = pgListener(async () => {
     const client = new pg.Client(direct)
     await client.connect()
@@ -105,6 +120,7 @@ export const startRooms = once(async (source): Promise<DovetailServer<KilnUser>>
     listener,
     now: () => Date.now(),
     log: line => console.log(line),
+    afterPass: webhooksOf(env, db),
   })
   return rooms.server
 })

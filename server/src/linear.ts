@@ -339,7 +339,10 @@ export const LinearHookValue = defineValue<HookWire>('linear-hook', {
 
 const keyOf = (base64: string) => {
   const key = Buffer.from(base64, 'base64')
-  if (key.length !== 32) throw new Error('KILN_LINEAR_TOKEN_KEY must be 32 bytes in base64')
+  if (key.length !== 32)
+    throw new Error(
+      'A seal key (KILN_LINEAR_TOKEN_KEY, KILN_WEBHOOK_KEY) must be 32 bytes in base64',
+    )
   return key
 }
 

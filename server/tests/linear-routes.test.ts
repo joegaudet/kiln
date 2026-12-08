@@ -112,7 +112,7 @@ describe('Linear-backed teams and imports', () => {
       expect(row.token).not.toContain('lin_api_secret')
       // The owner joins the room of the team.
       const member = await db.selectFrom('kiln_team_members').selectAll().execute()
-      expect(member).toEqual([{ team: 'ENG', login: 'joe' }])
+      expect(member).toEqual([{ team: 'ENG', login: 'joe', role: 'member' }])
       // The ledger gives no key in a Linear-backed team: the key is the identifier of Linear.
       expect(await new PostgresKeyLedger(db, WORKSPACE).prefixes()).toEqual([])
     })

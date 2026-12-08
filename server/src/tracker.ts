@@ -17,7 +17,9 @@ import {
   findIssueByKey,
   issueTextDoc,
   readyIssues,
+  runRules,
   takeIssue,
+  type TeamRole,
   type AgentIssue,
   DocRefused,
   fileOpsIssue,
@@ -102,6 +104,8 @@ export interface TrackerOptions {
   bus: ServerBus
   now: () => number
   log: (line: string) => void
+  /** Runs after each pass of a team, for example the webhooks out (FR-29). */
+  afterPass?: (team: string) => Promise<unknown>
 }
 
 export class Tracker {
@@ -490,7 +494,36 @@ export class Tracker {
   async #pass(room: string) {
     const team = teamOf(room) as string
     await this.#giveKeys(room, team)
+    await this.#runRules(room)
     await this.#project(room, team)
+    await this.#options.afterPass?.(team)
+  }
+
+  /**
+   * Runs the automation rules of the team (FR-29) as the server. A rule sets no state, so the
+   * next pass finds no new change of state from it, and the map `fired` stops a second run.
+   */
+  async #runRules(room: string) {
+    const handle = await this.#load(room)
+    try {
+      const before = handle.encodeStateVector()
+      if (runRules(new TeamDoc(handle), this.#options.now()) > 0)
+        await this.#write(room, handle.encodeUpdate(before))
+    } finally {
+      handle.destroy()
+    }
+  }
+
+  /** Runs `change` on the team document in the lock of the team, then the pass. */
+  change<T>(team: string, change: (doc: TeamDoc) => T | Promise<T>): Promise<T> {
+    return this.#change(team, change)
+  }
+
+  /** Writes the role of a member into the team document (FR-29), or removes it with null. */
+  async setRole(team: string, login: string, role: TeamRole | null): Promise<void> {
+    await this.#change(team, doc => {
+      if (doc.doc.map('roles').get(login) !== role?.value) doc.setRole(login, role)
+    })
   }
 
   /**

@@ -1,5 +1,5 @@
 // The tables of the Kiln server, as Kysely types. The migrations make them (migrations.ts).
-import type { Generated } from 'kysely'
+import type { ColumnType, Generated } from 'kysely'
 
 /** One row for each workspace: the key ledger locks it to change the prefixes and the aliases. */
 export interface KeyWorkspacesTable {
@@ -58,6 +58,25 @@ export interface KilnSessionsTable {
 export interface KilnTeamMembersTable {
   team: string
   login: string
+  /** admin, member or guest (FR-29). The server writes the same role into the team document. */
+  role: ColumnType<string, string | undefined, string>
+}
+
+/** A webhook out of a team (FR-29). `secret` is sealed with `KILN_WEBHOOK_KEY`. */
+export interface KilnWebhooksTable {
+  id: string
+  team: string
+  url: string
+  secret: string
+  created_by: string
+  created_at: Date
+}
+
+/** A change of state that a webhook got. */
+export interface KilnWebhookDeliveriesTable {
+  webhook: string
+  event: string
+  delivered_at: Date
 }
 
 /** The Linear link of a Linear-backed team (FR-27). The token is sealed. */
@@ -161,6 +180,8 @@ export interface KilnTables {
   kiln_flag_snapshots: KilnFlagSnapshotsTable
   kiln_linear_links: KilnLinearLinksTable
   kiln_agent_tokens: KilnAgentTokensTable
+  kiln_webhooks: KilnWebhooksTable
+  kiln_webhook_deliveries: KilnWebhookDeliveriesTable
   tracker_teams: TrackerTeamsTable
   tracker_issues: TrackerIssuesTable
   tracker_relations: TrackerRelationsTable
