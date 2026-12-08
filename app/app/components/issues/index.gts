@@ -24,6 +24,7 @@ import { LatticeBoard, LatticeList } from '@ember-lattice/ember'
 import { Search, WifiOff } from 'lucide'
 import { PlaceMode, RANGE_TARGET, StateCategory } from '@kiln/tracker'
 import {
+  DocProblem,
   filterRows,
   groupKeys,
   inFlight,
@@ -320,6 +321,8 @@ export default class IssuesPage extends Component {
   }
 
   get syncLabel(): string {
+    // A Linear-backed team keeps no edit in the local copy (FR-27).
+    if (this.tracker.linearBacked && this.offline) return 'Offline'
     return syncLabel(this.tracker.sync, this.tracker.waiting.length)
   }
 
@@ -332,10 +335,17 @@ export default class IssuesPage extends Component {
   }
 
   get offlineTitle(): string {
+    if (this.tracker.linearBacked) return 'Offline: this team needs the network'
     return offlineTitle(this.tracker.waiting.length)
   }
 
+  /** The note of a Linear-backed team (FR-27), behind the flag tracker.linear. */
+  get linearNote(): boolean {
+    return this.tracker.linearBacked && this.flags.on(Flag.Linear)
+  }
+
   get offlineText(): string {
+    if (this.tracker.linearBacked) return DocProblem.LinearBacked.word
     const words = listWords(this.tracker.waiting)
     return words
       ? `You edit the local copy. Kiln sends ${words} when the network comes back.`
@@ -586,6 +596,14 @@ export default class IssuesPage extends Component {
             >{{this.syncLabel}}</Badge>
           </div>
         </header>
+
+        {{#if this.linearNote}}
+          <Alert class='kiln-issues-linear' data-test-kiln-issues-linear as |alert|>
+            <alert.Title>Linear backs this team</alert.Title>
+            <alert.Description>Kiln sends each edit to Linear first. The issues change when Linear
+              has the edit.</alert.Description>
+          </Alert>
+        {{/if}}
 
         {{#if this.offline}}
           <Alert class='kiln-issues-offline' data-test-kiln-issues-offline as |alert|>

@@ -23,6 +23,7 @@ export const KILN_FLAGS = defineFlags({
   'tracker.palette': { type: 'boolean' },
   'tracker.planning': { type: 'boolean' },
   'tracker.forecast': { type: 'boolean' },
+  'tracker.linear': { type: 'boolean' },
 })
 
 /** The part of a Benchdog client payload (GET /flags of the Kiln server) that Kiln reads. */

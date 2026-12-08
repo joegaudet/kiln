@@ -403,6 +403,37 @@ flag is off, the forecast panel of the stick shows only where the plan ends in p
   `stageCounts`. The range check of a project uses the build time of one point of the whole team.
 - The server has no `GET /api/forecast` yet. The app runs the forecast in the Web Worker.
 
+## Linear-backed teams and imports
+
+Tracker WI-24 (FR-27, DEC-5): a team has one source of issues, Kiln or Linear. A write to Linear
+has no rollback: test a change on a scratch Linear workspace first.
+
+- The team document has `team/backing` (`Backing` of `@kiln/tracker-docs`). Only the server
+  writes it. In a Linear-backed team, `checkChange` refuses each write of a person or an agent
+  with `DocProblem.LinearBacked`. The server writes as `ActorKind.Linear`, and `checkChange`
+  treats it as the server. `validateUpdate` also refuses each issue text of a Linear-backed room.
+- `external.ts` of `@kiln/tracker-docs`: `linkLinear`, `mirrorIssue` (field by field, so a
+  second delivery writes nothing) and `importIssues`. The key of a mirrored issue is the
+  identifier of Linear, and the ID is the UUID of Linear. The ledger gives a Linear-backed team no
+  key (`Tracker.#giveKeys` reads `kiln_linear_links`). Linear keeps one estimate: Kiln sends the
+  median, and keeps the minimum and the maximum while they hold it.
+- `server/src/linear.ts` is the GraphQL client of Linear, the check of `Linear-Signature`, and the
+  seal of the Linear API key (AES-256-GCM with `KILN_LINEAR_TOKEN_KEY`). The comments name the
+  pages of the documentation of Linear. Do not write a query from memory. The table
+  `kiln_linear_links` keeps the sealed key.
+- `server/src/linear-routes.ts`: `POST /teams/:team/linear` (owners: link a new team),
+  `POST /teams/:team/linear/issues/:id` (members: Linear first, then the document),
+  `POST /hooks/linear` (it reads the issue again from Linear) and `POST /teams/:team/import`
+  (owners: the pages of Linear, Jira or GitHub Issues, read in `server/src/imports.ts`). The
+  import gives keys, then adds each old key to the ledger and to the document as an alias. An
+  alias can be a key or `owner/repo#n` of GitHub Issues (`GITHUB_ISSUE`).
+- The tests read recorded answers in `server/tests/answers/linear/`, `jira-search.json` and
+  `github-issues.json`. No test calls Linear, Jira or GitHub.
+- In the app, the `tracker` service sends an edit of a Linear-backed team through the
+  `kilnServer` port, behind the flag `tracker.linear`. With no network, it refuses the edit with
+  the words of `DocProblem.LinearBacked`. The issues page shows the note **Linear backs this
+  team**.
+
 ## The import of a plan
 
 The story stick of a plan has the button **Import into <KEY>** (Tracker WI-14, behind the flag

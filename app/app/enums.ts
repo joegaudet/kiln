@@ -63,6 +63,8 @@ export class Flag extends Enum {
   static Planning = Flag.of('tracker.planning')
   /** The forecasts in time, the range check, the estimate hints and their insights (FR-24 to FR-26, step 7). */
   static Forecast = Flag.of('tracker.forecast')
+  /** The edits of a Linear-backed team go to Linear through the server (FR-27, step 8). */
+  static Linear = Flag.of('tracker.linear')
 }
 
 /** What the story stick shows (FR-7): the whole plan, or only what is left. */
