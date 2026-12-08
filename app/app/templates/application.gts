@@ -2,8 +2,10 @@ import type { TOC } from '@ember/component/template-only'
 import { AppShell, TitleBar, Toaster } from '@ember-joinery/ember'
 import AccountMenu from 'kiln/components/account-menu'
 import AccountSwitch from 'kiln/components/account-switch'
+import BarSearch from 'kiln/components/bar-search'
 import DemoNotice from 'kiln/components/demo-notice'
 import KilnNav from 'kiln/components/kiln-nav'
+import RepoPicker from 'kiln/components/repo-picker'
 import UpdatePrompt from 'kiln/components/update-prompt'
 import WorkbenchFooter from 'kiln/components/workbench-footer'
 import type ApplicationController from 'kiln/controllers/application'
@@ -41,6 +43,10 @@ const ApplicationTemplate: TOC<{ Args: { controller: ApplicationController } }> 
             <KilnNav />
           </bar.Leading>
           <bar.Trailing data-no-drag>
+            {{#if @controller.host.ready}}
+              <RepoPicker />
+              <BarSearch />
+            {{/if}}
             <AccountSwitch />
             <AccountMenu />
           </bar.Trailing>
@@ -57,8 +63,18 @@ const ApplicationTemplate: TOC<{ Args: { controller: ApplicationController } }> 
             data-test-kiln-gem
           /><span data-test-kiln-brand>Kiln</span></span>
         <KilnNav />
-        <AccountSwitch />
-        <AccountMenu />
+        {{! The tools of board Bar: the repo, the search and the account, at the end of the bar. }}
+        {{#if @controller.host.ready}}
+          <span class='kiln-bar-tools'>
+            <RepoPicker />
+            <BarSearch />
+            <AccountSwitch />
+            <AccountMenu />
+          </span>
+        {{else}}
+          <AccountSwitch />
+          <AccountMenu />
+        {{/if}}
       </shell.Header>
     {{/if}}
     <shell.Main class='kiln-main'>

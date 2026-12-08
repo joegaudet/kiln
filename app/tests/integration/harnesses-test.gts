@@ -22,6 +22,7 @@ import {
   EstimatesHarness,
   PlanningHarness,
   PrFrameHarness,
+  SearchHarness,
   ShellHarness,
   StackListHarness,
   StackPageHarness,
@@ -175,6 +176,48 @@ module('Integration | the Kiln harnesses', function (hooks) {
 
     await shell.nav.should.eql(['Stacks', 'Story stick'])
     await shell.navCurrent.should.equal('')
+    await a11yAuditChecked()
+  })
+
+  test('ShellHarness reads the repo picker and the name of the search button of the bar', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-shell style='color: #111; background: #fff'>
+          <button type='button' data-test-kiln-repo-picker> joegaudet/harnessed </button>
+          <button
+            type='button'
+            aria-label='Search pull requests, plans and pages'
+            data-test-kiln-search
+          >S</button>
+        </div>
+      </template>,
+    )
+    const shell = new ShellHarness(ember())
+
+    await shell.repo.should.equal('joegaudet/harnessed')
+    await shell.searchLabel.should.equal('Search pull requests, plans and pages')
+    await a11yAuditChecked()
+  })
+
+  test('SearchHarness types the words, reads the results and the empty text', async function () {
+    let words = ''
+    const typed = (event: Event) => (words = (event.target as HTMLInputElement).value)
+    await render(
+      <template>
+        <div data-test-kiln-search-dialog style='color: #111; background: #fff'>
+          <label for='q'>Search</label>
+          <input id='q' {{on 'input' typed}} />
+          <a href='#/pr/a/b/1/conversation' data-test-kiln-search-result>#1 One a/b</a>
+          <p data-test-kiln-search-empty>No pull request or plan matches.</p>
+        </div>
+      </template>,
+    )
+    const search = new SearchHarness(ember())
+
+    await search.search('one')
+    await value(() => words).should.equal('one')
+    await search.results.should.eql(['#1 One a/b'])
+    await search.empty.should.equal('No pull request or plan matches.')
     await a11yAuditChecked()
   })
 
@@ -794,6 +837,90 @@ module('Integration | the Kiln harnesses', function (hooks) {
     await page.error.should.equal('')
     await page.forecast.should.eql([])
     await page.chances.should.eql([])
+    await a11yAuditChecked()
+  })
+
+  test('StackPageHarness reads the actions, the merge link, the mark of the rail, the PRD status and the view switch', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-stack-page style='color: #111; background: #fff'>
+          <button type='button' data-test-kiln-stack-action>Refresh</button>
+          <a
+            href='https://github.com/a/b/pull/1'
+            data-test-kiln-stack-action
+            data-test-kiln-stack-merge
+          >Merge #1</a>
+          <span data-test-kiln-pos>2/2</span>
+          <span data-test-kiln-pos data-current='true'>1/2</span>
+          <span data-test-kiln-stack-prd-status>Approved</span>
+          <p data-test-kiln-stack-prd-source>From
+            <code>a.html</code>. Joe · updated 2026-12-03.</p>
+          <div role='radiogroup' aria-label='View'>
+            <button type='button' role='radio' aria-checked='true'>Ladders</button>
+            <button type='button' role='radio' aria-checked='false'>Tree</button>
+          </div>
+          <section data-test-kiln-stack-main data-view='ladders'></section>
+        </div>
+      </template>,
+    )
+    const page = new StackPageHarness(ember())
+
+    await page.actions.should.eql(['Refresh', 'Merge #1'])
+    await page.mergeUrl.should.equal('https://github.com/a/b/pull/1')
+    await page.current.should.equal('1/2')
+    await page.prdStatus.should.equal('Approved')
+    await page.prdSource.should.equal('From a.html. Joe · updated 2026-12-03.')
+    await page.views.should.eql(['Ladders', 'Tree'])
+    await page.view.should.equal('Ladders')
+    await page.shown.should.equal('ladders')
+    await a11yAuditChecked()
+  })
+
+  test('PlanPageHarness reads the crumbs, the overline and the intro of the head', async function () {
+    await render(
+      <template>
+        <article data-test-kiln-plan-page style='color: #111; background: #fff'>
+          <nav aria-label='Breadcrumb'>
+            <ol>
+              <li data-test-kiln-plan-page-crumb><a href='#/plans'>Plans</a></li>
+              <li data-test-kiln-plan-page-crumb>a/b</li>
+              <li data-test-kiln-plan-page-crumb>Plan</li>
+            </ol>
+          </nav>
+          <p data-test-kiln-plan-page-overline>Product requirements
+            <span>Approved</span>
+            Joe Gaudet · updated 2026-12-03</p>
+          <p data-test-kiln-plan-page-intro>The plan of Stack #5.</p>
+        </article>
+      </template>,
+    )
+    const page = new PlanPageHarness(ember())
+
+    await page.crumbs.should.equal('Plans › a/b › Plan')
+    await page.overline.should.equal(
+      'Product requirements Approved Joe Gaudet · updated 2026-12-03',
+    )
+    await page.intro.should.equal('The plan of Stack #5.')
+    await a11yAuditChecked()
+  })
+
+  test('CyclesHarness reads the tabs of the Insights area and the tab of the page', async function () {
+    await render(
+      <template>
+        <section data-test-kiln-cycles style='color: #111; background: #fff'>
+          <nav aria-label='Insights'>
+            <a href='#/insights/cycles' aria-current='page' data-test-kiln-insights-tab>Feature
+              cycles</a>
+            <a href='#/repo/a/b/insights' data-test-kiln-insights-tab>Coder insights
+              <span>4</span></a>
+          </nav>
+        </section>
+      </template>,
+    )
+    const page = new CyclesHarness(ember())
+
+    await page.tabs.should.eql(['Feature cycles', 'Coder insights 4'])
+    await page.currentTab.should.equal('Feature cycles')
     await a11yAuditChecked()
   })
 

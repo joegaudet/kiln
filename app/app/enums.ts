@@ -73,6 +73,13 @@ export class Flag extends Enum {
   static Parity = Flag.of('tracker.parity')
 }
 
+/** The views of one stack on the stack page (board Main). Ladders is the first. */
+export class StackView extends Enum {
+  static Ladders = StackView.of('ladders')
+  static Graph = StackView.of('graph')
+  static Tree = StackView.of('tree')
+}
+
 /** What the story stick shows (FR-7): the whole plan, or only what is left. */
 export class StickView extends Enum {
   static All = StickView.of('all')
