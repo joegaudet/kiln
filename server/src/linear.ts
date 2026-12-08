@@ -17,7 +17,19 @@ import {
   randomBytes,
   timingSafeEqual,
 } from 'node:crypto'
-import { bool, defineValue, list, num, one, orNull, readValue, text } from '@kiln/github'
+import {
+  anyJson,
+  bool,
+  defineValue,
+  list,
+  num,
+  one,
+  orMissing,
+  orNull,
+  orNullOrMissing,
+  readValue,
+  text,
+} from '@kiln/github'
 import { StateCategory } from '@kiln/tracker'
 import { Priority, type ExternalIssue, type WorkflowState } from '@kiln/tracker-docs'
 
@@ -123,6 +135,18 @@ const UpdateAnswerValue = defineValue<{
       success: bool(),
       issue: orNull(one(LinearIssueValue)),
     }),
+  ),
+})
+
+/** The envelope of each GraphQL answer: `data`, or `errors` with a message. */
+interface EnvelopeWire {
+  data: unknown
+  errors: readonly { message: string }[] | undefined
+}
+const EnvelopeValue = defineValue<EnvelopeWire>('linear-envelope', {
+  data: orNullOrMissing(anyJson()),
+  errors: orMissing(
+    list(one(defineValue<{ message: string }>('linear-graphql-error', { message: text() }))),
   ),
 })
 
@@ -268,12 +292,10 @@ export class LinearClient {
       headers: { 'content-type': 'application/json', authorization: this.#key },
       body: JSON.stringify({ query, variables }),
     })
-    const body = (await response.json().catch(() => null)) as {
-      data?: unknown
-      errors?: { message?: unknown }[]
-    } | null
+    const raw: unknown = await response.json().catch(() => null)
+    const body = raw === null ? null : readValue(EnvelopeValue, raw).value
     const message = body?.errors?.[0]?.message
-    if (typeof message === 'string') throw new LinearError(`Linear: ${message}`)
+    if (message !== undefined) throw new LinearError(`Linear: ${message}`)
     if (!response.ok || !body?.data) throw new LinearError(`Linear: HTTP ${response.status}`)
     return readValue(cls, body.data).value as W
   }
