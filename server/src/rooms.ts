@@ -50,6 +50,8 @@ export interface RoomsOptions {
   now: () => number
   /** Gets the refused updates and the failed passes of the tracker, with no content. */
   log: (line: string) => void
+  /** Runs after each pass of a team: the webhooks out (FR-29). */
+  afterPass?: (team: string) => Promise<unknown>
 }
 
 export interface Rooms {
@@ -66,6 +68,7 @@ export async function createRooms(options: RoomsOptions): Promise<Rooms> {
     bus,
     now: options.now,
     log: options.log,
+    ...(options.afterPass ? { afterPass: options.afterPass } : {}),
   })
   const server = createDovetailServer<KilnUser>({
     ...roomHooks(options.db, options.now),

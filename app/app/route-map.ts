@@ -26,6 +26,9 @@ export function kilnRoutes(this: RouterDsl): void {
   // Projects, cycles, triage and the inbox of the team of the user (Kiln Tracker WI-22), behind
   // the flag tracker.planning: #/issues/planning.
   this.route('planning', { path: '/issues/planning' })
+  // The issue types, custom fields, templates and rules of the team (Kiln Tracker WI-26),
+  // behind the flag tracker.parity: #/issues/settings.
+  this.route('team-settings', { path: '/issues/settings' })
   // The feature cycles of the team of the user (Kiln Tracker WI-32), behind the flag
   // tracker.cycles: the delivery metrics, the feature now and its prediction (#/insights/cycles).
   this.route('cycles', { path: '/insights/cycles' })

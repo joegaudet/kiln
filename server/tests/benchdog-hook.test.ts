@@ -147,7 +147,7 @@ describe('POST /hooks/benchdog', () => {
   it('lets the owners into the room of OPS, so they can open the issue', async () => {
     await app().app.fetch(hook(ENTRIES.halted))
     const rows = await db.selectFrom('kiln_team_members').selectAll().execute()
-    expect(rows).toEqual([{ team: 'OPS', login: 'octocat' }])
+    expect(rows).toEqual([{ team: 'OPS', login: 'octocat', role: 'member' }])
   })
 
   it('takes an entry that the webhook sink of Benchdog signs and posts', async () => {

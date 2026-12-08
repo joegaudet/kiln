@@ -292,6 +292,47 @@ export const MIGRATIONS: Readonly<Record<string, Migration>> = {
       await db.schema.dropTable('kiln_agent_tokens').execute()
     },
   },
+  /**
+   * The parity rows of step 10 (Kiln Tracker FR-29, WI-26): the role of each member of a team,
+   * and the webhooks out. `secret` is the signing secret of a webhook, sealed with AES-256-GCM
+   * (`KILN_WEBHOOK_KEY`). A delivery row marks a change of state that a webhook got.
+   */
+  '2026-12-07-06-parity': {
+    async up(db: Kysely<unknown>) {
+      await db.schema
+        .alterTable('kiln_team_members')
+        .addColumn('role', 'text', column =>
+          column
+            .notNull()
+            .defaultTo('member')
+            .check(sql`role in ('admin', 'member', 'guest')`),
+        )
+        .execute()
+      await db.schema
+        .createTable('kiln_webhooks')
+        .addColumn('id', 'text', column => column.primaryKey())
+        .addColumn('team', 'text', column => column.notNull())
+        .addColumn('url', 'text', column => column.notNull())
+        .addColumn('secret', 'text', column => column.notNull())
+        .addColumn('created_by', 'text', column => column.notNull())
+        .addColumn('created_at', 'timestamptz', column => column.notNull())
+        .execute()
+      await db.schema
+        .createTable('kiln_webhook_deliveries')
+        .addColumn('webhook', 'text', column =>
+          column.notNull().references('kiln_webhooks.id').onDelete('cascade'),
+        )
+        .addColumn('event', 'text', column => column.notNull())
+        .addColumn('delivered_at', 'timestamptz', column => column.notNull())
+        .addPrimaryKeyConstraint('kiln_webhook_deliveries_pk', ['webhook', 'event'])
+        .execute()
+    },
+    async down(db: Kysely<unknown>) {
+      await db.schema.dropTable('kiln_webhook_deliveries').execute()
+      await db.schema.dropTable('kiln_webhooks').execute()
+      await db.schema.alterTable('kiln_team_members').dropColumn('role').execute()
+    },
+  },
 }
 
 /** The Migrator of Kysely on the list, with tables of its own: Benchdog can share the database. */

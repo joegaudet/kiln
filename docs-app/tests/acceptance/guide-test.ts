@@ -78,14 +78,29 @@ const PAGES: [name: string, heading: string, status: string][] = [
     'In progress. Insights shows the feature cycles, behind the flag tracker.cycles. The server is not deployed, and the issue panel does not show the cycle yet.',
   ],
   [
+    'Types, fields, templates and rules',
+    'Types, fields, templates and rules',
+    'In progress. Issue types, custom fields, templates and rules are built, behind the flag tracker.parity. The server is not deployed, so the rules do not run yet.',
+  ],
+  [
     'The database',
     'The database',
     'In progress. The Kiln server keeps the key ledger and the projection. The server is not deployed.',
   ],
   [
+    'Run your own server',
+    'Run your own server',
+    'In progress. The Docker image, the Compose file and till.yml are built. No release publishes the image, and the desktop app cannot use a server yet.',
+  ],
+  [
     'Agents take ready work',
     'Agents take ready work',
     'In progress. The agent tokens, the MCP tools and the checks of an agent are built on the server. The server is not deployed. The MCP tools of the desktop app and "Work this issue" in the Claude panel are not built.',
+  ],
+  [
+    'Teams, roles and webhooks',
+    'Teams, roles and webhooks',
+    'In progress. The members, the roles and the webhooks out are built on the server, with no screen. The server is not deployed.',
   ],
   [
     'Kiln and Lumberyard',

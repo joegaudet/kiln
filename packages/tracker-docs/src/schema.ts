@@ -20,6 +20,7 @@
 //   subscriptions <issue id>/<login>                 a person who follows an issue
 //   attachments <issue id>/<attachment id>           an https link on an issue, of its author only
 //   inbox      <login>                               the time up to which a person read the inbox
+//   types, fields, templates, rules, values, roles and fired: see parity.ts (FR-29)
 import type { JsonValue } from '@dovetail-ts/crdt'
 import {
   defineValue,
@@ -43,8 +44,10 @@ import {
   ProjectHealth,
   ProjectStatus,
   RelationKind,
+  TeamRole,
   ViewLayout,
 } from './enums.ts'
+import { checkParityChange, roleIn } from './parity.ts'
 import { RANK } from './rank.ts'
 
 /** The name of the team document in the room `team:<KEY>`. */
@@ -72,6 +75,13 @@ export const MAPS = [
   'subscriptions',
   'attachments',
   'inbox',
+  'types',
+  'fields',
+  'templates',
+  'rules',
+  'values',
+  'roles',
+  'fired',
 ] as const
 export type MapName = (typeof MAPS)[number]
 
@@ -158,6 +168,8 @@ export interface SavedViewWire {
   swimlanes: string | null
   columns: string[]
   filters: ViewFiltersWire
+  /** The filters on custom fields, as `<field id>=<value>` (FR-29). */
+  fields: string[]
   by: string
   at: number
 }
@@ -169,6 +181,7 @@ export const SavedViewValue = defineValue<SavedViewWire>('tracker-saved-view', {
   swimlanes: orNull(text()),
   columns: list(text()),
   filters: one(ViewFiltersValue),
+  fields: list(text()),
   by: text(),
   at: num(),
 })
@@ -178,7 +191,12 @@ export const VIEW_NAME_MAX = 80
 
 /** The saved view of a raw entry, or undefined when Kiln cannot read it or a value is unknown. */
 export function readSavedView(raw: unknown) {
-  const read = readOr(SavedViewValue, raw)
+  // A view saved before the custom fields (FR-29) has no `fields`: it has no filter on them.
+  const full =
+    raw !== null && typeof raw === 'object' && !Array.isArray(raw) && !('fields' in raw)
+      ? { ...raw, fields: [] }
+      : raw
+  const read = readOr(SavedViewValue, full)
   if (!read) return undefined
   const name = read.name.trim()
   const swimlanes = read.swimlanes === null ? null : IssueDimension.valueFor(read.swimlanes)
@@ -377,6 +395,8 @@ export const FIELDS = {
   createdAt: (raw: unknown) => typeof raw === 'number' && Number.isFinite(raw),
   createdBy: isText,
   key: (raw: unknown) => typeof raw === 'string' && parseKey(raw) !== null,
+  /** The ID of an issue type of the team (FR-29), or null. `checkChange` checks that it exists. */
+  type: (raw: unknown) => raw === null || (typeof raw === 'string' && isId(raw)),
 } satisfies Record<string, (raw: unknown) => boolean>
 
 export type IssueField = keyof typeof FIELDS
@@ -460,7 +480,24 @@ export function checkChange(change: Change, view: View, actor: Actor): DocProble
   if (!server && view('team', 'backing') === Backing.Linear.value) return DocProblem.LinearBacked
   if (actor.kind === ActorKind.Agent && !agentMayWrite(change, view, actor))
     return DocProblem.AgentOnly
+  // A guest of the team reads only (FR-29). A reader still marks its own inbox and follows an
+  // issue: the checks of `inbox` and `subscriptions` below keep these writes in its own name.
+  if (
+    actor.kind === ActorKind.Person &&
+    map !== 'inbox' &&
+    map !== 'subscriptions' &&
+    roleIn(view, actor.id) === TeamRole.Guest
+  )
+    return DocProblem.ReadOnly
   switch (map) {
+    case 'types':
+    case 'fields':
+    case 'templates':
+    case 'rules':
+    case 'values':
+    case 'roles':
+    case 'fired':
+      return checkParityChange({ map, key, after, actor, server }, view)
     case 'team': {
       if ((key === 'key' || key === 'backing') && !server) return DocProblem.ServerOnly
       const check = TEAM_FIELDS[key]
@@ -485,6 +522,8 @@ export function checkChange(change: Change, view: View, actor: Actor): DocProble
       if (created && !server && before !== undefined && before !== after) return DocProblem.Created
       if (field === 'createdBy' && !server && after !== actor.id) return DocProblem.NotYou
       if (field === 'state') return checkState(id, before, after as string, view, actor)
+      if (field === 'type' && after !== null && view('types', after as string) === undefined)
+        return DocProblem.BadValue
       return null
     }
     case 'relations': {

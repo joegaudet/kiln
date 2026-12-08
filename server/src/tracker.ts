@@ -17,7 +17,9 @@ import {
   findIssueByKey,
   issueTextDoc,
   readyIssues,
+  runRules,
   takeIssue,
+  TeamRole,
   type AgentIssue,
   DocRefused,
   fileOpsIssue,
@@ -102,6 +104,8 @@ export interface TrackerOptions {
   bus: ServerBus
   now: () => number
   log: (line: string) => void
+  /** Runs after each pass of a team, for example the webhooks out (FR-29). */
+  afterPass?: (team: string) => Promise<unknown>
 }
 
 export class Tracker {
@@ -141,8 +145,14 @@ export class Tracker {
     const text = ISSUE_TEXT.exec(doc)?.[1]
     // Only the server writes a Linear-backed team (FR-27); Kiln does not mirror the issue texts.
     // An agent comments through the MCP tools only: it does not write an issue text (FR-28).
+    // A guest of the team reads only (FR-29): it writes no issue text either.
     if (text !== undefined)
-      return user.agentTeam === undefined && isId(text) && !(await this.linearBacked(teamOf(room)!))
+      return (
+        user.agentTeam === undefined &&
+        isId(text) &&
+        !(await this.linearBacked(teamOf(room)!)) &&
+        !(await this.#guest(teamOf(room)!, user.id))
+      )
     if (doc !== TEAM_DOC) return false
     // shortcut: loads each stored update for each check; keep a copy of each room in memory, or
     // compact the updates (Dovetail ADR 0029), when a team document gets slow to load.
@@ -244,6 +254,17 @@ export class Tracker {
       .where('issue', '=', id)
       .executeTakeFirst()
     return row?.key ?? null
+  }
+
+  /** True when the login is a guest of the team (FR-29). */
+  async #guest(team: string, login: string): Promise<boolean> {
+    const row = await this.#options.db
+      .selectFrom('kiln_team_members')
+      .select('role')
+      .where('team', '=', team)
+      .where('login', '=', login)
+      .executeTakeFirst()
+    return row?.role === TeamRole.Guest.value
   }
 
   /** True when Linear backs the team (FR-27). */
@@ -490,7 +511,59 @@ export class Tracker {
   async #pass(room: string) {
     const team = teamOf(room) as string
     await this.#giveKeys(room, team)
+    await this.#runRules(room)
     await this.#project(room, team)
+    this.#afterPass(team)
+  }
+
+  /** The work after the passes, for example the webhooks out. A write does not wait for it. */
+  #after: Promise<void> = Promise.resolve()
+
+  #afterPass(team: string) {
+    const after = this.#options.afterPass
+    if (!after) return
+    this.#after = this.#after
+      .then(() => after(team))
+      .then(
+        () => {},
+        (error: unknown) =>
+          this.#options.log(
+            `after the pass of ${team}: ${error instanceof Error ? error.message : String(error)}`,
+          ),
+      )
+  }
+
+  /** Resolves when the work after each pass that ended is done. For the tests and a clean stop. */
+  async afterIdle(): Promise<void> {
+    await this.idle()
+    await this.#after
+  }
+
+  /**
+   * Runs the automation rules of the team (FR-29) as the server. A rule sets no state, so the
+   * next pass finds no new change of state from it, and the map `fired` stops a second run.
+   */
+  async #runRules(room: string) {
+    const handle = await this.#load(room)
+    try {
+      const before = handle.encodeStateVector()
+      if (runRules(new TeamDoc(handle), this.#options.now()) > 0)
+        await this.#write(room, handle.encodeUpdate(before))
+    } finally {
+      handle.destroy()
+    }
+  }
+
+  /** Runs `change` on the team document in the lock of the team, then the pass. */
+  change<T>(team: string, change: (doc: TeamDoc) => T | Promise<T>): Promise<T> {
+    return this.#change(team, change)
+  }
+
+  /** Writes the role of a member into the team document (FR-29), or removes it with null. */
+  async setRole(team: string, login: string, role: TeamRole | null): Promise<void> {
+    await this.#change(team, doc => {
+      if (doc.doc.map('roles').get(login) !== role?.value) doc.setRole(login, role)
+    })
   }
 
   /**

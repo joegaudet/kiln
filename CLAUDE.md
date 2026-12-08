@@ -449,6 +449,48 @@ has no rollback: test a change on a scratch Linear workspace first.
   the words of `DocProblem.LinearBacked`. The issues page shows the note **Linear backs this
   team**.
 
+## The parity rows and your own server
+
+Tracker WI-26 (FR-29, FR-30). `packages/tracker-docs/spec/parity.json` is the parity matrix of
+the one-pager: each row names its tests, and `tests/parity-matrix.test.ts` checks that each named
+test exists. A renamed test must change the matrix too.
+
+- `parity.ts` of `@kiln/tracker-docs`: the maps `types`, `fields`, `templates`, `rules`
+  (`<id>`, admins only), `values` (`<issue id>/<field id>`), `roles` (`<login>`) and `fired`
+  (`<rule id>/<issue id>/<event id>`). Only the server writes `roles` and `fired`. A person with
+  no role is a member. `checkChange` refuses each write of a guest (`DocProblem.ReadOnly`), except
+  its own `inbox` and `subscriptions` entries, and
+  each change of the settings maps by a person who is not an admin (`DocProblem.AdminOnly`).
+- `checkFieldValue` checks a custom field value by its kind. The Formwright form of the issue
+  panel (`components/issues/fields.gts`) uses the same check. The issue field `type` points at a
+  type of the team.
+- A saved view has `fields` (`<field id>=<value>`). A view saved before WI-26 reads with no
+  field filter (`readSavedView`).
+- `runRules` runs each rule one time for each change of state after the rule was saved. A rule
+  never sets the state, so a rule cannot start another rule. The server runs it in the pass of
+  the room (`Tracker.#runRules`).
+- The server (`src/members.ts`, `src/webhooks.ts`): `POST /teams/:team/members`, `GET` and
+  `.../members/:login/remove` (owners and team admins). The role is in `kiln_team_members.role`,
+  and `Tracker.setRole` writes it into the team document. Each team is private: Kiln has no
+  workspace membership above the GitHub sign-in, so it has no public team.
+- Webhooks out: `POST /teams/:team/webhooks` gives a signing secret one time, and the table keeps
+  it sealed with `KILN_WEBHOOK_KEY`. `deliverWebhooks` runs after each pass (`afterPass` of the
+  tracker), posts each new change of state with `x-kiln-signature`, and marks it in
+  `kiln_webhook_deliveries`. A failed delivery goes again at the next pass. The URL must be https on a
+  public host: `isPublicHttps` refuses `localhost`, a private address and a name with no dot.
+- `#/issues/settings` (`components/settings/`, behind the flags `tracker.issues` and
+  `tracker.parity`): the tabs Types, Fields, Templates and Rules, with Formwright forms for an
+  admin, and **Make the issue** from a template. No design board has this screen, so it uses the
+  parts of the Issues board. Test it with `TeamSettingsHarness`, and the forms with `FormHarness`
+  of `@ember-formwright/test-support`.
+- Your own server: `server/src/main.ts` starts the database (the migrations run first), then
+  serves the routes and the Dovetail rooms on one port (`standaloneServer`). With `CRON_SECRET`, it
+  polls the flags each 5 minutes. `pnpm --filter @kiln/server bundle` writes `dist/main.mjs` with
+  esbuild. `server/Dockerfile` and `server/compose.yaml` (Postgres 17, `KILN_DATABASE_TLS: 'off'`
+  on the private network) run it. `server/till.yml` lists each key of `serverManifest` and
+  `flagManifest` and `standaloneManifest`, and a test checks it. `main.ts` reads `PORT`, `HOST` and `CRON_SECRET` through
+  `readStandaloneEnv` and `readServerEnv`, never from `process.env`.
+
 ## The import of a plan
 
 The story stick of a plan has the button **Import into <KEY>** (Tracker WI-14, behind the flag

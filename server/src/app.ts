@@ -23,6 +23,8 @@ import { benchdogOf, ControlError, kilnFlags, operateAnswer, runControl } from '
 import { cronAllowed, pollFlags } from './poll.ts'
 import { agentRoutes, type AgentTracker } from './agents.ts'
 import { linearRoutes, type LinearTracker } from './linear-routes.ts'
+import { memberRoutes, type MemberTracker } from './members.ts'
+import { webhookRoutes } from './webhooks.ts'
 import { searchIssues } from './search.ts'
 import { createSession, findSession } from './sessions.ts'
 import { OPS_TEAM, type Tracker } from './tracker.ts'
@@ -58,7 +60,8 @@ export interface ServerDeps {
    */
   tracker?: Pick<Tracker, 'movePullRequest' | 'releaseFlag' | 'fileOps'> &
     Partial<LinearTracker> &
-    Partial<AgentTracker>
+    Partial<AgentTracker> &
+    Partial<MemberTracker>
   /**
    * The production deployments of the repos, for the features with no flag (GET /cycles).
    * shortcut: no build sets it yet, so a feature with no flag stays in Wait. Record the
@@ -273,6 +276,8 @@ export function createApp(deps: ServerDeps): Hono {
 
   // FR-28 (WI-25): the agent tokens of the owners and the MCP tools of an agent.
   agentRoutes(app, deps, { ownerOf })
+  memberRoutes(app, deps, { loginOf })
+  webhookRoutes(app, deps, { loginOf })
 
   app.notFound(c => c.json({ error: 'No such route' }, 404))
   app.onError((error, c) =>

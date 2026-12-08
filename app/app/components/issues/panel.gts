@@ -1,7 +1,7 @@
 import Component from '@glimmer/component'
 import type { TOC } from '@ember/component/template-only'
 import { tracked } from '@glimmer/tracking'
-import { fn, hash } from '@ember/helper'
+import { array, fn, hash } from '@ember/helper'
 import { on } from '@ember/modifier'
 import { LinkTo } from '@ember/routing'
 import { service } from '@ember/service'
@@ -25,6 +25,7 @@ import {
 import { Flag } from 'kiln/enums'
 import type FlagsService from 'kiln/services/flags'
 import type TrackerService from 'kiln/services/tracker'
+import IssueFields from './fields.gts'
 import { effectText, hint, moveText, presenceText, stageDays } from './text.ts'
 import { followers, panelCycle } from '../planning/text.ts'
 
@@ -70,6 +71,11 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
   /** Triage, subscriptions, attachments and the cycle load (Tracker WI-22, FR-23). */
   get planningOn(): boolean {
     return this.flags.on(Flag.Planning)
+  }
+
+  /** The type and the custom fields of the issue (Tracker WI-26, FR-29). */
+  get parityOn(): boolean {
+    return this.flags.on(Flag.Parity)
   }
 
   @tracked duplicateOf = ''
@@ -480,6 +486,13 @@ export default class IssuePanel extends Component<IssuePanelSignature> {
         <dt data-test-kiln-issue-field-name>Cycle</dt>
         <dd data-test-kiln-issue-field-value>{{this.cycle}}</dd>
       </dl>
+
+      {{#if this.parityOn}}
+        {{! One form for each issue: a new issue gets a new draft. }}
+        {{#each (array this.row) key='id' as |row|}}
+          <IssueFields @row={{row}} />
+        {{/each}}
+      {{/if}}
 
       {{#if this.planningOn}}
         {{#if this.inTriage}}

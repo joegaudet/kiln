@@ -24,7 +24,11 @@ import { LatticeBoard, LatticeList } from '@ember-lattice/ember'
 import { Search, WifiOff } from 'lucide'
 import { PlaceMode, RANGE_TARGET, StateCategory } from '@kiln/tracker'
 import {
+  customFields,
   DocProblem,
+  fieldFilters,
+  fieldValues,
+  filterByFields,
   filterRows,
   groupKeys,
   inFlight,
@@ -226,9 +230,36 @@ export default class IssuesPage extends Component {
     return this.tracker.team && this.viewsOn ? savedViews(this.tracker.team, this.login) : []
   }
 
-  /** The rows that the filters of the view keep. */
+  /** Issue types, custom fields, templates and rules (Tracker WI-26, FR-29). */
+  get parityOn(): boolean {
+    return this.flags.on(Flag.Parity)
+  }
+
+  /** The rows that the filters of the view keep, with the filters on custom fields (FR-29). */
   get shownRows(): IssueRow[] {
-    return this.viewsOn ? filterRows(this.rows, this.viewState.filters) : this.rows
+    if (!this.viewsOn) return this.rows
+    const rows = filterRows(this.rows, this.viewState.filters)
+    const team = this.tracker.team
+    return this.parityOn && team
+      ? filterByFields(team, rows, fieldFilters(this.viewState.fields))
+      : rows
+  }
+
+  /** The choices of the filter on custom fields: each value that an issue has, "Size: M". */
+  get fieldOptions(): { value: string; text: string }[] {
+    void this.tracker.revision
+    const team = this.tracker.team
+    if (!team || !this.parityOn) return []
+    const fields = customFields(team)
+    const seen = new Map<string, string>()
+    for (const row of this.rows)
+      for (const [id, value] of fieldValues(team, row.id)) {
+        const field = fields.find(f => f.id === id)
+        if (field) seen.set(`${id}=${value}`, `${field.name}: ${value}`)
+      }
+    return [...seen]
+      .map(([value, text]) => ({ value, text }))
+      .sort((a, b) => a.text.localeCompare(b.text))
   }
 
   get isTable(): boolean {
@@ -561,6 +592,13 @@ export default class IssuesPage extends Component {
                 data-test-kiln-issues-planning
               >Projects and cycles</LinkTo>
             {{/if}}
+            {{#if this.parityOn}}
+              <LinkTo
+                @route='team-settings'
+                class='kiln-planning-link'
+                data-test-kiln-issues-settings
+              >Settings</LinkTo>
+            {{/if}}
             {{#if this.forecastOn}}
               <LinkTo
                 @route='estimates'
@@ -630,6 +668,7 @@ export default class IssuesPage extends Component {
             @login={{this.login}}
             @onSave={{this.saveView}}
             @onDelete={{this.deleteView}}
+            @fieldOptions={{this.fieldOptions}}
           />
         {{/if}}
 
