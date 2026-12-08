@@ -126,7 +126,7 @@ export function takeIssue(doc: TeamDoc, id: string, author: Author): TakeProblem
   if (!isReady(doc, issue)) return TakeProblem.NotReady
   const workflow = doc.team().workflow
   const to = workflow.find(s => s.category === StateCategory.Started) ?? DEFAULT_WORKFLOW[3]!
-  doc.set(id, 'assignee', author.actor.id, author)
+  if (issue.assignee === null) doc.set(id, 'assignee', author.actor.id, author)
   doc.move(id, to.id, author)
   return null
 }

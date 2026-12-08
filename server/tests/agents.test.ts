@@ -226,6 +226,18 @@ describe('agents take ready work (FR-28)', () => {
       expect(doc.issue(blocked!)!.assignee).toBeNull()
     })
 
+    it('takes again an issue that the agent has, after a person moves it back to Todo', async () => {
+      const [ready] = await seed()
+      const handle = await loadDoc(docs, ROOM, TEAM_DOC)
+      const vector = handle.encodeStateVector()
+      new TeamDoc(handle).set(ready!, 'assignee', 'agent:claude', joe)
+      await docs.append(ROOM, TEAM_DOC, b64(handle.encodeUpdate(vector)))
+      const { tool } = await mcp(await agentToken())
+      const { error, body } = await tool('kiln_take_issue', { key: 'KLN-1' })
+      expect(error).toBe(false)
+      expect(body).toMatchObject({ key: 'KLN-1', state: 'In progress', assignee: 'agent:claude' })
+    })
+
     it('writes a comment of the agent into the text of the issue', async () => {
       const [ready] = await seed()
       const { tool } = await mcp(await agentToken())
