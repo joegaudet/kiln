@@ -19,7 +19,7 @@ import {
   type CallToolResult,
 } from '@modelcontextprotocol/sdk/types.js'
 import type { KilnDatabase } from '@kiln/db'
-import { defineValue, readValue, text } from '@kiln/github'
+import { defineValue, orMissing, readValue, text } from '@kiln/github'
 import { PREFIX } from '@kiln/tracker'
 import type { ServerDeps } from './app.ts'
 import type { Tracker } from './tracker.ts'
@@ -79,6 +79,9 @@ async function createAgentToken(
 }
 
 const NameValue = defineValue<{ name: string }>('agent-token-request', { name: text() })
+const TeamValue = defineValue<{ team?: string }>('agent-team-arguments', {
+  team: orMissing(text()),
+})
 const KeyValue = defineValue<{ key: string }>('agent-issue-arguments', { key: text() })
 const CommentValue = defineValue<{ key: string; body: string }>('agent-comment-arguments', {
   key: text(),
@@ -110,7 +113,7 @@ const TOOLS = [
   {
     name: 'kiln_take_issue',
     description:
-      'Takes a ready issue: you become the assignee, and the issue moves to In progress. Move it to In review with a pull request. You cannot move an issue to Done.',
+      'Takes a ready issue: you become the assignee, and the issue moves to In progress. When you open a pull request with the key, the issue moves to In review. You cannot move an issue to Done.',
     inputSchema: {
       type: 'object' as const,
       properties: { key: { type: 'string' } },
@@ -154,7 +157,11 @@ function mcpServer(tracker: AgentTracker, agent: { agent: string; team: string }
     try {
       switch (params.name) {
         case 'kiln_ready_issues': {
-          const asked = params.arguments?.['team']
+          const asked = argsOf(
+            TeamValue,
+            params.arguments,
+            'Send { "team": "KLN" }, or no team',
+          ).team
           if (asked !== undefined && asked !== team)
             throw new ToolError(`This agent token is for the team ${team}.`)
           return answer({ team, issues: await tracker.agentReadyIssues(team) })

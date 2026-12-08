@@ -71,7 +71,7 @@ const benchdogAt = (at: number): Author => ({
  */
 const START = { tname: 'description', assoc: 0 }
 
-/** The longest comment of an agent: 10 KB, so a token cannot fill an issue text. */
+/** The longest comment of an agent: 10 KB of UTF-8, so a token cannot fill an issue text. */
 const COMMENT_LIMIT = 10_240
 
 /** The issue of `key` that an agent can change, or a `ToolError` with the words for the agent. */
@@ -387,7 +387,8 @@ export class Tracker {
    * comment, in the maps of `@dovetail-ts/tiptap`. The anchor is the start of the description.
    */
   async agentComment(team: string, key: string, agent: string, body: string) {
-    if (body.length > COMMENT_LIMIT) throw new ToolError('A comment of an agent has 10 KB or less.')
+    if (Buffer.byteLength(body, 'utf8') > COMMENT_LIMIT)
+      throw new ToolError('A comment of an agent has 10 KB or less.')
     const id = await this.#read(team, doc => issueFor(doc, team, key).id)
     const room = `team:${team}`
     const doc = issueTextDoc(id)

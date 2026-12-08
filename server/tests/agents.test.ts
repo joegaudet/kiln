@@ -187,6 +187,11 @@ describe('agents take ready work (FR-28)', () => {
         error: true,
         body: { error: 'This agent token is for the team KLN.' },
       })
+      // The arguments are a Millwork value: a team that is not text is a bad request.
+      expect(await tool('kiln_ready_issues', { team: 5 })).toEqual({
+        error: true,
+        body: { error: 'Send { "team": "KLN" }, or no team' },
+      })
     })
 
     it('gives one issue by its key', async () => {
@@ -247,11 +252,12 @@ describe('agents take ready work (FR-28)', () => {
     it('refuses a comment over 10 KB', async () => {
       await seed()
       const { tool } = await mcp(await agentToken())
+      const refused = { error: true, body: { error: 'A comment of an agent has 10 KB or less.' } }
       const long = await tool('kiln_comment_issue', { key: 'KLN-1', body: 'x'.repeat(10_241) })
-      expect(long).toEqual({
-        error: true,
-        body: { error: 'A comment of an agent has 10 KB or less.' },
-      })
+      expect(long).toEqual(refused)
+      // The limit counts the bytes of UTF-8: 5,121 letters é are 10,242 bytes.
+      const wide = await tool('kiln_comment_issue', { key: 'KLN-1', body: 'é'.repeat(5_121) })
+      expect(wide).toEqual(refused)
     })
 
     it('gives no ready issue of a Linear-backed team, and refuses a take and a comment', async () => {
