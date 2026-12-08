@@ -70,6 +70,12 @@ import GuideStatus from 'docs-app/components/guide-status'
         "actor": { "kind": "person", "id": "octocat" } }</code></pre>
     <ul>
       <li>Check the signature before you read the body.</li>
+      <li>
+        A change can come two times. Use
+        <code>event</code>
+        to find a second delivery of the same change.
+      </li>
+      <li>The server does not follow a redirect.</li>
       <li>A webhook gets the changes from the time you added it.</li>
       <li>An answer that is not 2xx sends the change again after the next change of the team.</li>
       <li>

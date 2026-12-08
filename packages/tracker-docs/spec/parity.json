@@ -316,7 +316,7 @@
         },
         {
           "file": "server/tests/parity.test.ts",
-          "title": "sends each change of state one time, signed with the secret of the webhook"
+          "title": "sends each change of state, signed with the secret, and not again when it got a 2xx"
         },
         {
           "file": "server/tests/export.test.ts",

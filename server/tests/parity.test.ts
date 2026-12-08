@@ -126,6 +126,26 @@ describe('the parity rows on the server (FR-29)', () => {
       } as never)
       expect(ok).toBe(false)
     })
+    it('refuses an issue text from a guest', async () => {
+      await (
+        await as('joe')
+      )('/teams/KLN/members', { login: 'gus', role: 'guest' })
+      await (
+        await as('joe')
+      )('/teams/KLN/members', { login: 'bo', role: 'member' })
+      const text = engine.create()
+      const before = text.encodeStateVector()
+      text.map('description').set('x', 'y')
+      const update = text.encodeUpdate(before)
+      const context = (id: string) =>
+        ({
+          user: { id, nodeId: `U_${id}` },
+          room: ROOM,
+          doc: `issue:${crypto.randomUUID()}`,
+        }) as never
+      expect(await tracker.validateUpdate(update, context('gus'))).toBe(false)
+      expect(await tracker.validateUpdate(update, context('bo'))).toBe(true)
+    })
   })
 
   describe('webhooks out', () => {
@@ -150,7 +170,7 @@ describe('the parity rows on the server (FR-29)', () => {
       expect(await db.selectFrom('kiln_webhooks').selectAll().execute()).toEqual([])
     })
 
-    it('sends each change of state one time, signed with the secret of the webhook', async () => {
+    it('sends each change of state, signed with the secret, and not again when it got a 2xx', async () => {
       const joe = await as('joe')
       const made = (await (
         await joe('/teams/KLN/webhooks', { url: 'https://hooks.example.com/kiln' })
@@ -181,6 +201,26 @@ describe('the parity rows on the server (FR-29)', () => {
         'joe',
       ])
       expect(await deliver('KLN')).toBe(0)
+    })
+
+    it('lets a write end before the deliveries after its pass end', async () => {
+      let release = () => {}
+      const teams: string[] = []
+      const slow = new Tracker({
+        db,
+        docs,
+        bus: new MemoryServerBus(),
+        now: () => now,
+        log: () => {},
+        afterPass: team => {
+          teams.push(team)
+          return new Promise<void>(done => (release = done))
+        },
+      })
+      await slow.change('KLN', doc => void doc.createIssue({ title: 'A' }, person('joe')))
+      expect(teams).toEqual(['KLN'])
+      release()
+      await slow.afterIdle()
     })
 
     it('sends a failed delivery again at the next pass', async () => {

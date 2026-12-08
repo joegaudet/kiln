@@ -8,7 +8,10 @@
 //   x-kiln-signature: sha256=<HMAC-SHA256 of the body with the secret, as hex>
 //
 // The body is the Millwork value `WebhookEventValue`. A delivery with no 2xx answer goes again at
-// the next pass. The table keeps the secret sealed with `KILN_WEBHOOK_KEY`, never in clear text.
+// the next pass. Two instances can send the same change at one time, so a receiver gets each
+// change at least once: it reads `event` to find a second delivery. The table keeps the secret
+// sealed with `KILN_WEBHOOK_KEY`, never in clear text. A write of the team does not wait for the
+// deliveries: they run after the pass (`afterPass` of the tracker).
 import { createHmac, randomBytes, randomUUID } from 'node:crypto'
 import type { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
@@ -177,6 +180,8 @@ async function post(options: DeliverOptions, hook: Hook, secret: string, body: s
         'x-kiln-signature': `sha256=${signature}`,
       },
       body,
+      // An https URL that redirects to another host gets no delivery.
+      redirect: 'error',
       signal: AbortSignal.timeout(10_000),
     })
     if (!res.ok) options.log(`webhook ${hook.id}: the answer was ${res.status}`)
