@@ -41,13 +41,16 @@ export const GROUPS: { name: string; pages: Page[] }[] = [
       { route: 'rollouts', name: 'Rollouts and the Live state' },
       { route: 'operate', name: 'Operate and the flag sources' },
       { route: 'feature-cycles', name: 'Feature cycles and predictions' },
+      { route: 'team-settings', name: 'Types, fields, templates and rules' },
       { route: 'database', name: 'The database' },
+      { route: 'own-server', name: 'Run your own server' },
     ],
   },
   {
     name: 'Connect',
     pages: [
       { route: 'agents', name: 'Agents take ready work' },
+      { route: 'teams-roles', name: 'Teams, roles and webhooks' },
       { route: 'lumberyard', name: 'Kiln and Lumberyard' },
     ],
   },
