@@ -123,17 +123,20 @@ export function fromPrNode(
   for (const entry of entries) allHeads.set(entry.pullRequest.headRefName, entry.pullRequest.number)
   const pr = toPullRequest(node, behindBy)
   const short = node.headRefOid.slice(0, 7)
-  const failed = failedRunsOf(node).map(run => ({
-    kind: TimelineKind.Check,
-    at: run.at,
-    actor: null,
-    text: run.name,
-    short,
-  }))
-  // Each failed check goes after the last item of GitHub that comes before it in time.
+  // One item for the head commit: a matrix of 30 failed jobs is one line, "3 checks failed on".
+  const failed = failedRunsOf(node)
   const timeline: TimelineItem[] = timelineOf(node, allHeads)
-  for (const check of failed) {
-    const after = timeline.findLastIndex(item => Date.parse(item.at) <= Date.parse(check.at))
+  if (failed.length > 0) {
+    const at = failed.map(run => run.at).reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a))
+    const check = {
+      kind: TimelineKind.Check,
+      at,
+      actor: null,
+      text: failed.length === 1 ? failed[0]!.name : `${failed.length} checks`,
+      short,
+    }
+    // The item goes after the last item of GitHub that comes before it in time.
+    const after = timeline.findLastIndex(item => Date.parse(item.at) <= Date.parse(at))
     timeline.splice(after + 1, 0, check)
   }
   const checks = checksOf(node)

@@ -1,9 +1,9 @@
 import Component from '@glimmer/component'
-import type Owner from '@ember/owner'
 import { waitForPromise } from '@ember/test-waiters'
 import { service } from '@ember/service'
 import { on } from '@ember/modifier'
 import { LinkTo } from '@ember/routing'
+import { modifier } from 'ember-modifier'
 import { Moon, PanelLeft, Settings, Sun } from 'lucide'
 import { Button, Icon } from '@ember-joinery/ember'
 import type RouterService from '@ember/routing/router-service'
@@ -65,10 +65,14 @@ export default class KilnSidebar extends Component {
   @service('stack-list') declare stackList: StackListService
   @service declare tracker: TrackerService
 
-  constructor(owner: Owner, args: object) {
-    super(owner, args)
-    void waitForPromise(this.#readCounts())
-  }
+  /**
+   * Reads the counts at the start, and again for each account: a sign-in after the start, or a
+   * switch to another account. The modifier runs again when its argument changes.
+   */
+  readCounts = modifier((_element: HTMLElement, [account]: [string | null]) => {
+    // After a tick: the reads of #readCounts must not make the modifier run again.
+    if (account !== null) void waitForPromise(Promise.resolve().then(() => this.#readCounts()))
+  })
 
   /**
    * The tree needs the list, and the Tracker group shows the team, its sync state and the counts
@@ -273,7 +277,7 @@ export default class KilnSidebar extends Component {
   <template>
     {{! The head, the nav and the tree stay at the top while the page scrolls. The foot is at the
       end of the page, as the boards draw it (TP-10). }}
-    <div class='kiln-sidebar-top'>
+    <div class='kiln-sidebar-top' {{this.readCounts this.host.account}}>
       <div class='kiln-sidebar-head'>
         <SidebarAccount />
         <Button

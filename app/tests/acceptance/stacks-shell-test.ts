@@ -105,4 +105,21 @@ module('Acceptance | the Stacks list in the three panes (board Stacks)', functio
       await a11yAuditChecked()
     })
   }
+
+  // The badges of the sidebar say 3 and 2. In the demo, each list shows that many pull requests.
+  for (const [list, numbers] of [
+    ['inbox', ['145', '144', '142']],
+    ['review-requests', ['144', '142']],
+  ] as const)
+    test(`the demo list ${list} shows only its pull requests: ${numbers.join(', ')}`, async function () {
+      await startDemo(this.owner)
+      await visit(`/?list=${list}`)
+
+      const pulls = async () =>
+        (await new TreeHarness(ember()).rows()).flatMap(
+          row => /(?<!Stack )#(\d+) ·/.exec(row)?.[1] ?? [],
+        )
+      await value(pulls).should.eql([...numbers])
+      await a11yAuditChecked()
+    })
 })

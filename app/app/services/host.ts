@@ -257,6 +257,11 @@ export default class HostService extends Service {
    */
   installUrl = async (): Promise<string | null> => (await this.host?.installUrl?.()) ?? null
 
+  /** True when Merge merges in the app: only the demo store does (Kiln plan WI-6, TP-9). */
+  get merges(): boolean {
+    return this.host?.capabilities().merge ?? false
+  }
+
   /** True when a link opens in a browser in this build (NFR-1): see `opensUrl` of @kiln/host. */
   opensUrl = (url: string | null): boolean =>
     url !== null && this.host !== null && opensUrl(this.host.capabilities(), url)

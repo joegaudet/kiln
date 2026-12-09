@@ -2,6 +2,7 @@
 // `?team=KEY`, or the first team of the user, in the order of GET /teams. GET is for the members
 // of the team. PUT is for the owners and the admins of the team, and refuses a bad value with 422.
 import type { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
 import { sql } from 'kysely'
 import { readValue } from '@kiln/github'
@@ -69,7 +70,12 @@ export function liveryRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
     return c.json({ ...readLivery(JSON.parse(row.livery)), builtOnKiln: row.built_on_kiln })
   })
 
-  app.put(LIVERY_PATH, async c => {
+  // A logo is 100 KB or less (MAX_LOGO of @kiln/stacks), so a larger body is not a livery.
+  const limit = bodyLimit({
+    maxSize: 150 * 1024,
+    onError: c => c.json({ error: 'A livery is 150 KB or less' }, 413),
+  })
+  app.put(LIVERY_PATH, limit, async c => {
     const login = await guards.loginOf(c.req.header('authorization'))
     if (login === null) throw new HTTPException(401, { message: 'Sign in first' })
     const team = await teamOf(login, c.req.query('team'))

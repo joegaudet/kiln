@@ -38,6 +38,7 @@ import Tree from 'kiln/components/stack-list/tree'
 import { Layout, StackView } from 'kiln/enums'
 import type ClockService from 'kiln/services/clock'
 import LinkOut from 'kiln/components/stack-list/link-out'
+import type HostService from 'kiln/services/host'
 import RailFoot from 'kiln/components/stack-list/rail-foot'
 import type StackListService from 'kiln/services/stack-list'
 import type TeamHistoryService from 'kiln/services/team-history'
@@ -118,6 +119,7 @@ export default class StackPage extends Component<{
   }
 }> {
   @service('stack-list') declare stackList: StackListService
+  @service declare host: HostService
   @service('team-history') declare teamHistory: TeamHistoryService
   @service declare clock: ClockService
 
@@ -152,6 +154,11 @@ export default class StackPage extends Component<{
   get nextReview(): Member | null {
     const members = [...(this.group?.members ?? [])].reverse()
     return members.find(m => !m.pr.isDraft && m.signals.review === ReviewSignal.Required) ?? null
+  }
+
+  /** True while the demo merges: a second click sends no second merge. */
+  get mergeBusy(): boolean {
+    return this.stackList.merging !== null
   }
 
   /** The bottom pull request, when it is ready to merge: the header offers "Merge #n". */
@@ -521,13 +528,25 @@ export default class StackPage extends Component<{
               {{asButton variant='outline'}}
             />
           {{/if}}
-          {{! Kiln plan WI-6: Merge merges the bottom pull request on GitHub. }}
+          {{! Kiln plan WI-6 (the merge box) is not built: Merge opens the merge box of GitHub.
+            Only the demo merges in its store (TP-9). The two look the same (board Main). }}
           {{#if this.mergeable}}
-            <Button
-              data-test-kiln-stack-action
-              data-test-kiln-stack-merge
-              {{on 'click' (fn this.stackList.merge this.mergeable.pr)}}
-            >Merge #{{this.mergeable.pr.number}}</Button>
+            {{#if this.host.merges}}
+              <Button
+                disabled={{this.mergeBusy}}
+                data-test-kiln-stack-action
+                data-test-kiln-stack-merge
+                {{on 'click' (fn this.stackList.merge this.mergeable.pr)}}
+              >Merge #{{this.mergeable.pr.number}}</Button>
+            {{else}}
+              <LinkOut
+                @url={{this.mergeable.pr.url}}
+                @text='Merge #{{this.mergeable.pr.number}}'
+                data-test-kiln-stack-action
+                data-test-kiln-stack-merge
+                {{asButton}}
+              />
+            {{/if}}
           {{/if}}</:actions></ShellToolbar>
       <div class='kiln-stack-page'>
 

@@ -23,6 +23,7 @@ import {
 } from '@kiln/test-support'
 import { callsOf, fakeHost, startKiln, withPrAnswers } from 'kiln/tests/helpers/kiln'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
+import { stack5Host } from 'kiln/stories/seed'
 import { value } from 'kiln/tests/helpers/value'
 
 const URL_226 = '/pr/joegaudet/ember-lattice/226/conversation'
@@ -41,6 +42,17 @@ const notFound = () =>
 
 module('Acceptance | the PR frame (FR-9)', function (hooks) {
   setupApplicationTest(hooks)
+
+  // NFR-6: the Plan tab has no acceptance criteria now (the Plan page has them), so the frame
+  // reads no PRD page.
+  test('the frame of a pull request of a plan reads no PRD page', async function () {
+    const { host } = await startKiln(this.owner, stack5Host())
+    await visit('/pr/joegaudet/harnessed/144/conversation')
+
+    await new PrFrameHarness(ember()).title.should.contain('Playwright')
+    await value(() => callsOf(host)).should.not.contain('KilnPage joegaudet')
+    await a11yAuditChecked()
+  })
 
   test('a click on #226 opens it in place: "2 of 4 in stack #12", and the URL of its Conversation', async function () {
     const { host } = await startKiln(this.owner)

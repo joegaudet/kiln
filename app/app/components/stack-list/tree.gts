@@ -94,8 +94,7 @@ export default class Tree extends Component<{
   }
 
   select(row: TreeRow): void {
-    const group = groupOfRow(row)
-    if (group) this.args.onSelect?.(row.id, group)
+    this.args.onSelect?.(row.id, groupOfRow(row))
   }
 
   /** A click on a row selects it. Lattice gives each row its ID in `data-row-id`. */

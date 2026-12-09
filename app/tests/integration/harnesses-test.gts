@@ -1014,6 +1014,7 @@ module('Integration | the Kiln harnesses', function (hooks) {
     const page = new StackPageHarness(ember())
 
     await page.actions.should.eql(['Refresh', 'Merge #1'])
+    await page.mergeUrl.should.equal('')
     await page.current.should.equal('1/2')
     await page.prdStatus.should.equal('Approved')
     await page.prdSource.should.equal('From a.html. Joe · updated 2026-12-03.')
