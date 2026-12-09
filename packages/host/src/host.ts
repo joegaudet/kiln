@@ -25,6 +25,8 @@ export interface Capabilities {
 export interface Account {
   login: string
   source: 'gh' | 'app'
+  /** The name of the person, for example "Joe Gaudet", when the host knows it. */
+  name?: string
 }
 
 export interface GitHubPort {

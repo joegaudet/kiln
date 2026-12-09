@@ -608,11 +608,11 @@ export default class IssuesPage extends Component {
     {{! The page takes Mod+Z for the undo of this person. }}
     {{! template-lint-disable no-invalid-interactive }}
     <div class='kiln-page' data-test-kiln-issues {{on 'keydown' this.onKey}}>
-      <ShellToolbar @inspector={{true}}>
-        <:default><Breadcrumb as |b|>
+      <ShellToolbar>
+        <:default><Breadcrumb class='kiln-crumbs' as |b|>
             <b.List>
               <b.Item>Issues</b.Item>
-              <b.Separator />
+              <b.Separator>/</b.Separator>
               <b.Item><b.Page data-test-kiln-issues-title>{{this.title}}</b.Page></b.Item>
             </b.List>
           </Breadcrumb></:default>

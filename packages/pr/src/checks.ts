@@ -127,6 +127,17 @@ function job(node: Read<ContextNode>): { workflow: string; job: CheckJob } {
   }
 }
 
+/** The check runs of the head that failed, with the time that each ended (board Main). */
+export function failedRunsOf(node: Read<PrNode>): Array<{ name: string; at: string }> {
+  return (node.statusCheckRollup?.contexts.nodes ?? []).flatMap(context =>
+    context.__typename === 'CheckRun' &&
+    context.completedAt !== null &&
+    runState(context.status, context.conclusion) === JobState.Failed
+      ? [{ name: context.name, at: context.completedAt }]
+      : [],
+  )
+}
+
 const rank = (state: JobState) => ORDER.indexOf(state)
 
 /** The jobs by workflow: the groups with a failed job first, and in a group the failed jobs first. */

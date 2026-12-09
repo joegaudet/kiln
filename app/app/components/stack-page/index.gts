@@ -1,4 +1,5 @@
 import ShellToolbar from 'kiln/components/shell/toolbar'
+import ShellInspector from 'kiln/components/shell/inspector'
 import Component from '@glimmer/component'
 import { cached } from '@glimmer/tracking'
 import { service } from '@ember/service'
@@ -496,14 +497,14 @@ export default class StackPage extends Component<{
 
   <template>
     <div class='kiln-page' data-test-kiln-stack-page>
-      <ShellToolbar><:default><Breadcrumb class='kiln-stack-crumbs' as |b|>
+      <ShellToolbar><:default><Breadcrumb class='kiln-crumbs' as |b|>
             <b.List>
               <b.Item data-test-kiln-stack-crumb>
                 <LinkTo @route='index' {{b.link}}>Stacks</LinkTo>
               </b.Item>
-              <b.Separator />
+              <b.Separator>/</b.Separator>
               <b.Item data-test-kiln-stack-crumb>{{@repo}}</b.Item>
-              <b.Separator />
+              <b.Separator>/</b.Separator>
               <b.Item data-test-kiln-stack-crumb><b.Page>Stack #{{@number}}</b.Page></b.Item>
             </b.List>
           </Breadcrumb></:default><:actions>
@@ -637,131 +638,131 @@ export default class StackPage extends Component<{
             {{/if}}
           </section>
 
-          <aside
-            class='kiln-stack-plan'
-            aria-label='The plan of the stack'
-            data-test-kiln-stack-plan
-          >
-            {{#if this.message}}
-              <p class='kiln-muted' data-test-kiln-stack-plan-message>{{this.message}}</p>
-            {{/if}}
-            {{#if this.planModels}}
-              <Card class='kiln-card kiln-stack-prd' as |c|>
-                <c.Header>
-                  <span class='kiln-stack-prd-kind'>
-                    <span class='kiln-stack-tile-name'>PRD</span>
-                    {{#if this.prdMeta.status}}
-                      <span
-                        class='kiln-stack-state'
-                        data-state='ready'
-                        data-test-kiln-stack-prd-status
-                      >{{this.prdMeta.status}}</span>
-                    {{/if}}
-                  </span>
-                  <c.Title>
-                    <h2 class='kiln-stack-prd-title'>
-                      <LinkTo
-                        @route='plan'
-                        @models={{this.planModels}}
-                      >{{this.line.prd.title}}</LinkTo>
-                    </h2>
-                  </c.Title>
-                  {{#if this.pagePath}}
-                    <c.Description data-test-kiln-stack-prd-source>From
-                      <code>{{this.pagePath}}</code>
-                      at the head of the default branch.
-                      {{this.prdMeta.byline}}</c.Description>
+        </div>
+      </div>
+      {{! The three panes (TP-10): the plan column of the ladders board is the inspector. }}
+      <ShellInspector @label='Plan' data-test-kiln-stack-plan-inspector>
+        <div class='kiln-inspector-head'><h2>Plan</h2></div>
+        <div class='kiln-inspector-body kiln-stack-plan' data-test-kiln-stack-plan>
+          {{#if this.message}}
+            <p class='kiln-muted' data-test-kiln-stack-plan-message>{{this.message}}</p>
+          {{/if}}
+          {{#if this.planModels}}
+            <Card class='kiln-card kiln-stack-prd' as |c|>
+              <c.Header>
+                <span class='kiln-stack-prd-kind'>
+                  <span class='kiln-stack-tile-name'>PRD</span>
+                  {{#if this.prdMeta.status}}
+                    <span
+                      class='kiln-stack-state'
+                      data-state='ready'
+                      data-test-kiln-stack-prd-status
+                    >{{this.prdMeta.status}}</span>
                   {{/if}}
-                </c.Header>
-                <c.Content class='kiln-stack-prd-body'>
-                  {{! A segmented bar: the Joinery Progress shows one value, and the board shows four. }}
-                  <div
-                    class='kiln-stack-progress'
-                    role='img'
-                    aria-label={{this.progress.label}}
-                    data-test-kiln-stack-progress
-                  >
-                    {{#each this.progress.parts as |part|}}
-                      <span data-state={{part.state}} style={{part.style}}></span>
-                    {{/each}}
-                  </div>
-                  <ul class='kiln-stack-legend' aria-hidden='true'>
-                    {{#each this.progress.parts as |part|}}
-                      <li data-state={{part.state}}>{{part.count}} {{part.legend}}</li>
-                    {{/each}}
-                  </ul>
-                  <ol class='kiln-stack-items'>
-                    {{#each this.rows as |row|}}
-                      <li class='kiln-stack-item' data-test-kiln-plan-item>
-                        <span class='kiln-stack-item-id'>{{row.id}}</span>
-                        <span class='kiln-stack-item-title'>{{row.title}}</span>
-                        <span class='kiln-stack-item-pr'>{{row.pr}}</span>
-                        <span class='kiln-stack-state' data-state={{row.state}}>{{row.word}}</span>
-                      </li>
-                    {{/each}}
-                  </ol>
-                  <div class='kiln-stack-actions'>
+                </span>
+                <c.Title>
+                  <h2 class='kiln-stack-prd-title'>
                     <LinkTo
                       @route='plan'
                       @models={{this.planModels}}
-                      data-test-kiln-stack-open-plan
-                      {{asButton}}
-                    >Open the plan</LinkTo>
-                    {{#if this.docs.pagesUrl}}
-                      <LinkOut
-                        @url={{this.docs.pagesUrl}}
-                        @text='Knowledge base'
-                        {{asButton variant='outline'}}
-                      />
-                    {{/if}}
-                  </div>
-                </c.Content>
-              </Card>
+                    >{{this.line.prd.title}}</LinkTo>
+                  </h2>
+                </c.Title>
+                {{#if this.pagePath}}
+                  <c.Description data-test-kiln-stack-prd-source>From
+                    <code>{{this.pagePath}}</code>
+                    at the head of the default branch.
+                    {{this.prdMeta.byline}}</c.Description>
+                {{/if}}
+              </c.Header>
+              <c.Content class='kiln-stack-prd-body'>
+                {{! A segmented bar: the Joinery Progress shows one value, and the board shows four. }}
+                <div
+                  class='kiln-stack-progress'
+                  role='img'
+                  aria-label={{this.progress.label}}
+                  data-test-kiln-stack-progress
+                >
+                  {{#each this.progress.parts as |part|}}
+                    <span data-state={{part.state}} style={{part.style}}></span>
+                  {{/each}}
+                </div>
+                <ul class='kiln-stack-legend' aria-hidden='true'>
+                  {{#each this.progress.parts as |part|}}
+                    <li data-state={{part.state}}>{{part.count}} {{part.legend}}</li>
+                  {{/each}}
+                </ul>
+                <ol class='kiln-stack-items'>
+                  {{#each this.rows as |row|}}
+                    <li class='kiln-stack-item' data-test-kiln-plan-item>
+                      <span class='kiln-stack-item-id'>{{row.id}}</span>
+                      <span class='kiln-stack-item-title'>{{row.title}}</span>
+                      <span class='kiln-stack-item-pr'>{{row.pr}}</span>
+                      <span class='kiln-stack-state' data-state={{row.state}}>{{row.word}}</span>
+                    </li>
+                  {{/each}}
+                </ol>
+                <div class='kiln-stack-actions'>
+                  <LinkTo
+                    @route='plan'
+                    @models={{this.planModels}}
+                    data-test-kiln-stack-open-plan
+                    {{asButton}}
+                  >Open the plan</LinkTo>
+                  {{#if this.docs.pagesUrl}}
+                    <LinkOut
+                      @url={{this.docs.pagesUrl}}
+                      @text='Knowledge base'
+                      {{asButton variant='outline'}}
+                    />
+                  {{/if}}
+                </div>
+              </c.Content>
+            </Card>
 
+            <Card class='kiln-card' as |c|>
+              <c.Header class='kiln-stack-card-head'>
+                <c.Title><h2 class='kiln-stack-h3'>Requirements</h2></c.Title>
+                <span class='kiln-muted' data-test-kiln-plan-coverage>{{this.coverage}}</span>
+              </c.Header>
+              <c.Content>
+                <ul class='kiln-stack-reqs'>
+                  {{#each this.requirements as |req|}}
+                    <li
+                      class='kiln-stack-req'
+                      data-state={{req.state}}
+                      title={{req.note}}
+                      data-test-kiln-plan-req
+                    >{{req.id}}</li>
+                  {{/each}}
+                </ul>
+                <p class='kiln-stack-small'>The colour of each requirement is the state of the
+                  furthest pull request that covers it.
+                  {{#if this.waiting}}<span
+                      data-test-kiln-plan-req-wait
+                    >{{this.waiting}}</span>{{/if}}</p>
+              </c.Content>
+            </Card>
+
+            {{#if this.decisions.length}}
               <Card class='kiln-card' as |c|>
-                <c.Header class='kiln-stack-card-head'>
-                  <c.Title><h2 class='kiln-stack-h3'>Requirements</h2></c.Title>
-                  <span class='kiln-muted' data-test-kiln-plan-coverage>{{this.coverage}}</span>
-                </c.Header>
+                <c.Header><c.Title><h2 class='kiln-stack-h3'>Decisions</h2></c.Title></c.Header>
                 <c.Content>
-                  <ul class='kiln-stack-reqs'>
-                    {{#each this.requirements as |req|}}
-                      <li
-                        class='kiln-stack-req'
-                        data-state={{req.state}}
-                        title={{req.note}}
-                        data-test-kiln-plan-req
-                      >{{req.id}}</li>
+                  <ul class='kiln-stack-decisions'>
+                    {{#each this.decisions as |decision|}}
+                      <li data-test-kiln-plan-decision>
+                        <span class='kiln-stack-decision-id'>{{decision.id}}</span>
+                        <span>{{decision.text}}
+                          <span class='kiln-muted'>{{decision.prs}}</span></span>
+                      </li>
                     {{/each}}
                   </ul>
-                  <p class='kiln-stack-small'>The colour of each requirement is the state of the
-                    furthest pull request that covers it.
-                    {{#if this.waiting}}<span
-                        data-test-kiln-plan-req-wait
-                      >{{this.waiting}}</span>{{/if}}</p>
                 </c.Content>
               </Card>
-
-              {{#if this.decisions.length}}
-                <Card class='kiln-card' as |c|>
-                  <c.Header><c.Title><h2 class='kiln-stack-h3'>Decisions</h2></c.Title></c.Header>
-                  <c.Content>
-                    <ul class='kiln-stack-decisions'>
-                      {{#each this.decisions as |decision|}}
-                        <li data-test-kiln-plan-decision>
-                          <span class='kiln-stack-decision-id'>{{decision.id}}</span>
-                          <span>{{decision.text}}
-                            <span class='kiln-muted'>{{decision.prs}}</span></span>
-                        </li>
-                      {{/each}}
-                    </ul>
-                  </c.Content>
-                </Card>
-              {{/if}}
             {{/if}}
-          </aside>
+          {{/if}}
         </div>
-      </div>
+      </ShellInspector>
       {{! The link chips of the pull requests open the links dialog (FR-7). }}
       <LinksDialog />
     </div>

@@ -232,9 +232,17 @@ export default class KilnSidebar extends Component {
     return this.host.appAccount ?? this.host.account ?? ''
   }
 
-  /** The avatar: the first letter of the login. Kiln loads no image from GitHub. */
+  /**
+   * The avatar: the initials of the name of the account (board Sidebar: "JG"), or the first
+   * letter of the login. Kiln loads no image from GitHub.
+   */
   get initial(): string {
-    return this.login.charAt(0).toUpperCase()
+    const name = this.host.accounts.find(account => account.login === this.login)?.name
+    const words = name?.split(/\s+/).filter(Boolean) ?? [this.login]
+    return words
+      .slice(0, 2)
+      .map(word => word.charAt(0).toUpperCase())
+      .join('')
   }
 
   /** "Updated 9:02 AM · 4,988 points": the time of the list and the GitHub points left. */
@@ -263,67 +271,71 @@ export default class KilnSidebar extends Component {
   }
 
   <template>
-    <div class='kiln-sidebar-head'>
-      <SidebarAccount />
-      <Button
-        @variant='ghost'
-        @size='icon'
-        class='kiln-sidebar-collapse'
-        aria-label='Hide the sidebar (⌘B)'
-        {{on 'click' this.shell.toggleSidebar}}
-      ><Icon @icon={{PanelLeft}} @size={{18}} /></Button>
-    </div>
-    {{#if this.host.ready}}
-      <div class='kiln-sidebar-search'><SidebarSearch /></div>
-      <ul class='kiln-nav' aria-label='Lists'>
-        {{#each this.nav as |item|}}
-          <li>
-            <LinkTo
-              @route={{item.route}}
-              @query={{item.query}}
-              class='kiln-nav-link'
-              aria-current={{item.current}}
-              data-test-kiln-nav-link
-            >
-              <span class='kiln-nav-glyph' data-glyph={{item.glyph}}></span>
-              <span class='kiln-nav-name'>{{item.name}}</span>
-              {{#if item.meta}}<span class='kiln-nav-count'>{{item.meta}}</span>{{/if}}
-            </LinkTo>
-          </li>
-        {{/each}}
-      </ul>
-      {{#if this.trackerNav.length}}
-        <div class='kiln-nav-group'>
-          <div class='kiln-nav-group-head'>
-            <span class='kiln-nav-group-name' id='kiln-tracker-label'>Tracker</span>
-            <span
-              class='kiln-nav-group-state'
-              data-test-kiln-tracker-state
-            >{{this.trackerState}}</span>
+    {{! The head, the nav and the tree stay at the top while the page scrolls. The foot is at the
+      end of the page, as the boards draw it (TP-10). }}
+    <div class='kiln-sidebar-top'>
+      <div class='kiln-sidebar-head'>
+        <SidebarAccount />
+        <Button
+          @variant='ghost'
+          @size='icon'
+          class='kiln-sidebar-collapse'
+          aria-label='Hide the sidebar (⌘B)'
+          {{on 'click' this.shell.toggleSidebar}}
+        ><Icon @icon={{PanelLeft}} @size={{18}} /></Button>
+      </div>
+      {{#if this.host.ready}}
+        <div class='kiln-sidebar-search'><SidebarSearch /></div>
+        <ul class='kiln-nav' aria-label='Lists'>
+          {{#each this.nav as |item|}}
+            <li>
+              <LinkTo
+                @route={{item.route}}
+                @query={{item.query}}
+                class='kiln-nav-link'
+                aria-current={{item.current}}
+                data-test-kiln-nav-link
+              >
+                <span class='kiln-nav-glyph' data-glyph={{item.glyph}}></span>
+                <span class='kiln-nav-name'>{{item.name}}</span>
+                {{#if item.meta}}<span class='kiln-nav-count'>{{item.meta}}</span>{{/if}}
+              </LinkTo>
+            </li>
+          {{/each}}
+        </ul>
+        {{#if this.trackerNav.length}}
+          <div class='kiln-nav-group'>
+            <div class='kiln-nav-group-head'>
+              <span class='kiln-nav-group-name' id='kiln-tracker-label'>Tracker</span>
+              <span
+                class='kiln-nav-group-state'
+                data-test-kiln-tracker-state
+              >{{this.trackerState}}</span>
+            </div>
+            <ul class='kiln-nav' aria-labelledby='kiln-tracker-label'>
+              {{#each this.trackerNav as |item|}}
+                <li>
+                  <LinkTo
+                    @route={{item.route}}
+                    @models={{item.models}}
+                    class='kiln-nav-link'
+                    aria-current={{item.current}}
+                    data-test-kiln-nav-link
+                  >
+                    <span class='kiln-nav-glyph' data-glyph={{item.glyph}}></span>
+                    <span class='kiln-nav-name'>{{item.name}}</span>
+                    {{#if item.meta}}<span class='kiln-nav-meta'>{{item.meta}}</span>{{/if}}
+                  </LinkTo>
+                </li>
+              {{/each}}
+            </ul>
           </div>
-          <ul class='kiln-nav' aria-labelledby='kiln-tracker-label'>
-            {{#each this.trackerNav as |item|}}
-              <li>
-                <LinkTo
-                  @route={{item.route}}
-                  @models={{item.models}}
-                  class='kiln-nav-link'
-                  aria-current={{item.current}}
-                  data-test-kiln-nav-link
-                >
-                  <span class='kiln-nav-glyph' data-glyph={{item.glyph}}></span>
-                  <span class='kiln-nav-name'>{{item.name}}</span>
-                  {{#if item.meta}}<span class='kiln-nav-meta'>{{item.meta}}</span>{{/if}}
-                </LinkTo>
-              </li>
-            {{/each}}
-          </ul>
-        </div>
+        {{/if}}
+        <SidebarTree />
+      {{else}}
+        <div class='kiln-sidebar-fill'></div>
       {{/if}}
-      <SidebarTree />
-    {{else}}
-      <div class='kiln-sidebar-fill'></div>
-    {{/if}}
+    </div>
     <div class='kiln-sidebar-foot' data-test-kiln-sidebar-foot>
       {{#if this.login}}
         <span class='kiln-avatar' aria-hidden='true'>{{this.initial}}</span>

@@ -101,6 +101,26 @@ describe('the timeline (FR-10)', () => {
   })
 })
 
+// Board Main: the timeline of #229 has its failed check after the push.
+describe('the failed checks in the timeline', () => {
+  it('adds a check item for each failed check run of the head, in the order of time', () => {
+    const frame = fromPrNode(prNode(229), 'joegaudet')
+
+    expect(frame.timeline.map(item => [item.kind, item.text, item.short])).toEqual([
+      [TimelineKind.Commit, 'Measure rows with ResizeObserver', '2290000'],
+      [TimelineKind.Check, 'test (chrome)', '2290000'],
+    ])
+    expect(frame.timeline[1]).toMatchObject({ at: '2026-12-04T08:02:00Z', actor: null })
+    expect(frame.counts.conversation).toBe(1)
+  })
+
+  it('adds no check item when each check passes', () => {
+    const frame = fromPrNode(prNode(224), 'joegaudet')
+
+    expect(frame.timeline.some(item => item.kind === TimelineKind.Check)).toBe(false)
+  })
+})
+
 describe('the marker review of a polish round (FR-16)', () => {
   // The marker of skillsaw polishMarker: each < and > of the JSON is an escape.
   const marker = '<!-- skillsaw:polish {"round":2,"report":"quality/2026-12-05-a\\u003cb"} -->'

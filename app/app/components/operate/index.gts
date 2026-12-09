@@ -220,7 +220,7 @@ export default class OperatePage extends Component<OperateSignature> {
 
   <template>
     <div class='kiln-page kiln-operate-page' data-test-kiln-operate>
-      <ShellToolbar @inspector={{if this.answer true false}}>
+      <ShellToolbar>
         <:default>
           <h1 data-test-kiln-title>Operate</h1>
           {{#if this.answer}}
