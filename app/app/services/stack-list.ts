@@ -21,6 +21,7 @@ import {
 } from '@kiln/stacks'
 import type ClockService from 'kiln/services/clock'
 import type HostService from 'kiln/services/host'
+import type RailwayService from 'kiln/services/railway'
 
 /**
  * The Created list of the account, and its refresh (FR-5): when the window gets the focus, each
@@ -32,6 +33,7 @@ export default class StackListService extends Service {
   @service declare host: HostService
   @service declare clock: ClockService
   @service declare router: RouterService
+  @service declare railway: RailwayService
 
   @tracked list: LoadedList | null = null
   /** The message of the last read that failed, or null. */
@@ -66,7 +68,7 @@ export default class StackListService extends Service {
       this.error = error instanceof Error ? error.message : String(error)
       return
     }
-    await waitForPromise(this.#readLinks(account, forceLinks))
+    await waitForPromise(Promise.all([this.#readLinks(account, forceLinks), this.railway.load()]))
   }
 
   /** Reads the links of the repos that are new, old, or failed. A failed read shows no chip. */

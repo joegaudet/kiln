@@ -9,6 +9,7 @@
 // https://docs.github.com/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app
 import { appJwt } from './app.js'
 import { ConfigError, readConfig, type WorkerConfig } from './config.js'
+import { environmentViews, type RailwayPort } from './railway.js'
 
 /** The version of the API of the worker. Kiln reads it in GET /health. */
 export const API_VERSION = '1.0.0'
@@ -21,6 +22,8 @@ export interface WorkerDeps {
   env: Record<string, string | undefined>
   now: () => number
   log: (line: string) => void
+  /** The Railway API. With none, POST /railway/environments answers 501. */
+  railway?: RailwayPort
 }
 
 class HttpError extends Error {
@@ -65,6 +68,15 @@ async function route(request: Request, path: string, deps: WorkerDeps): Promise<
         : await refresh(config, body, deps)
     return withCors(tokens, origin)
   }
+  if (path === '/railway/environments') {
+    const config = readConfig(deps.env)
+    if (origin === null || !config.allowedOrigins.includes(origin))
+      return answer({ error: 'This origin may not call the worker' }, 403)
+    if (request.method === 'OPTIONS')
+      return preflight(origin, 'POST', 'content-type, authorization')
+    if (request.method !== 'POST') return withCors(answer({ error: 'Use POST' }, 405), origin)
+    return withCors(await railwayEnvironments(request, deps), origin)
+  }
   if (path === '/health' && (request.method === 'GET' || request.method === 'OPTIONS')) {
     const config = readConfig(deps.env)
     const allowed = origin !== null && config.allowedOrigins.includes(origin)
@@ -76,6 +88,25 @@ async function route(request: Request, path: string, deps: WorkerDeps): Promise<
     return allowed ? withCors(health, origin) : health
   }
   return answer({ error: 'No such route' }, 404)
+}
+
+/** A Railway ID is a UUID. The limit keeps a long text out of the call to Railway. */
+const MAX_PROJECT_ID = 64
+
+async function railwayEnvironments(request: Request, deps: WorkerDeps): Promise<Response> {
+  if (deps.railway === undefined) return answer({ error: 'This worker has no Railway' }, 501)
+  const token = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '')?.[1]
+  const { projectId } = await readJson(request)
+  if (token === undefined || typeof projectId !== 'string' || projectId === '')
+    throw new HttpError(400, 'Send the Railway token and the projectId')
+  if (projectId.length > MAX_PROJECT_ID) throw new HttpError(400, 'The projectId is too long')
+  try {
+    const list = await deps.railway.prEnvironments(token, projectId)
+    return answer({ environments: environmentViews(projectId, list) })
+  } catch {
+    // The text of a Railway error can hold the request: the page gets none of it.
+    throw new HttpError(502, 'Railway refused the call or did not answer')
+  }
 }
 
 async function exchange(config: WorkerConfig, body: Record<string, unknown>, deps: WorkerDeps) {
@@ -169,13 +200,13 @@ function withCors(response: Response, origin: string): Response {
   return response
 }
 
-function preflight(origin: string, method = 'POST'): Response {
+function preflight(origin: string, method = 'POST', headers = 'content-type'): Response {
   return withCors(
     new Response(null, {
       status: 204,
       headers: {
         'access-control-allow-methods': method,
-        'access-control-allow-headers': 'content-type',
+        'access-control-allow-headers': headers,
         'access-control-max-age': '600',
       },
     }),

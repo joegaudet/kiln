@@ -177,6 +177,14 @@ The Electron binary downloads when it starts for the first time.
     spec of the service `kiln-auth`. It has no secret.
   - `tests/node.test.ts` sends each call to the Node server and to the Vercel functions, and
     the answers must be equal. `tests/railway.test.ts` bundles `main.ts` and starts it in Node.
+  - `POST /railway/environments` gives the Railway PR environments of a project to the PWA:
+    the state, the URL and the page of the logs (`src/railway.ts`). The Railway API allows only
+    the origin `https://railway.com` (CORS), so the browser cannot call it. The page sends the
+    Railway token of the user in `authorization`, and the worker keeps no token. The worker
+    calls Railway through `RailwayPort`. With no port, the route answers 501.
+  - `@railyard-ts/core` is not on npm yet (joegaudet/railyard#1). `railwayPort` of
+    `src/railway.ts` has one TODO line where its `createClient` goes, and the types there are a
+    copy. `main.ts` and `vercel.ts` both use `railwayPort`.
   - The cutover to Railway, in this order:
     1. Set the IDs in `worker/railyard.json`. Then run `railyard deploy worker/railyard.json`.
        It makes the service and builds `worker/Dockerfile` (the variable
@@ -218,6 +226,11 @@ The Electron binary downloads when it starts for the first time.
     with `node scripts/workbench-footer/footer.mjs --from <kit>`.
   - Write the guide from the code, the PRD and the README. Do not describe a feature that Kiln
     does not have.
+- The Railway PR environments (the PWA only): the account menu has the item Railway PR
+  environments. Its dialog keeps the project ID and the Railway token, sealed together in the
+  IndexedDB store `kiln-railway` (`TokenStore`). Railway is off until the user saves them. The
+  service `railway` reads the environments with each read of the list. A failed read shows
+  nothing. Sign out deletes the token. `DeployState` of `app/enums.ts` maps each Railway status to Building, Live or Failed.
 - `app`: the Ember app (Vite and Embroider). Its render and acceptance tests use the harnesses,
   and each one ends with `a11yAuditChecked()`. They check with `should`, never with `assert`, and
   they read no element with `querySelector`: the lint step refuses both. A value that is not on

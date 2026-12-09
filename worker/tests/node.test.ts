@@ -69,6 +69,16 @@ describe('the worker as a Node server (Railway)', () => {
     expect(fromNode).toEqual(fromVercel)
   })
 
+  it('answers a preflight of /railway/environments as the Vercel functions do', async () => {
+    const { fromNode, fromVercel } = await both({
+      method: 'OPTIONS',
+      path: '/railway/environments',
+      headers: { origin: ORIGIN },
+    })
+    expect(fromNode.status).toBe(204)
+    expect(fromNode).toEqual(fromVercel)
+  })
+
   it('refuses an origin that is not allowed, as the Vercel functions do', async () => {
     const { fromNode, fromVercel } = await both(
       post({ code: 'c', redirectUri: 'r' }, 'https://evil.test'),

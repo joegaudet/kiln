@@ -2,6 +2,7 @@ import type { TOC } from '@ember/component/template-only'
 import { LinkTo } from '@ember/routing'
 import { Badge } from '@ember-joinery/ember'
 import LinksChips from './links-chips.gts'
+import RailwayEnv from './railway-env.gts'
 import PlanLine from './plan-line.gts'
 import Signal, { type SignalKind } from './signal.gts'
 import { groupSummary, mergeLineText, positionOf, prModels } from './text.ts'
@@ -59,6 +60,7 @@ export const PrCell: TOC<{ Args: { row: TreeRow; withSignals?: boolean } }> = <t
               ·
               {{member.pr.head}}
               <LinksChips @member={{member}} @group={{group}} @inGrid={{true}} />
+              <RailwayEnv @pr={{member.pr}} @inGrid={{true}} />
             </span>
           </span>
           {{#if @withSignals}}

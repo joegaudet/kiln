@@ -2,6 +2,7 @@
 // the links query.
 // The shapes follow the queries of @kiln/github, which tests/queries.test.ts checks against the
 // GitHub schema (FW-1). Each builder gives a full node, and a test changes only its fields.
+import type { RailwayEnvironment } from './host.ts'
 import type { GraphQLAnswer, ListData, ListNode } from '@kiln/github'
 
 let nextId = 1
@@ -228,4 +229,22 @@ export function linksAnswer(repos: Record<string, Record<string, string>> = {}) 
     }
     return { data, rateLimit: { cost: 1, remaining: 4988, resetAt: '2026-12-04T21:00:00Z' } }
   }
+}
+
+/**
+ * The Railway PR environments of Stack #12, as the worker sends them: #224 is live, #226 builds,
+ * #229 failed, and #231 has none.
+ */
+export function railwayEnvironments(): RailwayEnvironment[] {
+  const env = (number: number, branch: string, status: string, url: string | null) => ({
+    pr: { number, repo: 'joegaudet/ember-lattice', branch },
+    status,
+    url,
+    logsUrl: `https://railway.com/project/kiln-demo/service/docs?environmentId=pr-${number}&id=d${number}`,
+  })
+  return [
+    env(224, 'virtual/package', 'SUCCESS', 'https://lattice-pr-224.up.railway.app'),
+    env(226, 'virtual/port-tests', 'BUILDING', null),
+    env(229, 'virtual/measure', 'FAILED', null),
+  ]
 }

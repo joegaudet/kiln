@@ -589,6 +589,15 @@ span.kiln-signal {
   margin-top: 0.25rem;
 }
 
+/* The Railway PR environment of a pull request: its state, its URL and its logs. */
+.kiln-railway {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline-start: 0.5rem;
+  vertical-align: middle;
+}
+
 .kiln-chip {
   font-family: var(--font-mono, ui-monospace, monospace);
 }
@@ -1480,4 +1489,28 @@ span.kiln-signal {
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
+}
+
+/* The state of a Railway PR environment: the colours of the signals. */
+.kiln-railway[data-state='live'] > .jn-badge {
+  color: var(--kiln-ok);
+}
+
+.kiln-railway[data-state='failed'] > .jn-badge {
+  color: var(--destructive);
+}
+
+.kiln-railway[data-state='building'] > .jn-badge {
+  color: var(--kiln-warn);
+}
+
+/* The Railway dialog of the account menu. */
+.kiln-railway-form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.kiln-railway-actions {
+  display: flex;
+  gap: 0.5rem;
 }

@@ -1,5 +1,5 @@
 import { module, test } from 'qunit'
-import { FrameLayout, Layout, Tab, View } from 'kiln/enums'
+import { DeployState, deployStateOf, FrameLayout, Layout, Tab, View } from 'kiln/enums'
 import { frameLayoutFor, layoutFor } from 'kiln/components/stack-list/layout'
 
 // The closed sets of the app are real enums (rebuild FR-7). A value from the URL or from a
@@ -46,5 +46,32 @@ module('Unit | the enums of the app (rebuild FR-7)', function () {
     assert.strictEqual(frameLayoutFor(600), FrameLayout.Panes)
     assert.strictEqual(frameLayoutFor(1023), FrameLayout.Panes)
     assert.strictEqual(frameLayoutFor(1024), FrameLayout.Desktop)
+  })
+
+  test('maps each status of a Railway deploy to Building, Live or Failed, or to none', function (assert) {
+    // The values of DeploymentStatus in the Railway schema (railyard packages/core/src/client.ts).
+    const table = {
+      BUILDING: DeployState.Building,
+      DEPLOYING: DeployState.Building,
+      INITIALIZING: DeployState.Building,
+      QUEUED: DeployState.Building,
+      WAITING: DeployState.Building,
+      NEEDS_APPROVAL: DeployState.Building,
+      SUCCESS: DeployState.Live,
+      SLEEPING: DeployState.Live,
+      FAILED: DeployState.Failed,
+      CRASHED: DeployState.Failed,
+      REMOVED: null,
+      REMOVING: null,
+      SKIPPED: null,
+    }
+    for (const [status, state] of Object.entries(table))
+      assert.strictEqual(deployStateOf(status), state, status)
+    assert.strictEqual(deployStateOf(null), null)
+    assert.strictEqual(deployStateOf('A_NEW_STATUS'), null)
+    assert.deepEqual(
+      DeployState.values.map(state => state.label),
+      ['Building', 'Live', 'Failed'],
+    )
   })
 })

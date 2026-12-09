@@ -106,7 +106,11 @@ module('Acceptance | the PWA installs, and its shell works offline (FR-4)', func
     await visit('/')
     const menu = new DropdownMenuHarness('account')
     await menu.open()
-    await value(() => menu.items).should.eql(['Install Kiln', 'Sign out'])
+    await value(() => menu.items).should.eql([
+      'Install Kiln',
+      'Railway PR environments',
+      'Sign out',
+    ])
 
     await menu.select('Install Kiln')
 
@@ -129,7 +133,7 @@ module('Acceptance | the PWA installs, and its shell works offline (FR-4)', func
 
     await menu.open()
 
-    await value(() => menu.items).should.eql(['Sign out'])
+    await value(() => menu.items).should.eql(['Railway PR environments', 'Sign out'])
     await menu.close()
   })
 
@@ -144,14 +148,18 @@ module('Acceptance | the PWA installs, and its shell works offline (FR-4)', func
     await value(() => offer.defaultPrevented).should.be.true()
     const menu = new DropdownMenuHarness('account')
     await menu.open()
-    await value(() => menu.items).should.eql(['Install Kiln', 'Sign out'])
+    await value(() => menu.items).should.eql([
+      'Install Kiln',
+      'Railway PR environments',
+      'Sign out',
+    ])
 
     await menu.select('Install Kiln')
     await settled()
 
     await value(() => offer.prompts).should.equal(1)
     await menu.open()
-    await value(() => menu.items).should.eql(['Sign out'])
+    await value(() => menu.items).should.eql(['Railway PR environments', 'Sign out'])
     await menu.close()
   })
 })

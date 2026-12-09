@@ -1,6 +1,16 @@
 {
   "rewrites": [
-    { "source": "/auth/:path*", "destination": "/api/auth/:path*" },
-    { "source": "/health", "destination": "/api/health" }
+    {
+      "source": "/auth/:path*",
+      "destination": "/api/auth/:path*"
+    },
+    {
+      "source": "/railway/:path*",
+      "destination": "/api/railway/:path*"
+    },
+    {
+      "source": "/health",
+      "destination": "/api/health"
+    }
   ]
 }
