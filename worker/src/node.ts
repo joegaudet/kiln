@@ -10,7 +10,8 @@ export interface NodeOptions {
 
 class TooLarge extends Error {}
 
-async function readBody(req: IncomingMessage, max: number): Promise<Buffer> {
+/** The body as text: each route of the worker reads JSON. */
+async function readBody(req: IncomingMessage, max: number): Promise<string> {
   const chunks: Buffer[] = []
   let size = 0
   for await (const chunk of req as AsyncIterable<Buffer>) {
@@ -18,7 +19,7 @@ async function readBody(req: IncomingMessage, max: number): Promise<Buffer> {
     if (size > max) throw new TooLarge()
     chunks.push(chunk)
   }
-  return Buffer.concat(chunks)
+  return Buffer.concat(chunks).toString('utf8')
 }
 
 /** The Node request as a fetch Request. */
