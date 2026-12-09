@@ -24,6 +24,7 @@ import { cronAllowed, pollFlags } from './poll.ts'
 import { agentRoutes, type AgentTracker } from './agents.ts'
 import { linearRoutes, type LinearTracker } from './linear-routes.ts'
 import { memberRoutes, type MemberTracker } from './members.ts'
+import { liveryRoutes } from './livery.ts'
 import { webhookRoutes } from './webhooks.ts'
 import { searchIssues } from './search.ts'
 import { createSession, findSession } from './sessions.ts'
@@ -106,7 +107,8 @@ export function createApp(deps: ServerDeps): Hono {
   app.use(
     cors({
       origin: origins,
-      allowMethods: ['GET', 'POST'],
+      // PUT: the team livery of the White label screen (TP-9).
+      allowMethods: ['GET', 'POST', 'PUT'],
       allowHeaders: ['content-type', 'authorization'],
     }),
   )
@@ -278,6 +280,7 @@ export function createApp(deps: ServerDeps): Hono {
   agentRoutes(app, deps, { ownerOf })
   memberRoutes(app, deps, { loginOf })
   webhookRoutes(app, deps, { loginOf })
+  liveryRoutes(app, deps, { loginOf })
 
   app.notFound(c => c.json({ error: 'No such route' }, 404))
   app.onError((error, c) =>
