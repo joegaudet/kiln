@@ -143,7 +143,7 @@ export default class HostService extends Service {
   /** Starts the PWA on this sign-in machine: WebHost calls GitHub with its user token. */
   async startWeb(signIn: SignIn, fetch: typeof globalThis.fetch): Promise<void> {
     this.signIn = signIn
-    this.#web = new WebHost(signIn, fetch)
+    this.#web = new WebHost(signIn, fetch, new TokenStore(new IdbKeyStore('kiln-railway')))
     signIn.subscribe(machine => this.#follow(machine))
     signIn.start()
     await this.#decided()
@@ -173,6 +173,8 @@ export default class HostService extends Service {
    */
   async signOut(): Promise<void> {
     this.signedOut = true
+    // The Railway token can deploy and delete: it goes with the sign-in.
+    await waitForPromise(this.host?.railway?.configure(null) ?? Promise.resolve())
     const device = this.deviceSignIn
     const account = this.appAccount
     if (device !== null && account !== null)

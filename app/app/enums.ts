@@ -37,3 +37,31 @@ export class FrameLayout extends Enum {
   static Panes = FrameLayout.of('panes')
   static Desktop = FrameLayout.of('desktop')
 }
+
+/** The state of a Railway PR environment in the list. */
+export class DeployState extends Enum {
+  static Building = DeployState.of('building')
+  static Live = DeployState.of('live')
+  static Failed = DeployState.of('failed')
+}
+
+/**
+ * The values of `DeploymentStatus` of Railway (railyard packages/core/src/client.ts). A removed or
+ * skipped deploy, an unknown value and no deploy show nothing.
+ */
+const DEPLOY_STATES: Record<string, DeployState> = {
+  BUILDING: DeployState.Building,
+  DEPLOYING: DeployState.Building,
+  INITIALIZING: DeployState.Building,
+  QUEUED: DeployState.Building,
+  WAITING: DeployState.Building,
+  NEEDS_APPROVAL: DeployState.Building,
+  SUCCESS: DeployState.Live,
+  SLEEPING: DeployState.Live,
+  FAILED: DeployState.Failed,
+  CRASHED: DeployState.Failed,
+}
+
+export function deployStateOf(status: string | null): DeployState | null {
+  return (status !== null && Object.hasOwn(DEPLOY_STATES, status) && DEPLOY_STATES[status]) || null
+}

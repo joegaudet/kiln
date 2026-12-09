@@ -9,6 +9,8 @@ import {
   type DeviceCode,
   type DeviceSignInPort,
   type Host,
+  type RailwayEnvironment,
+  type RailwayPort,
 } from './host.ts'
 
 /** A REST answer of FakeHost: the data of the answer. */
@@ -45,6 +47,8 @@ export interface FakeNetwork {
  */
 export class FakeHost implements Host {
   readonly calls: FakeCall[] = []
+  /** The PR environments of Railway: set it with `fakeRailway`. With none, the host has no port. */
+  railway?: RailwayPort
   /** The operation of each call that stopped because its signal aborted (rebuild FR-9). */
   readonly stopped: string[] = []
   readonly #capabilities: Capabilities
@@ -296,4 +300,29 @@ export function fakeMainProcess(host: Host): { invoke: Invoke; channels: Channel
     }
   }
   return { invoke, channels }
+}
+
+/**
+ * A Railway port for the tests and the stories: it answers from a list, or fails. With no
+ * project, Railway is off until `configure`. `configured` keeps each call of `configure`.
+ */
+export function fakeRailway(
+  answer: RailwayEnvironment[] | Error,
+  projectId: string | null = 'kiln-demo',
+): RailwayPort & { configured: ({ projectId: string; token: string } | null)[] } {
+  let project = projectId
+  const configured: ({ projectId: string; token: string } | null)[] = []
+  return {
+    configured,
+    settings: async () => (project === null ? null : { projectId: project }),
+    configure: async settings => {
+      configured.push(settings)
+      project = settings?.projectId ?? null
+    },
+    environments: async () => {
+      if (project === null) return null
+      if (answer instanceof Error) throw answer
+      return answer
+    },
+  }
 }

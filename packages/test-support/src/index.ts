@@ -14,6 +14,7 @@ export {
   type ViewName,
 } from './harnesses/stack-list'
 export { PrFrameHarness } from './harnesses/pr-frame'
+export { RailwaySettingsHarness } from './harnesses/railway'
 export {
   CheckGroupHarness,
   CheckJobHarness,

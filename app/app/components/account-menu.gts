@@ -4,6 +4,8 @@ import { service } from '@ember/service'
 import { Button, Dialog, DropdownMenu } from '@ember-joinery/ember'
 import type HostService from 'kiln/services/host'
 import type PwaService from 'kiln/services/pwa'
+import type RailwayService from 'kiln/services/railway'
+import RailwaySettings from './railway-settings.gts'
 
 /**
  * The account menu (FR-3, FR-4): the login of the sign-in with the Kiln GitHub App, Install Kiln
@@ -13,9 +15,20 @@ import type PwaService from 'kiln/services/pwa'
 export default class AccountMenu extends Component {
   @service declare host: HostService
   @service declare pwa: PwaService
+  @service declare railway: RailwayService
 
   /** The dialog with the steps of Safari is open. */
   @tracked installSteps = false
+  /** The Railway dialog is open. */
+  @tracked railwayOpen = false
+
+  openRailway = (): void => {
+    this.railwayOpen = true
+  }
+
+  setRailwayOpen = (open: boolean): void => {
+    this.railwayOpen = open
+  }
 
   get login(): string | null {
     return this.host.appAccount
@@ -48,6 +61,9 @@ export default class AccountMenu extends Component {
             {{#if this.pwa.installable}}
               <m.Item @onSelect={{this.install}}>Install Kiln</m.Item>
             {{/if}}
+            {{#if this.railway.port}}
+              <m.Item @onSelect={{this.openRailway}}>Railway PR environments</m.Item>
+            {{/if}}
             <m.Item @onSelect={{this.signOut}}>Sign out</m.Item>
           </m.Content>
         </DropdownMenu>
@@ -69,6 +85,9 @@ export default class AccountMenu extends Component {
             </ol>
           </d.Content>
         </Dialog>
+        {{#if this.railwayOpen}}
+          <RailwaySettings @open={{this.railwayOpen}} @onOpenChange={{this.setRailwayOpen}} />
+        {{/if}}
       </div>
     {{/if}}
   </template>

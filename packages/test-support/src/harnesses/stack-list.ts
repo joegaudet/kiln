@@ -21,6 +21,23 @@ export class PrItemHarness extends ComponentHarness {
     return (await this.elementBy(testId('kiln-link-chip')).texts()).map(t => t.trim())
   }
 
+  /** The state of its Railway PR environment, for example "Railway: Building", or "" (none). */
+  async railway(): Promise<string> {
+    const env = this.elementBy(testId('kiln-railway-state'))
+    return (await env.count()) === 0 ? '' : flat(await env.text())
+  }
+
+  /** The links of its Railway PR environment: the text and the address of each. */
+  async railwayLinks(): Promise<[string, string | null][]> {
+    const links = await this.elementBy(testId('kiln-railway-link')).all()
+    return Promise.all(
+      links.map(
+        async link =>
+          [flat(await link.text()), await link.attribute('href')] as [string, string | null],
+      ),
+    )
+  }
+
   /** Opens the links dialog with the first chip. */
   async openLinks(): Promise<void> {
     await this.elementBy(testId('kiln-link-chip')).first().click()
@@ -83,6 +100,16 @@ abstract class GroupHarness extends ComponentHarness {
   /** The texts of the link chips of one pull request (FR-7). */
   async chips(number: number): Promise<string[]> {
     return (await prOf(this.prs, number)).chips()
+  }
+
+  /** The state of the Railway PR environment of one pull request, or "". */
+  async railway(number: number): Promise<string> {
+    return (await prOf(this.prs, number)).railway()
+  }
+
+  /** The links of the Railway PR environment of one pull request. */
+  async railwayLinks(number: number): Promise<[string, string | null][]> {
+    return (await prOf(this.prs, number)).railwayLinks()
   }
 
   /** Opens the links dialog of one pull request. */

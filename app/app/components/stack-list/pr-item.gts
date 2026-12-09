@@ -3,6 +3,7 @@ import { LinkTo } from '@ember/routing'
 import { Badge } from '@ember-joinery/ember'
 import { GroupKind, type Group, type Member } from '@kiln/stacks'
 import LinksChips from './links-chips.gts'
+import RailwayEnv from './railway-env.gts'
 import Signal from './signal.gts'
 import { positionOf, prModels } from './text.ts'
 
@@ -39,6 +40,7 @@ const PrItem: TOC<{ Args: { member: Member; group: Group }; Element: HTMLLIEleme
         {{@member.pr.head}}
       </span>
       <LinksChips @member={{@member}} @group={{@group}} />
+      <RailwayEnv @pr={{@member.pr}} />
     </span>
     <span class='kiln-signals'>
       <Signal @member={{@member}} @kind='review' />

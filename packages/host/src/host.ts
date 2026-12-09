@@ -75,6 +75,31 @@ export interface OperationsPort {
   restack(repo: string, stack: number): Promise<Operation>
 }
 
+/**
+ * A PR environment of Railway, as the worker sends it (worker/src/railway.ts). The status is the
+ * wire string of `DeploymentStatus` of Railway, or null with no deploy.
+ */
+export interface RailwayEnvironment {
+  pr: { number: number | null; repo: string | null; branch: string | null }
+  status: string | null
+  url: string | null
+  /** The page of the deployment and its logs in the Railway dashboard. */
+  logsUrl: string | null
+}
+
+/**
+ * The PR environments of a Railway project. It is off until the user sets a project ID and a
+ * Railway token. The browser cannot call Railway (CORS), so the server calls it.
+ */
+export interface RailwayPort {
+  /** The project ID, or null when Railway is off. The token never comes back to the page. */
+  settings(): Promise<{ projectId: string } | null>
+  /** Keeps the project and seals the token. Null turns Railway off and deletes the token. */
+  configure(settings: { projectId: string; token: string } | null): Promise<void>
+  /** The PR environments of the project, or null when Railway is off. */
+  environments(): Promise<RailwayEnvironment[] | null>
+}
+
 export interface Host {
   capabilities(): Capabilities
   accounts: { list(): Promise<Account[]> }
@@ -87,6 +112,8 @@ export interface Host {
    * has it: its account sees only the repos of the app. Null when the server does not answer.
    */
   installUrl?(): Promise<string | null>
+  /** Only the PWA: the PR environments of Railway. */
+  railway?: RailwayPort
 }
 
 /** A call that this host cannot do. */

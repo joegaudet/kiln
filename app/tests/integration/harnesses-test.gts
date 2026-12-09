@@ -3,7 +3,14 @@ import { setupRenderingTest } from 'ember-qunit'
 import { render } from '@ember/test-helpers'
 import { configure, getConfig } from '@harnessed-ts/core'
 import { ember } from '@harnessed-ts/ember'
-import { DemoNoticeHarness, FilesHarness, PrFrameHarness, TreeHarness } from '@kiln/test-support'
+import {
+  DemoNoticeHarness,
+  FilesHarness,
+  PrFrameHarness,
+  PrItemHarness,
+  RailwaySettingsHarness,
+  TreeHarness,
+} from '@kiln/test-support'
 import { a11yAuditChecked } from 'kiln/tests/helpers/a11y-audit-checked'
 import { value } from 'kiln/tests/helpers/value'
 
@@ -116,5 +123,46 @@ module('Integration | the Kiln harnesses', function (hooks) {
     } finally {
       configure({ defaultTimeout })
     }
+  })
+
+  test('PrItemHarness reads the Railway state and links, and an empty state when there is none', async function () {
+    await render(
+      <template>
+        <ul style='color: #111; background: #fff'>
+          <li data-test-kiln-pr>
+            <span data-test-kiln-railway-state>Railway: Live</span>
+            <a href='https://a.up.railway.app' data-test-kiln-railway-link>Open</a>
+            <span data-test-kiln-railway-link>Logs</span>
+          </li>
+          <li data-test-kiln-pr>No environment</li>
+        </ul>
+      </template>,
+    )
+    const [live, none] = await new PrItemHarness(ember()).all()
+
+    await live!.railway.should.equal('Railway: Live')
+    await live!.railwayLinks.should.eql([
+      ['Open', 'https://a.up.railway.app'],
+      ['Logs', null],
+    ])
+    await none!.railway.should.equal('')
+    await a11yAuditChecked()
+  })
+
+  test('RailwaySettingsHarness reads the project ID and the status', async function () {
+    await render(
+      <template>
+        <div data-test-kiln-railway-settings style='color: #111; background: #fff'>
+          <label for='p'>Project ID</label>
+          <input id='p' value='kiln-demo' data-test-kiln-railway-project />
+          <p role='status'>Railway is on.</p>
+        </div>
+      </template>,
+    )
+    const settings = new RailwaySettingsHarness(ember())
+
+    await settings.projectId.should.equal('kiln-demo')
+    await settings.status.should.equal('Railway is on.')
+    await a11yAuditChecked()
   })
 })

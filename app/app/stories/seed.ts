@@ -8,6 +8,8 @@ import {
   FakeClock,
   FakeHost,
   fakeMainProcess,
+  fakeRailway,
+  railwayEnvironments,
   FOUR_G,
   linksAnswer,
   listAnswer,
@@ -110,6 +112,13 @@ export function withList(host: () => FakeHost = () => storyHost()) {
     await lookup<HostService>(owner, 'service:host').use(host())
     await lookup<StackListService>(owner, 'service:stack-list').load()
   }
+}
+
+/** The PWA host of the stories with the Railway PR environments of Stack #12. */
+export function railwayHost(): FakeHost {
+  const host = storyHost(stack12Nodes(), [{ login: 'joegaudet', source: 'app' }], PWA)
+  host.railway = fakeRailway(railwayEnvironments())
+  return host
 }
 
 /** A story setup: the list, then one pull request of it in the PR frame (FR-9). */

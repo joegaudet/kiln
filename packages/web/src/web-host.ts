@@ -2,8 +2,17 @@
 // the user token of the sign-in (FR-3). The PWA has one account for each sign-in, and no restack,
 // no Claude panel and no MCP endpoint (FR-1).
 import { createGitHubClient, GitHubError, type GitHubClient, GitHubErrorKind } from '@kiln/github'
-import { PWA, Unsupported, type Account, type Capabilities, type Host } from '@kiln/host'
-import { checkServer } from './server.ts'
+import {
+  PWA,
+  Unsupported,
+  type Account,
+  type Capabilities,
+  type Host,
+  type RailwayEnvironment,
+  type RailwayPort,
+} from '@kiln/host'
+import { checkServer, serverUrl } from './server.ts'
+import type { TokenStore } from './token-store.ts'
 
 /** What WebHost reads from the sign-in: the SignIn machine in the app. */
 export interface WebSession {
@@ -19,10 +28,50 @@ export class WebHost implements Host {
   readonly #fetch: typeof globalThis.fetch
   #installUrl: Promise<string | null> | null = null
 
-  constructor(session: WebSession, fetch: typeof globalThis.fetch) {
+  readonly railway?: RailwayPort
+
+  /** With `railway`, a store of its own, the PWA can show the PR environments of Railway. */
+  constructor(session: WebSession, fetch: typeof globalThis.fetch, railway?: TokenStore) {
     this.#session = session
     this.#fetch = fetch
     this.#client = createGitHubClient({ fetch, token: () => session.token ?? '' })
+    if (railway) this.railway = this.#railway(railway)
+  }
+
+  /** The project ID and the token are sealed together, so the token is never in plain text. */
+  #railway(store: TokenStore): RailwayPort {
+    const open = async () => {
+      const text = await store.open()
+      return text === null ? null : (JSON.parse(text) as { projectId: string; token: string })
+    }
+    return {
+      settings: async () => {
+        const settings = await open()
+        return settings && { projectId: settings.projectId }
+      },
+      configure: settings =>
+        settings === null ? store.clear() : store.seal(JSON.stringify(settings)),
+      environments: async () => {
+        const settings = await open()
+        const server = this.#session.server
+        if (settings === null || server === undefined) return null
+        const response = await this.#fetch(`${serverUrl(server)}/railway/environments`, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            authorization: `Bearer ${settings.token}`,
+          },
+          body: JSON.stringify({ projectId: settings.projectId }),
+        })
+        const body = (await response.json().catch(() => null)) as {
+          environments?: RailwayEnvironment[]
+          error?: string
+        } | null
+        if (!response.ok || !body?.environments)
+          throw new Error(body?.error ?? `The server answered HTTP ${response.status}`)
+        return body.environments
+      },
+    }
   }
 
   /**
