@@ -33,6 +33,8 @@ The gate of #69 at 3e69466 (Node 24.11.1): controls 707 controls on 32 screens, 
 - #71: publish the one-pager and the tour again to their artifacts (owner). Then write the PRD after approval.
 - The pages of #70 and #71 already have the old breadcrumb (`https://kiln.ember-workbench.dev`) from their first commits. This session did not build the pages again, so it added no new rewrites. Build them again after #45 merges.
 
+**Next:** deploy Kiln on Railway first. See `RAILWAY-PLAN.md` next to this file.
+
 ## Rules
 
 - Test first (TDD). Run the gate before you push: `volta run --node 24.11.1 pnpm gate`.
@@ -115,10 +117,10 @@ Other open Kiln PRs: #26 (FR-20 dark top bar), #37 (canvas pass), #16 (WI-11 Pol
 | 13 | Design to ship: the Implement button needs a skillsaw implement skill, or the `quality-coder` agent. | #71 |
 | 14 | Factories: approve the one-pager before a PRD. | #70 |
 | 15 | Cross-lab review: must the other lab check the fixes, or write them? | session 08064255 |
-| 16 | The demo has the repo joegaudet/harnessed (Stack #5, the Plan page, Polish, insights). No three-pane board draws it. Remove it from the demo, or keep it? | #69 |
-| 17 | Board Stacks names the failed check ("test (chrome)"). The list query has no names. One PR query for each failing PR gives them, but it adds a query to the list (NFR-6). Approve the query, or keep "its checks" until the user opens the stack? | #69 |
-| 18 | No board draws the Graph view. #69 builds it from the parts of board Stacks. Approve, or draw a board? | #69 |
-| 19 | The board renderer draws the sidebar at 314 px; board Sidebar says 272 px. The demo uses 272 px. Confirm. | #69 |
+| 16 | The demo has the repo joegaudet/harnessed. **Answered 2026-12-10: keep it.** | #69 |
+| 17 | The name of the failed check in the Stacks inspector. **Answered 2026-12-10: no new query. Show "its checks" until the user opens the stack.** | #69 |
+| 18 | No board draws the Graph view. **Answered 2026-12-10: draw a board first, with three options for the owner to pick from (TP-12).** | #69 |
+| 19 | The width of the sidebar. **Answered 2026-12-10: 314 px. Use the Joinery app shell, with bars that the user can resize and stow (TP-13).** | #69 |
 
 ### 4. Guide and site (ask the owner first)
 
