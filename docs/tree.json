@@ -28,6 +28,10 @@
     "prd/2026-12-06-kiln-tracker": {
       "group": "plan",
       "order": 5
+    },
+    "one-pager/2026-12-07-design-to-ship": {
+      "group": "plan",
+      "order": 6
     }
   },
   "published": {
@@ -110,6 +114,10 @@
     "adr/0006-workbench-tools-for-the-rebuild": {
       "url": "https://claude.ai/artifact/KW4Pd6dqZZUoJ18RGX2iSi",
       "hash": "adae8fd5e9913331c8756c58ffb777d2cf13a8438c42a7a8a04efe5a769ab760"
+    },
+    "one-pager/2026-12-07-design-to-ship": {
+      "url": "https://claude.ai/artifact/XXXDWeFtMBA99d9Pitdhnn",
+      "hash": "46eda2a172b8c74829ce4d05a62691181618b93e4afc6a21b7d63676aa349dcb"
     }
   },
   "up": {

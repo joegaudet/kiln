@@ -6,5 +6,14 @@
   },
   "tracker": {
     "pagesUrl": "https://kiln.ember-workbench.dev"
+  },
+  "design": {
+    "system": "Kiln three-pane (Joinery + canvas tokens)",
+    "components": "app/app/stories",
+    "chrome": ".skillsaw/design/chrome.html",
+    "claude": "",
+    "tokens": [
+      ".skillsaw/design/tokens.css"
+    ]
   }
 }
