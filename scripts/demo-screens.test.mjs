@@ -9,6 +9,7 @@ import {
   prProblems,
   readArgs,
   routesOf,
+  textProblems,
   WIDTHS,
 } from './demo-screens.mjs'
 import { SCREENS } from './demo-controls.mjs'
@@ -136,6 +137,47 @@ test('a gap between two blocks counts', () => {
       'an empty block of 300 px, more than 120 px',
     ],
   )
+})
+
+const box = (text, left, top, right, bottom, clip = null) => ({
+  text,
+  rect: { left, top, right, bottom },
+  clip,
+})
+
+test('text that does not touch other text has no problem', () => {
+  assert.deepEqual(
+    textProblems([box('Add row pinning', 300, 100, 500, 120), box('LAT-42', 300, 124, 350, 140)]),
+    [],
+  )
+  // Two line boxes that touch by 1 px are not an overlap.
+  assert.deepEqual(
+    textProblems([box('one', 300, 100, 500, 121), box('two', 300, 120, 500, 140)]),
+    [],
+  )
+})
+
+test('text on top of other text is a problem', () => {
+  // The Graph lane of TP-11: a link chip on top of the requirements that it covers.
+  assert.deepEqual(
+    textProblems([box('LAT-42', 1020, 268, 1070, 284), box('covers FR-3', 1040, 270, 1095, 288)]),
+    ['the text "LAT-42" overlaps "covers FR-3"'],
+  )
+})
+
+test('text that a box with hidden overflow cuts is a problem', () => {
+  const clip = { left: 296, top: 76, right: 1096, bottom: 424 }
+  assert.deepEqual(textProblems([box('Add the virtual package', 380, 348, 580, 366, clip)]), [])
+  assert.deepEqual(textProblems([box('LAT-41', 1060, 160, 1110, 176, clip)]), [
+    'the text "LAT-41" is cut at the edge of its box',
+  ])
+})
+
+test('the text check names three problems at most', () => {
+  const texts = Array.from({ length: 6 }, (_, i) => box(`t${i}`, 0, 0, 50, 20))
+  const problems = textProblems(texts)
+  assert.equal(problems.length, 4)
+  assert.match(problems[3], /^and \d+ more text problems$/)
 })
 
 test('the arguments: the site and the screens by name', () => {

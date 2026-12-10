@@ -11,7 +11,8 @@
 // - a pull request page has an empty description, a tab bar with each count at 0, no commit, no
 //   check or no changed file, or a plan in the inspector that names no issue;
 // - the content of the centre pane uses less than LAYOUT.share of its width, or leaves an empty
-//   block wider than LAYOUT.gap px. So a narrow column in the middle of a wide pane fails.
+//   block wider than LAYOUT.gap px. So a narrow column in the middle of a wide pane fails;
+// - text of the centre pane is on top of other text, or a box with hidden overflow cuts it.
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -118,6 +119,39 @@ export function layoutProblems({ pane, boxes }) {
   return problems
 }
 
+/** The tolerance of the text check, in px: two line boxes can touch. */
+const TOUCH = 2
+
+const label = text => JSON.stringify(text.trim().slice(0, 40))
+
+/**
+ * The problems of the text of the centre pane: text on top of other text, and text that a box
+ * with hidden overflow cuts (`clip` is that box). Text with an ellipsis is not in the list.
+ */
+export function textProblems(texts) {
+  const problems = []
+  for (const [i, a] of texts.entries()) {
+    const { clip, rect } = a
+    if (
+      clip &&
+      (rect.left < clip.left - TOUCH ||
+        rect.right > clip.right + TOUCH ||
+        rect.top < clip.top - TOUCH ||
+        rect.bottom > clip.bottom + TOUCH)
+    )
+      problems.push(`the text ${label(a.text)} is cut at the edge of its box`)
+    for (const b of texts.slice(i + 1)) {
+      const x = Math.min(rect.right, b.rect.right) - Math.max(rect.left, b.rect.left)
+      const y = Math.min(rect.bottom, b.rect.bottom) - Math.max(rect.top, b.rect.top)
+      if (x > TOUCH && y > TOUCH)
+        problems.push(`the text ${label(a.text)} overlaps ${label(b.text)}`)
+    }
+  }
+  return problems.length > 3
+    ? [...problems.slice(0, 3), `and ${problems.length - 3} more text problems`]
+    : problems
+}
+
 export function readArgs(argv) {
   const { values } = parseArgs({
     args: argv,
@@ -151,6 +185,22 @@ function readMain() {
   const toolbar = main.querySelector('.kiln-toolbar')
   const outside = el => (toolbar && toolbar.contains(el)) || el.closest('[aria-hidden="true"]')
   const boxes = []
+  const texts = []
+  // The nearest box that cuts its content: hidden overflow with no ellipsis and no scroll.
+  // 'ellipsis' and 'hidden' (text for a screen reader) are not in the text check.
+  const clipOf = el => {
+    for (let at = el; at && at !== main.parentElement; at = at.parentElement) {
+      const style = getComputedStyle(at)
+      if (style.textOverflow === 'ellipsis') return 'ellipsis'
+      if ([style.overflowX, style.overflowY].some(o => o === 'hidden' || o === 'clip')) {
+        const r = at.getBoundingClientRect()
+        // A box of 1 px holds text for a screen reader only: it is not on the screen.
+        if (r.width <= 2 || r.height <= 2) return 'hidden'
+        return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }
+      }
+    }
+    return null
+  }
   const walker = document.createTreeWalker(main, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT)
   let text = ''
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -161,7 +211,17 @@ function readMain() {
       text += `${node.textContent} `
       const range = document.createRange()
       range.selectNodeContents(node)
-      for (const r of range.getClientRects()) if (r.width > 0) boxes.push([r.left, r.right])
+      const clip = clipOf(el)
+      for (const r of range.getClientRects()) {
+        if (r.width === 0) continue
+        boxes.push([r.left, r.right])
+        if (clip !== 'ellipsis' && clip !== 'hidden')
+          texts.push({
+            text: node.textContent,
+            rect: { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
+            clip,
+          })
+      }
       continue
     }
     const style = getComputedStyle(el)
@@ -193,6 +253,7 @@ function readMain() {
   return {
     pane: { left: rect.left, right: rect.right },
     boxes,
+    texts,
     text,
     empty,
     tabs,
@@ -222,6 +283,7 @@ async function check(page, demo, { name, route, pr }, width) {
     ...mainProblems(read),
     ...(pr ? prProblems(read) : []),
     ...(FORMS.includes(name) ? [] : layoutProblems(read)),
+    ...textProblems(read.texts),
   ]
 }
 

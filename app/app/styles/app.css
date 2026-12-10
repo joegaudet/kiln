@@ -1207,18 +1207,26 @@ span.kiln-signal {
   display: none;
 }
 
+/* A lane row has two lines: the title with its four signals, then the link chips (TP-11). */
 .kiln-lane .kiln-pr-card {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.25rem 0.75rem;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  min-width: 0;
+  gap: 2px;
   padding: 0;
   border: 0;
   background: none;
 }
 
 .kiln-lane .kiln-pr-head-row {
-  flex: 1;
   flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.kiln-lane :is(.kiln-pr-meta, .kiln-links) {
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }
 
 .kiln-edge {
@@ -2960,6 +2968,16 @@ span.kiln-signal {
 .kiln-stick .lt-timeline-band + .lt-timeline-mark + .lt-timeline-mark .lt-timeline-mark-label {
   color: var(--kiln-ink);
   font-weight: 700;
+}
+
+/* The label of the maximum ends at its mark, so it stays in the frame at the end of the chart. */
+.kiln-stick
+  .lt-timeline-band
+  + .lt-timeline-mark
+  + .lt-timeline-mark
+  + .lt-timeline-mark
+  .lt-timeline-mark-label {
+  transform: translateX(-100%);
 }
 
 /* An item with no estimate: the team default, with a dashed edge. */
@@ -6738,6 +6756,8 @@ span.kiln-signal {
 .kiln-tree-branch {
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 12px;
+  /* A long branch name breaks, so it stays in its cell (TP-11). */
+  overflow-wrap: anywhere;
 }
 
 .kiln-page .kiln-tree .kiln-links {
