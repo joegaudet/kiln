@@ -337,17 +337,17 @@ a{color:var(--k-accent)}
 <nav class="k-side" aria-label="Kiln">
 <div class="k-brand"><span class="k-mark" aria-hidden="true">K</span><span><strong>Kiln</strong><br><span class="k-muted" style="font-size:12px">joegaudet ▾</span></span></div>
 <div class="k-group">
-<a class="k-row" href="#" data-nav="stacks" aria-current="page">▤ Stacks</a><a class="k-row" href="#">✉ Inbox</a><a class="k-row" href="#">◎ Review requests</a>
+<a class="k-row" href="#" data-nav="stacks" aria-current="page" onclick="event.preventDefault()">▤ Stacks</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">✉ Inbox</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">◎ Review requests</a>
 </div>
 <div class="k-group"><div class="k-label">Tracker</div>
-<a class="k-row" href="#">☰ Issues</a><a class="k-row" href="#">▬ Story stick</a><a class="k-row" href="#">⚑ Operate</a>
+<a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">☰ Issues</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">▬ Story stick</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">⚑ Operate</a>
 </div>
 <div class="k-group"><div class="k-label">Plans</div>
-<a class="k-row" href="#" data-nav="plans">◇ Plans</a><a class="k-row" href="#">✦ Design</a>
+<a class="k-row" href="#" data-nav="plans" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">◇ Plans</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">✦ Design</a>
 </div>
 <div class="k-group"><div class="k-label">Factories</div>
-<a class="k-row" href="#" data-nav="factory">⚙ my-city <span class="k-chip done" style="margin-left:auto">local</span></a>
-<a class="k-row" href="#" data-nav="connections">＋ Connect a factory</a>
+<a class="k-row" href="factory-pane.html" data-nav="factory">⚙ my-city <span class="k-chip done" style="margin-left:auto">local</span></a>
+<a class="k-row" href="connections.html" data-nav="connections">＋ Connect a factory</a>
 </div>
 </nav>
 <!-- skillsaw:content -->
@@ -361,15 +361,15 @@ a{color:var(--k-accent)}
 </div>
 </section>
 <aside class="k-inspector" aria-label="Inspector">
-<div class="k-tabs"><button class="k-tab" aria-selected="false">Checks</button><button class="k-tab" aria-selected="false">Polish</button><button class="k-tab" aria-selected="true">Run</button></div>
+<div class="k-tabs"><button class="k-tab" aria-selected="false" data-toast="This mock-up shows only the Run tab.">Checks</button><button class="k-tab" aria-selected="false" data-toast="This mock-up shows only the Run tab.">Polish</button><button class="k-tab" aria-selected="true">Run</button></div>
 <div class="k-side-pad">
-<div data-when="link:meta|link:branch" style="display:grid;gap:10px">
-<div class="k-card"><dl class="k-kv"><dt>Job</dt><dd><a href="#" class="k-mono">gcg-1025</a> build-basic</dd><dt>Factory</dt><dd>my-city (Gas City)</dd><dt>Work item</dt><dd class="k-mono">kl-a7k2m</dd><dt>Workers</dt><dd>polecat-3, polecat-2</dd><dt>Agent time</dt><dd>38 min</dd></dl></div>
+<div data-when="link:meta|branch" style="display:grid;gap:10px">
+<div class="k-card"><dl class="k-kv"><dt>Job</dt><dd><a href="job.html" class="k-mono">gcg-1025</a> build-basic</dd><dt>Factory</dt><dd>my-city (Gas City)</dd><dt>Work item</dt><dd class="k-mono">kl-a7k2m</dd><dt>Workers</dt><dd>polecat-3, polecat-2</dd><dt>Agent time</dt><dd>38 min</dd></dl></div>
 <div class="k-card" data-when="link:meta"><span class="k-chip done">Exact link</span><p style="margin:6px 0 0" class="k-muted">The work item names this pull request. A recipe of the Kiln pack wrote the link.</p></div>
 <div class="k-card" data-when="link:branch"><span class="k-chip warn">Matched by branch</span><p style="margin:6px 0 0" class="k-muted">The head branch <span class="k-mono">gc/kl-a7k2m</span> is the branch of the job. The work item names no pull request.</p></div>
 <b>Steps</b>
-<div class="k-card" style="line-height:1.8">✓ Plan · ✓ Review plan · ● Implement · ○ Review code · ○ Open PR stack</div>
-<button class="k-btn" data-toast="Opens the job gcg-1025">Open the job</button>
+<div class="k-card" style="line-height:1.8"><span style="white-space:nowrap">✓ Plan</span> · <span style="white-space:nowrap">✓ Review plan</span> · <span style="white-space:nowrap">● Implement</span> · <span style="white-space:nowrap">○ Review code</span> · <span style="white-space:nowrap">○ Open PR stack</span></div>
+<a class="k-btn" style="justify-self:start;text-decoration:none" href="job.html">Open the job</a>
 </div>
 <div data-when="link:none" class="k-card"><b>No factory job</b><p class="k-muted" style="margin:4px 0 0">No connected factory has a job for this pull request. A person wrote it, or its factory is not connected.</p></div>
 </div>

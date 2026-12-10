@@ -337,24 +337,24 @@ a{color:var(--k-accent)}
 <nav class="k-side" aria-label="Kiln">
 <div class="k-brand"><span class="k-mark" aria-hidden="true">K</span><span><strong>Kiln</strong><br><span class="k-muted" style="font-size:12px">joegaudet ▾</span></span></div>
 <div class="k-group">
-<a class="k-row" href="#" data-nav="stacks">▤ Stacks</a><a class="k-row" href="#">✉ Inbox</a><a class="k-row" href="#">◎ Review requests</a>
+<a class="k-row" href="#" data-nav="stacks" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">▤ Stacks</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">✉ Inbox</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">◎ Review requests</a>
 </div>
 <div class="k-group"><div class="k-label">Tracker</div>
-<a class="k-row" href="#">☰ Issues</a><a class="k-row" href="#">▬ Story stick</a><a class="k-row" href="#">⚑ Operate</a>
+<a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">☰ Issues</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">▬ Story stick</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">⚑ Operate</a>
 </div>
 <div class="k-group"><div class="k-label">Plans</div>
-<a class="k-row" href="#" data-nav="plans">◇ Plans</a><a class="k-row" href="#">✦ Design</a>
+<a class="k-row" href="#" data-nav="plans" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">◇ Plans</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">✦ Design</a>
 </div>
 <div class="k-group"><div class="k-label">Factories</div>
-<a class="k-row" href="#" data-nav="factory" aria-current="page">⚙ my-city <span class="k-chip done" style="margin-left:auto">local</span></a>
-<a class="k-row" href="#" data-nav="connections">＋ Connect a factory</a>
+<a class="k-row" href="factory-pane.html" data-nav="factory" aria-current="page" data-when="conn:on|down">⚙ my-city <span class="k-chip done" style="margin-left:auto">local</span></a>
+<a class="k-row" href="connections.html" data-nav="connections">＋ Connect a factory</a>
 </div>
 </nav>
 <!-- skillsaw:content -->
 
 <main class="k-main">
 <section class="k-centre" aria-label="Factory">
-<div class="k-toolbar"><span>Factories</span><span>/</span><b style="color:var(--k-text)">my-city</b><span class="k-chip done" data-when="conn:on">● Live</span><span class="k-chip bad" data-when="conn:down">Not reachable</span><span style="margin-left:auto" class="k-mono">Gas City 0.1.0 · 127.0.0.1:8372</span></div>
+<div class="k-toolbar"><span>Factories</span><span>/</span><b style="color:var(--k-text)" data-when="conn:on|down">my-city</b><span class="k-chip done" data-when="conn:on">● Live</span><span class="k-chip bad" data-when="conn:down">Not reachable</span><span style="margin-left:auto" class="k-mono" data-when="conn:on|down">Gas City 0.1.0 · 127.0.0.1:8372</span></div>
 <div data-when="conn:none" class="k-pad">
 <div class="k-card"><b>No factory is connected</b><p class="k-muted" style="margin:6px 0 10px">Kiln looks for a Gas City supervisor on 127.0.0.1:8372. Start your city with <span class="k-mono">gc init</span>, or connect a factory on another computer.</p><button class="k-btn primary" data-set="conn:on" data-toast="Found my-city on 127.0.0.1:8372">Look again</button></div>
 </div>
@@ -371,9 +371,9 @@ a{color:var(--k-accent)}
 <table class="k-grid" data-when="view:jobs">
 <thead><tr><th>Job</th><th>Recipe</th><th>Project</th><th>Progress</th><th>Pull requests</th><th>Started</th></tr></thead>
 <tbody>
-<tr><td class="k-mono">gcg-1025</td><td>build-basic</td><td>kiln</td><td><span class="k-chip now">Running · 3 of 7</span></td><td><a href="#">#44 + 2</a></td><td>12 min ago</td></tr>
+<tr><td class="k-mono">gcg-1025</td><td>build-basic</td><td>kiln</td><td><span class="k-chip now">Running · 3 of 7</span></td><td><a href="run-tab.html">#44 + 2</a></td><td>12 min ago</td></tr>
 <tr><td class="k-mono">gcg-1019</td><td>fix-issue</td><td>benchdog</td><td><span class="k-chip warn">Waits for a person</span></td><td>None yet</td><td>40 min ago</td></tr>
-<tr><td class="k-mono">gcg-1011</td><td>review-pr</td><td>lattice</td><td><span class="k-chip done">Done</span></td><td><a href="#">#88</a></td><td>2 h ago</td></tr>
+<tr><td class="k-mono">gcg-1011</td><td>review-pr</td><td>lattice</td><td><span class="k-chip done">Done</span></td><td><a href="#" data-toast="Opens pull request #88 in Kiln." onclick="event.preventDefault()">#88</a></td><td>2 h ago</td></tr>
 </tbody></table>
 <table class="k-grid" data-when="view:work">
 <thead><tr><th>Item</th><th>Title</th><th>State</th><th>Worker</th></tr></thead>
@@ -399,7 +399,10 @@ a{color:var(--k-accent)}
 </section>
 <aside class="k-inspector" aria-label="Inspector">
 <div class="k-tabs"><button class="k-tab" aria-selected="true">Factory</button></div>
-<div class="k-side-pad">
+<div class="k-side-pad" data-when="conn:none">
+<div class="k-card"><b>No factory</b><p class="k-muted" style="margin:6px 0 0">Kiln shows the kind, the address and the capabilities of a factory when it finds one.</p></div>
+</div>
+<div class="k-side-pad" data-when="conn:on|down">
 <div class="k-card"><dl class="k-kv"><dt>Kind</dt><dd>Gas City</dd><dt>City</dt><dd>my-city</dd><dt>Address</dt><dd class="k-mono">127.0.0.1:8372</dd><dt>Access</dt><dd>Local, no grant</dd></dl></div>
 <div class="k-card"><b>What this factory can do</b>
 <ul style="margin:6px 0 0;padding-left:18px;line-height:1.7"><li>Live updates ✓</li><li>Live worker output ✓</li><li>Cancel a job ✓</li><li>Messages ✓</li><li>Links to pull requests ✓</li></ul>

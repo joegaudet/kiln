@@ -286,7 +286,7 @@ dialog h2{font-size:18px;margin:0 0 var(--space-3);padding:0;border:0}
 <body data-start="when:launch">
 <div class="ui-banner">
 <strong>Mock-up</strong>
-<p>The Kiln page at joegaudet.com/kiln/ with a new Factories section, and a new hero line. Switch the state to see the cards before and at the launch.</p>
+<p>The Kiln page at ember-workbench.dev/kiln/ with a new Factories section, and a new hero line. Switch the state to see the cards before and at the launch.</p>
 <span class="ui-states">When:
 <button class="btn small" data-set="when:early">After step 3</button>
 <button class="btn small" data-set="when:launch">At the launch</button></span>
@@ -303,12 +303,12 @@ dialog h2{font-size:18px;margin:0 0 var(--space-3);padding:0;border:0}
 </div>
 <div class="s-flow"><span>Plan in Kiln</span>→<span>Send to a factory</span>→<span>Agents do the work</span>→<span>Review the PR stack in Kiln</span>→<span>Ship</span></div>
 <ul class="s-cards">
-<li><span class="s-tag" data-when="when:launch|when:early">Built</span><h3>See the whole floor</h3><p>Each job, work item and worker of your factory, live. Know at a glance what runs, what waits for you and what is stuck.</p><a class="s-more" href="#">Connect a factory</a></li>
-<li><span class="s-tag" data-when="when:launch">Built</span><span class="s-tag later" data-when="when:early">Planned</span><h3>Follow each job</h3><p>A map of the steps of each job, from plan to pull request. Watch an agent write code as it happens.</p><a class="s-more" href="#">Jobs and steps</a></li>
-<li><span class="s-tag" data-when="when:launch">Built</span><span class="s-tag later" data-when="when:early">Planned</span><h3>Give the orders</h3><p>Start jobs, give work to agents, nudge a stuck agent and answer its questions. Kiln asks before it does a thing that you cannot undo.</p><a class="s-more" href="#">Run a factory from Kiln</a></li>
-<li><span class="s-tag" data-when="when:launch">Built</span><span class="s-tag later" data-when="when:early">Planned</span><h3>From the job to the pull request</h3><p>Each pull request shows the job that made it. Each job links to its stack. Review the code with the full story next to it.</p><a class="s-more" href="#">The Run tab</a></li>
-<li><span class="s-tag" data-when="when:launch">Built</span><span class="s-tag later" data-when="when:early">Planned</span><h3>Any factory</h3><p>Kiln talks to factories through one open adapter. Gas City works today. Write an adapter for your own factory.</p><a class="s-more" href="#">Write a factory adapter</a></li>
-<li><span class="s-tag" data-when="when:launch">Guide page</span><span class="s-tag later" data-when="when:early">Planned</span><h3>Cost and speed in Benchdog</h3><p>Send the telemetry of the factory to Benchdog. See how fast your agents work, where they fail and what they cost.</p><a class="s-more" href="#">Benchdog guide</a></li>
+<li><span class="s-tag" data-when="when:launch|early">Built</span><h3>See the whole floor</h3><p>Each job, work item and worker of your factory, live. Know at a glance what runs, what waits for you and what is stuck.</p><a class="s-more" href="#" data-toast="Opens the guide page: Connect a factory." onclick="event.preventDefault()">Connect a factory</a></li>
+<li><span class="s-tag" data-when="when:launch">Built</span><span class="s-tag later" data-when="when:early">Planned</span><h3>Follow each job</h3><p>A map of the steps of each job, from plan to pull request. Watch an agent write code as it happens.</p><a class="s-more" href="#" data-toast="Opens the guide page: Jobs and steps." onclick="event.preventDefault()">Jobs and steps</a></li>
+<li><span class="s-tag" data-when="when:launch">Built</span><span class="s-tag later" data-when="when:early">Planned</span><h3>Give the orders</h3><p>Start jobs, give work to agents, nudge a stuck agent and answer its questions. Kiln asks before it does a thing that you cannot undo.</p><a class="s-more" href="#" data-toast="Opens the guide page: Run a factory from Kiln." onclick="event.preventDefault()">Run a factory from Kiln</a></li>
+<li><span class="s-tag" data-when="when:launch">Built</span><span class="s-tag later" data-when="when:early">Planned</span><h3>From the job to the pull request</h3><p>Each pull request shows the job that made it. Each job links to its stack. Review the code with the full story next to it.</p><a class="s-more" href="#" data-toast="Opens the guide page: The Run tab." onclick="event.preventDefault()">The Run tab</a></li>
+<li><span class="s-tag" data-when="when:launch">Built</span><span class="s-tag later" data-when="when:early">Planned</span><h3>Any factory</h3><p>Kiln talks to factories through one open adapter. Gas City works today. Write an adapter for your own factory.</p><a class="s-more" href="#" data-toast="Opens the guide page: Write a factory adapter." onclick="event.preventDefault()">Write a factory adapter</a></li>
+<li><span class="s-tag" data-when="when:launch">Guide page</span><span class="s-tag later" data-when="when:early">Planned</span><h3>Cost and speed in Benchdog</h3><p>Send the telemetry of the factory to Benchdog. See how fast your agents work, where they fail and what they cost.</p><a class="s-more" href="#" data-toast="Opens the guide page: Benchdog guide." onclick="event.preventDefault()">Benchdog guide</a></li>
 </ul>
 </div>
 

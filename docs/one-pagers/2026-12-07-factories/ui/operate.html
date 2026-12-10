@@ -322,8 +322,8 @@ a{color:var(--k-accent)}
 @media (max-width:760px){.k-shell{grid-template-columns:1fr}.k-side{display:none}.k-main{grid-template-columns:1fr}}
 </style>
 </head>
-<body data-start="job:running item:ready">
-<!-- start:job:running item:ready -->
+<body data-start="job:running item:ready worker:stuck new:none">
+<!-- start:job:running item:ready worker:stuck new:none -->
 <div class="ui-banner">
 <strong>Mock-up</strong>
 <p>Operator actions. Start a job, give a work item to a worker, nudge a stuck worker, or stop a job. Kiln asks you to confirm only the actions that you cannot undo.</p>
@@ -334,17 +334,17 @@ a{color:var(--k-accent)}
 <nav class="k-side" aria-label="Kiln">
 <div class="k-brand"><span class="k-mark" aria-hidden="true">K</span><span><strong>Kiln</strong><br><span class="k-muted" style="font-size:12px">joegaudet ▾</span></span></div>
 <div class="k-group">
-<a class="k-row" href="#" data-nav="stacks">▤ Stacks</a><a class="k-row" href="#">✉ Inbox</a><a class="k-row" href="#">◎ Review requests</a>
+<a class="k-row" href="#" data-nav="stacks" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">▤ Stacks</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">✉ Inbox</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">◎ Review requests</a>
 </div>
 <div class="k-group"><div class="k-label">Tracker</div>
-<a class="k-row" href="#">☰ Issues</a><a class="k-row" href="#">▬ Story stick</a><a class="k-row" href="#">⚑ Operate</a>
+<a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">☰ Issues</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">▬ Story stick</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">⚑ Operate</a>
 </div>
 <div class="k-group"><div class="k-label">Plans</div>
-<a class="k-row" href="#" data-nav="plans">◇ Plans</a><a class="k-row" href="#">✦ Design</a>
+<a class="k-row" href="#" data-nav="plans" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">◇ Plans</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">✦ Design</a>
 </div>
 <div class="k-group"><div class="k-label">Factories</div>
-<a class="k-row" href="#" data-nav="factory" aria-current="page">⚙ my-city <span class="k-chip done" style="margin-left:auto">local</span></a>
-<a class="k-row" href="#" data-nav="connections">＋ Connect a factory</a>
+<a class="k-row" href="factory-pane.html" data-nav="factory" aria-current="page">⚙ my-city <span class="k-chip done" style="margin-left:auto">local</span></a>
+<a class="k-row" href="connections.html" data-nav="connections">＋ Connect a factory</a>
 </div>
 </nav>
 <!-- skillsaw:content -->
@@ -361,9 +361,10 @@ a{color:var(--k-accent)}
 <tr><td><span class="k-mono">kl-x9p1q</span> Write the conformance tests</td>
 <td><span class="k-chip" data-when="item:ready">Ready</span><span class="k-chip now" data-when="item:claimed">polecat-2</span><span class="k-chip done" data-when="item:closed">Closed</span></td>
 <td><button class="k-btn small" data-set="item:claimed" data-toast="kl-x9p1q given to polecat-2" data-when="item:ready">Give to worker</button>
-<button class="k-btn small danger" data-open="#close" data-when="item:ready|item:claimed">Close</button></td></tr>
-<tr><td>polecat-1 <span class="k-muted">stuck 9 min on bd-c3n8r</span></td><td><span class="k-chip warn">Stuck</span></td>
-<td><button class="k-btn small" data-open="#nudge">Nudge</button> <button class="k-btn small danger" data-open="#kill">Stop worker</button></td></tr>
+<button class="k-btn small danger" data-open="#close" data-when="item:ready|claimed">Close</button></td></tr>
+<tr><td>polecat-1 <span class="k-muted">stuck 9 min on bd-c3n8r</span></td><td><span class="k-chip warn" data-when="worker:stuck">Stuck</span><span class="k-chip now" data-when="worker:nudged">Nudged</span><span class="k-chip bad" data-when="worker:stopped">Stopped</span></td>
+<td><button class="k-btn small" data-open="#nudge" data-when="worker:stuck">Nudge</button> <button class="k-btn small danger" data-open="#kill" data-when="worker:stuck|nudged">Stop worker</button></td></tr>
+<tr data-when="new:started"><td><span class="k-mono">gcg-1031</span> build-basic</td><td><span class="k-chip now">Running</span></td><td></td></tr>
 </tbody></table>
 </section>
 <aside class="k-inspector" aria-label="Inspector">
@@ -381,15 +382,15 @@ a{color:var(--k-accent)}
 <label class="field">Recipe<select><option>build-basic</option><option>fix-issue</option><option>kiln-stack (Kiln pack)</option></select></label>
 <label class="field">Agent<select><option>claude</option><option>codex</option></select></label>
 <label class="field">Task<textarea rows="3">Add a Factory port to Kiln, with conformance tests.</textarea></label>
-<div class="ui-actions"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close data-toast="Job gcg-1031 started">Start</button></div></dialog>
+<div class="ui-actions"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close data-set="new:started" data-toast="Job gcg-1031 started">Start</button></div></dialog>
 <dialog id="cancel"><h2>Cancel job gcg-1025?</h2><p>The workers stop, and the job does not continue. Open work items stay open. You cannot start the job again from this point.</p>
 <div class="ui-actions"><button class="btn" data-close>Keep the job</button><button class="btn primary" data-close data-set="job:cancelled" data-toast="Job gcg-1025 cancelled">Cancel job</button></div></dialog>
 <dialog id="close"><h2>Close kl-x9p1q?</h2><p>The factory takes this item off the list of work. A worker that has it stops.</p>
 <div class="ui-actions"><button class="btn" data-close>Keep it open</button><button class="btn primary" data-close data-set="item:closed" data-toast="kl-x9p1q closed">Close</button></div></dialog>
 <dialog id="kill"><h2>Stop polecat-1?</h2><p>The session ends at once. Changes that the worker did not commit are lost.</p>
-<div class="ui-actions"><button class="btn" data-close>Keep it</button><button class="btn primary" data-close data-toast="polecat-1 stopped">Stop worker</button></div></dialog>
+<div class="ui-actions"><button class="btn" data-close>Keep it</button><button class="btn primary" data-close data-set="worker:stopped" data-toast="polecat-1 stopped">Stop worker</button></div></dialog>
 <dialog id="nudge"><h2>Nudge polecat-1</h2><label class="field">Message<textarea rows="2">Check the port of the test database, then continue.</textarea></label>
-<div class="ui-actions"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close data-toast="Nudge sent">Send</button></div></dialog>
+<div class="ui-actions"><button class="btn" data-close>Cancel</button><button class="btn primary" data-close data-set="worker:nudged" data-toast="Nudge sent">Send</button></div></dialog>
 
 <!-- /skillsaw:content -->
 </div>

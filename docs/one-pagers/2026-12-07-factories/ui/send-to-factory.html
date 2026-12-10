@@ -334,17 +334,17 @@ a{color:var(--k-accent)}
 <nav class="k-side" aria-label="Kiln">
 <div class="k-brand"><span class="k-mark" aria-hidden="true">K</span><span><strong>Kiln</strong><br><span class="k-muted" style="font-size:12px">joegaudet ▾</span></span></div>
 <div class="k-group">
-<a class="k-row" href="#" data-nav="stacks">▤ Stacks</a><a class="k-row" href="#">✉ Inbox</a><a class="k-row" href="#">◎ Review requests</a>
+<a class="k-row" href="#" data-nav="stacks" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">▤ Stacks</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">✉ Inbox</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">◎ Review requests</a>
 </div>
 <div class="k-group"><div class="k-label">Tracker</div>
-<a class="k-row" href="#">☰ Issues</a><a class="k-row" href="#">▬ Story stick</a><a class="k-row" href="#">⚑ Operate</a>
+<a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">☰ Issues</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">▬ Story stick</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">⚑ Operate</a>
 </div>
 <div class="k-group"><div class="k-label">Plans</div>
-<a class="k-row" href="#" data-nav="plans" aria-current="page">◇ Plans</a><a class="k-row" href="#">✦ Design</a>
+<a class="k-row" href="#" data-nav="plans" aria-current="page" onclick="event.preventDefault()">◇ Plans</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">✦ Design</a>
 </div>
 <div class="k-group"><div class="k-label">Factories</div>
-<a class="k-row" href="#" data-nav="factory">⚙ my-city <span class="k-chip done" style="margin-left:auto">local</span></a>
-<a class="k-row" href="#" data-nav="connections">＋ Connect a factory</a>
+<a class="k-row" href="factory-pane.html" data-nav="factory">⚙ my-city <span class="k-chip done" style="margin-left:auto">local</span></a>
+<a class="k-row" href="connections.html" data-nav="connections">＋ Connect a factory</a>
 </div>
 </nav>
 <!-- skillsaw:content -->
@@ -356,8 +356,8 @@ a{color:var(--k-accent)}
 <div class="k-card" style="display:flex;gap:8px;align-items:center"><span class="k-chip done">✓</span><b>One-pager</b><span class="k-muted">approved</span></div>
 <div class="k-card" style="display:flex;gap:8px;align-items:center"><span class="k-chip done">✓</span><b>PRD</b><span class="k-muted">approved</span></div>
 <div class="k-card" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="k-chip now">3</span><b>Implement</b><span class="k-muted">11 work items</span>
-<span style="margin-left:auto;display:flex;gap:6px" data-when="stage:idle"><button class="k-btn">Run here with Claude</button><button class="k-btn primary" data-open="#send">Send to a factory</button></span>
-<span style="margin-left:auto" data-when="stage:sent"><span class="k-chip now">Job gcg-1102 · running</span> <a href="#">Open the job</a></span></div>
+<span style="margin-left:auto;display:flex;gap:6px" data-when="stage:idle"><button class="k-btn" data-toast="Kiln runs the stage here, in your own claude login.">Run here with Claude</button><button class="k-btn primary" data-open="#send">Send to a factory</button></span>
+<span style="margin-left:auto" data-when="stage:sent"><span class="k-chip now">Job gcg-1102 · running</span> <a href="job.html">Open the job</a></span></div>
 <div class="k-card" style="display:flex;gap:8px;align-items:center"><span class="k-chip">4</span><b>Polish</b><span class="k-muted">waits for Implement</span></div>
 </div>
 </section>

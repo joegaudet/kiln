@@ -336,17 +336,17 @@ a{color:var(--k-accent)}
 <nav class="k-side" aria-label="Kiln">
 <div class="k-brand"><span class="k-mark" aria-hidden="true">K</span><span><strong>Kiln</strong><br><span class="k-muted" style="font-size:12px">joegaudet ▾</span></span></div>
 <div class="k-group">
-<a class="k-row" href="#" data-nav="stacks">▤ Stacks</a><a class="k-row" href="#">✉ Inbox</a><a class="k-row" href="#">◎ Review requests</a>
+<a class="k-row" href="#" data-nav="stacks" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">▤ Stacks</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">✉ Inbox</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">◎ Review requests</a>
 </div>
 <div class="k-group"><div class="k-label">Tracker</div>
-<a class="k-row" href="#">☰ Issues</a><a class="k-row" href="#">▬ Story stick</a><a class="k-row" href="#">⚑ Operate</a>
+<a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">☰ Issues</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">▬ Story stick</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">⚑ Operate</a>
 </div>
 <div class="k-group"><div class="k-label">Plans</div>
-<a class="k-row" href="#" data-nav="plans">◇ Plans</a><a class="k-row" href="#">✦ Design</a>
+<a class="k-row" href="#" data-nav="plans" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">◇ Plans</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">✦ Design</a>
 </div>
 <div class="k-group"><div class="k-label">Factories</div>
-<a class="k-row" href="#" data-nav="factory">⚙ my-city <span class="k-chip done" style="margin-left:auto">local</span></a>
-<a class="k-row" href="#" data-nav="connections" aria-current="page">＋ Connect a factory</a>
+<a class="k-row" href="factory-pane.html" data-nav="factory">⚙ my-city <span class="k-chip done" style="margin-left:auto">local</span></a>
+<a class="k-row" href="connections.html" data-nav="connections" aria-current="page">＋ Connect a factory</a>
 </div>
 </nav>
 <!-- skillsaw:content -->
@@ -359,9 +359,9 @@ a{color:var(--k-accent)}
 <div style="display:flex;gap:8px;align-items:center"><b>my-city</b><span class="k-chip">Gas City</span><span class="k-mono k-muted">127.0.0.1:8372</span>
 <span class="k-chip done" style="margin-left:auto" data-when="build:desktop">Connected</span><span class="k-chip warn" style="margin-left:auto" data-when="build:pwa">Needs 2 steps</span></div>
 <div data-when="build:pwa" style="margin-top:10px;display:grid;gap:8px">
-<div>1. Add this origin to the allowed origins of the city, then restart it:<div class="k-log" style="margin-top:4px">https://joegaudet.com</div></div>
+<div>1. Add this origin to the allowed origins of the city, then restart it:<div class="k-log" style="margin-top:4px">https://ember-workbench.dev</div></div>
 <div>2. Let this browser reach your computer. The browser asks for <b>local network access</b> at the first connection.</div>
-<button class="k-btn small" data-toast="Connected to my-city">Try the connection</button>
+<button class="k-btn small" style="justify-self:start" data-toast="Connected to my-city">Try the connection</button>
 </div>
 </div>
 <div class="k-card" data-when="add:remote">

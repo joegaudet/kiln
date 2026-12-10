@@ -334,17 +334,17 @@ a{color:var(--k-accent)}
 <nav class="k-side" aria-label="Kiln">
 <div class="k-brand"><span class="k-mark" aria-hidden="true">K</span><span><strong>Kiln</strong><br><span class="k-muted" style="font-size:12px">joegaudet ▾</span></span></div>
 <div class="k-group">
-<a class="k-row" href="#" data-nav="stacks">▤ Stacks</a><a class="k-row" href="#">✉ Inbox</a><a class="k-row" href="#">◎ Review requests</a>
+<a class="k-row" href="#" data-nav="stacks" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">▤ Stacks</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">✉ Inbox</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">◎ Review requests</a>
 </div>
 <div class="k-group"><div class="k-label">Tracker</div>
-<a class="k-row" href="#">☰ Issues</a><a class="k-row" href="#">▬ Story stick</a><a class="k-row" href="#">⚑ Operate</a>
+<a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">☰ Issues</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">▬ Story stick</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">⚑ Operate</a>
 </div>
 <div class="k-group"><div class="k-label">Plans</div>
-<a class="k-row" href="#" data-nav="plans">◇ Plans</a><a class="k-row" href="#">✦ Design</a>
+<a class="k-row" href="#" data-nav="plans" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">◇ Plans</a><a class="k-row" href="#" data-toast="The factory mock-ups show only the factory pages." onclick="event.preventDefault()">✦ Design</a>
 </div>
 <div class="k-group"><div class="k-label">Factories</div>
-<a class="k-row" href="#" data-nav="factory" aria-current="page">⚙ my-city <span class="k-chip done" style="margin-left:auto">local</span></a>
-<a class="k-row" href="#" data-nav="connections">＋ Connect a factory</a>
+<a class="k-row" href="factory-pane.html" data-nav="factory" aria-current="page">⚙ my-city <span class="k-chip done" style="margin-left:auto">local</span></a>
+<a class="k-row" href="connections.html" data-nav="connections">＋ Connect a factory</a>
 </div>
 </nav>
 <!-- skillsaw:content -->
@@ -380,8 +380,8 @@ a{color:var(--k-accent)}
   ✓ 14 tests passed
 › Writing packages/factory/src/testing.ts<span class="k-chip now" style="margin-left:6px">live</span></div>
 </div>
-<div data-when="step:plan|step:review|step:impl2" class="k-card"><b>Done</b><p class="k-muted" style="margin:4px 0 0">The step is closed. Its output stays in the transcript of the worker.</p></div>
-<div data-when="step:impl3|step:code|step:pr" class="k-card"><b>Waits</b><p class="k-muted" style="margin:4px 0 0">This step starts when the steps before it close.</p></div>
+<div data-when="step:plan|review|impl2" class="k-card"><b>Done</b><p class="k-muted" style="margin:4px 0 0">The step is closed. Its output stays in the transcript of the worker.</p></div>
+<div data-when="step:impl3|code|pr" class="k-card"><b>Waits</b><p class="k-muted" style="margin:4px 0 0">This step starts when the steps before it close.</p></div>
 </div>
 </aside>
 </main>
