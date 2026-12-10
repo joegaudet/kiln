@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url'
 const [repo, out, what = 'all', filter = ''] = process.argv.slice(2)
 const { chromium, serve } = await import(pathToFileURL(join(repo, 'scripts/perf.mjs')))
 const { routesOf } = await import(pathToFileURL(join(repo, 'scripts/demo-screens.mjs')))
-const CANVAS = new URL('./canvas/docs/handoff/2026-12-09/design/kiln-three-pane/canvas/', import.meta.url).pathname.replace(/\/$/, '')
+const CANVAS = new URL('./canvas/', import.meta.url).pathname.replace(/\/$/, '')
 mkdirSync(out, { recursive: true })
 const slug = s => s.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase()
 const browser = await chromium().launch({ channel: 'chrome' })
