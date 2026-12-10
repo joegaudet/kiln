@@ -14,7 +14,7 @@
     {
       "type": "gts",
       "file": "docs-app/app/components/workbench-footer.gts",
-      "base": "https://joegaudet.com/kiln/",
+      "base": "https://ember-workbench.dev/kiln/",
       "css": "docs-app/app/styles/workbench-footer.css"
     }
   ]

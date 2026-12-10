@@ -93,7 +93,7 @@ import { APP, DEMO, DOCS, REPO } from 'docs-app/pages'
       <Card as |c|>
         <c.Header>
           <c.Title><h3>Web and phone</h3></c.Title>
-          <c.Description>A PWA at joegaudet.com/kiln/app/.</c.Description>
+          <c.Description>A PWA at ember-workbench.dev/kiln/app/.</c.Description>
         </c.Header>
         <c.Content>
           <p>It signs in with the Kiln GitHub App. Install it on the home screen of your phone.</p>
@@ -114,8 +114,8 @@ import { APP, DEMO, DOCS, REPO } from 'docs-app/pages'
     <p>
       The plan and each decision are in the
       <a href={{DOCS}}>knowledge base</a>. Kiln is part of
-      <a href='https://joegaudet.com/ember-workbench/'>Ember Workbench</a>. It uses Joinery,
-      Lattice, Switchyard and Harnessed. MIT licence.
+      <a href='https://ember-workbench.dev/'>Ember Workbench</a>. It uses Joinery, Lattice,
+      Switchyard and Harnessed. MIT licence.
     </p>
   </article>
 </template>
