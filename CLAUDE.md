@@ -28,7 +28,7 @@ typecheck, the unit tests (Vitest) and the Ember tests (`app`, in headless Chrom
 Ember tests of the guide (`docs-app`). CI runs
 `pnpm gate` and nothing else. `pnpm gate --from <step>` starts at one step.
 
-`pages.yml` deploys the site of Kiln to GitHub Pages under `/kiln/` (`https://joegaudet.com/kiln/`).
+`pages.yml` deploys the site of Kiln to GitHub Pages under `/kiln/` (`https://ember-workbench.dev/kiln/`).
 `pnpm site` (`scripts/site.mjs`) copies the parts into `dist-site` and checks the links:
 
 - `/kiln/`: the page of Kiln, from `docs/site/`. It has no framework and the look of the BRAND.md
@@ -42,7 +42,7 @@ Ember tests of the guide (`docs-app`). CI runs
 
 `docs/site/sw.js` removes the service worker of the old address `/kiln/`. The share image
 `docs/site/og-image.png` comes from `docs/social-card.html`: run `node scripts/render-card.mjs`
-after a change. The Kiln GitHub App needs the Callback URL `https://joegaudet.com/kiln/app/`.
+after a change. The Kiln GitHub App needs the Callback URL `https://ember-workbench.dev/kiln/app/`.
 
 The gate does not start Electron. The CI job `smoke-desktop` runs the smoke test of the desktop
 build in real Electron (NFR-1). To run it on your computer, run it after `pnpm build`. It uses a

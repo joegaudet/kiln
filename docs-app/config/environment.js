@@ -4,7 +4,7 @@ module.exports = function (environment) {
   const ENV = {
     modulePrefix: 'docs-app',
     environment,
-    // The guide is served from joegaudet.com/kiln/guide/ (vite.config.mjs has the same base).
+    // The guide is served from ember-workbench.dev/kiln/guide/ (vite.config.mjs has the same base).
     rootURL: environment === 'production' ? '/kiln/guide/' : '/',
     // Hash URLs, as the PWA: GitHub Pages has no fallback to index.html, and a 404.html at
     // /kiln/ would also answer each unknown path of the PWA.

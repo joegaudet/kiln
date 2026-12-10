@@ -1,4 +1,4 @@
-// The site at https://joegaudet.com/kiln/ (scripts/site.mjs): the page of the site, the demo, the
+// The site at https://ember-workbench.dev/kiln/ (scripts/site.mjs): the page of the site, the demo, the
 // stories, the knowledge base and the PWA, each in its own folder. And the worker that retires
 // the service worker of the PWA from the time when the PWA was at /kiln/ (docs/site/sw.js).
 import { test } from 'node:test'
@@ -123,13 +123,19 @@ function retireWorker() {
   const listeners = {}
   const log = []
   const caches = new Map([
-    ['kiln-shell-old', ['https://joegaudet.com/kiln/', 'https://joegaudet.com/kiln/assets/a.js']],
-    ['kiln-shell-app', ['https://joegaudet.com/kiln/app/', 'https://joegaudet.com/kiln/app/b.js']],
-    ['other', ['https://joegaudet.com/kiln/']],
+    [
+      'kiln-shell-old',
+      ['https://ember-workbench.dev/kiln/', 'https://ember-workbench.dev/kiln/assets/a.js'],
+    ],
+    [
+      'kiln-shell-app',
+      ['https://ember-workbench.dev/kiln/app/', 'https://ember-workbench.dev/kiln/app/b.js'],
+    ],
+    ['other', ['https://ember-workbench.dev/kiln/']],
   ])
   const self = {
     registration: {
-      scope: 'https://joegaudet.com/kiln/',
+      scope: 'https://ember-workbench.dev/kiln/',
       unregister: async () => log.push('unregister'),
     },
     skipWaiting: async () => log.push('skipWaiting'),
@@ -138,7 +144,7 @@ function retireWorker() {
         log.push(`matchAll ${options?.type}`)
         return [
           {
-            url: 'https://joegaudet.com/kiln/',
+            url: 'https://ember-workbench.dev/kiln/',
             navigate: async url => log.push(`navigate ${url}`),
           },
         ]
@@ -177,7 +183,7 @@ test('the worker deletes the old shell, keeps the cache of the app, unregisters 
     'delete kiln-shell-old',
     'unregister',
     'matchAll window',
-    'navigate https://joegaudet.com/kiln/',
+    'navigate https://ember-workbench.dev/kiln/',
   ])
   assert.deepEqual([...caches.keys()], ['kiln-shell-app', 'other'])
 })

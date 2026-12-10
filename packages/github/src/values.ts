@@ -7,7 +7,7 @@
 // drops a node that it cannot read, counts it, and shows the others (FR-8). Each other field is
 // strict: a bad field outside a list refuses the whole answer.
 //
-// Millwork values: https://joegaudet.com/millwork/ (the JSON form of `value`, Millwork 1.1.1).
+// Millwork values: https://ember-workbench.dev/millwork/ (the JSON form of `value`, Millwork 1.1.1).
 import {
   arrayOf,
   defineCodec,
