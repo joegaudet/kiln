@@ -148,6 +148,7 @@ Other open Kiln PRs: #26 (FR-20 dark top bar), #37 (canvas pass), #16 (WI-11 Pol
 
 ## Artifacts
 
+- The summary page of this handoff: https://claude.ai/artifact/6qL9J34CW9whkS2QsZf6cx
 - Three-pane canvas: https://claude.ai/artifact/7guJXk2H1PrwXTr5ASvKrT
 - Source deck (Lumberyard Viewer Redesign, Option B): https://claude.ai/artifact/2WM3S9kNDMp8Q4d9992VnG
 - Design to ship one-pager: https://claude.ai/artifact/XXXDWeFtMBA99d9Pitdhnn
