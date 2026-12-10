@@ -10,6 +10,29 @@ All work is on GitHub. Nothing is merged, tagged or published.
 3. Select a workstream from the "Work left" table. Each workstream names its branch and PR.
 4. The design sources are in `design/`, next to this file. The live canvas is https://claude.ai/artifact/7guJXk2H1PrwXTr5ASvKrT.
 
+## Status on 2026-12-10
+
+A scheduled remote session continued this handoff. Each PR stays a draft. Nothing is merged, tagged or published.
+
+| Task | Branch | Commits | State |
+|---|---|---|---|
+| TP-11, PR #69 | `feat/joe/three-pane-tp11-polish` | a8091ac, 3e69466 | Done, except the open items below. The full gate passes at 3e69466. |
+| Factories one-pager, PR #70 | `docs/joe/factory-plan` | ffb8edd | Done. Status In review. `one-pager check` is ok. |
+| Design to ship, PR #71 | `docs/joe/skillsaw-workflows` | 90a0cd4 | Done. Set B (Gem facets) is the default. The owner must publish the artifacts again. |
+| skillsaw PR #45 | `feat/joe/cross-lab-review` | 11b9c4a | Rebased and green (an earlier session). |
+
+The gate of #69 at 3e69466 (Node 24.11.1): controls 707 controls on 32 screens, screens 86 of 86, Vitest 1309 pass and 21 skipped (Postgres tests with no `KILN_TEST_DATABASE_URL`), node --test 109, migrations 3, Ember `app` 602, Ember guide 35. No step fails.
+
+### Still open after 2026-12-10
+
+- #69: the demo sidebar has the repo joegaudet/harnessed, which no board draws. Owner decision 16.
+- #69: on the first load, the Stacks inspector says "waits for a fix to its checks", not "test (chrome)". Owner decision 17.
+- #69: no board draws the Graph view. Owner decision 18.
+- #69: mark it ready for review only after the owner answers 16 to 18. The stack #53 to #69 still waits for the tracker PRs (D1).
+- #70: publish the one-pager, and send the summary to the owner.
+- #71: publish the one-pager and the tour again to their artifacts (owner). Then write the PRD after approval.
+- The pages of #70 and #71 already have the old breadcrumb (`https://kiln.ember-workbench.dev`) from their first commits. This session did not build the pages again, so it added no new rewrites. Build them again after #45 merges.
+
 ## Rules
 
 - Test first (TDD). Run the gate before you push: `volta run --node 24.11.1 pnpm gate`.
@@ -59,12 +82,10 @@ Other open Kiln PRs: #26 (FR-20 dark top bar), #37 (canvas pass), #16 (WI-11 Pol
 
 ### 2. Three-pane build (TP-11 and the stack)
 
-- **TP-11, PR #69 (WIP):** the gate did not run on it.
-  - Take the screenshots of each screen at 1440 px and 2560 px, and compare each one with its board.
-  - Make the PR page fill the centre pane at 2560 px.
-  - Make sure that each PR of the demo has content, not only PR #231.
-  - Make sure that the Graph view uses the board design.
-  - Run the gate until it passes, then mark the PR ready for review.
+- **TP-11, PR #69:** done on 2026-12-10 (a8091ac, 3e69466). The full gate passes.
+  - Done: the screenshots at 1440 px and 2560 px against each board; the PR page fills the centre pane; each PR of the demo has content; the Graph view uses the parts of board Stacks; the text check passes on 86 of 86 screens.
+  - Done: Checks run is the dashed circle; the story stick chart fills its frame (axis 0 to 55); testem pins `TZ=America/New_York` for the 9:02 AM of the boards.
+  - Open: owner decisions 16 to 18. Then mark the PR ready for review.
 - **D1 was not respected.** The plan said to start the build after the 8 tracker PRs (#29, #32, #35, #36, #38, #39, #40, #41) merge. They are still open drafts, so expect a rebase of #53 to #69.
 - **D2:** the three panes replace FR-20. Update or close #26 and #37. Nothing shows that this was done.
 - `/team/livery` has no server handler (#61, #62).
@@ -94,6 +115,10 @@ Other open Kiln PRs: #26 (FR-20 dark top bar), #37 (canvas pass), #16 (WI-11 Pol
 | 13 | Design to ship: the Implement button needs a skillsaw implement skill, or the `quality-coder` agent. | #71 |
 | 14 | Factories: approve the one-pager before a PRD. | #70 |
 | 15 | Cross-lab review: must the other lab check the fixes, or write them? | session 08064255 |
+| 16 | The demo has the repo joegaudet/harnessed (Stack #5, the Plan page, Polish, insights). No three-pane board draws it. Remove it from the demo, or keep it? | #69 |
+| 17 | Board Stacks names the failed check ("test (chrome)"). The list query has no names. One PR query for each failing PR gives them, but it adds a query to the list (NFR-6). Approve the query, or keep "its checks" until the user opens the stack? | #69 |
+| 18 | No board draws the Graph view. #69 builds it from the parts of board Stacks. Approve, or draw a board? | #69 |
+| 19 | The board renderer draws the sidebar at 314 px; board Sidebar says 272 px. The demo uses 272 px. Confirm. | #69 |
 
 ### 4. Guide and site (ask the owner first)
 
@@ -105,17 +130,17 @@ Other open Kiln PRs: #26 (FR-20 dark top bar), #37 (canvas pass), #16 (WI-11 Pol
 
 ### 5. Design to ship (#71)
 
-1. Confirm decision 11. Then make set B the default in `tour.html` and put the gems into the mock-ups (stage cards, Plan stepper).
-2. Publish the one-pager and the tour again to their artifacts.
+1. Done on 2026-12-10 (90a0cd4): set B is the default in `tour.html`, and the gems are on the stage cards of `ui/launcher.html` and on the stepper of `ui/flow.html`. Decision 11 (BRAND.md) is still open.
+2. The owner publishes the one-pager and the tour again to their artifacts. A remote session cannot.
 3. After approval, write the PRD with `skillsaw:prd`.
 4. Do not commit the 16 breadcrumb rewrites in `~/dev/wt-kiln-skillsaw-workflows`. They have the old `pagesUrl`. Build the pages again after #45 merges.
 5. Run `npx @skillsaw/cli tree stale` and publish the stale pages again.
-6. Nobody opened the pages in a browser. Check them.
+6. Done on 2026-12-10: the one-pager, the tour (1440 and 390 px) and each state of the five mock-ups were opened in headless Chromium. The defects are fixed in 90a0cd4.
 
 ### 6. Factories in Kiln (#70)
 
-1. Open the 7 mock-ups in a browser. Only `design/factory-pane.png` exists.
-2. Set the status to In review (line 300 of `index.html` has `data-status="draft"`).
+1. Done on 2026-12-10 (ffb8edd): each state and dialog of the 7 mock-ups was opened in headless Chromium, and the defects are fixed.
+2. Done on 2026-12-10: the status is In review, and the Draft PR is #70.
 3. Publish the one-pager and send the summary to the owner.
 4. Risks: the PWA local-network access and the remote grants are not tested. Spike them first.
 5. The plan waits for Kiln #32 (`@kiln/flags`) and the three-pane stack.
@@ -131,6 +156,7 @@ Other open Kiln PRs: #26 (FR-20 dark top bar), #37 (canvas pass), #16 (WI-11 Pol
 
 - Benchdog: create the flags. Spike FW-1 on Vercel. Decide the move rules. Build the WI-26 Docker image.
 - skillsaw: `design check` fails on pages that `one-pager ui` makes (`design refresh` drops the banner and runtime). File an issue.
+- skillsaw: the mock-ups of #70 and #71 wrote `data-when="step:a|step:b"`. The runtime reads `step:a|b`, so only the first value showed. Make `one-pager check` (or the runtime) find this. File an issue.
 - skillsaw branch `feat/joe/flow-icon-colour` holds a WIP commit (04dd0e1) of leftover site colours. Review it or delete it.
 - The tools `codex`, `gemini` and `opencode` of cross-lab review are not tested on a real machine.
 
