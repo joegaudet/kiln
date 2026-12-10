@@ -291,6 +291,13 @@ a{color:var(--k-accent)}
 .k-btn:hover{background:var(--k-hover)}
 .k-btn.primary{background:var(--k-accent);border-color:var(--k-accent);color:var(--k-on)}
 .k-btn:focus-visible,.k-tab:focus-visible,.k-row:focus-visible{outline:2px solid var(--k-accent);outline-offset:2px}
+/* The gems of set B (Gem facets), as in tour.html: three tones of the accent, and the glyph cut
+   through the stone. */
+.k-stepper .k-chip{flex-direction:column;justify-content:center;gap:2px;padding:6px 2px;white-space:nowrap;border-radius:8px}
+.k-stepper .gem{width:18px;height:18px}
+.gem{width:16px;height:16px;flex:none;vertical-align:-3px}
+.gem .g1{fill:var(--k-accent)}.gem .g2{fill:var(--k-ink)}.gem .g3{fill:#f3c58a}
+.gem .gk{fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .k-card{border:1px solid var(--k-line);border-radius:10px;padding:12px 14px;background:#fff}
 .k-chip{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:10px;font-size:12px;background:var(--k-paper);color:var(--k-muted)}
 .k-chip.done{background:#dcfce7;color:var(--k-ok)}.k-chip.now{background:var(--k-soft);color:var(--k-ink)}
@@ -314,13 +321,13 @@ a{color:var(--k-accent)}
 <nav class="k-side" aria-label="Kiln">
 <div class="k-brand"><span class="k-mark" aria-hidden="true">K</span><span><strong>Kiln</strong><br><span class="k-muted" style="font-size:12px">joegaudet ▾</span></span></div>
 <div class="k-group">
-<a class="k-row" href="#">▤ Stacks</a><a class="k-row" href="#">✉ Inbox</a><a class="k-row" href="#">◎ Review requests</a>
+<a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">▤ Stacks</a><a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">✉ Inbox</a><a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">◎ Review requests</a>
 </div>
 <div class="k-group"><div class="k-label">Tracker</div>
-<a class="k-row" href="#">☰ Issues</a><a class="k-row" href="#">▬ Story stick</a><a class="k-row" href="#">⚑ Operate</a>
+<a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">☰ Issues</a><a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">▬ Story stick</a><a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">⚑ Operate</a>
 </div>
 <div class="k-group"><div class="k-label">Plans</div>
-<a class="k-row" href="#">◇ Plans</a><a class="k-row" href="#">✦ Design</a>
+<a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">◇ Plans</a><a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">✦ Design</a>
 </div>
 </nav>
 <!-- skillsaw:content -->
@@ -328,22 +335,22 @@ a{color:var(--k-accent)}
 <section class="k-centre" aria-label="Plan">
 <div class="k-toolbar"><span>Plans</span><span>/</span><span>Page comments</span></div>
 <div style="padding:16px 24px;display:grid;gap:12px">
-<ol style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(8,1fr);gap:4px;font-size:12px;text-align:center">
-<li class="k-chip done">Research</li><li class="k-chip done">One-pager</li><li class="k-chip done">Review</li><li class="k-chip done">PRD + ADR</li><li class="k-chip done">Tickets</li>
-<li class="k-chip" data-when="stage:build" style="background:var(--k-soft);color:var(--k-ink)">Build</li><li class="k-chip done" data-when="stage:polish|stage:prove">Build</li>
-<li class="k-chip" data-when="stage:build">Polish</li><li class="k-chip now" data-when="stage:polish">Polish</li><li class="k-chip done" data-when="stage:prove">Polish</li>
-<li class="k-chip" data-when="stage:build|stage:polish">Prove</li><li class="k-chip now" data-when="stage:prove">Prove</li>
+<ol class="k-stepper" style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:4px;font-size:12px;text-align:center;justify-items:stretch">
+<li class="k-chip done"><svg class="gem" viewBox="0 0 24 24" aria-hidden="true"><path class="g1" d="M12 2l8.7 5v10L12 22l-8.7-5V7z"/><path class="g3" d="M12 2l8.7 5L12 12 3.3 7z"/><path class="g2" d="M12 12l8.7-5v10L12 22z"/><circle class="gk" cx="12" cy="13.5" r="2.2"/></svg>Research</li><li class="k-chip done"><svg class="gem" viewBox="0 0 24 24" aria-hidden="true"><path class="g2" d="M12 14.5l9 3.2-9 3.8-9-3.8z"/><path class="g1" d="M12 9l9 3.2-9 3.8-9-3.8z"/><path class="g3" d="M12 3l9 3.4-9 3.8-9-3.8z"/></svg>One-pager</li><li class="k-chip done"><svg class="gem" viewBox="0 0 24 24" aria-hidden="true"><path class="g2" d="M7.5 5l5 7.5-5 7.5-5-7.5z"/><path class="g1" d="M16 2.5l6 10-6 10-6-10z"/><path class="g3" d="M16 2.5l6 10H10z"/><path class="gk" d="M13.6 13l1.7 1.6 2.9-3.4"/></svg>Review</li><li class="k-chip done"><svg class="gem" viewBox="0 0 24 24" aria-hidden="true"><path class="g1" d="M5 2.5h10l4 4V21.5H5z"/><path class="g3" d="M15 2.5l4 4h-4z"/><path class="g2" d="M12 6.5h7v15h-7z"/><path class="gk" d="M8 11h8M8 14.5h8M8 18h5"/></svg>PRD + ADR</li><li class="k-chip done"><svg class="gem" viewBox="0 0 24 24" aria-hidden="true"><path class="g2" d="M4 17h16l-2 4.5H6z"/><path class="g1" d="M5.5 11h13l-1.5 4.5H7z"/><path class="g3" d="M7 5h10l-1.5 4.5h-7z"/></svg>Tickets</li>
+<li class="k-chip" data-when="stage:build" style="background:var(--k-soft);color:var(--k-ink)"><svg class="gem" viewBox="0 0 24 24" aria-hidden="true"><path class="g1" d="M12 2l8.7 5v10L12 22l-8.7-5V7z"/><path class="g3" d="M3.3 7L12 2v10z"/><path class="g2" d="M12 12l8.7 5L12 22z"/><path class="gk" d="M12 7.5v9M7.5 12h9M9 9l6 6M15 9l-6 6"/></svg>Build</li><li class="k-chip done" data-when="stage:polish|prove"><svg class="gem" viewBox="0 0 24 24" aria-hidden="true"><path class="g1" d="M12 2l8.7 5v10L12 22l-8.7-5V7z"/><path class="g3" d="M3.3 7L12 2v10z"/><path class="g2" d="M12 12l8.7 5L12 22z"/><path class="gk" d="M12 7.5v9M7.5 12h9M9 9l6 6M15 9l-6 6"/></svg>Build</li>
+<li class="k-chip" data-when="stage:build"><svg class="gem" viewBox="0 0 24 24" aria-hidden="true"><path class="g1" d="M12 1.5l2.6 7.9 7.9 2.6-7.9 2.6L12 22.5l-2.6-7.9L1.5 12l7.9-2.6z"/><path class="g3" d="M12 1.5l2.6 7.9L12 12 9.4 9.4z"/><path class="g2" d="M12 12l10.5 0-7.9 2.6L12 22.5z"/></svg>Polish</li><li class="k-chip now" data-when="stage:polish"><svg class="gem" viewBox="0 0 24 24" aria-hidden="true"><path class="g1" d="M12 1.5l2.6 7.9 7.9 2.6-7.9 2.6L12 22.5l-2.6-7.9L1.5 12l7.9-2.6z"/><path class="g3" d="M12 1.5l2.6 7.9L12 12 9.4 9.4z"/><path class="g2" d="M12 12l10.5 0-7.9 2.6L12 22.5z"/></svg>Polish</li><li class="k-chip done" data-when="stage:prove"><svg class="gem" viewBox="0 0 24 24" aria-hidden="true"><path class="g1" d="M12 1.5l2.6 7.9 7.9 2.6-7.9 2.6L12 22.5l-2.6-7.9L1.5 12l7.9-2.6z"/><path class="g3" d="M12 1.5l2.6 7.9L12 12 9.4 9.4z"/><path class="g2" d="M12 12l10.5 0-7.9 2.6L12 22.5z"/></svg>Polish</li>
+<li class="k-chip" data-when="stage:build|polish"><svg class="gem" viewBox="0 0 24 24" aria-hidden="true"><path class="g1" d="M12 6l7.5 15.5h-15z"/><path class="g3" d="M12 6l3.8 15.5H4.5z"/><path class="g2" d="M12 6l7.5 15.5h-3.7z"/><path class="g1" d="M12 1.5c1.8 1.4 2.3 3 1.2 4.3h-2.4c-1.1-1.3-.6-2.9 1.2-4.3z"/></svg>Prove</li><li class="k-chip now" data-when="stage:prove"><svg class="gem" viewBox="0 0 24 24" aria-hidden="true"><path class="g1" d="M12 6l7.5 15.5h-15z"/><path class="g3" d="M12 6l3.8 15.5H4.5z"/><path class="g2" d="M12 6l7.5 15.5h-3.7z"/><path class="g1" d="M12 1.5c1.8 1.4 2.3 3 1.2 4.3h-2.4c-1.1-1.3-.6-2.9 1.2-4.3z"/></svg>Prove</li>
 </ol>
 <div class="k-card"><b>WI-1 · The Document tab</b> <span class="k-mono">HAR-150</span><p class="k-muted" style="margin:4px 0 0">Stack #18: 2 of 3 pull requests open</p></div>
 <div class="k-card"><b>WI-2 · Comments on an ID</b> <span class="k-mono">HAR-151</span><p class="k-muted" style="margin:4px 0 0">Ready · no stack</p></div>
 </div>
 </section>
 <aside class="k-inspector" aria-label="Inspector">
-<div class="k-tabs"><button class="k-tab" aria-selected="true">Next step</button><button class="k-tab" aria-selected="false">Agent</button></div>
+<div class="k-tabs"><button class="k-tab" aria-selected="true">Next step</button><button class="k-tab" aria-selected="false" data-toast="This mock-up shows only the selected tab.">Agent</button></div>
 <div style="padding:14px;display:grid;gap:10px;font-size:13px">
 <div data-when="stage:build" style="display:grid;gap:8px"><b>Build WI-2</b><p style="margin:0">The agent makes a worktree, writes the test first, and opens a draft PR on stack #18. It cannot merge or approve.</p><button class="k-btn primary" data-set="stage:polish" data-toast="Run started: implement HAR-151">Implement</button></div>
 <div data-when="stage:polish" style="display:grid;gap:8px"><b>Polish #47</b><p style="margin:0">Ladder: 2 rounds, 1 finding left. Reviewer: another lab.</p><button class="k-btn primary" data-set="stage:prove" data-toast="Run started: /skillsaw:polish-loop pr=47">Run polish-loop</button></div>
-<div data-when="stage:prove" style="display:grid;gap:8px"><b>Prove the flow</b><p style="margin:0">Make the QA script from the preview, then roll out the flag in Operate.</p><button class="k-btn primary" data-toast="Run started: /skillsaw:walkthrough">Make the walkthrough</button><button class="k-btn">Open in Operate</button></div>
+<div data-when="stage:prove" style="display:grid;gap:8px"><b>Prove the flow</b><p style="margin:0">Make the QA script from the preview, then roll out the flag in Operate.</p><button class="k-btn primary" data-toast="Run started: /skillsaw:walkthrough">Make the walkthrough</button><button class="k-btn" data-toast="Opens the flag in Operate">Open in Operate</button></div>
 </div>
 </aside>
 </main>

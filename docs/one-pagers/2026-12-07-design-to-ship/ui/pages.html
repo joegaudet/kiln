@@ -313,13 +313,13 @@ a{color:var(--k-accent)}
 <nav class="k-side" aria-label="Kiln">
 <div class="k-brand"><span class="k-mark" aria-hidden="true">K</span><span><strong>Kiln</strong><br><span class="k-muted" style="font-size:12px">joegaudet ▾</span></span></div>
 <div class="k-group">
-<a class="k-row" href="#">▤ Stacks</a><a class="k-row" href="#">✉ Inbox</a><a class="k-row" href="#">◎ Review requests</a>
+<a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">▤ Stacks</a><a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">✉ Inbox</a><a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">◎ Review requests</a>
 </div>
 <div class="k-group"><div class="k-label">Tracker</div>
-<a class="k-row" href="#">☰ Issues</a><a class="k-row" href="#">▬ Story stick</a><a class="k-row" href="#">⚑ Operate</a>
+<a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">☰ Issues</a><a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">▬ Story stick</a><a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">⚑ Operate</a>
 </div>
 <div class="k-group"><div class="k-label">Plans</div>
-<a class="k-row" href="#">◇ Plans</a><a class="k-row" href="#">✦ Design</a>
+<a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">◇ Plans</a><a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">✦ Design</a>
 </div>
 </nav>
 <!-- skillsaw:content -->
@@ -331,11 +331,11 @@ a{color:var(--k-accent)}
 <div class="k-card" style="display:flex;gap:10px;align-items:center"><span class="k-chip">PRD</span><b style="flex:1">Kiln Tracker</b><span class="k-chip">Draft · 36 FR</span><button class="k-btn" data-set="open:prd">Open</button></div>
 <div class="k-card" style="display:flex;gap:10px;align-items:center"><span class="k-chip">Review</span><b style="flex:1">The Agent tab: two layouts</b><span class="k-chip now">3 of 5 votes</span><button class="k-btn" data-set="open:rev">Open</button></div>
 <div class="k-card" style="display:flex;gap:10px;align-items:center"><span class="k-chip">ADR</span><b style="flex:1">0007 Package the macOS app with electron-builder</b><span class="k-chip done">Accepted</span><button class="k-btn" data-set="open:adr">Open</button></div>
-<div class="k-card" data-when="open:op|open:prd|open:rev|open:adr" style="height:220px;display:grid;place-items:center;background:var(--k-paper)"><span class="k-muted">The page renders here in <code>&lt;iframe sandbox="allow-scripts"&gt;</code>: no token, no same origin.</span></div>
+<div class="k-card" data-when="open:op|prd|rev|adr" style="height:220px;display:grid;place-items:center;background:var(--k-paper)"><span class="k-muted">The page renders here in <code>&lt;iframe sandbox="allow-scripts"&gt;</code>: no token, no same origin.</span></div>
 </div>
 </section>
 <aside class="k-inspector" aria-label="Inspector">
-<div class="k-tabs"><button class="k-tab" aria-selected="true">Page</button><button class="k-tab" aria-selected="false">Links</button></div>
+<div class="k-tabs"><button class="k-tab" aria-selected="true">Page</button><button class="k-tab" aria-selected="false" data-toast="This mock-up shows only the selected tab.">Links</button></div>
 <div style="padding:14px;display:grid;gap:10px">
 <b>Gate to the next stage</b>
 <div class="k-card"><span class="k-chip now">In review</span><p style="margin:8px 0 0;font-size:13px">The PRD waits for this one-pager. Only the owner approves.</p></div>
@@ -347,14 +347,14 @@ a{color:var(--k-accent)}
 <main class="k-main" data-when="view:pr">
 <section class="k-centre" aria-label="Pull request">
 <div class="k-toolbar"><span class="k-mono">joegaudet/kiln</span><span>/</span><span>#44 Record DEC-31 in the tracker PRD</span></div>
-<div class="k-tabs"><button class="k-tab" aria-selected="false">Conversation</button><button class="k-tab" aria-selected="false">Files changed</button><button class="k-tab" aria-selected="true">Document</button><button class="k-tab" aria-selected="false">Polish</button></div>
+<div class="k-tabs"><button class="k-tab" aria-selected="false" data-toast="This mock-up shows only the selected tab.">Conversation</button><button class="k-tab" aria-selected="false" data-toast="This mock-up shows only the selected tab.">Files changed</button><button class="k-tab" aria-selected="true">Document</button><button class="k-tab" aria-selected="false" data-toast="This mock-up shows only the selected tab.">Polish</button></div>
 <div style="padding:16px 24px;display:grid;gap:10px">
 <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="k-chip now">FR-12 changed</span><span class="k-chip now">DEC-31 new</span><span class="k-chip">WI-14 changed</span><span class="k-chip">Changelog +1</span></div>
 <div class="k-card" style="height:260px;display:grid;place-items:center;background:var(--k-paper)"><span class="k-muted">docs/prd/2026-12-06-kiln-tracker/index.html at the head commit, in a sandboxed frame.</span></div>
 </div>
 </section>
 <aside class="k-inspector" aria-label="Inspector">
-<div class="k-tabs"><button class="k-tab" aria-selected="true">Review</button><button class="k-tab" aria-selected="false">Plan</button></div>
+<div class="k-tabs"><button class="k-tab" aria-selected="true">Review</button><button class="k-tab" aria-selected="false" data-toast="This mock-up shows only the selected tab.">Plan</button></div>
 <div style="padding:14px;display:grid;gap:10px">
 <b>Comment on DEC-31</b>
 <textarea aria-label="Comment" rows="4" style="font:inherit;border:1px solid var(--k-line2);border-radius:8px;padding:8px">Option B needs a rollback line.</textarea>

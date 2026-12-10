@@ -175,8 +175,8 @@ const SETS = {
 
 const $ = (id) => document.getElementById(id);
 let at = 0;
-let set = 'studio';
-try { const v = localStorage.getItem('kiln-tour-icons'); if (SETS[v]) set = v; } catch (e) { /* no storage: use the first set */ }
+let set = 'gems'; // Set B, Gem facets: the choice of the owner.
+try { const v = localStorage.getItem('kiln-tour-icons'); if (SETS[v]) set = v; } catch (e) { /* no storage: use set B */ }
 
 const icon = (key, s = set) =>
   `<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24">${SETS[s].icons[key]}</svg></span>`;

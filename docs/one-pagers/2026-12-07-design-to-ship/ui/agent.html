@@ -314,13 +314,13 @@ a{color:var(--k-accent)}
 <nav class="k-side" aria-label="Kiln">
 <div class="k-brand"><span class="k-mark" aria-hidden="true">K</span><span><strong>Kiln</strong><br><span class="k-muted" style="font-size:12px">joegaudet ▾</span></span></div>
 <div class="k-group">
-<a class="k-row" href="#">▤ Stacks</a><a class="k-row" href="#">✉ Inbox</a><a class="k-row" href="#">◎ Review requests</a>
+<a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">▤ Stacks</a><a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">✉ Inbox</a><a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">◎ Review requests</a>
 </div>
 <div class="k-group"><div class="k-label">Tracker</div>
-<a class="k-row" href="#">☰ Issues</a><a class="k-row" href="#">▬ Story stick</a><a class="k-row" href="#">⚑ Operate</a>
+<a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">☰ Issues</a><a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">▬ Story stick</a><a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">⚑ Operate</a>
 </div>
 <div class="k-group"><div class="k-label">Plans</div>
-<a class="k-row" href="#">◇ Plans</a><a class="k-row" href="#">✦ Design</a>
+<a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">◇ Plans</a><a class="k-row" href="#" data-toast="This mock-up shows only the design-to-ship pages." onclick="event.preventDefault()">✦ Design</a>
 </div>
 </nav>
 <!-- skillsaw:content -->
@@ -331,7 +331,7 @@ a{color:var(--k-accent)}
 <div class="k-card" data-when="turn:done" style="margin-top:12px"><b>docs/one-pagers/2026-12-07-page-comments/</b><p style="margin:6px 0 0">Branch <span class="k-mono">docs/joe/page-comments</span>, draft PR #45. Status: In review.</p></div></div>
 </section>
 <aside class="k-inspector" aria-label="Inspector">
-<div class="k-tabs"><button class="k-tab" aria-selected="false">Design</button><button class="k-tab" aria-selected="true">Agent</button></div>
+<div class="k-tabs"><button class="k-tab" aria-selected="false" data-toast="This mock-up shows only the selected tab.">Design</button><button class="k-tab" aria-selected="true">Agent</button></div>
 <div style="padding:14px;display:grid;gap:10px;font-size:13px">
 <div class="k-muted">claude (your login) · skills: skillsaw 0.7, design 1.x · MCP: kiln</div>
 <div class="k-card"><b>You</b><p style="margin:4px 0 0">Shape a one-pager for HAR-142.</p></div>
@@ -341,7 +341,7 @@ a{color:var(--k-accent)}
 <div class="k-card" data-when="turn:approve" style="display:grid;gap:6px;border-color:var(--k-accent)"><b>Approve a write?</b><span class="k-mono">kiln_write_page docs/one-pagers/2026-12-07-page-comments/index.html</span>
 <div style="display:flex;gap:6px"><button class="k-btn primary" data-set="turn:done" data-toast="Approved once">Approve</button><button class="k-btn" data-toast="Denied">Deny</button></div></div>
 <div class="k-card" data-when="turn:done"><b>Agent</b><p style="margin:4px 0 0">The one-pager builds and checks. 5 steps, no point of no rollback. Open it in Design.</p></div>
-<label style="display:flex;gap:6px"><input aria-label="Message" style="flex:1;font:inherit;border:1px solid var(--k-line2);border-radius:8px;padding:6px 8px" placeholder="Message"><button class="k-btn">Send</button></label>
+<label style="display:flex;gap:6px"><input aria-label="Message" style="flex:1;font:inherit;border:1px solid var(--k-line2);border-radius:8px;padding:6px 8px" placeholder="Message"><button class="k-btn" data-toast="Sent to the agent">Send</button></label>
 </div>
 </aside>
 </main>
