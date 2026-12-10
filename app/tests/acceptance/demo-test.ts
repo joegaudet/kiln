@@ -48,13 +48,6 @@ const LIST_CALLS = [
   ),
 ]
 
-/** The calls of the Stacks page: the list, then the failed checks of #229 for the inspector. */
-const STACKS_CALLS = [
-  ...LIST_CALLS,
-  // Board Stacks: "#229 waits for a fix to test (chrome)."
-  'KilnPr joegaudet',
-]
-
 // The demo of the site (`/kiln/demo/`): the page of the PWA on the recorded answers of the
 // stories. demo/main.ts gives it as `window.kilnDemo`, and the host starts it in the place of the
 // sign-in. It calls no network.
@@ -74,7 +67,7 @@ module('Acceptance | the demo of the site', function (hooks) {
       'ADR-0011',
     ])
     await new SignInHarness(ember()).should.be.absent()
-    await value(() => callsOf(demo.host)).should.eql(STACKS_CALLS)
+    await value(() => callsOf(demo.host)).should.eql(LIST_CALLS)
     await a11yAuditChecked()
     // The boards have no banner: the account menu says that this is the demo, and links out.
     await new DropdownMenuHarness('account').open()

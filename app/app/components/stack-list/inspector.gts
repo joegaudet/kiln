@@ -1,8 +1,7 @@
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
 import { LinkTo } from '@ember/routing'
-import { modifier } from 'ember-modifier'
-import { ChecksSignal, GroupKind, type Group } from '@kiln/stacks'
+import { GroupKind, type Group } from '@kiln/stacks'
 import type StackListService from 'kiln/services/stack-list'
 import { nextStepParts, stackNumbers, type StepPart } from './text.ts'
 
@@ -18,16 +17,10 @@ export default class StackInspector extends Component<{ Args: { group: Group } }
   @service('stack-list') declare stackList: StackListService
 
   /**
-   * Reads the names of the failed checks of each failing pull request of the group (board Stacks:
-   * "#229 waits for a fix to test (chrome)."): one PR query for each, once in the session.
+   * The parts of the next step: each pull request number in bold, each check name in mono. The
+   * names come from the PR queries that the session already made (the stack page or a PR page):
+   * the inspector makes no query of its own, so the list stays at four queries (NFR-6).
    */
-  readChecks = modifier((_element: Element, [group]: [Group]) => {
-    for (const member of group.members)
-      if (member.signals.checks === ChecksSignal.Fail)
-        void this.stackList.readFailedChecks(member.pr)
-  })
-
-  /** The parts of the next step: each pull request number in bold, each check name in mono. */
   get stepParts(): StepPart[] {
     return nextStepParts(this.args.group, this.stackList.failedChecks)
   }
@@ -69,13 +62,10 @@ export default class StackInspector extends Component<{ Args: { group: Group } }
       </section>
       <section class='kiln-inspector-card' aria-labelledby='kiln-stack-next-title'>
         <h3 id='kiln-stack-next-title' class='kiln-inspector-title'>Next step</h3>
-        <p
-          class='kiln-inspector-text'
-          data-test-kiln-stack-inspector-next
-          {{this.readChecks @group}}
-        >{{#each this.stepParts as |part|}}{{#if (isPr part)}}<b>{{part.text}}</b>{{else if
-              (isCheck part)
-            }}<code
+        <p class='kiln-inspector-text' data-test-kiln-stack-inspector-next>{{#each
+            this.stepParts
+            as |part|
+          }}{{#if (isPr part)}}<b>{{part.text}}</b>{{else if (isCheck part)}}<code
                 class='kiln-step-check'
               >{{part.text}}</code>{{else}}{{part.text}}{{/if}}{{/each}}</p>
       </section>
