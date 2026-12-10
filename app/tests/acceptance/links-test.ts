@@ -51,6 +51,8 @@ module('Acceptance | the links to the issues and the plan (FR-7)', function (hoo
       'KilnRestack joegaudet',
       'KilnLinks joegaudet',
       'KilnLadders joegaudet',
+      // The inspector reads the failed checks of #229 (board Stacks).
+      'KilnPr joegaudet',
     ])
   })
 

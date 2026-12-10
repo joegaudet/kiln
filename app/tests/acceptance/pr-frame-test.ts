@@ -107,8 +107,9 @@ module('Acceptance | the PR frame (FR-9)', function (hooks) {
       ['Project', 'Lattice in Linear ↗'],
     ])
     await a11yAuditChecked()
-    // One query for the frame (NFR-6). The list had read the links of the repo.
-    await value(prReads(host)).should.eql(['KilnPr joegaudet'])
+    // One query for the frame (NFR-6), after the query of the inspector of the list for the failed
+    // checks of #229 (board Stacks). The list had read the links of the repo.
+    await value(prReads(host)).should.eql(['KilnPr joegaudet', 'KilnPr joegaudet'])
   })
 
   test('the Review and Details tabs of the inspector (board Main)', async function () {

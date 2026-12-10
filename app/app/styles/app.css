@@ -2084,6 +2084,12 @@ span.kiln-signal {
   line-height: 1.5;
 }
 
+/* The name of a failed check in the next step: mono, as on board Stacks. */
+.kiln-step-check {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12.5px;
+}
+
 .kiln-inspector-action {
   align-self: flex-start;
   min-height: 36px;

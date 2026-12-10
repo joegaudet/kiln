@@ -1,15 +1,13 @@
 import Component from '@glimmer/component'
 import { service } from '@ember/service'
 import { LinkTo } from '@ember/routing'
-import { GroupKind, type Group } from '@kiln/stacks'
+import { modifier } from 'ember-modifier'
+import { ChecksSignal, GroupKind, type Group } from '@kiln/stacks'
 import type StackListService from 'kiln/services/stack-list'
-import { nextStepText, stackNumbers } from './text.ts'
+import { nextStepParts, stackNumbers, type StepPart } from './text.ts'
 
-/** The parts of the next step, with each pull request number in bold (board Stacks). */
-const stepParts = (group: Group) =>
-  nextStepText(group)
-    .split(/(#\d+)/)
-    .map((text, i) => ({ text, bold: i % 2 === 1 }))
+const isPr = (part: StepPart) => part.kind === 'pr'
+const isCheck = (part: StepPart) => part.kind === 'check'
 
 /**
  * The inspector of the stack list (board Stacks): the name of the selected stack, the three
@@ -18,6 +16,21 @@ const stepParts = (group: Group) =>
  */
 export default class StackInspector extends Component<{ Args: { group: Group } }> {
   @service('stack-list') declare stackList: StackListService
+
+  /**
+   * Reads the names of the failed checks of each failing pull request of the group (board Stacks:
+   * "#229 waits for a fix to test (chrome)."): one PR query for each, once in the session.
+   */
+  readChecks = modifier((_element: Element, [group]: [Group]) => {
+    for (const member of group.members)
+      if (member.signals.checks === ChecksSignal.Fail)
+        void this.stackList.readFailedChecks(member.pr)
+  })
+
+  /** The parts of the next step: each pull request number in bold, each check name in mono. */
+  get stepParts(): StepPart[] {
+    return nextStepParts(this.args.group, this.stackList.failedChecks)
+  }
 
   get title(): string {
     const { group } = this.args
@@ -56,10 +69,15 @@ export default class StackInspector extends Component<{ Args: { group: Group } }
       </section>
       <section class='kiln-inspector-card' aria-labelledby='kiln-stack-next-title'>
         <h3 id='kiln-stack-next-title' class='kiln-inspector-title'>Next step</h3>
-        <p class='kiln-inspector-text' data-test-kiln-stack-inspector-next>{{#each
-            (stepParts @group)
-            as |part|
-          }}{{#if part.bold}}<b>{{part.text}}</b>{{else}}{{part.text}}{{/if}}{{/each}}</p>
+        <p
+          class='kiln-inspector-text'
+          data-test-kiln-stack-inspector-next
+          {{this.readChecks @group}}
+        >{{#each this.stepParts as |part|}}{{#if (isPr part)}}<b>{{part.text}}</b>{{else if
+              (isCheck part)
+            }}<code
+                class='kiln-step-check'
+              >{{part.text}}</code>{{else}}{{part.text}}{{/if}}{{/each}}</p>
       </section>
       {{#if this.plan}}
         <section class='kiln-inspector-card' aria-labelledby='kiln-stack-plan-title'>

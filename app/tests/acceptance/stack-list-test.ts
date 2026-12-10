@@ -42,13 +42,15 @@ module('Acceptance | the stack list', function (hooks) {
     await tree().cell(1, 'state').text.should.contain('Draft')
     await tree().cell(4, 'state').text.should.contain('Ready')
     await a11yAuditChecked()
-    // One account, four queries: the list, the restack need, the links and the ladders. This reads
-    // the fake.
+    // One account, four queries: the list, the restack need, the links and the ladders. Then the
+    // inspector reads the failed checks of #229 with one PR query (board Stacks: "#229 waits for a
+    // fix to test (chrome)."). This reads the fake.
     await value(() => callsOf(fake)).should.eql([
       'KilnList joegaudet',
       'KilnRestack joegaudet',
       'KilnLinks joegaudet',
       'KilnLadders joegaudet',
+      'KilnPr joegaudet',
     ])
   })
 

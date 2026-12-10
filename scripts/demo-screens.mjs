@@ -187,11 +187,18 @@ function readMain() {
   const boxes = []
   const texts = []
   // The nearest box that cuts its content: hidden overflow with no ellipsis and no scroll.
-  // 'ellipsis' and 'hidden' (text for a screen reader) are not in the text check.
+  // 'ellipsis', 'hidden' (text for a screen reader) and 'scroll' are not in the text check: the
+  // user scrolls to text in a scroll box (the chart of board Stick scrolls at 1440 px).
   const clipOf = el => {
     for (let at = el; at && at !== main.parentElement; at = at.parentElement) {
       const style = getComputedStyle(at)
       if (style.textOverflow === 'ellipsis') return 'ellipsis'
+      if (
+        at !== main &&
+        [style.overflowX, style.overflowY].some(o => o === 'auto' || o === 'scroll') &&
+        (at.scrollWidth > at.clientWidth || at.scrollHeight > at.clientHeight)
+      )
+        return 'scroll'
       if ([style.overflowX, style.overflowY].some(o => o === 'hidden' || o === 'clip')) {
         const r = at.getBoundingClientRect()
         // A box of 1 px holds text for a screen reader only: it is not on the screen.
@@ -215,7 +222,7 @@ function readMain() {
       for (const r of range.getClientRects()) {
         if (r.width === 0) continue
         boxes.push([r.left, r.right])
-        if (clip !== 'ellipsis' && clip !== 'hidden')
+        if (!['ellipsis', 'hidden', 'scroll'].includes(clip))
           texts.push({
             text: node.textContent,
             rect: { left: r.left, top: r.top, right: r.right, bottom: r.bottom },

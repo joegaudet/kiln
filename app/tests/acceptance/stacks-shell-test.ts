@@ -58,8 +58,9 @@ module('Acceptance | the Stacks list in the three panes (board Stacks)', functio
     await new ShellHarness(ember()).inspectorLabel.should.equal('Inspector')
     await inspector.title.should.equal('Stack #12')
     await inspector.numbers.should.eql(['1 ready', '1 failing', '1 to restack'])
+    // Board Stacks names the failed check of #229.
     await inspector.nextStep.should.equal(
-      'Merge #224, then restack #226 on main. #229 waits for a fix to its checks.',
+      'Merge #224, then restack #226 on main. #229 waits for a fix to test (chrome).',
     )
     await inspector.plan.should.equal('Lattice plan · WI-7, WI-8 · LAT-41, LAT-42')
     // Board Stacks: the row of #229, the current pull request of the demo, is selected.
