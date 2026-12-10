@@ -111,7 +111,9 @@ describe('the base path of the PWA (FR-4)', () => {
 
   it('refuses a base that is not a path of the site', () => {
     expect(() => basePath('kiln/')).toThrow('KILN_BASE must start with /, not kiln/')
-    expect(() => basePath('https://joegaudet.com/kiln/')).toThrow('KILN_BASE must start with /')
+    expect(() => basePath('https://ember-workbench.dev/kiln/')).toThrow(
+      'KILN_BASE must start with /',
+    )
     expect(() => basePath('//evil.example/')).toThrow('KILN_BASE must start with /')
   })
 

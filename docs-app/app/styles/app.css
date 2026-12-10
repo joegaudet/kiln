@@ -11,7 +11,8 @@ body {
 }
 
 /* Text links only: a Joinery Button that is a link keeps its own colors. */
-.guide-prose :is(p, li, dd) > a {
+.guide-prose :is(p, li, dd) > a,
+.guide-grid a {
   color: var(--primary);
   text-decoration: underline;
 }
@@ -257,19 +258,14 @@ body .site-nav .guide-search:hover {
   background: var(--muted);
 }
 
-/* A table of the guide: the env vars of the database, the stages of a cycle. */
-.guide-prose table {
-  display: block;
-  overflow-x: auto;
-  border-collapse: collapse;
+/* A Lattice grid of the guide: the env vars of the database, the stages of a cycle. */
+.guide-grid {
   margin: 1rem 0;
-}
-
-.guide-prose :is(th, td) {
-  padding: 0.4rem 0.8rem 0.4rem 0;
-  border-bottom: 1px solid var(--border);
-  text-align: left;
-  vertical-align: top;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  /* The columns do not widen the page on a phone: the grid scrolls inside its frame. */
+  contain: inline-size;
 }
 
 /* The steps from a plan to a release, on the Lumberyard page. */

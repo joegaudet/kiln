@@ -27,7 +27,7 @@ describe('loadLinks', () => {
     expect(lattice.docs.published['prd/2026-12-01-lattice-plan']).toBe(
       'https://claude.ai/artifact/LatticePlan',
     )
-    expect(lattice.docs.pagesUrl).toBe('https://joegaudet.com/ember-lattice/')
+    expect(lattice.docs.pagesUrl).toBe('https://ember-workbench.dev/ember-lattice/')
     expect(links.get('joegaudet/kiln')).toEqual({ state: 'none' })
   })
 
