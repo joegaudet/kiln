@@ -37,6 +37,14 @@ tab with `noopener`. The step fails on a console error, an uncaught error, or a 
 the demo go to `DemoStore` of `@kiln/host` (`siteDemo()` in `app/app/stories/seed.ts`): Merge,
 the controls of Operate and the team livery change the answers until a reload.
 
+The gate step `screens` (`scripts/demo-screens.mjs`, three-pane plan TP-11) opens each screen of
+`SCREENS` and the page of each pull request of the demo (`DEMO_PRS`) at 1440 and 2560 px. It fails
+on an empty main section, an empty state, a PR page with an empty description, a tab bar with
+each count at 0, no commit, check or changed file, or a plan that names no issue. It also fails
+when the content uses less than 85% of the width of the centre pane, or leaves an empty block
+wider than 120 px (`LAYOUT`). Only the form of White label (`FORMS`) keeps a narrow column. The
+recorded data of each pull request of the demo is in `packages/host/src/demo-fixtures.ts`.
+
 `pages.yml` deploys the site of Kiln to GitHub Pages under `/kiln/` (`https://ember-workbench.dev/kiln/`).
 `pnpm site` (`scripts/site.mjs`) copies the parts into `dist-site` and checks the links:
 

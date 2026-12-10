@@ -39,10 +39,12 @@ module('Acceptance | the Stacks list in the three panes (board Stacks)', functio
     await visit('/')
 
     const rows = await new TreeHarness(ember()).rows()
-    // Board Stacks: plain text, with the issue and the work items of each pull request.
+    // Board Stacks: plain text, with the issue and the work items of each pull request. TP-11:
+    // each pull request of the demo names an issue, so #231 has LAT-42, not the "No issue" of
+    // the board.
     await value(() => rows.slice(0, 3)).should.eql([
       'Stack #12 · 4 pull requests into main · Ready to merge: #224 · Plan: Lattice plan, WI-7, WI-8',
-      '4/4 Add row pinning to the virtualizer #231 · virtual/pinning · No issue',
+      '4/4 Add row pinning to the virtualizer #231 · virtual/pinning · LAT-42 · WI-8',
       '3/4 Measure rows with ResizeObserver #229 · virtual/measure · LAT-42 · WI-8',
     ])
     await a11yAuditChecked()
