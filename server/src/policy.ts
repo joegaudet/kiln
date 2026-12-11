@@ -1,0 +1,144 @@
+// The policy of Benchdog Authz for Kiln (plan docs/plans/benchdog-iam.md, D3, and the ADR "Kiln
+// checks access with Benchdog Authz"). One policy holds the permissions of Kiln's own routes and
+// the permissions of the Benchdog dashboard (ADR 0105 of Benchdog).
+//
+// - `owner` has no tenant: each Kiln permission and each dashboard permission.
+// - `team-admin`, `team-member` and `team-guest` have the team key as the tenant.
+// - `kiln-server` is the role of the service token: the flag routes of the dashboard, and no
+//   `authz.*` permission.
+//
+// A principal with no grant gets NO_MATCH: deny by default. A deny grant wins (SPEC 11.4).
+import type { Grant, Policy, Principal, StoreAuditInput } from '@benchdog-ts/authz'
+
+/** The roles of the policy. */
+export const Role = {
+  Owner: 'owner',
+  TeamAdmin: 'team-admin',
+  TeamMember: 'team-member',
+  TeamGuest: 'team-guest',
+  Service: 'kiln-server',
+} as const
+export type Role = (typeof Role)[keyof typeof Role]
+
+/**
+ * The permissions of Kiln, one for each guard of a route. The kind of the resource is the part
+ * before the last dot, and the action is the part after it.
+ */
+export const Permission = {
+  /** GET /operate. */
+  OperateRead: 'kiln.operate.read',
+  /** POST /operate/flags/:key/:control. */
+  OperateWrite: 'kiln.operate.write',
+  /** GET /export. */
+  WorkspaceExport: 'kiln.workspace.export',
+  /** POST /teams/:team/agents. */
+  AgentCreate: 'kiln.agent.create',
+  /** POST /teams/:team/agents/:name/revoke. */
+  AgentRevoke: 'kiln.agent.revoke',
+  /** POST /teams/:team/linear. */
+  LinearLink: 'kiln.linear.link',
+  /** POST /teams/:team/linear/issues/:id. */
+  LinearEdit: 'kiln.linear.edit',
+  /** POST /teams/:team/import. */
+  TeamImport: 'kiln.team.import',
+  /** GET /cycles?team=. */
+  CycleRead: 'kiln.cycle.read',
+  /** GET /teams/:team/members. */
+  MemberRead: 'kiln.member.read',
+  /** POST /teams/:team/members and POST /teams/:team/members/:login/remove. */
+  MemberWrite: 'kiln.member.write',
+  /** GET /teams/:team/webhooks. */
+  WebhookRead: 'kiln.webhook.read',
+  /** POST /teams/:team/webhooks and POST /teams/:team/webhooks/:id/remove. */
+  WebhookWrite: 'kiln.webhook.write',
+} as const
+export type Permission = (typeof Permission)[keyof typeof Permission]
+
+export const KILN_PERMISSIONS: readonly Permission[] = Object.values(Permission)
+
+/** Each member of a team reads its members and cycles, and edits the issues of Linear. */
+const TEAM_READ: Permission[] = [Permission.CycleRead, Permission.LinearEdit, Permission.MemberRead]
+
+export const KILN_POLICY: Policy = {
+  roles: {
+    [Role.Owner]: {
+      description: 'An owner of Kiln (KILN_OWNERS): each permission of Kiln and of Benchdog',
+      permissions: [
+        'kiln.*',
+        'flag.*',
+        'approval.*',
+        'audit.*',
+        'segment.*',
+        'authz.*',
+        'observe.*',
+      ],
+    },
+    [Role.TeamAdmin]: {
+      description: 'An admin of the team of the tenant',
+      permissions: [
+        ...TEAM_READ,
+        Permission.MemberWrite,
+        Permission.WebhookRead,
+        Permission.WebhookWrite,
+      ],
+    },
+    [Role.TeamMember]: {
+      description: 'A member of the team of the tenant',
+      permissions: TEAM_READ,
+    },
+    // The tracker keeps the write rules of a guest in the team document (FR-29).
+    [Role.TeamGuest]: { description: 'A guest of the team of the tenant', permissions: TEAM_READ },
+    [Role.Service]: {
+      description: 'The Kiln server itself (KILN_BENCHDOG_TOKEN): no authz permission',
+      permissions: ['flag.read', 'flag.write', 'flag.kill', 'audit.read'],
+    },
+  },
+  rules: [],
+}
+
+/** The principal id of the service token (D4). */
+export const SERVICE_ID = 'kiln:server'
+
+/** The principal of a GitHub login. The roles come from the grants only. */
+export const userPrincipal = (login: string): Principal => ({
+  id: login,
+  kind: 'user',
+  roles: [],
+  attributes: {},
+})
+
+/** The principal of the service token. Its role comes from the claim, not from a grant. */
+export const servicePrincipal = (): Principal => ({
+  id: SERVICE_ID,
+  kind: 'service',
+  roles: [Role.Service],
+  attributes: {},
+})
+
+const TEAM_ROLE: Record<string, Role> = {
+  admin: Role.TeamAdmin,
+  member: Role.TeamMember,
+  guest: Role.TeamGuest,
+}
+export const TEAM_ROLES: readonly Role[] = Object.values(TEAM_ROLE)
+
+/** The grant of a role of a team (`admin`, `member`, `guest`). Another role is a member. */
+export const teamGrant = (team: string, login: string, role: string): Grant => ({
+  subject: login,
+  role: TEAM_ROLE[role] ?? Role.TeamMember,
+  tenant: team,
+})
+
+/** The audit of the copy of `kiln_team_members` into grants. */
+export const MIGRATION_AUDIT: StoreAuditInput = {
+  actor: { id: 'kiln:migration' },
+  source: 'code',
+  reason: 'Copy of kiln_team_members',
+}
+
+/** The audit of the bootstrap of `KILN_OWNERS`. */
+export const BOOTSTRAP_AUDIT: StoreAuditInput = {
+  actor: { id: SERVICE_ID },
+  source: 'cli',
+  reason: 'KILN_OWNERS bootstrap',
+}

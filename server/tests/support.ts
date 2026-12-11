@@ -2,6 +2,8 @@
 // fixed clock. No test calls the network.
 import { readFileSync } from 'node:fs'
 import type { PGlite } from '@electric-sql/pglite'
+import { pgAuthzStore } from '@benchdog-ts/authz-drizzle'
+import { drizzle } from 'drizzle-orm/pglite'
 import { databaseOn, type KilnDatabase } from '@kiln/db'
 import { newPGlite, pglitePool } from '../../packages/db/tests/pglite.ts'
 import { readFlagEnv } from '@kiln/flags'
@@ -36,6 +38,9 @@ export async function emptyDatabase(): Promise<{ db: KilnDatabase; pglite: PGlit
   // The pool of the test ends the PGlite at `db.destroy()`, so the tests do not destroy it.
   return { db: databaseOn(pglitePool(shared)), pglite: shared }
 }
+
+/** The grant store of Benchdog Authz on a PGlite, as the server makes it on its `pg` pool. */
+export const grantStoreOn = (pglite: PGlite) => pgAuthzStore(drizzle({ client: pglite }))
 
 /** A migrated PGlite. */
 export async function migratedDatabase(): Promise<{ db: KilnDatabase; pglite: PGlite }> {
