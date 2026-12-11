@@ -29,7 +29,7 @@ import { memberRoutes, type MemberTracker } from './members.ts'
 import { webhookRoutes } from './webhooks.ts'
 import { searchIssues } from './search.ts'
 import { createSession, findSession } from './sessions.ts'
-import { createAccess, need } from './access.ts'
+import { createAccess, need, type Need } from './access.ts'
 import { Permission } from './policy.ts'
 import { OPS_TEAM, type Tracker } from './tracker.ts'
 
@@ -91,6 +91,7 @@ export function createApp(deps: ServerDeps): Hono {
     serviceToken: deps.flagEnv.KILN_BENCHDOG_TOKEN,
     now: deps.now,
   })
+  const guard: Need = (c, permission, denied, team) => need(c, access, permission, denied, team)
   /** The deps of Operate, with the owners of the grants: the Benchdog group `owners`. */
   const operateOf = async () => ({ ...deps, owners: await access.owners() })
 
@@ -303,7 +304,7 @@ export function createApp(deps: ServerDeps): Hono {
   linearRoutes(app, deps, { loginOf, ownerOf })
 
   // FR-28 (WI-25): the agent tokens of the owners and the MCP tools of an agent.
-  agentRoutes(app, deps, { ownerOf })
+  agentRoutes(app, deps, { need: guard })
   memberRoutes(app, deps, { loginOf })
   webhookRoutes(app, deps, { loginOf })
 

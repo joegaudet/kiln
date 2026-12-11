@@ -116,6 +116,14 @@ export function createAccess(options: AccessOptions): Access {
   return { authz, store, ready, principalOf, owners }
 }
 
+/** `need` with the access of the app, as the route files get it. */
+export type Need = (
+  c: Context,
+  permission: Permission,
+  denied: string,
+  team?: string,
+) => Promise<string>
+
 /**
  * The guard of a route: the login of the principal when the policy allows `permission` (in the
  * tenant `team`), else a 401 with no principal and a 403 with `denied`. The `authz()` middleware
