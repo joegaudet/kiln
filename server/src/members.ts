@@ -10,9 +10,7 @@ import { HTTPException } from 'hono/http-exception'
 import { PREFIX } from '@kiln/tracker'
 import { TeamRole } from '@kiln/tracker-docs'
 import { defineValue, readValue, text } from '@kiln/github'
-import type { KilnDatabase } from '@kiln/db'
 import { sameGrant, type AuthzStore, type StoreAuditInput } from '@benchdog-ts/authz'
-import { owners } from './config.ts'
 import type { ServerDeps } from './app.ts'
 import type { Need } from './access.ts'
 import { Permission, TEAM_ROLES, teamGrant } from './policy.ts'
@@ -33,7 +31,7 @@ export interface Guards {
   need: Need
 }
 
-const ADMINS_ONLY = 'Owners and admins of the team only'
+export const ADMINS_ONLY = 'Owners and admins of the team only'
 
 /**
  * Makes the grant of `role` the one team role of `login` in `team` (D3: the grants are the one
@@ -63,38 +61,6 @@ export async function writeTeamRole(
 export const teamParam = (team: string): string => {
   if (!PREFIX.test(team)) throw new HTTPException(404, { message: 'No such team' })
   return team
-}
-
-/** The role of `login` in `team`, or null for a login that is not a member. */
-export async function memberRole(
-  db: KilnDatabase,
-  team: string,
-  login: string,
-): Promise<TeamRole | null> {
-  const row = await db
-    .selectFrom('kiln_team_members')
-    .select('role')
-    .where('team', '=', team)
-    .where('login', '=', login)
-    .executeTakeFirst()
-  return row ? (TeamRole.valueFor(row.role) ?? TeamRole.Member) : null
-}
-
-/**
- * The login of the request when it is an owner of `KILN_OWNERS` or an admin of the team, else a
- * 401 with no session and a 403 for another user.
- */
-export async function adminOf(
-  deps: ServerDeps,
-  guards: Guards,
-  header: string | undefined,
-  team: string,
-) {
-  const login = await guards.loginOf(header)
-  if (login === null) throw new HTTPException(401, { message: 'Sign in first' })
-  if (owners(deps.env).includes(login)) return login
-  if ((await memberRole(deps.db, team, login)) === TeamRole.Admin) return login
-  throw new HTTPException(403, { message: 'Owners and admins of the team only' })
 }
 
 export function memberRoutes(app: Hono, deps: ServerDeps, guards: Guards): void {
