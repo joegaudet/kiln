@@ -95,6 +95,27 @@ the GitHub App `kiln-github`.
 ## Status
 
 - [x] Owner chose option B (Authz for Benchdog and for Kiln's own guards), 2026-12-11
-- [ ] Build (cloud task)
+- [x] Build (cloud task), 2026-12-11: kiln#75 (draft). Work items 1 to 7 and 3b are done.
+  - 1: `tests/policy.test.ts`, `tests/access.test.ts`, `tests/benchdog-sign-in.test.ts`.
+    `@benchdog-ts/authz-tests` is not on npm, so its `authzHostContract` does not run.
+  - 2 and 6: `src/benchdog-mount.ts`, `tests/benchdog-mount.test.ts`. The CSRF rule covers
+    each unsafe request by cookie under `/benchdog/` (the admin API and the sign-out).
+  - 3: the Benchdog migrator (`kiln_benchdog_migration`) in `src/migrate.ts`.
+  - 3b: one commit for each file. The server tests did not change their status codes or
+    messages. The tracker reads the guest role from the grants too.
+  - 4: `src/benchdog-sign-in.ts`. 5: `benchdogStore` in `src/benchdog-mount.ts`.
+  - 7: CLAUDE.md, the guide pages `own-server`, `operate`, `teams-roles`, and ADR 0009.
 - [ ] Review
-- [ ] Deploy script
+- [ ] Deploy script. It must know:
+  - The migrations run at the start: `2026_12_06_benchdog_tables`,
+    `2026_12_07_benchdog_metrics`, `2026_12_11_kiln_authz_tables` and
+    `2026_12_11_kiln_team_member_grants` (table `kiln_benchdog_migration`). No Kiln migration of
+    `@kiln/db` is new.
+  - The variables: `KILN_PUBLIC_URL=https://kiln-api.ember-workbench.dev`,
+    `KILN_BENCHDOG_URL=https://kiln-api.ember-workbench.dev/benchdog/api`,
+    `KILN_BENCHDOG_TOKEN` (generated), `KILN_CLIENT_ID`, `KILN_CLIENT_SECRET`. The image sets
+    `KILN_BENCHDOG_DASHBOARD_DIR`. `KILN_FLAGS_ENVIRONMENT` keeps its default `production`.
+  - The manual step: the callback URL `https://kiln-api.ember-workbench.dev/benchdog/callback` of
+    the GitHub App `kiln-github`.
+  - Not built: no cron calls `POST /benchdog/api/cron/rollouts`, so the guards of Benchdog do
+    not halt a rollout yet.

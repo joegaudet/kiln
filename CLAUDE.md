@@ -284,7 +284,8 @@ The Electron binary downloads when it starts for the first time.
     With no Benchdog, it drops them. The `metrics` service of the app sends the client errors and
     the route timings of each flag variation each minute.
   - Operate (Tracker FR-3, WI-6): `GET /operate` and `POST /operate/flags/{key}/{step|halt|restart}`
-    are for the owners of `KILN_OWNERS` only (401 with no session, 403 for another user). The
+    are for the owners only (`kiln.operate.read` and `kiln.operate.write`: 401 with no session,
+    403 for another user). The
     server reads the flag sources of `configuredSources(readFlagEnv(env))` of `@kiln/flags`.
     Benchdog is the admin API at `KILN_BENCHDOG_URL` (`src/benchdog.ts`): step and start again
     are a PUT of the flag with `If-Match`, and halt is the kill. The answer is the Millwork value
@@ -313,7 +314,42 @@ The Electron binary downloads when it starts for the first time.
     The comment limit counts the bytes of UTF-8. `agents.ts` of
     `@kiln/tracker-docs` has `readyIssues`, `findIssueByKey`, `agentIssue` and `takeIssue`.
   - `GET /flags` gives the client payload of Benchdog for the login of the session (FR-2). The
-    group `owners` is `KILN_OWNERS`. With no Benchdog, the payload is empty.
+    group `owners` is the logins with an `owner` grant. With no Benchdog, the payload is empty.
+  - Access (plan `docs/plans/benchdog-iam.md`, ADR 0009): Benchdog Authz (`@benchdog-ts/authz`)
+    decides each guard of Kiln and each permission of the Benchdog dashboard.
+    - `src/policy.ts` is the one policy. The role `owner` has no tenant: each `kiln.*`
+      permission and each dashboard permission. `team-admin`, `team-member` and `team-guest` have
+      the team key as the tenant. `kiln-server` is the role of the service token: `flag.read`,
+      `flag.write`, `flag.kill` and `audit.read`, and no `authz.*` permission. A principal with no
+      grant gets `NO_MATCH`.
+    - Each guard calls `need(c, access, Permission.X, '<message>', team)` of `src/access.ts`. Keep
+      the status codes and the messages of a guard when you change it. A new guard gets a new
+      permission `kiln.<resource>.<action>` in `Permission`, and a row in `tests/policy.test.ts`.
+    - The grants (`pgAuthzStore` of `@benchdog-ts/authz-drizzle`, with Drizzle on the `pg` pool of
+      Kysely) are the one source of truth for the roles. The member routes write the grant of the
+      role and still call `tracker.setRole`. `kiln_team_members` is the list of members for the
+      rooms. No code reads its `role` column.
+    - `KILN_OWNERS` is a bootstrap: before the first check, the server grants `owner` to each login
+      in it (source `cli`). It never removes a grant. Remove an owner in the Access page of the
+      dashboard.
+    - The principal of a Kiln route is the session of the bearer header, or the service token
+      `KILN_BENCHDOG_TOKEN` (compared in constant time, principal `kiln:server`). Only the
+      `/benchdog/*` routes read the session cookie.
+  - The Benchdog in the server (`src/benchdog-mount.ts`): the admin API of `@benchdog-ts/hono` at
+    `/benchdog/api/*` on `KyselyStore` and `KyselyMetricStore`, and the files of
+    `@benchdog-ts/dashboard` at `/benchdog/`. `authzAdmin()` serves the Access pages.
+    - The Benchdog migrations have their own migrator (`kiln_benchdog_migration`): the tables of
+      `@benchdog-ts/kysely`, `AUTHZ_TABLES_SQL`, and the copy of `kiln_team_members` into grants.
+    - CSRF: an unsafe request under `/benchdog/` that signs in by the cookie must have the origin
+      of `KILN_PUBLIC_URL`. On `/benchdog/*`, only that origin may call, with no CORS.
+    - The sign-in (`src/benchdog-sign-in.ts`): `GET /benchdog/login` and `GET /benchdog/callback`
+      do the web flow of the Kiln GitHub App (`KILN_CLIENT_ID`, `KILN_CLIENT_SECRET`). The
+      callback checks `state`, makes a Kiln session, and sets the cookie `kiln_benchdog`
+      (HttpOnly, Secure, SameSite=Lax, `Path=/benchdog`). `POST /benchdog/logout` ends it.
+    - When `KILN_BENCHDOG_URL` is `<KILN_PUBLIC_URL>/benchdog/api`, the calls of Kiln go to
+      `app.fetch` and never leave the process. `withAuditSinks` sends each audit entry to
+      `benchdogHook` in the process: no webhook secret.
+    - The Docker image copies the dashboard files and sets `KILN_BENCHDOG_DASHBOARD_DIR`.
   - `GET /cron/flags` is the Vercel cron job of `vercel.json` (every 5 minutes, the Pro plan). It
     needs `Bearer <CRON_SECRET>`. It polls Waffle, LaunchDarkly, Statsig and GrowthBook, and
     keeps each `SnapshotHistory` in `kiln_flag_snapshots`, with the row locked from the read to
