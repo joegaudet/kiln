@@ -7,7 +7,7 @@ import { sql } from 'kysely'
 import { NO_MIGRATIONS } from 'kysely/migration'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { MIGRATIONS, migrator, type KilnDatabase } from '@kiln/db'
-import { migrateServer } from '../src/migrate.ts'
+import { benchdogMigrator, migrateBenchdog, migrateServer } from '../src/migrate.ts'
 import { emptyDatabase } from './support.ts'
 
 async function tables(db: KilnDatabase) {
@@ -75,5 +75,33 @@ describe('the migrations of the server', () => {
     const docs = new PostgresDocPersistence(pglite)
     await docs.append('team:KLN', 'issues', 'AAE=')
     expect(await docs.load('team:KLN', 'issues')).toEqual(['AAE='])
+  })
+
+  it('give the mounted Benchdog its tables, with a migration table of its own', async () => {
+    await migrateServer(db, pglite)
+    const kiln = await tables(db)
+    expect(await migrateBenchdog(db)).toEqual([
+      '2026_12_06_benchdog_tables',
+      '2026_12_07_benchdog_metrics',
+    ])
+    expect(await migrateBenchdog(db)).toEqual([])
+    expect((await tables(db)).filter(name => !kiln.includes(name))).toEqual([
+      'benchdog_audit_entries',
+      'benchdog_flags',
+      'benchdog_guards',
+      'benchdog_metrics',
+      'benchdog_migration',
+      'benchdog_migration_lock',
+      'benchdog_segments',
+    ])
+    // Down and up again, and the Kiln tables stay.
+    expect((await benchdogMigrator(db).migrateTo(NO_MIGRATIONS)).error).toBeUndefined()
+    expect(
+      (await tables(db)).filter(
+        name => name.startsWith('benchdog_') && !name.includes('migration'),
+      ),
+    ).toEqual([])
+    expect((await tables(db)).filter(name => !name.startsWith('benchdog_'))).toEqual(kiln)
+    expect(await migrateBenchdog(db)).toHaveLength(2)
   })
 })

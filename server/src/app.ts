@@ -16,6 +16,7 @@ import { exportWorkspace } from './export.ts'
 import { syncFlagIssues } from './flag-issues.ts'
 import { githubUser } from './github.ts'
 import { benchdogHook } from './benchdog-hook.ts'
+import { inProcess, mountBenchdog, type BenchdogMount } from './benchdog-mount.ts'
 import { pullRequestMove, signatureOk } from './hooks.ts'
 import { KILN_METRICS, readMetricSamples } from '@kiln/flags/metrics'
 import { BenchdogError } from './benchdog.ts'
@@ -68,13 +69,23 @@ export interface ServerDeps {
    * `deployment_status` events of the GitHub App when a team works with no flags.
    */
   deployments?: () => Promise<Deployment[]>
+  /**
+   * The mounted Benchdog of a server of your own (`/benchdog/api`). With no KILN_BENCHDOG_URL,
+   * Operate, GET /flags, the metrics and the cycles call it in process.
+   */
+  benchdog?: BenchdogMount
   now: () => number
   log: (line: string) => void
 }
 
-export function createApp(deps: ServerDeps): Hono {
-  const origins = allowedOrigins(deps.env)
+export function createApp(given: ServerDeps): Hono {
   const app = new Hono()
+  const mount = given.benchdog
+  const deps =
+    mount && !given.flagEnv.KILN_BENCHDOG_URL
+      ? { ...given, ...inProcess(app, mount, given.flagEnv, given.fetch) }
+      : given
+  const origins = allowedOrigins(deps.env)
   const operate = { ...deps, owners: owners(deps.env) }
 
   /** The GitHub login of the session of the request, or null. */
@@ -270,6 +281,16 @@ export function createApp(deps: ServerDeps): Hono {
     const result = await benchdogHook(body, { ...deps, owners: operate.owners })
     return result ? c.json(result) : c.json({ error: 'Kiln cannot read the audit entry' }, 400)
   })
+
+  // The mounted Benchdog: its audit sink acts on each entry as POST /hooks/benchdog does.
+  if (mount)
+    mountBenchdog(app, mount, {
+      owners: operate.owners,
+      onAudit: async entry => {
+        await benchdogHook(JSON.stringify(entry), { ...deps, owners: operate.owners })
+      },
+      log: deps.log,
+    })
 
   // FR-27 (WI-24): Linear-backed teams, the webhook of Linear and the imports.
   linearRoutes(app, deps, { loginOf, ownerOf })

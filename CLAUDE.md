@@ -313,7 +313,26 @@ The Electron binary downloads when it starts for the first time.
     The comment limit counts the bytes of UTF-8. `agents.ts` of
     `@kiln/tracker-docs` has `readyIssues`, `findIssueByKey`, `agentIssue` and `takeIssue`.
   - `GET /flags` gives the client payload of Benchdog for the login of the session (FR-2). The
-    group `owners` is `KILN_OWNERS`. With no Benchdog, the payload is empty.
+    group `owners` is `KILN_OWNERS`, and the group `team:<KEY>` is the members of a team in
+    `kiln_team_members` (`memberOf` of the context). With no Benchdog, the payload is empty.
+  - The mounted Benchdog (`src/benchdog-mount.ts`, the owner's decision of 2026-12-11): with
+    `KILN_BENCHDOG_ADMIN_TOKEN` (a secret of `standaloneManifest`), the server of your own mounts
+    the admin API of Benchdog at `/benchdog/api` with `@benchdog-ts/hono`. The store is
+    `KyselyStore` of `@benchdog-ts/kysely` on the Kiln Postgres, with `KyselyMetricStore` for
+    `POST /metrics`. Only the admin token signs in (the user `kiln`, the role admin). With no
+    token, the server mounts nothing. Vercel never mounts it.
+    - `migrateBenchdog` (`src/migrate.ts`) runs the Benchdog migrations with the migration
+      tables `benchdog_migration` and `benchdog_migration_lock`. `startOwnServer` runs them on
+      the direct URL, then `seedFlags`, before the port opens.
+    - `seedFlags` makes each flag of `KILN_FLAG_KEYS` (`@kiln/flags/kiln-flags`) that the store
+      does not have: tag `client`, the groups `owners` and `team:<KEY>` of each team, off for
+      other users. It never changes a flag that exists. A test of the app checks that
+      `KILN_FLAGS` has the same keys.
+    - With no `KILN_BENCHDOG_URL`, `createApp` uses the mounted Benchdog in process (`inProcess`):
+      a call to `http://benchdog.in-process/benchdog/api` goes to `app.fetch`, and no call leaves
+      the process. With `KILN_BENCHDOG_URL`, the server uses that Benchdog.
+    - The audit sink (`withAuditSinks` of `@benchdog-ts/core`) sends each entry to
+      `benchdogHook`, as `POST /hooks/benchdog` does, with no webhook secret.
   - `GET /cron/flags` is the Vercel cron job of `vercel.json` (every 5 minutes, the Pro plan). It
     needs `Bearer <CRON_SECRET>`. It polls Waffle, LaunchDarkly, Statsig and GrowthBook, and
     keeps each `SnapshotHistory` in `kiln_flag_snapshots`, with the row locked from the read to
@@ -515,7 +534,10 @@ test exists. A renamed test must change the matrix too.
   esbuild. `server/Dockerfile` and `server/compose.yaml` (Postgres 17, `KILN_DATABASE_TLS: 'off'`
   on the private network) run it. `server/till.yml` lists each key of `serverManifest` and
   `flagManifest` and `standaloneManifest`, and a test checks it. `main.ts` reads `PORT`, `HOST` and `CRON_SECRET` through
-  `readStandaloneEnv` and `readServerEnv`, never from `process.env`.
+  `readStandaloneEnv` and `readServerEnv`, never from `process.env`. It starts the routes with
+  `startOwnServer`, which mounts Benchdog when `KILN_BENCHDOG_ADMIN_TOKEN` is set.
+  `server/railyard.json` sets `KILN_BENCHDOG_ADMIN_TOKEN` to the shared variable
+  `${{shared.KILN_BENCHDOG_ADMIN_TOKEN}}` of the Railway project, and sets no `KILN_BENCHDOG_URL`.
 
 ## The import of a plan
 

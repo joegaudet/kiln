@@ -5,6 +5,7 @@ import { KILN_FLAGS, type default as FlagsService } from 'kiln/services/flags'
 import type HostService from 'kiln/services/host'
 import { siteDemo } from 'kiln/stories/seed'
 import { FakeHost } from '@kiln/host'
+import { KILN_FLAG_KEYS } from '@kiln/flags/kiln-flags'
 
 // The Benchdog flags of Kiln (Kiln Tracker FR-2). The Kiln server gives the payload of Benchdog
 // for the user (WI-6). With no server, each flag keeps its default (off), and the demo of the
@@ -37,6 +38,11 @@ module('Unit | the flags of Kiln (Tracker FR-2, WI-6)', function (hooks) {
       KILN_FLAGS,
       Object.fromEntries(Flag.values.map(flag => [flag.value, { type: 'boolean' }])),
     )
+  })
+
+  test('declares the same flags as the seed of the Kiln server', function (assert) {
+    // The server makes each flag of KILN_FLAG_KEYS in its own Benchdog (server/src/benchdog-mount.ts).
+    assert.deepEqual(Object.keys(KILN_FLAGS), [...KILN_FLAG_KEYS])
   })
 
   test('has each flag off in the app', function (assert) {

@@ -10,7 +10,8 @@
     "./operate-load": "./src/operate-load.ts",
     "./metrics": "./src/metrics.ts",
     "./cycles": "./src/cycles.ts",
-    "./cycles-load": "./src/cycles-load.ts"
+    "./cycles-load": "./src/cycles-load.ts",
+    "./kiln-flags": "./src/kiln-flags.ts"
   },
   "dependencies": {
     "@kiln/github": "workspace:*",

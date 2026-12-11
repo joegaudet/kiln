@@ -22,6 +22,7 @@ import { CycleEventKind, exposureOf, type FlagState } from '@kiln/tracker'
 import { DEFAULT_WORKFLOW, OpsKind, readWorkflow } from '@kiln/tracker-docs'
 import type { KilnDatabase } from '@kiln/db'
 import { BenchdogError, benchdogAdmin, type BenchdogAdmin } from './benchdog.ts'
+import { teamGroup } from './benchdog-mount.ts'
 import { savedHistories } from './poll.ts'
 
 const DAY = 86_400_000
@@ -287,9 +288,27 @@ export async function runControl(
 }
 
 /**
+ * The Benchdog groups of a login: `owners` for an owner, and `team:<KEY>` (`teamGroup`) for each
+ * team of the login in `kiln_team_members`.
+ */
+async function groupsOf(deps: OperateDeps, login: string): Promise<string[]> {
+  const rows = await deps.db
+    .selectFrom('kiln_team_members')
+    .select('team')
+    .where('login', '=', login)
+    .orderBy('team')
+    .execute()
+  return [
+    ...(deps.owners.includes(login) ? ['owners'] : []),
+    ...rows.map(row => teamGroup(row.team)),
+  ]
+}
+
+/**
  * The flags of Kiln for the app (FR-2): the client payload of Benchdog for the login of the
- * session. The group `owners` is the owners of the settings. With no Benchdog, or when it does
- * not answer, the payload has no flag, so each flag keeps its default.
+ * session. The group `owners` is the owners of the settings, and the group `team:<KEY>` is the
+ * members of a team. With no Benchdog, or when it does not answer, the payload has no flag, so
+ * each flag keeps its default.
  */
 export async function kilnFlags(deps: OperateDeps, login: string | null): Promise<ClientPayload> {
   const empty = { generatedAt: new Date(deps.now()).toISOString(), flags: {} }
@@ -297,10 +316,9 @@ export async function kilnFlags(deps: OperateDeps, login: string | null): Promis
   if (!benchdog) return empty
   try {
     const set = await benchdog.flags(deps.flagEnv.KILN_FLAGS_ENVIRONMENT)
-    return clientPayload(set, login ? { actor: { id: login } } : {}, {
-      groups: { owners: actor => deps.owners.includes(actor.id) },
-      clock: deps.now,
-    })
+    // With `memberOf`, the group gate uses only this list (Benchdog SPEC section 5.5).
+    const context = login ? { actor: { id: login }, memberOf: await groupsOf(deps, login) } : {}
+    return clientPayload(set, context, { clock: deps.now })
   } catch {
     return empty
   }

@@ -97,6 +97,15 @@ describe('the server as Railway deploys it', () => {
     ])
   })
 
+  it('mounts Benchdog with the admin token of a shared variable, and no other Benchdog', () => {
+    // A shared variable of the project: https://docs.railway.com/guides/variables#shared-variables
+    const variables = variablesOf(kiln)
+    expect(variables.KILN_BENCHDOG_ADMIN_TOKEN).toBe('${{shared.KILN_BENCHDOG_ADMIN_TOKEN}}')
+    // With no URL, Operate and GET /flags call the mounted Benchdog in process.
+    expect(Object.keys(variables)).not.toContain('KILN_BENCHDOG_URL')
+    expect(Object.keys(variables)).not.toContain('KILN_BENCHDOG_TOKEN')
+  })
+
   it('has no secret: each secret is a reference, or Railway holds it', () => {
     for (const service of Object.values(spec.services)) {
       const variables = variablesOf(service)
@@ -105,6 +114,7 @@ describe('the server as Railway deploys it', () => {
         'CRON_SECRET',
         'KILN_GITHUB_WEBHOOK_SECRET',
         'KILN_WEBHOOK_KEY',
+        'KILN_BENCHDOG_WEBHOOK_SECRET',
       ])
         expect(Object.keys(variables)).not.toContain(name)
       for (const [name, value] of Object.entries(variables))
