@@ -1,0 +1,72 @@
+# Kiln: Benchdog admin API, dashboard and RBAC on Railway (2026-12-11)
+
+## Goal
+
+`kiln-server` on Railway serves the Benchdog admin API and the dashboard, with RBAC from
+Kiln's own owners and team roles. Kiln's flag features (Operate, `GET /flags`, metrics, cycles,
+the Benchdog hook) then work against a real Benchdog.
+
+## Facts (checked 2026-12-11)
+
+- Benchdog 0.7.0 is on npm (`admin-api`, `hono`, `kysely`, `dashboard`, `core`, `authz`).
+- `kiln-server` runs `feat/joe/server-railway` (kiln#73, base `release/joe/kiln-tracker-ladders`)
+  by `railway up`. It is Hono + Kysely on Railway Postgres. The public URL is
+  https://kiln-api.ember-workbench.dev.
+- Kiln calls Benchdog over HTTP: `KILN_BENCHDOG_URL` + `Bearer KILN_BENCHDOG_TOKEN`
+  (`packages/flags/src/config.ts`, `server/src/benchdog.ts`). Neither is set on Railway.
+- Kiln sessions are bearer tokens (`findSession`). The Benchdog dashboard uses same-origin
+  cookies (`credentials: 'same-origin'`).
+- Kiln team roles: `TeamRole` Admin, Member, Guest (`server/src/members.ts`). Owners are `KILN_OWNERS`.
+- The GitHub App `kiln-github` has the web-flow secret (`KILN_CLIENT_ID`, `KILN_CLIENT_SECRET`
+  in `~/.config/kiln/app.json`). The worker uses them; `kiln-server` does not have them.
+
+## Decisions (defaults, no question asked)
+
+- D1 Host: mount in `kiln-server`, not a new Railway service.
+- D2 Store: `KyselyStore` + `KyselyMetricStore` on the same Postgres; run `benchdogMigrations`
+  and `metricMigrations` from Kiln's migration runner (`server/src/migrate.ts`).
+- D3 RBAC: the built-in four roles through `roleFor`. No `@benchdog-ts/authz` store (it needs
+  Drizzle). Map: owner (`KILN_OWNERS`) → admin; the service user → editor; all other users →
+  null (403). Kiln flags are server-wide, not per team, so team roles do not give Benchdog roles.
+  Pass `groups` with an `owners` group from `KILN_OWNERS`.
+- D4 Service token: `KILN_BENCHDOG_TOKEN`, compared in constant time; user `kiln:server`.
+- D5 Dashboard sign-in: `GET /benchdog/login` starts the GitHub App web flow;
+  `GET /benchdog/callback` checks `state`, exchanges the code, makes a Kiln session, and sets
+  an HttpOnly, Secure, SameSite=Lax cookie with `Path=/benchdog`. `POST /benchdog/logout` clears it.
+- D9 In-process client: `benchdogOf` gets a fetch that routes to `app.fetch`, so Kiln's calls to
+  `KILN_BENCHDOG_URL` never leave the process. The token stays in the process.
+- D6 Audit sink: an in-process `AuditSink` (`withAuditSinks`) calls `benchdogHook` directly.
+  No webhook secret and no HTTP loop.
+- D7 Environments: one environment, `KILN_FLAGS_ENVIRONMENT`.
+- D8 Observe pages: out of scope. ClickHouse is private in the other Railway project.
+
+## Work items (one PR: `feat/joe/benchdog-iam` → `feat/joe/server-railway`)
+
+1. Test first: `roleFor` mapping (each branch), `authenticate` (cookie, Kiln bearer session,
+   service token, bad token, none), sign-in flow (bad state 400, good code sets the cookie).
+2. Mount `@benchdog-ts/hono` at `/benchdog/api/*` and the dashboard files at `/benchdog/*`.
+   The admin API needs PUT, PATCH and DELETE: the global CORS and origin guard must allow the
+   server's own origin and the Benchdog methods on `/benchdog/*` only.
+   CSRF rule (test it): on `/benchdog/api/*`, a request that authenticates by cookie with an
+   unsafe method (POST, PUT, PATCH, DELETE) must have `Origin` equal to `KILN_PUBLIC_URL`.
+   `*.ember-workbench.dev` is the same site, so SameSite=Lax alone is not enough.
+3. Migrations for the Benchdog tables.
+4. Sign-in routes (D5). Config: `KILN_CLIENT_ID`, `KILN_CLIENT_SECRET`, `KILN_PUBLIC_URL`.
+5. Audit sink to `benchdogHook` (D6).
+6. In-process client (D9). `@benchdog-ts/api-tests` is not on npm: test the mount with a few
+   route tests (GET /me, PUT flag as admin, 403 for a non-owner, 401 with no session).
+7. Docs: CLAUDE.md server section, guide page `own-server` / `operate` env list.
+
+## Deploy (user runs one script after review)
+
+`~/dev/ship-kiln-benchdog-iam.sh`: set the Railway variables (`KILN_BENCHDOG_URL`,
+`KILN_BENCHDOG_TOKEN` generated, `KILN_CLIENT_ID`/`SECRET` from `~/.config/kiln/app.json`,
+`KILN_PUBLIC_URL`), `railway up` of a clean checkout of the branch, then smoke checks.
+Manual step: add `https://kiln-api.ember-workbench.dev/benchdog/callback` as a callback URL of
+the GitHub App `kiln-github`.
+
+## Status
+
+- [ ] Build (cloud task)
+- [ ] Review
+- [ ] Deploy script
