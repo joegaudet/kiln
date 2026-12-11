@@ -5,6 +5,8 @@ import { pgListener, PostgresDocPersistence, PostgresServerBus } from '@dovetail
 import type { DovetailServer } from '@dovetail-ts/server'
 import type { Hono } from 'hono'
 import pg from 'pg'
+import { pgAuthzStore } from '@benchdog-ts/authz-drizzle'
+import { drizzle } from 'drizzle-orm/node-postgres'
 import { databaseConfig, databaseOn, poolConfig, type KilnDatabase } from '@kiln/db'
 import { readFlagEnv } from '@kiln/flags'
 import { createApp } from './app.ts'
@@ -67,6 +69,8 @@ export const startServer = once(async (source): Promise<Hono> => {
     env,
     flagEnv,
     ...(waffle ? { waffleQuery: async (sql: string) => (await waffle.query(sql)).rows } : {}),
+    // Drizzle runs only the store of Benchdog Authz, on the same pool as Kysely (plan D3).
+    grants: pgAuthzStore(drizzle({ client: pool })),
     fetch: (input, init) => globalThis.fetch(input, init),
     tracker: await publishingTracker(env, db, pool),
     now: () => Date.now(),
