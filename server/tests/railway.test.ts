@@ -59,10 +59,11 @@ describe('the server as Railway deploys it', () => {
     expect(variablesOf(postgres).PGDATA?.startsWith(`${mountPath}/`)).toBe(true)
   })
 
-  it('builds kiln-server from the repo with the same Dockerfile, on the port of the domain', () => {
+  it('builds kiln-server from main of the repo with the same Dockerfile, on the port of the domain', () => {
     const variables = variablesOf(kiln)
 
     expect(kiln.repo).toBe('joegaudet/kiln')
+    expect(kiln.branch).toBe('main')
     expect(variables.RAILWAY_DOCKERFILE_PATH).toBe(read('railway.json').build.dockerfilePath)
     expect(kiln.domain?.port).toBe(Number(variables.PORT))
     expect(dockerfile).toContain(`EXPOSE ${variables.PORT}`)
