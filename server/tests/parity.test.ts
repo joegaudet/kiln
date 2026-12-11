@@ -22,7 +22,7 @@ import { createApp } from '../src/app.ts'
 import { createSession, type KilnUser } from '../src/sessions.ts'
 import { loadDoc, Tracker } from '../src/tracker.ts'
 import { deliverWebhooks, WebhookEventValue } from '../src/webhooks.ts'
-import { ENV, migratedDatabase, serverDeps, T0 } from './support.ts'
+import { addMembers, ENV, migratedDatabase, serverDeps, T0, testGrants } from './support.ts'
 
 const engine = yjsEngine()
 const ROOM = 'team:KLN'
@@ -51,7 +51,7 @@ describe('the parity rows on the server (FR-29)', () => {
     const handle = engine.create()
     new TeamDoc(handle).createTeam({ name: 'Kiln' }, person('joe'))
     await docs.append(ROOM, TEAM_DOC, b64(handle.encodeUpdate()))
-    await db.insertInto('kiln_team_members').values({ team: 'KLN', login: 'joe' }).execute()
+    await addMembers(db, [{ team: 'KLN', login: 'joe' }])
   }, 30_000)
 
   async function as(login: string, source: Record<string, string> = SOURCE) {
@@ -72,6 +72,30 @@ describe('the parity rows on the server (FR-29)', () => {
   const stored = async () => new TeamDoc(await loadDoc(docs, ROOM, TEAM_DOC))
 
   describe('members and roles', () => {
+    it('writes the role as the one grant of the member in the team, with the audit of the admin', async () => {
+      const joe = await as('joe')
+      await joe('/teams/KLN/members', { login: 'ana', role: 'admin' })
+      expect(await testGrants().grantsFor('ana')).toEqual([
+        { subject: 'ana', role: 'team-admin', effect: 'allow', tenant: 'KLN' },
+      ])
+      await joe('/teams/KLN/members', { login: 'ana', role: 'guest' })
+      expect(await testGrants().grantsFor('ana')).toEqual([
+        { subject: 'ana', role: 'team-guest', effect: 'allow', tenant: 'KLN' },
+      ])
+      const last = (await testGrants().auditLog()).at(-1)!
+      expect([last.action, last.actor.id, last.source]).toEqual([
+        'authz.grant.create',
+        'joe',
+        'api',
+      ])
+      // The admin of another team is not changed.
+      await testGrants().grant({ subject: 'ana', role: 'team-admin', tenant: 'ENG' })
+      expect((await joe('/teams/KLN/members/ana/remove', {})).status).toBe(204)
+      expect(await testGrants().grantsFor('ana')).toEqual([
+        { subject: 'ana', role: 'team-admin', effect: 'allow', tenant: 'ENG' },
+      ])
+    })
+
     it('lets an owner add a member with a role, and writes the role into the team document', async () => {
       const joe = await as('joe')
       expect((await joe('/teams/KLN/members', { login: 'ana', role: 'admin' })).status).toBe(200)

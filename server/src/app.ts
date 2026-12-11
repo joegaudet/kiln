@@ -297,8 +297,8 @@ export function createApp(deps: ServerDeps): Hono {
 
   // FR-28 (WI-25): the agent tokens of the owners and the MCP tools of an agent.
   agentRoutes(app, deps, { need: guard })
-  memberRoutes(app, deps, { loginOf })
-  webhookRoutes(app, deps, { loginOf })
+  memberRoutes(app, deps, { loginOf, need: guard })
+  webhookRoutes(app, deps, { loginOf, need: guard })
 
   app.notFound(c => c.json({ error: 'No such route' }, 404))
   app.onError((error, c) =>

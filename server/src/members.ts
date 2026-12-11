@@ -11,8 +11,11 @@ import { PREFIX } from '@kiln/tracker'
 import { TeamRole } from '@kiln/tracker-docs'
 import { defineValue, readValue, text } from '@kiln/github'
 import type { KilnDatabase } from '@kiln/db'
+import { sameGrant, type AuthzStore, type StoreAuditInput } from '@benchdog-ts/authz'
 import { owners } from './config.ts'
 import type { ServerDeps } from './app.ts'
+import type { Need } from './access.ts'
+import { Permission, TEAM_ROLES, teamGrant } from './policy.ts'
 import type { Tracker } from './tracker.ts'
 
 const MemberValue = defineValue<{ login: string; role: string }>('team-member', {
@@ -27,6 +30,34 @@ export type MemberTracker = Pick<Tracker, 'setRole'>
 
 export interface Guards {
   loginOf: (header: string | undefined) => Promise<string | null>
+  need: Need
+}
+
+const ADMINS_ONLY = 'Owners and admins of the team only'
+
+/**
+ * Makes the grant of `role` the one team role of `login` in `team` (D3: the grants are the one
+ * source of truth for the roles). With null, it removes each team role of the login in the team.
+ * A deny grant and the grants of other teams stay.
+ */
+export async function writeTeamRole(
+  store: AuthzStore,
+  team: string,
+  login: string,
+  role: TeamRole | null,
+  audit: StoreAuditInput,
+): Promise<void> {
+  const next = role ? teamGrant(team, login, role.value) : null
+  for (const grant of await store.grantsFor(login))
+    if (
+      grant.tenant === team &&
+      !grant.resource &&
+      grant.effect !== 'deny' &&
+      (TEAM_ROLES as readonly string[]).includes(grant.role) &&
+      !(next && sameGrant(grant, next))
+    )
+      await store.revoke(grant, audit)
+  if (next) await store.grant(next, audit)
 }
 
 export const teamParam = (team: string): string => {
@@ -76,10 +107,7 @@ export function memberRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
   // The members of the team, for each member of the team and the owners.
   app.get('/teams/:team/members', async c => {
     const team = teamParam(c.req.param('team'))
-    const login = await guards.loginOf(c.req.header('authorization'))
-    if (login === null) throw new HTTPException(401, { message: 'Sign in first' })
-    if (!owners(deps.env).includes(login) && (await memberRole(deps.db, team, login)) === null)
-      throw new HTTPException(403, { message: 'Members of the team only' })
+    await guards.need(c, Permission.MemberRead, 'Members of the team only', team)
     const rows = await deps.db
       .selectFrom('kiln_team_members')
       .select(['login', 'role'])
@@ -92,7 +120,7 @@ export function memberRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
   // Adds a member with a role, or changes the role (owners and admins).
   app.post('/teams/:team/members', async c => {
     const team = teamParam(c.req.param('team'))
-    const by = await adminOf(deps, guards, c.req.header('authorization'), team)
+    const by = await guards.need(c, Permission.MemberWrite, ADMINS_ONLY, team)
     let member: { login: string; role: TeamRole | undefined }
     try {
       const read = readValue(MemberValue, await c.req.json()).value
@@ -110,6 +138,11 @@ export function memberRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
       .values(row)
       .onConflict(conflict => conflict.columns(['team', 'login']).doUpdateSet({ role: row.role }))
       .execute()
+    await writeTeamRole(deps.grants, team, member.login, member.role, {
+      actor: { id: by },
+      source: 'api',
+      reason: `POST /teams/${team}/members: ${row.role}`,
+    })
     // A member keeps no role key: the document reads no role as Member.
     await tracker().setRole(
       team,
@@ -123,7 +156,7 @@ export function memberRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
   // Removes a member (owners and admins). The member leaves the room at the next join.
   app.post('/teams/:team/members/:login/remove', async c => {
     const team = teamParam(c.req.param('team'))
-    const by = await adminOf(deps, guards, c.req.header('authorization'), team)
+    const by = await guards.need(c, Permission.MemberWrite, ADMINS_ONLY, team)
     const login = c.req.param('login')
     if (!LOGIN.test(login)) throw new HTTPException(400, { message: 'Name a GitHub login' })
     await deps.db
@@ -131,6 +164,11 @@ export function memberRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
       .where('team', '=', team)
       .where('login', '=', login)
       .execute()
+    await writeTeamRole(deps.grants, team, login, null, {
+      actor: { id: by },
+      source: 'api',
+      reason: `POST /teams/${team}/members/${login}/remove`,
+    })
     await tracker().setRole(team, login, null)
     deps.log(`member ${team} ${login} removed by ${by}`)
     return c.body(null, 204)
