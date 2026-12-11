@@ -17,7 +17,7 @@ import { ActorKind, RelationKind, TeamDoc, TEAM_DOC, type Author } from '@kiln/t
 import { createRooms } from '../src/rooms.ts'
 import { createSession, type KilnUser } from '../src/sessions.ts'
 import { Tracker, WORKSPACE } from '../src/tracker.ts'
-import { migratedDatabase, T0 } from './support.ts'
+import { migratedDatabase, T0, testGrants } from './support.ts'
 
 const engine = yjsEngine()
 const ROOM = 'team:KLN'
@@ -54,7 +54,14 @@ describe('the tracker of the rooms', () => {
     published = []
     bus.subscribe(message => void published.push(message))
     logs = []
-    tracker = new Tracker({ db, docs, bus, now: () => T0, log: line => void logs.push(line) })
+    tracker = new Tracker({
+      grants: testGrants(),
+      db,
+      docs,
+      bus,
+      now: () => T0,
+      log: line => void logs.push(line),
+    })
   }, 30_000)
 
   /** The team document as the server stores it. */
@@ -282,7 +289,14 @@ describe('the tracker of the rooms', () => {
         append: (room, doc, update) =>
           update === b64(second) ? released : docs.append(room, doc, update),
       }
-      const gated = new Tracker({ db, docs: inner, bus, now: () => T0, log: () => release() })
+      const gated = new Tracker({
+        grants: testGrants(),
+        db,
+        docs: inner,
+        bus,
+        now: () => T0,
+        log: () => release(),
+      })
       const one = updateOf(engine.create(), doc => doc.createIssue({ id: ID_A, title: 'A' }, ana))
       const base = engine.create()
       base.applyUpdate(one)
@@ -331,6 +345,7 @@ describe('the Dovetail rooms with the tracker', () => {
     const session = async (login: string) =>
       (await createSession(db, { login, node_id: `U_${login}` }, T0)).session
     const { server, tracker } = await createRooms({
+      grants: testGrants(),
       db,
       stores: pglite,
       listener: pglite,

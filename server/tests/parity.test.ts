@@ -47,7 +47,14 @@ describe('the parity rows on the server (FR-29)', () => {
     ;({ db, pglite } = await migratedDatabase())
     docs = new PostgresDocPersistence(pglite)
     now = T0
-    tracker = new Tracker({ db, docs, bus: new MemoryServerBus(), now: () => now, log: () => {} })
+    tracker = new Tracker({
+      grants: testGrants(),
+      db,
+      docs,
+      bus: new MemoryServerBus(),
+      now: () => now,
+      log: () => {},
+    })
     const handle = engine.create()
     new TeamDoc(handle).createTeam({ name: 'Kiln' }, person('joe'))
     await docs.append(ROOM, TEAM_DOC, b64(handle.encodeUpdate()))
@@ -245,6 +252,7 @@ describe('the parity rows on the server (FR-29)', () => {
       let release = () => {}
       const teams: string[] = []
       const slow = new Tracker({
+        grants: testGrants(),
         db,
         docs,
         bus: new MemoryServerBus(),

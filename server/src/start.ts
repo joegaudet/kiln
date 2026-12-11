@@ -37,6 +37,9 @@ export function once<T>(start: (source: Source) => Promise<T>): (source?: Source
     }))
 }
 
+/** Drizzle runs only the store of Benchdog Authz, on the same pool as Kysely (plan D3). */
+const grantsOn = (pool: pg.Pool) => pgAuthzStore(drizzle({ client: pool }))
+
 const startDatabase = once(async (source): Promise<Database> => {
   const env = readServerEnv(source)
   const config = databaseConfig(env)
@@ -69,8 +72,7 @@ export const startServer = once(async (source): Promise<Hono> => {
     env,
     flagEnv,
     ...(waffle ? { waffleQuery: async (sql: string) => (await waffle.query(sql)).rows } : {}),
-    // Drizzle runs only the store of Benchdog Authz, on the same pool as Kysely (plan D3).
-    grants: pgAuthzStore(drizzle({ client: pool })),
+    grants: grantsOn(pool),
     fetch: (input, init) => globalThis.fetch(input, init),
     tracker: await publishingTracker(env, db, pool),
     now: () => Date.now(),
@@ -107,6 +109,7 @@ async function publishingTracker(
     now: () => Date.now(),
     log: line => console.log(line),
     afterPass: webhooksOf(env, db),
+    grants: grantsOn(pool),
   })
 }
 
@@ -125,6 +128,7 @@ export const startRooms = once(async (source): Promise<DovetailServer<KilnUser>>
     now: () => Date.now(),
     log: line => console.log(line),
     afterPass: webhooksOf(env, db),
+    grants: grantsOn(pool),
   })
   return rooms.server
 })

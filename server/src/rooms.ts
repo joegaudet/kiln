@@ -12,7 +12,7 @@ import {
 import type { KilnDatabase } from '@kiln/db'
 import { findAgent } from './agents.ts'
 import { findSession, type KilnUser } from './sessions.ts'
-import { teamOf, Tracker } from './tracker.ts'
+import { teamOf, Tracker, type TrackerOptions } from './tracker.ts'
 
 /** The `authenticate` and `authorize` hooks. Each room that is not a team room is refused. */
 export function roomHooks(db: KilnDatabase, now: () => number) {
@@ -52,6 +52,8 @@ export interface RoomsOptions {
   log: (line: string) => void
   /** Runs after each pass of a team: the webhooks out (FR-29). */
   afterPass?: (team: string) => Promise<unknown>
+  /** The grants of Benchdog Authz, for the role of a member. */
+  grants: TrackerOptions['grants']
 }
 
 export interface Rooms {
@@ -68,6 +70,7 @@ export async function createRooms(options: RoomsOptions): Promise<Rooms> {
     bus,
     now: options.now,
     log: options.log,
+    grants: options.grants,
     ...(options.afterPass ? { afterPass: options.afterPass } : {}),
   })
   const server = createDovetailServer<KilnUser>({

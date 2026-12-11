@@ -5,7 +5,7 @@ import type { KilnDatabase } from '@kiln/db'
 import { PostgresServerBus } from '@dovetail-ts/server/postgres'
 import { createRooms, roomHooks } from '../src/rooms.ts'
 import { createSession } from '../src/sessions.ts'
-import { migratedDatabase, T0, USER } from './support.ts'
+import { migratedDatabase, T0, USER, testGrants } from './support.ts'
 
 describe('the hooks of the rooms', () => {
   let db: KilnDatabase
@@ -43,6 +43,7 @@ describe('the Dovetail server of the rooms', () => {
   it('runs with the Postgres stores and the Postgres bus', async () => {
     const { db, pglite } = await migratedDatabase()
     const { server } = await createRooms({
+      grants: testGrants(),
       db,
       stores: pglite,
       listener: pglite,

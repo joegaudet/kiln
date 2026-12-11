@@ -11,7 +11,7 @@ import { ActorKind, Backing, TeamDoc, TEAM_DOC, type Author } from '@kiln/tracke
 import { createApp } from '../src/app.ts'
 import { createSession } from '../src/sessions.ts'
 import { loadDoc, Tracker, WORKSPACE } from '../src/tracker.ts'
-import { addMembers, ENV, json, migratedDatabase, serverDeps, T0 } from './support.ts'
+import { addMembers, ENV, json, migratedDatabase, serverDeps, T0, testGrants } from './support.ts'
 
 const answer = (name: string) =>
   JSON.parse(readFileSync(new URL(`./answers/${name}`, import.meta.url), 'utf8')) as Record<
@@ -43,6 +43,7 @@ describe('Linear-backed teams and imports', () => {
     docs = new PostgresDocPersistence(database.pglite)
     logs = []
     tracker = new Tracker({
+      grants: testGrants(),
       db,
       docs,
       bus: new MemoryServerBus(),

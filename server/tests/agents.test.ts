@@ -24,7 +24,7 @@ import { AGENT_COMMENTS, AGENT_THREADS } from '../src/agents.ts'
 import { createRooms, roomHooks } from '../src/rooms.ts'
 import { createSession, type KilnUser } from '../src/sessions.ts'
 import { loadDoc, Tracker } from '../src/tracker.ts'
-import { ENV, migratedDatabase, serverDeps, T0 } from './support.ts'
+import { ENV, migratedDatabase, serverDeps, T0, testGrants } from './support.ts'
 
 const engine = yjsEngine()
 const ROOM = 'team:KLN'
@@ -42,7 +42,14 @@ describe('agents take ready work (FR-28)', () => {
   beforeEach(async () => {
     ;({ db, pglite } = await migratedDatabase())
     docs = new PostgresDocPersistence(pglite)
-    tracker = new Tracker({ db, docs, bus: new MemoryServerBus(), now: () => T0, log: () => {} })
+    tracker = new Tracker({
+      grants: testGrants(),
+      db,
+      docs,
+      bus: new MemoryServerBus(),
+      now: () => T0,
+      log: () => {},
+    })
   }, 30_000)
 
   /** The team KLN with keys: KLN-1 ready, KLN-2 blocked by KLN-3, KLN-4 ready. */
@@ -317,6 +324,7 @@ describe('agents take ready work (FR-28)', () => {
       const { session } = await createSession(db, { login: 'joe', node_id: 'U_joe' }, T0)
       const logs: string[] = []
       const { server: rooms, tracker: roomTracker } = await createRooms({
+        grants: testGrants(),
         db,
         stores: pglite,
         listener: pglite,

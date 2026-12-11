@@ -8,6 +8,7 @@ import type { DocPersistence, ServerBus, UpdateContext } from '@dovetail-ts/serv
 import { PostgresKeyLedger, type KilnDatabase } from '@kiln/db'
 import { findIssue } from '@kiln/stacks'
 import { parseKey, PREFIX } from '@kiln/tracker'
+import type { TeamRole } from '@kiln/tracker-docs'
 import {
   ActorKind,
   agentIssue,
@@ -19,7 +20,6 @@ import {
   readyIssues,
   runRules,
   takeIssue,
-  TeamRole,
   type AgentIssue,
   DocRefused,
   fileOpsIssue,
@@ -45,6 +45,8 @@ import { randomUUID } from 'node:crypto'
 import { AGENT_COMMENTS, AGENT_THREADS, ToolError } from './agents.ts'
 import type { PullRequestMove } from './hooks.ts'
 import type { KilnUser } from './sessions.ts'
+import { effectiveRoles, type AuthzStore } from '@benchdog-ts/authz'
+import { Role } from './policy.ts'
 
 /** The one workspace of a Kiln server: the key ledger and the projection are for it. */
 export const WORKSPACE = 'kiln'
@@ -106,6 +108,8 @@ export interface TrackerOptions {
   log: (line: string) => void
   /** Runs after each pass of a team, for example the webhooks out (FR-29). */
   afterPass?: (team: string) => Promise<unknown>
+  /** The grants of Benchdog Authz: the one source of truth for the role of a member (D3). */
+  grants: Pick<AuthzStore, 'grantsFor'>
 }
 
 export class Tracker {
@@ -256,15 +260,17 @@ export class Tracker {
     return row?.key ?? null
   }
 
-  /** True when the login is a guest of the team (FR-29). */
+  /**
+   * True when the login is a guest of the team (FR-29): its grants give it `team-guest` in the
+   * team, and no role that writes.
+   */
   async #guest(team: string, login: string): Promise<boolean> {
-    const row = await this.#options.db
-      .selectFrom('kiln_team_members')
-      .select('role')
-      .where('team', '=', team)
-      .where('login', '=', login)
-      .executeTakeFirst()
-    return row?.role === TeamRole.Guest.value
+    const grants = await this.#options.grants.grantsFor(login)
+    const roles = effectiveRoles({ id: login }, [], grants, { tenant: team })
+    return (
+      roles.includes(Role.TeamGuest) &&
+      ![Role.Owner, Role.TeamAdmin, Role.TeamMember].some(role => roles.includes(role))
+    )
   }
 
   /** True when Linear backs the team (FR-27). */
