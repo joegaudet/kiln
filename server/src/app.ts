@@ -12,7 +12,8 @@ import { sql } from 'kysely'
 import type { KilnDatabase } from '@kiln/db'
 import { FlagControl, type Deployment, type FlagEnv } from '@kiln/flags'
 import { defineValue, readValue, text } from '@kiln/github'
-import { allowedOrigins, owners, type ServerEnv } from './config.ts'
+import { allowedOrigins, owners, publicOrigin, type ServerEnv } from './config.ts'
+import { API_PATH, benchdogRoutes, benchdogStore, isBenchdogPath } from './benchdog-mount.ts'
 import { cyclesAnswer } from './cycles.ts'
 import { exportWorkspace } from './export.ts'
 import { syncFlagIssues } from './flag-issues.ts'
@@ -81,9 +82,32 @@ export interface ServerDeps {
   log: (line: string) => void
 }
 
-export function createApp(deps: ServerDeps): Hono {
-  const origins = allowedOrigins(deps.env)
+/**
+ * The base URL of the admin API when KILN_BENCHDOG_URL is the Benchdog of this server
+ * (`<KILN_PUBLIC_URL>/benchdog/api`), else null.
+ */
+function inProcessBase(deps: Pick<ServerDeps, 'env' | 'flagEnv'>): string | null {
+  const own = publicOrigin(deps.env)
+  const url = deps.flagEnv.KILN_BENCHDOG_URL?.replace(/\/+$/, '')
+  return own && url === `${own}${API_PATH}` ? url : null
+}
+
+export function createApp(given: ServerDeps): Hono {
   const app = new Hono()
+  const base = inProcessBase(given)
+  // D9: the calls of Kiln to its own Benchdog go to `app.fetch`, so they never leave the process
+  // and the service token stays in it. Each other URL goes to the fetch of the deps.
+  const deps: ServerDeps = {
+    ...given,
+    fetch: async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input)
+      if (base && (url === base || url.startsWith(`${base}/`) || url.startsWith(`${base}?`)))
+        return app.fetch(new Request(input, init))
+      return given.fetch(input, init)
+    },
+  }
+  const origins = allowedOrigins(deps.env)
+  const own = publicOrigin(deps.env)
   const access = createAccess({
     db: deps.db,
     store: deps.grants,
@@ -106,20 +130,23 @@ export function createApp(deps: ServerDeps): Hono {
     await next()
     deps.log(`${c.req.method} ${c.req.path} ${c.res.status} ${Math.max(0, deps.now() - started)}ms`)
   })
-  // A browser sends its origin. The desktop main process sends none.
+  // A browser sends its origin. The desktop main process sends none. On /benchdog/* only the
+  // origin of the server itself may call: the dashboard is on the same origin.
   app.use(async (c, next) => {
     const origin = c.req.header('origin')
-    if (origin !== undefined && !origins.includes(origin))
+    const allowed = isBenchdogPath(c.req.path) ? (own ? [own] : []) : origins
+    if (origin !== undefined && !allowed.includes(origin))
       return c.json({ error: 'This origin may not call the server' }, 403)
     await next()
   })
-  app.use(
-    cors({
-      origin: origins,
-      allowMethods: ['GET', 'POST'],
-      allowHeaders: ['content-type', 'authorization'],
-    }),
-  )
+  // The routes of Kiln allow GET and POST from the origins of the apps. /benchdog/* has no CORS:
+  // the dashboard calls the admin API from the same origin, with PUT, PATCH and DELETE too.
+  const kilnCors = cors({
+    origin: origins,
+    allowMethods: ['GET', 'POST'],
+    allowHeaders: ['content-type', 'authorization'],
+  })
+  app.use(async (c, next) => (isBenchdogPath(c.req.path) ? next() : kilnCors(c, next)))
   // The principal of each request for the guards: the Kiln session of the bearer header, or the
   // service token. A Kiln route reads no cookie.
   app.use(authz({ authz: access.authz, principal: c => access.principalOf(c.req.raw) }))
@@ -291,6 +318,9 @@ export function createApp(deps: ServerDeps): Hono {
     const result = await benchdogHook(body, { ...deps, owners: await access.owners() })
     return result ? c.json(result) : c.json({ error: 'Kiln cannot read the audit entry' }, 400)
   })
+
+  // The Benchdog admin API and the dashboard (D1 to D3).
+  benchdogRoutes(app, deps, { access, store: benchdogStore(deps) })
 
   // FR-27 (WI-24): Linear-backed teams, the webhook of Linear and the imports.
   linearRoutes(app, deps, { loginOf, need: guard })

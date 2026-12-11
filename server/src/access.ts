@@ -43,6 +43,18 @@ export function tokenMatches(given: string, expected: string): boolean {
   return timingSafeEqual(digest(given), digest(expected)) && expected !== ''
 }
 
+const bearerOf = (request: Request) =>
+  /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '')?.[1]
+
+/**
+ * The session of the cookie of the dashboard when the request signs in by it: it has the cookie
+ * and no bearer token. Else null.
+ */
+export function cookieSession(request: Request): string | null {
+  if (bearerOf(request)) return null
+  return parse(request.headers.get('cookie') ?? '', SESSION_COOKIE)[SESSION_COOKIE] || null
+}
+
 export interface AccessOptions {
   db: KilnDatabase
   /** The grants, the roles and the authz audit chain (`pgAuthzStore` on the `pg` pool). */
@@ -89,14 +101,10 @@ export function createAccess(options: AccessOptions): Access {
   })
 
   async function principalOf(request: Request, { cookie = false } = {}) {
-    const bearer = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '')?.[1]
+    const bearer = bearerOf(request)
     if (bearer && options.serviceToken && tokenMatches(bearer, options.serviceToken))
       return servicePrincipal()
-    const session =
-      bearer ??
-      (cookie
-        ? parse(request.headers.get('cookie') ?? '', SESSION_COOKIE)[SESSION_COOKIE]
-        : undefined)
+    const session = bearer ?? (cookie ? cookieSession(request) : null)
     if (!session) return null
     const user = await findSession(options.db, session, options.now())
     return user ? userPrincipal(user.id) : null

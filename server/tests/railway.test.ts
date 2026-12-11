@@ -69,6 +69,14 @@ describe('the server as Railway deploys it', () => {
     expect(dockerfile).toContain(`EXPOSE ${variables.PORT}`)
   })
 
+  it('puts the files of the Benchdog dashboard in the image, and names their folder', () => {
+    expect(dockerfile).toContain(
+      'cp -rL server/node_modules/@benchdog-ts/dashboard/dist /kiln/dashboard',
+    )
+    expect(dockerfile).toContain('COPY --from=build /kiln/dashboard ./dashboard')
+    expect(dockerfile).toMatch(/^ENV .*KILN_BENCHDOG_DASHBOARD_DIR=\/kiln\/dashboard/m)
+  })
+
   it('connects kiln-server to Postgres on the private network, with no TLS', () => {
     const url = variablesOf(kiln).KILN_DATABASE_URL!
     expect(url).toBe('${{postgres.DATABASE_URL}}')
