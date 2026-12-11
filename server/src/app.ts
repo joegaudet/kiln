@@ -101,14 +101,6 @@ export function createApp(deps: ServerDeps): Hono {
     return session ? ((await findSession(deps.db, session, deps.now()))?.id ?? null) : null
   }
 
-  /** The login of an owner, or a 401 with no session and a 403 for another user. */
-  const ownerOf = async (header: string | undefined): Promise<string> => {
-    const login = await loginOf(header)
-    if (login === null) throw new HTTPException(401, { message: 'Sign in first' })
-    if (!owners(deps.env).includes(login)) throw new HTTPException(403, { message: 'Owners only' })
-    return login
-  }
-
   app.use(async (c, next) => {
     const started = deps.now()
     await next()
@@ -301,7 +293,7 @@ export function createApp(deps: ServerDeps): Hono {
   })
 
   // FR-27 (WI-24): Linear-backed teams, the webhook of Linear and the imports.
-  linearRoutes(app, deps, { loginOf, ownerOf })
+  linearRoutes(app, deps, { loginOf, need: guard })
 
   // FR-28 (WI-25): the agent tokens of the owners and the MCP tools of an agent.
   agentRoutes(app, deps, { need: guard })

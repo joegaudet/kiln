@@ -11,7 +11,7 @@ import { ActorKind, Backing, TeamDoc, TEAM_DOC, type Author } from '@kiln/tracke
 import { createApp } from '../src/app.ts'
 import { createSession } from '../src/sessions.ts'
 import { loadDoc, Tracker, WORKSPACE } from '../src/tracker.ts'
-import { ENV, json, migratedDatabase, serverDeps, T0 } from './support.ts'
+import { addMembers, ENV, json, migratedDatabase, serverDeps, T0 } from './support.ts'
 
 const answer = (name: string) =>
   JSON.parse(readFileSync(new URL(`./answers/${name}`, import.meta.url), 'utf8')) as Record<
@@ -166,7 +166,7 @@ describe('Linear-backed teams and imports', () => {
   describe('POST /teams/:team/linear/issues/:id', () => {
     it('sends the estimate to Linear first, then writes it into the team document', async () => {
       await link()
-      await db.insertInto('kiln_team_members').values({ team: 'ENG', login: 'ana' }).execute()
+      await addMembers(db, [{ team: 'ENG', login: 'ana' }])
       const { call, sent } = await server([answer('linear/issue-update.json')], 'ana')
       const res = await call('POST', `/teams/ENG/linear/issues/${ENG_1}`, {
         field: 'estimate',
