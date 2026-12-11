@@ -4,7 +4,7 @@
 // `KyselyMetricStore` on the Postgres of Kiln. Benchdog Authz with the policy of Kiln decides each
 // dashboard permission (ADR 0105 of Benchdog), and `authzAdmin()` serves the Access pages.
 //
-// The CSRF rule: on /benchdog/api/*, a request that signs in by the session cookie with an
+// The CSRF rule: on /benchdog/api/* (and the sign-out), a request that signs in by the session cookie with an
 // unsafe method must have `Origin` equal to the origin of KILN_PUBLIC_URL. The hosts of
 // `*.ember-workbench.dev` are the same site, so SameSite=Lax alone does not stop them.
 import { readdirSync, readFileSync } from 'node:fs'
@@ -25,6 +25,7 @@ import type { Hono } from 'hono'
 import type { Kysely } from 'kysely'
 import { cookieSession, type Access } from './access.ts'
 import type { ServerDeps } from './app.ts'
+import { signInRoutes } from './benchdog-sign-in.ts'
 import { publicOrigin } from './config.ts'
 import { KILN_POLICY, Role, SERVICE_ID, servicePrincipal, userPrincipal } from './policy.ts'
 
@@ -111,8 +112,9 @@ export function benchdogRoutes(app: Hono, deps: ServerDeps, options: BenchdogMou
   // the server reads the owners again at each request of the admin API.
   let owners = new Set<string>()
 
-  // CSRF: an unsafe request that signs in by the cookie needs the origin of the server.
-  app.use(`${API_PATH}/*`, async (c, next) => {
+  // CSRF: an unsafe request that signs in by the cookie needs the origin of the server. The rule
+  // covers each path under /benchdog/: the admin API and the sign-out.
+  app.use('/benchdog/*', async (c, next) => {
     if (
       UNSAFE.has(c.req.method) &&
       cookieSession(c.req.raw) !== null &&
@@ -161,6 +163,8 @@ export function benchdogRoutes(app: Hono, deps: ServerDeps, options: BenchdogMou
       }),
     }),
   )
+
+  signInRoutes(app, deps)
 
   let files: Map<string, string> | undefined
   const bytes = new Map<string, Uint8Array>()
