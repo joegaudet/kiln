@@ -12,7 +12,7 @@ import { extname, join } from 'node:path'
 import type { User } from '@benchdog-ts/admin-api'
 import { authzAdmin } from '@benchdog-ts/admin-api/authz'
 import type { GrantStore } from '@benchdog-ts/authz'
-import type { FlagStore } from '@benchdog-ts/core'
+import { withAuditSinks, type AuditSink, type FlagStore } from '@benchdog-ts/core'
 import { dashboardDir } from '@benchdog-ts/dashboard'
 import { benchdog } from '@benchdog-ts/hono'
 import {
@@ -25,6 +25,7 @@ import type { Hono } from 'hono'
 import type { Kysely } from 'kysely'
 import { cookieSession, type Access } from './access.ts'
 import type { ServerDeps } from './app.ts'
+import { benchdogHook } from './benchdog-hook.ts'
 import { signInRoutes } from './benchdog-sign-in.ts'
 import { publicOrigin } from './config.ts'
 import { KILN_POLICY, Role, SERVICE_ID, servicePrincipal, userPrincipal } from './policy.ts'
@@ -38,9 +39,21 @@ export const isBenchdogPath = (path: string) =>
 
 const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
-/** The flag store of Benchdog on the Kiln database, with no sink. */
-export const benchdogStore = (deps: Pick<ServerDeps, 'db'>): FlagStore =>
-  new KyselyStore(deps.db as unknown as Kysely<BenchdogTables>)
+/**
+ * The flag store of Benchdog on the Kiln database. Each new audit entry goes to `benchdogHook`
+ * in the process (D6): no webhook secret and no HTTP call. A hook that fails does not fail the
+ * write: the log gets the seq of the entry, and no content.
+ */
+export function benchdogStore(deps: ServerDeps, access: Pick<Access, 'owners'>): FlagStore {
+  const hook: AuditSink = {
+    async send(entry) {
+      await benchdogHook(JSON.stringify(entry), { ...deps, owners: await access.owners() })
+    },
+  }
+  return withAuditSinks(new KyselyStore(deps.db as unknown as Kysely<BenchdogTables>), [hook], {
+    onError: (_error, entry) => deps.log(`benchdog sink: entry ${entry.seq} failed`),
+  })
+}
 
 const CONTENT_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',

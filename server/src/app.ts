@@ -320,7 +320,7 @@ export function createApp(given: ServerDeps): Hono {
   })
 
   // The Benchdog admin API and the dashboard (D1 to D3).
-  benchdogRoutes(app, deps, { access, store: benchdogStore(deps) })
+  benchdogRoutes(app, deps, { access, store: benchdogStore(deps, access) })
 
   // FR-27 (WI-24): Linear-backed teams, the webhook of Linear and the imports.
   linearRoutes(app, deps, { loginOf, need: guard })
