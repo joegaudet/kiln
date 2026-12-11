@@ -21,7 +21,7 @@
         "RAILWAY_DOCKERFILE_PATH": "server/Dockerfile",
         "PORT": "3000",
         "KILN_DATABASE_URL": "${{postgres.DATABASE_URL}}",
-        "KILN_ALLOWED_ORIGINS": "https://joegaudet.com,kiln://app",
+        "KILN_ALLOWED_ORIGINS": "https://ember-workbench.dev,https://joegaudet.com,kiln://app",
         "KILN_OWNERS": "joegaudet"
       },
       "domain": {

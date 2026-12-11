@@ -88,6 +88,14 @@ describe('the server as Railway deploys it', () => {
     expect(config.tls.value).toBe('off')
   })
 
+  it('lets the site on ember-workbench.dev, joegaudet.com and the desktop app call the server', () => {
+    expect(variablesOf(kiln)['KILN_ALLOWED_ORIGINS']!.split(',')).toEqual([
+      'https://ember-workbench.dev',
+      'https://joegaudet.com',
+      'kiln://app',
+    ])
+  })
+
   it('has no secret: each secret is a reference, or Railway holds it', () => {
     for (const service of Object.values(spec.services)) {
       const variables = variablesOf(service)
