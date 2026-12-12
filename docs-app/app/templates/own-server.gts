@@ -42,6 +42,10 @@ import GuideStatus from 'docs-app/components/guide-status'
         <code>KILN_OWNERS</code>: the GitHub logins of the first owners, with commas. At the start,
         the server gives each login the role
         <code>owner</code>. It never removes one.
+        <code>KILN_OWNERS</code>
+        only adds owner grants at the start: to remove an owner, remove the login from
+        <code>KILN_OWNERS</code>
+        and revoke the grant on the Access page of the Benchdog dashboard.
       </li>
       <li>
         <code>KILN_PUBLIC_URL</code>,

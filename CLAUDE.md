@@ -328,11 +328,18 @@ The Electron binary downloads when it starts for the first time.
       permission `kiln.<resource>.<action>` in `Permission`, and a row in `tests/policy.test.ts`.
     - The grants (`pgAuthzStore` of `@benchdog-ts/authz-drizzle`, with Drizzle on the `pg` pool of
       Kysely) are the one source of truth for the roles. The member routes write the grant of the
-      role and still call `tracker.setRole`. `kiln_team_members` is the list of members for the
-      rooms. No code reads its `role` column.
+      role and still call `tracker.setRole`. They write the grant before the row of
+      `kiln_team_members`, and remove the grant before the row. `kiln_team_members` is the list of
+      members. No code reads its `role` column.
+    - The rooms and the tracker read the grants and fail closed. A person joins the room of a team
+      only with an effective `team-admin`, `team-member` or `team-guest` role in the tenant (an
+      owner with no team role does not join). A person writes an issue text only with an
+      effective `owner`, `team-admin` or `team-member` role. A deny grant removes its role.
+    - Kiln ignores each store grant to `kiln:server`, and the admin API refuses a new one with a 400.
     - `KILN_OWNERS` is a bootstrap: before the first check, the server grants `owner` to each login
-      in it (source `cli`). It never removes a grant. Remove an owner in the Access page of the
-      dashboard.
+      in it (source `cli`). It never removes a grant. `KILN_OWNERS` only adds owner grants at
+      start: to remove an owner, remove the login from `KILN_OWNERS` and revoke the grant on the
+      Access page.
     - The principal of a Kiln route is the session of the bearer header, or the service token
       `KILN_BENCHDOG_TOKEN` (compared in constant time, principal `kiln:server`). Only the
       `/benchdog/*` routes read the session cookie.
