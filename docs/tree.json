@@ -110,6 +110,10 @@
     "adr/0006-workbench-tools-for-the-rebuild": {
       "url": "https://claude.ai/artifact/KW4Pd6dqZZUoJ18RGX2iSi",
       "hash": "adae8fd5e9913331c8756c58ffb777d2cf13a8438c42a7a8a04efe5a769ab760"
+    },
+    "idea/2026-12-12-idea-graph-and-delivery-prediction": {
+      "url": "https://claude.ai/artifact/6igRaA6SMpXhzexptjizWR",
+      "hash": "11726f7a52e122831ea875850fa3b5df813402bc1bb4dad111b0663e7f087f85"
     }
   },
   "up": {
