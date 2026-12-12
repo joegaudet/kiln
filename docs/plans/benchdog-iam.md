@@ -109,6 +109,17 @@ the GitHub App `kiln-github`.
   - 4: `src/benchdog-sign-in.ts`. 5: `benchdogStore` in `src/benchdog-mount.ts`.
   - 7: CLAUDE.md, the guide pages `own-server`, `operate`, `teams-roles`, and ADR 0009.
 - [ ] Review
+  - [x] Security review fixes (cloud task), 2026-12-12, on kiln#75, one commit for each item:
+    1. The rooms and the tracker read the grants and fail closed. A person joins a team room
+       only with an effective `team-admin`, `team-member` or `team-guest` role in the tenant. A
+       person writes an issue text only with an effective `owner`, `team-admin` or `team-member`
+       role (`#writer`). The member routes write the grant before the row, and remove it first.
+    2. Kiln ignores each store grant to `kiln:server`. The admin API refuses a new one with 400.
+    3. The cookies are `__Host-kiln_benchdog` and `__Host-kiln_benchdog_state` (`Path=/`,
+       `Secure`, no `Domain`). The Kiln routes read the bearer header only.
+    4. Change of behavior: `team-guest` has only `kiln.cycle.read` and `kiln.member.read`. A
+       guest gets 403 on `POST /teams/:team/linear/issues/:id` (FR-29).
+    5. The docs say that `KILN_OWNERS` only adds owner grants at start.
 - [ ] Deploy script. It must know:
   - The migrations run at the start: `2026_12_06_benchdog_tables`,
     `2026_12_07_benchdog_metrics`, `2026_12_11_kiln_authz_tables` and
