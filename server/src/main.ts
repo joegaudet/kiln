@@ -1,14 +1,16 @@
 // The start of a Kiln server of your own (Kiln Tracker FR-30): `docker compose up` runs this file.
-// It starts the database first, so the migrations run before the port opens. Then it serves the
-// routes and the rooms on one port, and polls the flags each 5 minutes when CRON_SECRET is set.
+// It starts the database first, so the migrations run before the port opens. With
+// KILN_BENCHDOG_ADMIN_TOKEN, it mounts Benchdog at /benchdog/api, and its migrations and the
+// flags of Kiln are ready before the port opens too. Then it serves the routes and the rooms on
+// one port, and polls the flags each 5 minutes when CRON_SECRET is set.
 import { readServerEnv, readStandaloneEnv } from './config.ts'
 import { cronRequest, POLL_MS, standaloneServer } from './standalone.ts'
-import { startRooms, startServer } from './start.ts'
+import { startOwnServer, startRooms } from './start.ts'
 
 const env = readServerEnv(process.env)
 const own = readStandaloneEnv(process.env)
 
-const app = await startServer()
+const app = await startOwnServer()
 const rooms = await startRooms()
 const running = await standaloneServer({ app, rooms }).listen(own.PORT, own.HOST)
 console.log(`kiln server: listens on ${running.url}`)
