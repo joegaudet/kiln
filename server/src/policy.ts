@@ -8,7 +8,14 @@
 //   `authz.*` permission.
 //
 // A principal with no grant gets NO_MATCH: deny by default. A deny grant wins (SPEC 11.4).
-import type { Grant, Policy, Principal, StoreAuditInput } from '@benchdog-ts/authz'
+import {
+  effectiveRoles,
+  type GrantStore,
+  type Grant,
+  type Policy,
+  type Principal,
+  type StoreAuditInput,
+} from '@benchdog-ts/authz'
 
 /** The roles of the policy. */
 export const Role = {
@@ -121,6 +128,25 @@ const TEAM_ROLE: Record<string, Role> = {
   guest: Role.TeamGuest,
 }
 export const TEAM_ROLES: readonly Role[] = Object.values(TEAM_ROLE)
+
+/** The roles that write the issue texts of a team (FR-29). A guest only reads. */
+export const WRITER_ROLES: readonly Role[] = [Role.Owner, Role.TeamAdmin, Role.TeamMember]
+
+/**
+ * The effective roles of `login` in `team`: the grants in the tenant and the grants with no
+ * tenant. A deny grant removes its role. With no grant, the list is empty (fail closed).
+ */
+export async function rolesIn(
+  grants: Pick<GrantStore, 'grantsFor'>,
+  team: string,
+  login: string,
+): Promise<string[]> {
+  return effectiveRoles({ id: login }, [], await grants.grantsFor(login), { tenant: team })
+}
+
+/** True when `roles` has one of `wanted`. */
+export const hasRole = (roles: readonly string[], wanted: readonly Role[]): boolean =>
+  wanted.some(role => roles.includes(role))
 
 /** The grant of a role of a team (`admin`, `member`, `guest`). Another role is a member. */
 export const teamGrant = (team: string, login: string, role: string): Grant => ({

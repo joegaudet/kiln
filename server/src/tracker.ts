@@ -45,8 +45,8 @@ import { randomUUID } from 'node:crypto'
 import { AGENT_COMMENTS, AGENT_THREADS, ToolError } from './agents.ts'
 import type { PullRequestMove } from './hooks.ts'
 import type { KilnUser } from './sessions.ts'
-import { effectiveRoles, type AuthzStore } from '@benchdog-ts/authz'
-import { Role } from './policy.ts'
+import type { AuthzStore } from '@benchdog-ts/authz'
+import { hasRole, rolesIn, WRITER_ROLES } from './policy.ts'
 
 /** The one workspace of a Kiln server: the key ledger and the projection are for it. */
 export const WORKSPACE = 'kiln'
@@ -149,13 +149,14 @@ export class Tracker {
     const text = ISSUE_TEXT.exec(doc)?.[1]
     // Only the server writes a Linear-backed team (FR-27); Kiln does not mirror the issue texts.
     // An agent comments through the MCP tools only: it does not write an issue text (FR-28).
-    // A guest of the team reads only (FR-29): it writes no issue text either.
+    // Only an owner, an admin or a member of the team writes an issue text (FR-29). A guest, a
+    // revoked login and a login with a deny grant only read: the check fails closed.
     if (text !== undefined)
       return (
         user.agentTeam === undefined &&
         isId(text) &&
         !(await this.linearBacked(teamOf(room)!)) &&
-        !(await this.#guest(teamOf(room)!, user.id))
+        (await this.#writer(teamOf(room)!, user.id))
       )
     if (doc !== TEAM_DOC) return false
     // shortcut: loads each stored update for each check; keep a copy of each room in memory, or
@@ -261,16 +262,11 @@ export class Tracker {
   }
 
   /**
-   * True when the login is a guest of the team (FR-29): its grants give it `team-guest` in the
-   * team, and no role that writes.
+   * True when the login writes the issue texts of the team (FR-29): its effective roles (deny
+   * grants applied) have `owner`, `team-admin` or `team-member`. Else false: fail closed.
    */
-  async #guest(team: string, login: string): Promise<boolean> {
-    const grants = await this.#options.grants.grantsFor(login)
-    const roles = effectiveRoles({ id: login }, [], grants, { tenant: team })
-    return (
-      roles.includes(Role.TeamGuest) &&
-      ![Role.Owner, Role.TeamAdmin, Role.TeamMember].some(role => roles.includes(role))
-    )
+  async #writer(team: string, login: string): Promise<boolean> {
+    return hasRole(await rolesIn(this.#options.grants, team, login), WRITER_ROLES)
   }
 
   /** True when Linear backs the team (FR-27). */

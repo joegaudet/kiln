@@ -1,6 +1,8 @@
-// The members of a team and their roles (Kiln Tracker FR-29, WI-26). The table
-// `kiln_team_members` lets a login into the room of the team. The role goes into the team
-// document too, so `checkChange` refuses the same writes in the app and on the server.
+// The members of a team and their roles (Kiln Tracker FR-29, WI-26). The grant of the role lets
+// a login into the room of the team. The table `kiln_team_members` lists the members. The role
+// goes into the team document too, so `checkChange` refuses the same writes in the app and on
+// the server. The routes write the grant first and remove it first: a failed grant write leaves
+// no row, and a failed removal keeps the row.
 //
 // Each team is private: only a member joins its room, reads it in GET /teams, GET /cycles,
 // GET /export and the search. Kiln has no workspace membership above the GitHub sign-in, so a
@@ -99,16 +101,16 @@ export function memberRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
         message: 'Send { "login": "<GitHub login>", "role": "admin" | "member" | "guest" }',
       })
     const row = { team, login: member.login, role: member.role.value }
-    await deps.db
-      .insertInto('kiln_team_members')
-      .values(row)
-      .onConflict(conflict => conflict.columns(['team', 'login']).doUpdateSet({ role: row.role }))
-      .execute()
     await writeTeamRole(deps.grants, team, member.login, member.role, {
       actor: { id: by },
       source: 'api',
       reason: `POST /teams/${team}/members: ${row.role}`,
     })
+    await deps.db
+      .insertInto('kiln_team_members')
+      .values(row)
+      .onConflict(conflict => conflict.columns(['team', 'login']).doUpdateSet({ role: row.role }))
+      .execute()
     // A member keeps no role key: the document reads no role as Member.
     await tracker().setRole(
       team,
@@ -125,16 +127,16 @@ export function memberRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
     const by = await guards.need(c, Permission.MemberWrite, ADMINS_ONLY, team)
     const login = c.req.param('login')
     if (!LOGIN.test(login)) throw new HTTPException(400, { message: 'Name a GitHub login' })
-    await deps.db
-      .deleteFrom('kiln_team_members')
-      .where('team', '=', team)
-      .where('login', '=', login)
-      .execute()
     await writeTeamRole(deps.grants, team, login, null, {
       actor: { id: by },
       source: 'api',
       reason: `POST /teams/${team}/members/${login}/remove`,
     })
+    await deps.db
+      .deleteFrom('kiln_team_members')
+      .where('team', '=', team)
+      .where('login', '=', login)
+      .execute()
     await tracker().setRole(team, login, null)
     deps.log(`member ${team} ${login} removed by ${by}`)
     return c.body(null, 204)
