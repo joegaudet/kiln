@@ -1,0 +1,246 @@
+<title>Kiln Design to Ship Tour</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a step rail on the left, the live mock-up on the right; stacks on a phone. */
+:root{--bg:#f5f4f1;--panel:#ffffff;--fg:#1c1917;--muted:#5f5851;--line:#e6e3de;--accent:#b45309;--accent-ink:#8a3f06;--accent-soft:#fbeedd;--on:#ffffff;
+--sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171412;--panel:#211d1a;--fg:#efe9e3;--muted:#a89e94;--line:#38312c;--accent:#f59e0b;--accent-ink:#fbbf24;--accent-soft:#3a2a14;--on:#1c1917;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171412;--panel:#211d1a;--fg:#efe9e3;--muted:#a89e94;--line:#38312c;--accent:#f59e0b;--accent-ink:#fbbf24;--accent-soft:#3a2a14;--on:#1c1917;color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px}
+.wrap{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;height:100%;box-sizing:border-box;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.rail{display:flex;flex-direction:column;gap:12px;min-width:0;overflow:auto}
+h1{font-size:18px;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:4px 0 0;line-height:1.45}
+.stage{font:600 11px/1.6 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 0 2px}
+ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.step{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;border:0;background:none;font:inherit;color:var(--fg);padding:7px 8px;border-radius:7px;cursor:pointer}
+.step:hover{background:var(--accent-soft)}
+.step[aria-current="step"]{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.step .n{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:18px;font-variant-numeric:tabular-nums}
+.step:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.stage-main{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:6px}
+.card .k{font:600 11px/1.6 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink)}
+.card h2{margin:0;font-size:17px;text-wrap:balance}
+.card p{margin:0;line-height:1.5;max-width:75ch}
+.try{color:var(--muted)}
+.try b{color:var(--fg)}
+code{font-family:var(--mono);font-size:12px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{min-height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}
+.btn[disabled]{opacity:.45;cursor:default}
+.count{color:var(--muted);font-variant-numeric:tabular-nums;margin-left:auto}
+.frame{flex:1;min-height:560px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.frame iframe{width:100%;height:100%;min-height:560px;border:0;display:block}
+/* Icons. A and C draw with currentColor; B (gems) uses three tones and a knock-out in the panel colour. */
+.ico{flex:none;display:inline-grid;place-items:center}
+.ico svg{width:100%;height:100%;display:block}
+.ico .s{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ico .g1{fill:var(--accent)}.ico .g2{fill:var(--accent-ink)}.ico .g3{fill:var(--gem-hi)}.ico .gk{fill:none;stroke:var(--panel);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:root{--gem-hi:#f3c58a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--gem-hi:#fcd9a0}}
+:root[data-theme="dark"]{--gem-hi:#fcd9a0}
+.step .ico{width:20px;height:20px;align-self:center;color:var(--muted)}
+.step[aria-current="step"] .ico{color:var(--accent-ink)}
+.head{display:flex;gap:14px;align-items:center}
+.tile{width:48px;height:48px;border-radius:12px;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center}
+.tile .ico{width:30px;height:30px}
+.variants{display:flex;flex-direction:column;gap:6px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px;background:var(--panel)}
+.seg button{border:0;border-radius:6px;background:none;font:inherit;font-size:12.5px;color:var(--muted);padding:6px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
+.seg button .ico{width:22px;height:22px}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.vnote{color:var(--muted);font-size:12.5px;line-height:1.45;margin:0}
+@media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr);height:auto}.rail{overflow:visible}.frame,.frame iframe{min-height:640px}}
+@media (prefers-reduced-motion:no-preference){.card{transition:background .15s}}
+</style>
+
+<div class="wrap">
+  <nav class="rail" aria-label="Tour steps">
+    <div>
+      <h1>Design to ship in Kiln</h1>
+      <p class="sub">A clickable tour of one feature, from a new issue to the live flag. Each step opens a mock-up of the one-pager in the right state. Click inside the mock-up, then go to the next step.</p>
+    </div>
+    <div class="variants">
+      <div class="seg" role="group" aria-label="Icon set" id="seg"></div>
+      <p class="vnote" id="vnote"></p>
+    </div>
+    <div id="list"></div>
+  </nav>
+  <main class="stage-main">
+    <section class="card" aria-live="polite">
+      <div class="head">
+        <span class="tile" id="tile"></span>
+        <div><span class="k" id="kicker"></span><h2 id="title"></h2></div>
+      </div>
+      <p id="say"></p>
+      <p class="try" id="try"></p>
+      <div class="bar">
+        <button class="btn" id="back" type="button">Back</button>
+        <button class="btn primary" id="next" type="button">Next</button>
+        <span class="count" id="count"></span>
+      </div>
+    </section>
+    <div class="frame" id="frame"></div>
+  </main>
+</div>
+
+<script>
+const STEPS = [
+  { stage:'Start', title:'A new issue arrives', ui:'launcher', state:'host=desktop',
+    say:'HAR-142 asks for comments on a skillsaw page in a pull request. The inspector shows the Design process card, with one button for each stage. Step 1 of the release copies the command.',
+    try:'Click <b>Plan the research</b>. A toast shows the copied command.' },
+  { stage:'Start', title:'The same card on the phone', ui:'launcher', state:'host=phone',
+    say:'The PWA cannot run a skill. It copies the command, or sends the run to your desktop.',
+    try:'Read the note at the foot of the card.' },
+  { stage:'Discover and Define', title:'Run the one-pager skill in Kiln', ui:'agent', state:'turn=ask',
+    say:'On the desktop, the button runs the skill in the Agent tab. Foreman starts your own claude with the skillsaw and design skills, and the Kiln MCP tools. The agent reads the issue and the stack first.',
+    try:'Answer the interview question: click <b>Reviewers of a stack</b>.' },
+  { stage:'Discover and Define', title:'Approve the write', ui:'agent', state:'turn=approve',
+    say:'Read tools run without a question. A write tool waits for you. Merge, approve and Done are always refused for an agent.',
+    try:'Click <b>Approve</b>. The centre shows the new one-pager and its draft PR.' },
+  { stage:'Develop', title:'The one-pager is in review', ui:'pages', state:'view=list',
+    say:'Design lists the skillsaw pages of the repo, from links.json. A page opens in a sandboxed frame with no token. The inspector shows the gate to the next stage.',
+    try:'Click <b>Open</b> on a page. Then click <b>Approve the one-pager</b>.' },
+  { stage:'Develop', title:'The team votes on two designs', ui:'review', state:'who=reviewer',
+    say:'A design review shows the options of one step. The inspector has the vote count and the AI critique from design:design-critique and design:accessibility-review. A vote is a response file, so the review page on claude.ai stays the same.',
+    try:'Click <b>Prefer A</b> or <b>Prefer B</b>.' },
+  { stage:'Develop', title:'The owner closes the round', ui:'review', state:'who=owner',
+    say:'Only the owner decides. The design-review skill puts the result on the decision card of the PRD.',
+    try:'Click <b>Decide A and close the round</b>.' },
+  { stage:'Develop', title:'Review the PRD as a page', ui:'pages', state:'view=pr',
+    say:'A pull request that changes a skillsaw page gets the Document tab. It shows the rendered page and the changed FR, WI and DEC IDs. A comment goes on the source line of the ID.',
+    try:'Click <b>Comment</b> to put a note on DEC-31.' },
+  { stage:'Deliver', title:'Tickets become a stack', ui:'flow', state:'stage=build',
+    say:'The tickets skill imports the work items into the team. The Plan page shows a stepper for the feature, and the next step in the inspector.',
+    try:'Click <b>Implement</b>. The agent makes a worktree, writes the test first and opens a draft PR.' },
+  { stage:'Deliver', title:'Polish the pull request', ui:'flow', state:'stage=polish',
+    say:'Run a round now runs in the Agent tab. The ladder shows each round. The reviewer can come from another lab.',
+    try:'Click <b>Run polish-loop</b>.' },
+  { stage:'Deliver', title:'Prove it and release', ui:'flow', state:'stage=prove',
+    say:'The walkthrough skill makes a QA script and a help guide from the preview. Then Operate releases the flag. The PRD can change to Shipped.',
+    try:'Click <b>Make the walkthrough</b>. That is the end of the tour.' }
+];
+
+// One icon key for each step, in step order.
+const KEYS = ['issue','phone','agent','approve','shelf','vote','decide','prd','build','polish','prove'];
+
+// Three icon sets. A: the potter's studio of a kiln. B: Workbench gems (solid, sides on one plane).
+// C: literal interface glyphs. Each value is the inner SVG of a 24 by 24 box.
+const SETS = {
+  studio: { label:'Kiln studio', note:'Each stage is a step at the potter’s bench: a lump of clay, the wheel, the maker’s stamp, a glaze brush, and a cone that bends when the firing is done.', icons:{
+    issue:'<path class="s" d="M4.5 16.5c-1-4.2 1.2-8.3 5.6-9.2 4.6-.9 9.4 1.4 9.4 6.1 0 3.9-3 6.1-6.9 6.1H7.6c-1.7 0-2.8-1.1-3.1-3z"/><path class="s" d="M9.8 13.4a2.2 2.2 0 1 1 4.4 0M8 13.6a4 4 0 0 1 8 0"/>',
+    phone:'<rect class="s" x="7" y="2.5" width="10" height="19" rx="2.2"/><path class="s" d="M10.5 18.5h3"/><path class="s" d="M9.6 7.5h4.8M10 7.5c-.6 1.6-.6 3.4.3 5h3.4c.9-1.6.9-3.4.3-5"/>',
+    agent:'<ellipse class="s" cx="11" cy="18.2" rx="7.5" ry="2.3"/><path class="s" d="M11 20.5v1.5"/><path class="s" d="M8.2 15.9c-1-1.9-.4-4 .9-5.4V7.5h3.8v3c1.3 1.4 1.9 3.5.9 5.4"/><path class="s" d="M18.5 3.5v4M16.5 5.5h4"/>',
+    approve:'<path class="s" d="M10 3h4v4.5h-4z"/><path class="s" d="M7.5 7.5h9l1 3.5h-11z"/><path class="s" d="M4 16.5h16v3H4z"/><path class="s" d="M9.3 14.2l1.8 1.3 3.6-2.6"/>',
+    shelf:'<path class="s" d="M3 12.5h18M3 20.5h18"/><path class="s" d="M5 12.5c-.3-2 .2-3.9 1.8-4.4 1.6.5 2.1 2.4 1.8 4.4"/><path class="s" d="M11 12.5V8.5h3v4"/><path class="s" d="M16.3 12.5c-.6-1.4.2-3 1.7-3s2.3 1.6 1.7 3"/><path class="s" d="M6 20.5v-3.2h3.2v3.2M14.4 20.5c-.2-1.9.7-3.2 1.9-3.2s2.1 1.3 1.9 3.2"/>',
+    vote:'<rect class="s" x="2.5" y="7" width="8.5" height="12" rx="1.4"/><rect class="s" x="13" y="7" width="8.5" height="12" rx="1.4"/><path class="s" d="M4.8 13.3l1.7 1.6 2.6-3.2"/><path class="s" d="M15.5 13h3.5"/><path class="s" d="M12 2.5v2.5"/>',
+    decide:'<path class="s" d="M7.5 3.5h9M8.4 3.5c-2.4 4-3.1 8.2-.3 12.5h7.8c2.8-4.3 2.1-8.5-.3-12.5"/><circle class="s" cx="12" cy="19.6" r="2"/><path class="s" d="M11.3 18.8v1.6M11.3 19.6l1.3-.9M11.3 19.6l1.3.9"/>',
+    prd:'<path class="s" d="M6 3h8.5L18 6.5V21H6z"/><path class="s" d="M14.5 3v3.5H18"/><rect class="s" x="8.5" y="7" width="3.5" height="3.5" rx=".6"/><path class="s" d="M8.5 13.5h7M8.5 16.5h7M8.5 19h4"/>',
+    build:'<path class="s" d="M4 21V10.5a8 6.5 0 0 1 16 0V21z"/><path class="s" d="M4 14.8h16"/><path class="s" d="M7.5 14.8v-2.6h2.2v2.6M11 14.8v-2.6h2v2.6M14.3 14.8v-2.6h2.2v2.6M7.5 21v-2.6h2.2V21M14.3 21v-2.6h2.2V21"/>',
+    polish:'<path class="s" d="M13.5 3.5l7 7-5.6 5.6-7-7z"/><path class="s" d="M8 9.2l-3.7 3.7c-1.3 1.3-1.3 3.4 0 4.7l2.1 2.1c1.3 1.3 3.4 1.3 4.7 0l3.7-3.7"/><path class="s" d="M3.5 21l2-2"/>',
+    prove:'<path class="s" d="M4 21h16"/><path class="s" d="M7.5 21l3.1-11.6c.3-1.1 1.5-1.1 1.8 0l1.1 4.2"/><path class="s" d="M13.5 13.6c1.6.1 3 1.2 3.6 3.1"/><path class="s" d="M16.2 8.4c-1.6-1.2-1.4-3.3.3-5 .1 1.4 1 1.9 1.8 2.6 1.1 1 .9 2.7-.4 3.2"/>'
+  }},
+  gems: { label:'Gem facets', note:'Each step is a cut gem: solid sides on one plane, with the glyph cut through the stone. BRAND.md section 1 gives each tool one gem, shown one time, so this set can blur the Kiln gem.', icons:{
+    issue:'<path class="g1" d="M12 2l8.7 5v10L12 22l-8.7-5V7z"/><path class="g3" d="M12 2l8.7 5L12 12 3.3 7z"/><path class="g2" d="M12 12l8.7-5v10L12 22z"/><circle class="gk" cx="12" cy="13.5" r="2.2"/>',
+    phone:'<path class="g1" d="M7 2h10l2 3v14l-2 3H7l-2-3V5z"/><path class="g3" d="M7 2h10l2 3H5z"/><path class="g2" d="M12 5h7v14l-2 3h-5z"/><path class="gk" d="M10 18.5h4"/>',
+    agent:'<path class="g1" d="M12 2l8.7 5v10L12 22l-8.7-5V7z"/><path class="g3" d="M3.3 7L12 2v10z"/><path class="g2" d="M12 12l8.7 5L12 22z"/><path class="gk" d="M12 7.5v9M7.5 12h9M9 9l6 6M15 9l-6 6"/>',
+    approve:'<path class="g1" d="M12 2l8 3v6.5c0 5-3.4 8.6-8 10.5-4.6-1.9-8-5.5-8-10.5V5z"/><path class="g3" d="M12 2l8 3-8 6z"/><path class="g2" d="M12 11l8-5.5v6c0 5-3.4 8.6-8 10.5z"/><path class="gk" d="M8.4 12.2l2.6 2.5 4.8-5"/>',
+    shelf:'<path class="g2" d="M12 14.5l9 3.2-9 3.8-9-3.8z"/><path class="g1" d="M12 9l9 3.2-9 3.8-9-3.8z"/><path class="g3" d="M12 3l9 3.4-9 3.8-9-3.8z"/>',
+    vote:'<path class="g2" d="M7.5 5l5 7.5-5 7.5-5-7.5z"/><path class="g1" d="M16 2.5l6 10-6 10-6-10z"/><path class="g3" d="M16 2.5l6 10H10z"/><path class="gk" d="M13.6 13l1.7 1.6 2.9-3.4"/>',
+    decide:'<path class="g1" d="M8 2.5h8l5.5 5.5v8L16 21.5H8L2.5 16V8z"/><path class="g3" d="M8 2.5h8l5.5 5.5H2.5z"/><path class="g2" d="M12 8h9.5v8L16 21.5h-4z"/><path class="gk" d="M8 14.5l4-4 4 4M12 10.5v6.5"/>',
+    prd:'<path class="g1" d="M5 2.5h10l4 4V21.5H5z"/><path class="g3" d="M15 2.5l4 4h-4z"/><path class="g2" d="M12 6.5h7v15h-7z"/><path class="gk" d="M8 11h8M8 14.5h8M8 18h5"/>',
+    build:'<path class="g2" d="M4 17h16l-2 4.5H6z"/><path class="g1" d="M5.5 11h13l-1.5 4.5H7z"/><path class="g3" d="M7 5h10l-1.5 4.5h-7z"/>',
+    polish:'<path class="g1" d="M12 1.5l2.6 7.9 7.9 2.6-7.9 2.6L12 22.5l-2.6-7.9L1.5 12l7.9-2.6z"/><path class="g3" d="M12 1.5l2.6 7.9L12 12 9.4 9.4z"/><path class="g2" d="M12 12l10.5 0-7.9 2.6L12 22.5z"/>',
+    prove:'<path class="g1" d="M12 6l7.5 15.5h-15z"/><path class="g3" d="M12 6l3.8 15.5H4.5z"/><path class="g2" d="M12 6l7.5 15.5h-3.7z"/><path class="g1" d="M12 1.5c1.8 1.4 2.3 3 1.2 4.3h-2.4c-1.1-1.3-.6-2.9 1.2-4.3z"/>'
+  }},
+  glyphs: { label:'Interface', note:'Each step is the plain glyph of the Kiln screen where it happens: the issue, the chat, the review, the branch and the release. It reads the fastest at 16 px.', icons:{
+    issue:'<circle class="s" cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/>',
+    phone:'<rect class="s" x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path class="s" d="M10.5 18.5h3"/>',
+    agent:'<path class="s" d="M4 5.5h16v10H10l-4.5 4v-4H4z"/><path class="s" d="M12 7.8v5.4M9.3 10.5h5.4"/>',
+    approve:'<path class="s" d="M12 2.8l7.5 2.8v6c0 4.6-3.1 8-7.5 9.6-4.4-1.6-7.5-5-7.5-9.6v-6z"/><path class="s" d="M8.6 12l2.4 2.3 4.4-4.6"/>',
+    shelf:'<path class="s" d="M8.5 3h8L20 6.5V18H8.5z"/><path class="s" d="M5 7v14h11.5"/><path class="s" d="M11.5 10h5.5M11.5 13.5h5.5"/>',
+    vote:'<path class="s" d="M3.5 13.5h17v7.5h-17z"/><path class="s" d="M7.5 13.5V4h9v9.5"/><path class="s" d="M9.8 8.8l1.6 1.5 2.9-3.1"/>',
+    decide:'<path class="s" d="M13.5 3.5l6 6M10.5 6.5l6 6M12 5l-3.5 3.5 6 6L18 11"/><path class="s" d="M11 11.5L4 18.5"/><path class="s" d="M3.5 21h9"/>',
+    prd:'<path class="s" d="M6 3h8.5L18.5 7v14H6z"/><path class="s" d="M14.5 3v4h4"/><path class="s" d="M12.2 9.5v5M9.7 12h5M9.7 17.5h5"/>',
+    build:'<circle class="s" cx="6.5" cy="5" r="2"/><circle class="s" cx="6.5" cy="19" r="2"/><circle class="s" cx="17.5" cy="7.5" r="2"/><path class="s" d="M6.5 7v10M17.5 9.5c0 4.3-6 3.2-10 7.6"/>',
+    polish:'<path class="s" d="M4 20.5L15.5 9"/><path class="s" d="M13.5 7l3.5 3.5"/><path class="s" d="M8 3.5v3M6.5 5h3M19 13.5v3M17.5 15h3M18.5 3v2M17.5 4h2"/>',
+    prove:'<path class="s" d="M12.5 15.5l-4-4c1.6-5.5 5.4-8.6 11-9-.4 5.6-3.5 9.4-9 11"/><path class="s" d="M8.5 11.5L5 11.8 3 15l4.2.6M12.5 15.5l-.3 3.5L15.4 21l.6-4.2"/><circle class="s" cx="15.3" cy="8.7" r="1.4"/><path class="s" d="M5.5 18.5L3.5 20.5"/>'
+  }}
+};
+
+const $ = (id) => document.getElementById(id);
+let at = 0;
+let set = 'gems'; // Set B, Gem facets: the choice of the owner.
+try { const v = localStorage.getItem('kiln-tour-icons'); if (SETS[v]) set = v; } catch (e) { /* no storage: use set B */ }
+
+const icon = (key, s = set) =>
+  `<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24">${SETS[s].icons[key]}</svg></span>`;
+
+function renderSeg() {
+  $('seg').innerHTML = Object.entries(SETS).map(([k, v]) =>
+    `<button type="button" data-set="${k}" aria-pressed="${k === set}">${icon('agent', k)}${v.label}</button>`).join('');
+  $('vnote').textContent = SETS[set].note;
+}
+$('seg').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-set]');
+  if (!b) return;
+  set = b.dataset.set;
+  try { localStorage.setItem('kiln-tour-icons', set); } catch (e2) { /* keep the choice for this visit only */ }
+  renderSeg(); renderList(); go(at, false);
+});
+
+function renderList() {
+  const groups = [];
+  STEPS.forEach((s, i) => {
+    let g = groups[groups.length - 1];
+    if (!g || g.stage !== s.stage) { g = { stage: s.stage, items: [] }; groups.push(g); }
+    g.items.push(i);
+  });
+  $('list').innerHTML = groups.map(g =>
+    `<div class="stage">${g.stage}</div><ol>${g.items.map(i =>
+      `<li><button class="step" type="button" data-i="${i}"><span class="n">${i + 1}</span>${icon(KEYS[i])}<span>${STEPS[i].title}</span></button></li>`
+    ).join('')}</ol>`).join('');
+}
+$('list').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-i]');
+  if (b) go(Number(b.dataset.i));
+});
+
+function go(i, reload = true) {
+  at = Math.max(0, Math.min(STEPS.length - 1, i));
+  const s = STEPS[at];
+  $('tile').innerHTML = icon(KEYS[at]);
+  $('kicker').textContent = s.stage;
+  $('title').textContent = s.title;
+  $('say').textContent = s.say;
+  $('try').innerHTML = 'Try it: ' + s.try;
+  $('count').textContent = `${at + 1} of ${STEPS.length}`;
+  $('back').disabled = at === 0;
+  $('next').disabled = at === STEPS.length - 1;
+  document.querySelectorAll('.step').forEach(b => {
+    if (Number(b.dataset.i) === at) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+  });
+  if (!reload) return;
+  // A new frame each step: a hash change alone does not reload the mock-up state.
+  const f = document.createElement('iframe');
+  f.title = `Mock-up: ${s.title}`;
+  f.src = `ui/${s.ui}.html#${s.state}`;
+  $('frame').replaceChildren(f);
+}
+
+$('back').addEventListener('click', () => go(at - 1));
+$('next').addEventListener('click', () => go(at + 1));
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest('input,textarea')) return;
+  if (e.key === 'ArrowRight') go(at + 1);
+  if (e.key === 'ArrowLeft') go(at - 1);
+});
+renderSeg();
+renderList();
+go(0);
+</script>
