@@ -23,7 +23,7 @@ import {
 } from '@benchdog-ts/kysely'
 import type { Hono } from 'hono'
 import type { Kysely } from 'kysely'
-import { cookieSession, type Access } from './access.ts'
+import { cookieSession, refuseServiceGrants, type Access } from './access.ts'
 import type { ServerDeps } from './app.ts'
 import { benchdogHook } from './benchdog-hook.ts'
 import { signInRoutes } from './benchdog-sign-in.ts'
@@ -165,7 +165,8 @@ export function benchdogRoutes(app: Hono, deps: ServerDeps, options: BenchdogMou
         ],
       },
       authz: authzAdmin({
-        store: deps.grants,
+        // A grant to the service principal gets a 400: its role comes from the token only.
+        store: refuseServiceGrants(deps.grants),
         policy: KILN_POLICY,
         dashboardPolicy: KILN_POLICY,
         dashboardGrants,

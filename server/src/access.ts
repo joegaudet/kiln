@@ -6,6 +6,8 @@
 //   dashboard (only on the routes that allow it), or the service token (KILN_BENCHDOG_TOKEN).
 // - KILN_OWNERS is a bootstrap: before the first check, the server grants `owner` to each login
 //   in it. It never removes a grant.
+// - The service principal (`kiln:server`) gets its role from the token only. Kiln ignores each
+//   store grant to it, and the store of the admin API refuses a new one (`refuseServiceGrants`).
 import { createHash, timingSafeEqual } from 'node:crypto'
 import {
   authorize,
@@ -24,6 +26,7 @@ import {
   BOOTSTRAP_AUDIT,
   KILN_POLICY,
   Role,
+  SERVICE_ID,
   servicePrincipal,
   userPrincipal,
   type Permission,
@@ -53,6 +56,29 @@ const bearerOf = (request: Request) =>
 export function cookieSession(request: Request): string | null {
   if (bearerOf(request)) return null
   return parse(request.headers.get('cookie') ?? '', SESSION_COOKIE)[SESSION_COOKIE] || null
+}
+
+/** The message of the 400 for a grant to the service principal. */
+export const NO_SERVICE_GRANT = 'The service token gets no grant'
+
+/**
+ * The store of the admin API: `grant` refuses the service principal with a 400. Each other
+ * call goes to `store`.
+ */
+export function refuseServiceGrants(store: AuthzStore): AuthzStore {
+  return {
+    grantsFor: subject => store.grantsFor(subject),
+    grant: async (grant, audit) => {
+      if (grant.subject === SERVICE_ID) throw new HTTPException(400, { message: NO_SERVICE_GRANT })
+      return store.grant(grant, audit)
+    },
+    revoke: (grant, audit) => store.revoke(grant, audit),
+    list: () => store.list(),
+    roles: () => store.roles(),
+    putRole: (name, role, audit) => store.putRole(name, role, audit),
+    deleteRole: (name, audit) => store.deleteRole(name, audit),
+    auditLog: () => store.auditLog(),
+  }
 }
 
 export interface AccessOptions {
@@ -90,13 +116,17 @@ export function createAccess(options: AccessOptions): Access {
       throw error
     }))
 
+  // The grants of the store, with no grant to the service principal: its role comes from the
+  // token. An owner grant to `kiln:server` would give the service token `authz.*`.
+  const listed = async () => (await store.list()).filter(grant => grant.subject !== SERVICE_ID)
   const authz = createAuthz({
     engine: memoryEngine(KILN_POLICY),
     grants: {
-      grantsFor: async subject => (await ready(), store.grantsFor(subject)),
+      grantsFor: async subject =>
+        subject === SERVICE_ID ? [] : (await ready(), store.grantsFor(subject)),
       grant: (grant, audit) => store.grant(grant, audit),
       revoke: (grant, audit) => store.revoke(grant, audit),
-      list: async () => (await ready(), store.list()),
+      list: async () => (await ready(), listed()),
     },
   })
 
@@ -112,7 +142,7 @@ export function createAccess(options: AccessOptions): Access {
 
   async function owners() {
     await ready()
-    const grants = (await store.list()).filter(
+    const grants = (await listed()).filter(
       grant => grant.role === Role.Owner && grant.tenant === undefined && !grant.resource,
     )
     const denied = new Set(grants.filter(g => g.effect === 'deny').map(g => g.subject))

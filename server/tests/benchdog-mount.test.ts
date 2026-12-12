@@ -129,6 +129,18 @@ describe('the Benchdog admin API and dashboard in the Kiln server', () => {
       expect(grant.status).toBe(403)
     })
 
+    it('refuses a grant to the service principal with a 400, and stores no grant', async () => {
+      const { call, bearer } = server()
+      const joe = await bearer('joe')
+      const res = await call('POST', '/benchdog/api/authz/grants', joe, {
+        grant: { subject: 'kiln:server', role: 'owner' },
+        reason: 'Give the service token each permission',
+      })
+      expect(res.status).toBe(400)
+      const read = await call('GET', '/benchdog/api/authz/grants?subject=kiln%3Aserver', joe)
+      expect(await read.json()).toEqual({ grants: [] })
+    })
+
     it('lets an owner read the grants: the bootstrap of KILN_OWNERS is there', async () => {
       const { call, bearer } = server()
       const res = await call('GET', '/benchdog/api/authz/grants', await bearer('joe'))

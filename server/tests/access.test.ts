@@ -19,7 +19,7 @@ vi.mock('node:crypto', async importOriginal => {
 
 const { createAccess, SESSION_COOKIE, tokenMatches } = await import('../src/access.ts')
 const { createSession } = await import('../src/sessions.ts')
-const { Role, SERVICE_ID } = await import('../src/policy.ts')
+const { Role, SERVICE_ID, servicePrincipal } = await import('../src/policy.ts')
 const { grantStoreOn, migratedDatabase, T0 } = await import('./support.ts')
 
 const SERVICE_TOKEN = 'bd_service_0123456789abcdef0123456789abcdef'
@@ -142,6 +142,27 @@ describe('the access of the server', () => {
       await store.grant({ subject: 'bo', role: Role.Owner, effect: 'deny' })
       await store.grant({ subject: 'cy', role: Role.TeamAdmin, tenant: 'KLN' })
       expect(await accessOf(['joe']).owners()).toEqual(['ana', 'joe'])
+    })
+  })
+
+  describe('the service principal', () => {
+    it('ignores each store grant to the service principal', async () => {
+      const store = grantStoreOn(pglite)
+      await store.grant({ subject: SERVICE_ID, role: Role.Owner })
+      const access = accessOf()
+      for (const [kind, action] of [
+        ['authz.grant', 'write'],
+        ['kiln.operate', 'read'],
+      ] as const)
+        expect([
+          kind,
+          (await access.authz.can(servicePrincipal(), action, { kind, attributes: {} })).allow,
+        ]).toEqual([kind, false])
+      expect(
+        (await access.authz.can(servicePrincipal(), 'write', { kind: 'flag', attributes: {} }))
+          .allow,
+      ).toBe(true)
+      expect(await access.owners()).toEqual([])
     })
   })
 })
