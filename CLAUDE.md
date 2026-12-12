@@ -344,8 +344,10 @@ The Electron binary downloads when it starts for the first time.
       of `KILN_PUBLIC_URL`. On `/benchdog/*`, only that origin may call, with no CORS.
     - The sign-in (`src/benchdog-sign-in.ts`): `GET /benchdog/login` and `GET /benchdog/callback`
       do the web flow of the Kiln GitHub App (`KILN_CLIENT_ID`, `KILN_CLIENT_SECRET`). The
-      callback checks `state`, makes a Kiln session, and sets the cookie `kiln_benchdog`
-      (HttpOnly, Secure, SameSite=Lax, `Path=/benchdog`). `POST /benchdog/logout` ends it.
+      callback checks `state`, makes a Kiln session, and sets the cookie `__Host-kiln_benchdog`
+      (HttpOnly, Secure, SameSite=Lax, `Path=/`, no `Domain`). The state cookie is
+      `__Host-kiln_benchdog_state`. The prefix `__Host-` stops a sibling host on
+      `*.ember-workbench.dev` from setting them. `POST /benchdog/logout` ends the session.
     - When `KILN_BENCHDOG_URL` is `<KILN_PUBLIC_URL>/benchdog/api`, the calls of Kiln go to
       `app.fetch` and never leave the process. `withAuditSinks` sends each audit entry to
       `benchdogHook` in the process: no webhook secret.

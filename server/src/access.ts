@@ -33,8 +33,12 @@ import {
 } from './policy.ts'
 import { findSession } from './sessions.ts'
 
-/** The cookie of a dashboard session (D5). Its path is /benchdog. */
-export const SESSION_COOKIE = 'kiln_benchdog'
+/**
+ * The cookie of a dashboard session (D5). The prefix `__Host-` needs `Secure`, `Path=/` and no
+ * `Domain`, so a sibling host on `*.ember-workbench.dev` cannot set it. Only the Benchdog routes
+ * read it: each Kiln route reads the bearer header only.
+ */
+export const SESSION_COOKIE = '__Host-kiln_benchdog'
 
 const digest = (value: string) => createHash('sha256').update(value).digest()
 

@@ -41,6 +41,19 @@ describe('the sign-in of the Benchdog dashboard', () => {
     db = (await migratedDatabase()).db
   }, 30_000)
 
+  it('names the session cookie with the prefix __Host-, so a sibling host cannot set it', () => {
+    expect(SESSION_COOKIE).toBe('__Host-kiln_benchdog')
+  })
+
+  it('reads no session cookie on a Kiln route: only the bearer header signs in there', async () => {
+    const { app } = server()
+    const { session } = await createSession(db, { login: 'joe', node_id: 'U_joe' }, T0)
+    const res = await app.fetch(
+      new Request(`${PUBLIC}/operate`, { headers: { cookie: `${SESSION_COOKIE}=${session}` } }),
+    )
+    expect(res.status).toBe(401)
+  })
+
   function server(answers: (Response | Error)[] = [], source: Record<string, string> = SOURCE) {
     const made = serverDeps(db, answers, source)
     const app = createApp(made.deps)
@@ -53,7 +66,7 @@ describe('the sign-in of the Benchdog dashboard', () => {
   async function login(get: (path: string) => Response | Promise<Response>) {
     const res = await get('/benchdog/login')
     const location = new URL(res.headers.get('location')!)
-    const stateCookie = cookiesOf(res)['kiln_benchdog_state']!
+    const stateCookie = cookiesOf(res)['__Host-kiln_benchdog_state']!
     return { res, location, state: location.searchParams.get('state')!, stateCookie }
   }
 
@@ -68,7 +81,7 @@ describe('the sign-in of the Benchdog dashboard', () => {
     expect(first.location.searchParams.get('redirect_uri')).toBe(`${PUBLIC}/benchdog/callback`)
     expect(first.state).toMatch(/^[\w-]{43}$/)
     expect(first.stateCookie).toBe(
-      `kiln_benchdog_state=${first.state}; Max-Age=600; Path=/benchdog; HttpOnly; Secure; SameSite=Lax`,
+      `__Host-kiln_benchdog_state=${first.state}; Max-Age=600; Path=/; HttpOnly; Secure; SameSite=Lax`,
     )
     expect((await login(get)).state).not.toBe(first.state)
   })
@@ -76,12 +89,12 @@ describe('the sign-in of the Benchdog dashboard', () => {
   it('answers 400 to a callback with a bad state, no state or no state cookie, and calls no GitHub', async () => {
     const { get, sent } = server()
     const { state } = await login(get)
-    const cookie = `kiln_benchdog_state=${state}`
+    const cookie = `__Host-kiln_benchdog_state=${state}`
     for (const [path, header] of [
       [`/benchdog/callback?code=${CODE}&state=${state}x`, cookie],
       [`/benchdog/callback?code=${CODE}`, cookie],
       [`/benchdog/callback?code=${CODE}&state=${state}`, undefined],
-      [`/benchdog/callback?code=${CODE}&state=`, 'kiln_benchdog_state='],
+      [`/benchdog/callback?code=${CODE}&state=`, '__Host-kiln_benchdog_state='],
     ] as const) {
       const res = await get(path, header)
       expect([path, res.status]).toEqual([path, 400])
@@ -97,16 +110,16 @@ describe('the sign-in of the Benchdog dashboard', () => {
     const { state } = await login(get)
     const res = await get(
       `/benchdog/callback?code=${CODE}&state=${state}`,
-      `kiln_benchdog_state=${state}`,
+      `__Host-kiln_benchdog_state=${state}`,
     )
     expect([res.status, res.headers.get('location')]).toEqual([302, '/benchdog/'])
     const cookies = cookiesOf(res)
-    const session = /^kiln_benchdog=(s_[\w-]+);/.exec(cookies[SESSION_COOKIE]!)![1]!
+    const session = /^__Host-kiln_benchdog=(s_[\w-]+);/.exec(cookies[SESSION_COOKIE]!)![1]!
     expect(cookies[SESSION_COOKIE]).toBe(
-      `${SESSION_COOKIE}=${session}; Max-Age=86400; Path=/benchdog; HttpOnly; Secure; SameSite=Lax`,
+      `${SESSION_COOKIE}=${session}; Max-Age=86400; Path=/; HttpOnly; Secure; SameSite=Lax`,
     )
-    expect(cookies['kiln_benchdog_state']).toMatch(
-      /^kiln_benchdog_state=; Max-Age=0; Path=\/benchdog/,
+    expect(cookies['__Host-kiln_benchdog_state']).toMatch(
+      /^__Host-kiln_benchdog_state=; Max-Age=0; Path=\/;/,
     )
     expect(await findSession(db, session, T0)).toMatchObject({ id: USER.login })
     expect(sent.map(s => s.url)).toEqual([
@@ -130,7 +143,7 @@ describe('the sign-in of the Benchdog dashboard', () => {
     const { state } = await login(get)
     const res = await get(
       `/benchdog/callback?code=${CODE}&state=${state}`,
-      `kiln_benchdog_state=${state}`,
+      `__Host-kiln_benchdog_state=${state}`,
     )
     expect(res.status).toBe(400)
     const body = await res.text()
@@ -172,9 +185,11 @@ describe('the sign-in of the Benchdog dashboard', () => {
     const { state } = await login(get)
     const signed = await get(
       `/benchdog/callback?code=${CODE}&state=${state}`,
-      `kiln_benchdog_state=${state}`,
+      `__Host-kiln_benchdog_state=${state}`,
     )
-    const session = /^kiln_benchdog=(s_[\w-]+);/.exec(cookiesOf(signed)[SESSION_COOKIE]!)![1]!
+    const session = /^__Host-kiln_benchdog=(s_[\w-]+);/.exec(
+      cookiesOf(signed)[SESSION_COOKIE]!,
+    )![1]!
     const res = await app.fetch(
       new Request(`${PUBLIC}/benchdog/logout`, {
         method: 'POST',
@@ -182,7 +197,7 @@ describe('the sign-in of the Benchdog dashboard', () => {
       }),
     )
     expect([res.status, res.headers.get('location')]).toEqual([303, '/benchdog/'])
-    expect(cookiesOf(res)[SESSION_COOKIE]).toMatch(/^kiln_benchdog=; Max-Age=0; Path=\/benchdog/)
+    expect(cookiesOf(res)[SESSION_COOKIE]).toMatch(/^__Host-kiln_benchdog=; Max-Age=0; Path=\/;/)
     expect(await findSession(db, session, T0)).toBeNull()
   })
 })

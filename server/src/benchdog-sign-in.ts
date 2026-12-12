@@ -3,11 +3,13 @@
 // https://docs.github.com/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app
 //
 // - GET /benchdog/login sends the browser to GitHub with a random `state`, and keeps the state
-//   in an HttpOnly cookie for 10 minutes.
+//   in the HttpOnly cookie `__Host-kiln_benchdog_state` for 10 minutes.
 // - GET /benchdog/callback checks the state against the cookie in constant time (400 when it is
 //   wrong), exchanges the code (POST /login/oauth/access_token with Accept: application/json, as
 //   the worker does), reads GET /user, makes a Kiln session, and sets the session cookie:
-//   HttpOnly, Secure, SameSite=Lax, Path=/benchdog. The server keeps no GitHub token.
+//   `__Host-kiln_benchdog`, HttpOnly, Secure, SameSite=Lax, Path=/ and no Domain. The prefix
+//   `__Host-` stops a sibling host on `*.ember-workbench.dev` from setting it. Only the routes
+//   under /benchdog read it. The server keeps no GitHub token.
 // - POST /benchdog/logout ends the session and clears the cookie.
 //
 // No code, token, state, session or secret goes into a log line or an answer.
@@ -23,10 +25,10 @@ import { createSession, endSession, SESSION_SECONDS } from './sessions.ts'
 export const AUTHORIZE_URL = 'https://github.com/login/oauth/authorize'
 export const OAUTH_TOKEN_URL = 'https://github.com/login/oauth/access_token'
 
-/** The cookie of the state of a sign-in. */
-const STATE_COOKIE = 'kiln_benchdog_state'
+/** The cookie of the state of a sign-in. The prefix `__Host-` needs Path=/, Secure and no Domain. */
+const STATE_COOKIE = '__Host-kiln_benchdog_state'
 const STATE_SECONDS = 600
-const COOKIE = { path: '/benchdog', httpOnly: true, secure: true, sameSite: 'Lax' } as const
+const COOKIE = { path: '/', httpOnly: true, secure: true, sameSite: 'Lax' } as const
 
 const BAD_STATE = 'The state of the sign-in is wrong. Sign in again.'
 

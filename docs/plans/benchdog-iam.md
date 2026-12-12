@@ -54,6 +54,9 @@ the Benchdog hook) then work against a real Benchdog.
 - D5 Dashboard sign-in: `GET /benchdog/login` starts the GitHub App web flow;
   `GET /benchdog/callback` checks `state`, exchanges the code, makes a Kiln session, and sets
   an HttpOnly, Secure, SameSite=Lax cookie with `Path=/benchdog`. `POST /benchdog/logout` clears it.
+  - Changed by the security review (2026-12-12): the cookies are `__Host-kiln_benchdog` and
+    `__Host-kiln_benchdog_state`, with `Path=/`, `Secure` and no `Domain`. A sibling host on
+    `*.ember-workbench.dev` cannot set them. Only the `/benchdog/*` routes read the cookie.
 - D9 In-process client: `benchdogOf` gets a fetch that routes to `app.fetch`, so Kiln's calls to
   `KILN_BENCHDOG_URL` never leave the process. The token stays in the process.
 - D6 Audit sink: an in-process `AuditSink` (`withAuditSinks`) calls `benchdogHook` directly.
