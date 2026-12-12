@@ -23,7 +23,8 @@ const TEAM_PERMISSIONS: Record<string, readonly string[]> = {
     'kiln.webhook.write',
   ],
   [Role.TeamMember]: ['kiln.cycle.read', 'kiln.linear.edit', 'kiln.member.read'],
-  [Role.TeamGuest]: ['kiln.cycle.read', 'kiln.linear.edit', 'kiln.member.read'],
+  // A guest only reads (FR-29): it edits no issue of Linear.
+  [Role.TeamGuest]: ['kiln.cycle.read', 'kiln.member.read'],
 }
 
 async function decide(grants: Grant[], subject: string, permission: string, tenant?: string) {

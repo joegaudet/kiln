@@ -63,8 +63,10 @@ export type Permission = (typeof Permission)[keyof typeof Permission]
 
 export const KILN_PERMISSIONS: readonly Permission[] = Object.values(Permission)
 
-/** Each member of a team reads its members and cycles, and edits the issues of Linear. */
-const TEAM_READ: Permission[] = [Permission.CycleRead, Permission.LinearEdit, Permission.MemberRead]
+/** Each role of a team reads its members and its cycles. */
+const TEAM_READ: Permission[] = [Permission.CycleRead, Permission.MemberRead]
+/** An admin and a member also edit the issues of Linear. A guest only reads (FR-29). */
+const TEAM_WRITE: Permission[] = [...TEAM_READ, Permission.LinearEdit]
 
 export const KILN_POLICY: Policy = {
   roles: {
@@ -83,7 +85,7 @@ export const KILN_POLICY: Policy = {
     [Role.TeamAdmin]: {
       description: 'An admin of the team of the tenant',
       permissions: [
-        ...TEAM_READ,
+        ...TEAM_WRITE,
         Permission.MemberWrite,
         Permission.WebhookRead,
         Permission.WebhookWrite,
@@ -91,10 +93,14 @@ export const KILN_POLICY: Policy = {
     },
     [Role.TeamMember]: {
       description: 'A member of the team of the tenant',
+      permissions: TEAM_WRITE,
+    },
+    // A guest only reads (FR-29). The tracker keeps the write rules of a guest in the team
+    // document too.
+    [Role.TeamGuest]: {
+      description: 'A guest of the team of the tenant: it only reads',
       permissions: TEAM_READ,
     },
-    // The tracker keeps the write rules of a guest in the team document (FR-29).
-    [Role.TeamGuest]: { description: 'A guest of the team of the tenant', permissions: TEAM_READ },
     [Role.Service]: {
       description: 'The Kiln server itself (KILN_BENCHDOG_TOKEN): no authz permission',
       permissions: ['flag.read', 'flag.write', 'flag.kill', 'audit.read'],

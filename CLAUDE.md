@@ -319,7 +319,8 @@ The Electron binary downloads when it starts for the first time.
     decides each guard of Kiln and each permission of the Benchdog dashboard.
     - `src/policy.ts` is the one policy. The role `owner` has no tenant: each `kiln.*`
       permission and each dashboard permission. `team-admin`, `team-member` and `team-guest` have
-      the team key as the tenant. `kiln-server` is the role of the service token: `flag.read`,
+      the team key as the tenant. A `team-guest` only reads (FR-29): `kiln.cycle.read` and
+      `kiln.member.read`. `kiln-server` is the role of the service token: `flag.read`,
       `flag.write`, `flag.kill` and `audit.read`, and no `authz.*` permission. A principal with no
       grant gets `NO_MATCH`.
     - Each guard calls `need(c, access, Permission.X, '<message>', team)` of `src/access.ts`. Keep

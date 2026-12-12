@@ -29,10 +29,11 @@ import GuideStatus from 'docs-app/components/guide-status'
       is the team key: a role in one team gives nothing in another team.
     </p>
     <ul>
-      <li><code>team-admin</code>: reads and changes the members and the webhooks of the team.</li>
-      <li><code>team-member</code>
-        and
-        <code>team-guest</code>: read the members and the cycles of the team.</li>
+      <li><code>team-admin</code>: reads and changes the members and the webhooks of the team, and
+        edits the issues of a Linear team.</li>
+      <li><code>team-member</code>: reads the members and the cycles of the team, and edits the
+        issues of a Linear team.</li>
+      <li><code>team-guest</code>: reads the members and the cycles of the team only.</li>
       <li>
         <code>owner</code>: each access in each team, Operate, the export, the agent tokens and the
         Benchdog dashboard. The server gives this role to each login of

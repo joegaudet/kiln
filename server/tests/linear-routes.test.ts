@@ -188,6 +188,21 @@ describe('Linear-backed teams and imports', () => {
       expect(res.status).toBe(403)
     })
 
+    it('refuses a guest of the team, and sends nothing to Linear (FR-29)', async () => {
+      await link()
+      await addMembers(db, [{ team: 'ENG', login: 'gus', role: 'guest' }])
+      const { call, sent } = await server([], 'gus')
+      const res = await call('POST', `/teams/ENG/linear/issues/${ENG_1}`, {
+        field: 'title',
+        value: 'x',
+      })
+      expect([res.status, await res.json()]).toEqual([
+        403,
+        { error: 'Owners, admins and members of the team only' },
+      ])
+      expect(sent).toEqual([])
+    })
+
     it('refuses an issue of another team, and sends nothing to Linear', async () => {
       await link()
       const { call, sent } = await server([])

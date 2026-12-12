@@ -161,7 +161,8 @@ export function linearRoutes(app: Hono, deps: ServerDeps, guards: Guards): void 
     const login = await guards.loginOf(c.req.header('authorization'))
     if (login === null) throw new HTTPException(401, { message: 'Sign in first' })
     const team = teamOf(c.req.param('team'))
-    await guards.need(c, Permission.LinearEdit, 'You are not in this team', team)
+    // A guest only reads (FR-29): it edits no issue of Linear.
+    await guards.need(c, Permission.LinearEdit, 'Owners, admins and members of the team only', team)
     const link = await linkOf('team', team)
     if (!link) throw new HTTPException(409, { message: 'Linear does not back this team' })
     const id = c.req.param('id')
