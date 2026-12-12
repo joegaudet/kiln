@@ -70,6 +70,11 @@ export const standaloneManifest = defineManifest({
   PORT: server(int, 3000),
   /** The Docker image listens on each interface. */
   HOST: server(string, '0.0.0.0'),
+  /**
+   * The token of the admin API of the mounted Benchdog (`/benchdog/api`). With no token, the
+   * server mounts no Benchdog.
+   */
+  KILN_BENCHDOG_ADMIN_TOKEN: secret(string, undefined, optional),
 })
 
 /** The port and the host of a server of your own. */

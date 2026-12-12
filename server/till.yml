@@ -90,6 +90,11 @@ keys:
     kind: server
     type: string
     default: '0.0.0.0'
+  # The admin API of the mounted Benchdog (/benchdog/api). With no token, the server mounts none.
+  KILN_BENCHDOG_ADMIN_TOKEN:
+    kind: secret
+    type: string
+    optional: true
   # The keys of the flag sources.
   KILN_FLAGS_ENVIRONMENT:
     kind: server

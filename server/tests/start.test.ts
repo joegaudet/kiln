@@ -2,7 +2,8 @@
 // the next request, so one failed cold start does not stop the instance.
 import { describe, expect, it } from 'vitest'
 import { MIGRATIONS } from '@kiln/db'
-import { once, startServer } from '../src/start.ts'
+import { KILN_FLAG_KEYS } from '@kiln/flags/kiln-flags'
+import { once, startOwnServer, startServer } from '../src/start.ts'
 
 describe('once', () => {
   it('runs a start that succeeds one time, also for two calls at the same time', async () => {
@@ -35,5 +36,22 @@ describe.skipIf(!url)('the start on a Postgres server', () => {
     const res = await app.fetch(new Request('https://kiln-server.vercel.app/health'))
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ status: 'ok', migration: Object.keys(MIGRATIONS).at(-1) })
+  }, 30_000)
+
+  it('mounts Benchdog on the server of your own, with the flags of Kiln made at the start', async () => {
+    const token = 'bd_admin_0123456789abcdef'
+    const app = await startOwnServer({
+      KILN_DATABASE_URL: url,
+      KILN_ALLOWED_ORIGINS: 'kiln://app',
+      KILN_BENCHDOG_ADMIN_TOKEN: token,
+    })
+    const res = await app.fetch(
+      new Request('https://kiln-server.example.com/benchdog/api/environments/production/flags', {
+        headers: { authorization: `Bearer ${token}` },
+      }),
+    )
+    expect(res.status).toBe(200)
+    const set = (await res.json()) as { flags: Record<string, unknown> }
+    expect(Object.keys(set.flags)).toEqual(expect.arrayContaining([...KILN_FLAG_KEYS]))
   }, 30_000)
 })

@@ -202,7 +202,33 @@ The Electron binary downloads when it starts for the first time.
   the room of the first team with Dovetail (`team-room.ts`, loaded on the first open).
 - `packages/test-support`: the Harnessed harnesses of the Kiln components. It is built (tsup and
   tsc), because the harnesses use the TC39 decorators and the app compiles legacy ones.
-- `worker`: the auth worker, as Vercel functions.
+- `worker`: the auth worker, as Vercel functions and as one Node server for Railway. The two
+  serve the same routes from `handle` of `src/routes.ts`. Vercel serves
+  `kiln-auth.ember-workbench.dev` until the cutover.
+  - `src/node.ts` is the Node server, and `src/main.ts` starts it on `PORT`.
+    `pnpm --filter @kiln/worker bundle` writes `dist/main.mjs` with esbuild.
+  - `worker/Dockerfile` builds the image from the root of the repo. `worker/railway.json` sets
+    the Dockerfile and the health check `GET /health`. `worker/railyard.json` is the Railyard
+    spec of the service `kiln-auth`. It has no secret.
+  - `tests/node.test.ts` sends each call to the Node server and to the Vercel functions, and
+    the answers must be equal. `tests/railway.test.ts` bundles `main.ts` and starts it in Node.
+  - The cutover to Railway, in this order:
+    1. Set the IDs in `worker/railyard.json`. Then run `railyard deploy worker/railyard.json`.
+       It makes the service and builds `worker/Dockerfile` (the variable
+       `RAILWAY_DOCKERFILE_PATH`).
+    2. In the settings of the service, set the config file to `/worker/railway.json`. The path
+       does not follow the root directory. From now on, each deploy needs `GET /health`.
+    3. Copy the five keys of `KEYS` in `src/config.ts` from the Vercel project of the worker (team
+       `josephgaudet-3780`) to the Railway service: `KILN_APP_ID`, `KILN_CLIENT_ID`,
+       `KILN_CLIENT_SECRET`, `KILN_PRIVATE_KEY` and `KILN_ALLOWED_ORIGINS`. Copy them in the
+       dashboards. Do not write a value in a file, a log or a message. Then deploy again.
+    4. Make sure that `GET /health` of the Railway domain gives the slug of the app. The health
+       check calls GitHub, so a deploy with a bad key or no GitHub fails.
+    5. Add the custom domain `kiln-auth.ember-workbench.dev` to the service, and change its
+       DNS record to the target that Railway gives. The URL stays the same, so `KILN_SERVER`
+       and the server of the PWA do not change.
+    6. Run `node scripts/fw8.mjs --server https://kiln-auth.ember-workbench.dev`. Then remove the
+       Vercel project.
 - `server`: the Kiln server of the tracker (Kiln Tracker WI-4), as Vercel functions with Hono on
   the Postgres of `packages/db`.
   - `POST /session` checks the GitHub token of the app with `GET /user` and gives a session for
@@ -287,7 +313,26 @@ The Electron binary downloads when it starts for the first time.
     The comment limit counts the bytes of UTF-8. `agents.ts` of
     `@kiln/tracker-docs` has `readyIssues`, `findIssueByKey`, `agentIssue` and `takeIssue`.
   - `GET /flags` gives the client payload of Benchdog for the login of the session (FR-2). The
-    group `owners` is `KILN_OWNERS`. With no Benchdog, the payload is empty.
+    group `owners` is `KILN_OWNERS`, and the group `team:<KEY>` is the members of a team in
+    `kiln_team_members` (`memberOf` of the context). With no Benchdog, the payload is empty.
+  - The mounted Benchdog (`src/benchdog-mount.ts`, the owner's decision of 2026-12-11): with
+    `KILN_BENCHDOG_ADMIN_TOKEN` (a secret of `standaloneManifest`), the server of your own mounts
+    the admin API of Benchdog at `/benchdog/api` with `@benchdog-ts/hono`. The store is
+    `KyselyStore` of `@benchdog-ts/kysely` on the Kiln Postgres, with `KyselyMetricStore` for
+    `POST /metrics`. Only the admin token signs in (the user `kiln`, the role admin). With no
+    token, the server mounts nothing. Vercel never mounts it.
+    - `migrateBenchdog` (`src/migrate.ts`) runs the Benchdog migrations with the migration
+      tables `benchdog_migration` and `benchdog_migration_lock`. `startOwnServer` runs them on
+      the direct URL, then `seedFlags`, before the port opens.
+    - `seedFlags` makes each flag of `KILN_FLAG_KEYS` (`@kiln/flags/kiln-flags`) that the store
+      does not have: tag `client`, the groups `owners` and `team:<KEY>` of each team, off for
+      other users. It never changes a flag that exists. A test of the app checks that
+      `KILN_FLAGS` has the same keys.
+    - With no `KILN_BENCHDOG_URL`, `createApp` uses the mounted Benchdog in process (`inProcess`):
+      a call to `http://benchdog.in-process/benchdog/api` goes to `app.fetch`, and no call leaves
+      the process. With `KILN_BENCHDOG_URL`, the server uses that Benchdog.
+    - The audit sink (`withAuditSinks` of `@benchdog-ts/core`) sends each entry to
+      `benchdogHook`, as `POST /hooks/benchdog` does, with no webhook secret.
   - `GET /cron/flags` is the Vercel cron job of `vercel.json` (every 5 minutes, the Pro plan). It
     needs `Bearer <CRON_SECRET>`. It polls Waffle, LaunchDarkly, Statsig and GrowthBook, and
     keeps each `SnapshotHistory` in `kiln_flag_snapshots`, with the row locked from the read to
@@ -489,7 +534,10 @@ test exists. A renamed test must change the matrix too.
   esbuild. `server/Dockerfile` and `server/compose.yaml` (Postgres 17, `KILN_DATABASE_TLS: 'off'`
   on the private network) run it. `server/till.yml` lists each key of `serverManifest` and
   `flagManifest` and `standaloneManifest`, and a test checks it. `main.ts` reads `PORT`, `HOST` and `CRON_SECRET` through
-  `readStandaloneEnv` and `readServerEnv`, never from `process.env`.
+  `readStandaloneEnv` and `readServerEnv`, never from `process.env`. It starts the routes with
+  `startOwnServer`, which mounts Benchdog when `KILN_BENCHDOG_ADMIN_TOKEN` is set.
+  `server/railyard.json` sets `KILN_BENCHDOG_ADMIN_TOKEN` to the shared variable
+  `${{shared.KILN_BENCHDOG_ADMIN_TOKEN}}` of the Railway project, and sets no `KILN_BENCHDOG_URL`.
 
 ## The import of a plan
 

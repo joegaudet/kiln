@@ -8,7 +8,8 @@ import pg from 'pg'
 import { databaseConfig, databaseOn, poolConfig, type KilnDatabase } from '@kiln/db'
 import { readFlagEnv } from '@kiln/flags'
 import { createApp } from './app.ts'
-import { readServerEnv, type ServerEnv } from './config.ts'
+import { benchdogMount, prepareBenchdog, type BenchdogMount } from './benchdog-mount.ts'
+import { readServerEnv, readStandaloneEnv, type ServerEnv } from './config.ts'
 import { migrateServer } from './migrate.ts'
 import { createRooms } from './rooms.ts'
 import type { KilnUser } from './sessions.ts'
@@ -55,7 +56,30 @@ const startDatabase = once(async (source): Promise<Database> => {
 })
 
 /** The HTTP routes of this instance: GET /health, POST /session, the flags and Operate. */
-export const startServer = once(async (source): Promise<Hono> => {
+export const startServer = once(source => appOn(source, null))
+
+/**
+ * The HTTP routes of a server of your own (`main.ts`). With KILN_BENCHDOG_ADMIN_TOKEN, it mounts
+ * Benchdog at /benchdog/api: the Benchdog migrations run and the flags of Kiln are made before
+ * the port opens. Vercel does not mount it.
+ */
+export const startOwnServer = once(async (source): Promise<Hono> => {
+  const { db, direct } = await startDatabase(source)
+  const token = readStandaloneEnv(source).KILN_BENCHDOG_ADMIN_TOKEN
+  const mount = benchdogMount({ db, token, flagEnv: readFlagEnv(source) })
+  if (mount) {
+    const migrations = new pg.Pool(direct)
+    try {
+      const { made } = await prepareBenchdog(mount, { db, migrations: databaseOn(migrations) })
+      console.log(`kiln server: mounted Benchdog, made ${made.length} flags`)
+    } finally {
+      await migrations.end()
+    }
+  }
+  return appOn(source, mount)
+})
+
+async function appOn(source: Source, benchdog: BenchdogMount | null): Promise<Hono> {
   const { env, db, pool } = await startDatabase(source)
   const flagEnv = readFlagEnv(source)
   // Waffle by SQL: a read-only role on the database of the Django app (the guide, Flag sources).
@@ -67,12 +91,13 @@ export const startServer = once(async (source): Promise<Hono> => {
     env,
     flagEnv,
     ...(waffle ? { waffleQuery: async (sql: string) => (await waffle.query(sql)).rows } : {}),
+    ...(benchdog ? { benchdog } : {}),
     fetch: (input, init) => globalThis.fetch(input, init),
     tracker: await publishingTracker(env, db, pool),
     now: () => Date.now(),
     log: line => console.log(line),
   })
-})
+}
 
 /**
  * The tracker of an HTTP function, for the moves of the GitHub hook (FR-15). Its bus only
